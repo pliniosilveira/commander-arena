@@ -30,6 +30,26 @@ const REVEAL_TOP_MAY_PUT: Lowering<IrClause, Effects> = {
   },
 };
 
+/** Aid from the Cowl: the permanent card may enter; otherwise, a declined one included, the card may go to the bottom. */
+const REVEAL_TOP_PERMANENT_ELSE_BOTTOM: Lowering<IrClause, Effects> = {
+  head: 'revealTopPermanentElseBottom',
+  id: 'lower.reveal-top-permanent-else-bottom',
+  needs: ['effect:revealTop'],
+  lower(clause) {
+    const reveal: Effect = {
+      kind: 'revealTop',
+      player: { kind: 'you' },
+      ifMatches: { notTypes: ['instant', 'sorcery'] },
+      to: 'battlefield',
+      otherwiseTo: 'bottom',
+      otherwiseOptional: true,
+      optional: true,
+    };
+    return { ok: true, value: [reveal], rule: clause.rule };
+  },
+};
+
 export const REVEAL_TOP_MAY_PUT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_MAY_PUT,
+  REVEAL_TOP_PERMANENT_ELSE_BOTTOM,
 ];

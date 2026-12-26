@@ -227,10 +227,15 @@ function whoOf(actor: IrNoun | undefined): 'you' | 'opponent' | 'any' | null {
 function lowerChapter(t: IrTrigger): LowerResult<Trigger> {
   const chapters = t.chapters ?? [];
   const [from] = chapters;
-  if (from === undefined || chapters.some((n, i) => n !== from + i)) return failure(t);
+  // CR 714.2a: the numbers are listed in order; "I, III" (Blink) skips one, which the trigger then lists (`only`).
+  if (from === undefined || chapters.some((n, i) => i > 0 && n <= (chapters[i - 1] ?? n))) {
+    return failure(t);
+  }
+  const to = chapters[chapters.length - 1] ?? from;
+  const contiguous = chapters.length === to - from + 1;
   return {
     ok: true,
-    value: { kind: 'chapter', from, to: from + chapters.length - 1 },
+    value: { kind: 'chapter', from, to, ...(contiguous ? {} : { only: chapters }) },
     rule: t.rule,
   };
 }
@@ -674,6 +679,9 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       if (t.event === 'dies' && (t.by === 'you' || t.by === 'opponent')) {
         return ok({ kind: 'dies', what: what.value, graveyardOwner: t.by });
+      }
+      if (t.event === 'becomesUntapped' && t.untapStep === true) {
+        return ok({ kind: 'becomesUntapped', what: what.value, untapStep: true });
       }
       return ok({ kind: TRIGGER_KIND[t.event], what: what.value });
     }
@@ -1241,6 +1249,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       return ok({ kind: 'discarded', who, ...another, ...batch, ...first, filter: filter.value });
     }
     case 'drawn': {
+      if (t.actorControlsNamedSelf === true) return namedSelfActorTrigger(t, 'drawn', ctx);
       // CR 303.4m, 121.1, 603.2 (Curse of Fool's Wisdom): "enchanted player draws a card" is the draw trigger of the player the Aura is attached to.
       if (t.actor?.filter.enchantedPlayer === true) {
         if (t.exceptFirstInDrawStep === true || t.firstInDrawStep === true) return failure(t);
@@ -1276,6 +1285,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'lifeGained': {
       // "Whenever you gain life [for the first time each turn]" (stage P33, D-150, CR 119.9): the player is relative to the controller.
+      if (t.actorControlsNamedSelf === true) return namedSelfActorTrigger(t, 'lifeGained', ctx);
       const who = whoOf(t.actor);
       if (who === null) return failure(t);
       return ok({
@@ -1603,7 +1613,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // "one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield" (Hero of Bretagard, CR 603.2c).
       const missing = missingFeatures([`trigger:${t.event}`]);
       if (missing.length > 0) return failure(t, missing);
-      return ok({ kind: 'exiledBatch', fromYourHand: true, permanentsByYou: true });
+      // The War Doctor: "one or more other cards are put into exile from anywhere".
+      return ok(
+        t.otherCards === true
+          ? { kind: 'exiledBatch', otherCards: true }
+          : { kind: 'exiledBatch', fromYourHand: true, permanentsByYou: true },
+      );
+    }
+    case 'phasedOutBatch': {
+      const missing = missingFeatures(['trigger:phasedOutBatch']);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({ kind: 'phasedOutBatch' });
     }
     case 'putIntoGraveyard': {
       // "Whenever a land card is put into your graveyard from anywhere" (Death Toll deck, group B, CR 603.2, 603.2c): the kind of card is a filter on the card in the graveyard.
@@ -3083,6 +3103,19 @@ function lowerTriggeredAbility(
         (t.what === undefined ||
           JSON.stringify(t.what) === JSON.stringify({ types: ['creature'] })),
     );
+  ctx.attackBatchKind =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) =>
+        t.kind === 'attackBatch' &&
+        t.who === 'you' &&
+        t.attackedEnchantedPlayer !== true &&
+        t.eachAttackedPlayer !== true &&
+        t.eachAttackedOpponent !== true &&
+        t.attackedPlayers !== true &&
+        t.what !== undefined &&
+        JSON.stringify(t.what) !== JSON.stringify({ types: ['creature'] }),
+    );
   ctx.youAttackBatchTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'attackBatch' && t.who === 'you');
   ctx.attacksTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'attacks');
@@ -3927,6 +3960,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:exiledFromLibraryOrGraveyard',
   'trigger:commanderToCommandZone',
   'trigger:exiledBatch',
+  'trigger:phasedOutBatch',
   'trigger:putIntoGraveyard',
   'trigger:castNth',
   'trigger:castFirstOfKind',
@@ -3964,3 +3998,22 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'selector:attached',
   'layout:saga',
 ];
+
+/** "An opponent who controls an artifact named ~ draws a card (gains life) during their turn" (Wedding Ring): the name is the card's own. */
+function namedSelfActorTrigger(
+  t: IrTrigger,
+  kind: 'drawn' | 'lifeGained',
+  ctx: LowerContext,
+): LowerResult<Trigger> {
+  if (ctx.cardName === '') return failure(t);
+  return {
+    ok: true,
+    value: {
+      kind,
+      who: 'opponent',
+      duringTheirTurn: true,
+      actorControls: { types: ['artifact'], named: ctx.cardName },
+    },
+    rule: t.rule,
+  };
+}

@@ -113,6 +113,8 @@ describe('the dimensions', () => {
       'forAsLongAsThisRemains',
       // Immovable Rod (CR 611.2b): "for as long as this artifact remains tapped".
       'forAsLongAsThisRemainsTapped',
+      // Zygon Infiltrator (CR 611.2b): "for as long as that creature remains tapped", `becomeCopy.duration`.
+      'whileCopiedRemainsTapped',
       // D-517: "doesn't untap during its controller's next untap step".
       'untilNextUntapStep',
       'thisCombat',
@@ -252,6 +254,7 @@ describe('the dimensions', () => {
       'wasCast',
       // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
       'manaColorSpent',
+      'emergeCostPaid',
       // D-207: "if it targets a tapped creature".
       'spellTargets',
       'attackersAttackedYou',
@@ -302,6 +305,7 @@ describe('the dimensions', () => {
       'attackingAlone',
       'subjectWasAloneInCombat',
       'notAddedManaWithThisAbility',
+      'attachedIsAttacking',
       // CR 303.4e, 613.1b (Dog Umbra): "as long as another player controls enchanted creature".
       'attachedControlledByAnother',
       'thisDiscardedThisTurn',
@@ -419,6 +423,7 @@ describe('the dimensions', () => {
       'animate',
       'setPt',
       'cantBeBlockedBy',
+      'mustBeBlockedBy',
       'takeFromLinkedExile',
       // Issue 144: "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card."
       'grantActivatedAbilitiesOfTopCard',
@@ -502,6 +507,7 @@ describe('the dimensions', () => {
       // CR 701.55c (The Valeyard): a villainous choice is faced an additional time.
       'extraVillainousChoice',
       'castFromTopOfLibrary',
+      'playFromLibraryTopOnceEachTurn',
       'playFromGraveyardOnceEachTurn',
       // Eye of Duskmantle: play lands and cast spells from among the cards you surveilled this turn, for life.
       'playSurveiledFromGraveyard',
@@ -549,10 +555,13 @@ describe('the dimensions', () => {
       'cantBeTargetedBySources',
       // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
       'legendRuleDoesntApply',
+      // The Master, Multiplied (CR 101.2): the creature tokens its own triggered abilities may not sacrifice or exile.
+      'creatureTokensSafeFromOwnTriggers',
       'spaceSculptor',
       'giveChosenCreatureType',
       'giveTypesToCardsOffBattlefield',
       'giveTypesToPermanentSpells',
+      'nameAndTypeAsChosen',
       'grantEncoreToGraveyardCards',
       'grantUnearthToGraveyardCards',
       'grantScavengeToGraveyardCards',

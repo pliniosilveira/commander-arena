@@ -742,8 +742,8 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'asAttachedChoose':
-      // CR 607.2d (Sanctuary Blade): only a color is chosen as an Equipment becomes attached.
-      if ((r.what as string) !== 'color') {
+      // CR 607.2d (Sanctuary Blade, Psychic Paper): a color, or a creature card name and a creature type, is chosen as an Equipment becomes attached.
+      if ((r.what as string) !== 'color' && (r.what as string) !== 'cardNameAndType') {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
       }
       break;
@@ -1223,6 +1223,9 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'spaceSculptor':
       // Space Beleren: no parameters.
       break;
+    case 'creatureTokensSafeFromOwnTriggers':
+      // No parameters.
+      break;
     case 'legendRuleDoesntApply':
       // CR 704.5j: "The "legend rule" doesn't apply to Slivers you control": the permanents on the battlefield a filter names, as the permanents they are (`controller` is "you").
       if (s.what === undefined || s.what === null || typeof s.what !== 'object') {
@@ -1245,6 +1248,16 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           out,
           `${path}.what`,
           "the permanents are named by what they are: no zone, owner, stackKind or combat, and the controller is 'you' or absent",
+        );
+      }
+      break;
+    case 'nameAndTypeAsChosen':
+      checkStaticSubject(s.subject, `${path}.subject`, out);
+      if ((s.subject as { kind?: unknown } | undefined)?.kind !== 'attached') {
+        issue(
+          out,
+          `${path}.subject`,
+          'the chosen name and type are given to the attached permanent',
         );
       }
       break;
@@ -1883,6 +1896,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           inner.kind === 'grantKeyword' &&
           (inner.keyword?.kind === 'riot' ||
             inner.keyword?.kind === 'unleash' ||
+            inner.keyword?.kind === 'readAhead' ||
             (inner.keyword?.kind === 'protection' &&
               inner.keyword.from !== 'color' &&
               inner.keyword.from !== 'cardType'))
@@ -1910,6 +1924,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'setPt':
     case 'cantBeBlockedBy':
+    case 'mustBeBlockedBy':
     case 'takeFromLinkedExile':
     case 'grantActivatedAbilitiesOfTopCard':
     case 'grantActivatedAbilitiesOfLinkedExile':
@@ -2583,6 +2598,21 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           'the last chapter of a chapter ability cannot be before its first',
         );
       }
+      if (
+        t.only !== undefined &&
+        (!Array.isArray(t.only) ||
+          t.only[0] !== t.from ||
+          t.only[t.only.length - 1] !== t.to ||
+          t.only.some(
+            (n, i) => !isCount(n) || (i > 0 && n <= ((t.only as readonly number[])[i - 1] ?? 0)),
+          ))
+      ) {
+        issue(
+          out,
+          `${path}.only`,
+          'only lists the chapter numbers in order, from the first to the last',
+        );
+      }
       break;
     case 'state':
       // CR 603.8 (D-139): a state trigger reads a condition of the game, as a plain condition does.
@@ -2796,9 +2826,26 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.permanentsByYou !== undefined && t.permanentsByYou !== true) {
         issue(out, `${path}.permanentsByYou`, 'permanentsByYou must be true when present');
       }
-      if (t.fromYourHand !== true && t.permanentsByYou !== true) {
-        issue(out, path, 'exiledBatch names nothing: set fromYourHand or permanentsByYou');
+      if (t.otherCards !== undefined) {
+        if (
+          t.otherCards !== true ||
+          t.fromYourHand !== undefined ||
+          t.permanentsByYou !== undefined
+        ) {
+          issue(out, `${path}.otherCards`, 'otherCards must be true, alone');
+        }
+        break;
       }
+      if (t.fromYourHand !== true && t.permanentsByYou !== true) {
+        issue(
+          out,
+          path,
+          'exiledBatch names nothing: set fromYourHand, permanentsByYou or otherCards',
+        );
+      }
+      break;
+    case 'phasedOutBatch':
+      // The War Doctor (CR 702.26): no fields.
       break;
     case 'commanderToCommandZone':
       // CR 903.9 (Myth Unbound): the commanders of the controller of the ability.
@@ -3123,6 +3170,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           'any',
           'playerOrPlaneswalker',
           'playerOrBattle',
+          'owner',
         ])
       ) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
@@ -4095,7 +4143,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           ? { triggerCards: true }
           : {}),
         // CR 509.3d (Flanking): "the blocking creature" is the creature that blocked, `triggerSources`.
+        // CR 508.1, 603.2c (Vrestin): "each of them" are the attackers an `attackBatch` trigger counted.
         ...(a.trigger.kind === 'combatDamageBatch' ||
+        a.trigger.kind === 'attackBatch' ||
         a.trigger.kind === 'becomesBlockedBy' ||
         (a.trigger.kind === 'dealtDamage' && a.trigger.by !== undefined) ||
         (a.trigger.kind === 'blocks' && a.trigger.blocksCreature === true)
@@ -5521,6 +5571,18 @@ function checkFace(
         checkAbility(inner, `${at}[${j}]`, out);
       }
     });
+  });
+  // CR 702.63a (Flesh Duplicate): the number of vanishing given to a copy of a permanent without it.
+  face.abilities.forEach((a, i) => {
+    if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;
+    const count = a.replacement.vanishingUnlessHas;
+    if (count !== undefined && (!Number.isSafeInteger(count) || count < 1)) {
+      issue(
+        out,
+        `${path}.abilities[${i}].replacement.vanishingUnlessHas`,
+        'vanishingUnlessHas is a positive whole number',
+      );
+    }
   });
   // CR 707.9b (Machine God's Effigy): "except it has \"{T}: Add {U}.\"": a non-empty list of activated or mana abilities, each checked as an ability of its own.
   face.abilities.forEach((a, i) => {

@@ -195,7 +195,12 @@ function completeRequiredBlocks(
   const d = { ...all, candidates: all.candidates.filter((c) => !paysToBlock(all, c.blocker)) };
   if (
     d.candidates.length === 0 ||
-    (!d.attackers.some((a) => a.mustBeBlocked === true || a.mustBeBlockedByAll === true) &&
+    (!d.attackers.some(
+      (a) =>
+        a.mustBeBlocked === true ||
+        a.mustBeBlockedByAll === true ||
+        a.mustBeBlockedBy !== undefined,
+    ) &&
       !d.candidates.some((c) => c.mustBlock === true || c.mustBlockAttackers !== undefined))
   ) {
     return { blocks: [...blocks], score: 0 };
@@ -220,6 +225,14 @@ function completeRequiredBlocks(
   const specificMet = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     assignment.reduce((n, b) => n + specific(b), 0);
   const specificTotal = d.candidates.reduce((n, c) => n + (c.mustBlockAttackers?.length ?? 0), 0);
+  // CR 509.1c ("must be blocked by a Dalek if able"): one requirement for each listed group of creatures.
+  const needs = d.attackers.flatMap((a) =>
+    (a.mustBeBlockedBy ?? []).map((ids) => ({ attacker: a.attacker, ids })),
+  );
+  const needsMet = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
+    needs.map((n) =>
+      assignment.some((b) => b.attacker === n.attacker && n.ids.includes(b.blocker)),
+    );
   const score = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     requiredAttackers.filter(
       (a) => assignment.filter((b) => b.attacker === a.attacker).length >= a.minBlockers,
@@ -228,6 +241,7 @@ function completeRequiredBlocks(
       (c) => c.mustBlock === true && assignment.some((b) => b.blocker === c.blocker),
     ).length +
     assignment.filter((b) => lures.has(b.attacker)).length +
+    needsMet(assignment).filter((met) => met).length +
     specificMet(assignment);
   const valid = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     new Set(assignment.map((b) => b.blocker)).size <= (d.maxBlockers ?? Number.POSITIVE_INFINITY) &&
@@ -239,7 +253,11 @@ function completeRequiredBlocks(
       );
     });
   const total =
-    requiredAttackers.length + requiredBlockers.length + lureRequirements + specificTotal;
+    requiredAttackers.length +
+    requiredBlockers.length +
+    lureRequirements +
+    specificTotal +
+    needs.length;
   const fixedCounts = new Map<ObjectId, number>();
   for (const block of fixed)
     fixedCounts.set(block.attacker, (fixedCounts.get(block.attacker) ?? 0) + 1);
@@ -262,6 +280,7 @@ function completeRequiredBlocks(
         c.canBlock.some(
           (attacker) =>
             requiredAttackers.some((a) => a.attacker === attacker) ||
+            needs.some((n) => n.attacker === attacker) ||
             lures.has(attacker) ||
             supportTargets.has(attacker),
         )),
@@ -278,7 +297,7 @@ function completeRequiredBlocks(
       .map((attacker) => assignment.filter((b) => b.attacker === attacker).length)
       .join(
         ',',
-      )}|${requiredBlockers.filter((c) => assignment.some((b) => b.blocker === c.blocker)).length}|${specificMet(assignment)}|${assignment.length}`;
+      )}|${requiredBlockers.filter((c) => assignment.some((b) => b.blocker === c.blocker)).length}|${specificMet(assignment)}|${needsMet(assignment).map(Number).join('')}|${assignment.length}`;
     if (visited.has(key)) return;
     visited.add(key);
     if (index === free.length) {

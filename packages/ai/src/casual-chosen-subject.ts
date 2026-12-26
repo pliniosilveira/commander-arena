@@ -49,7 +49,15 @@ export function chooseCardNameOption(view: GameView, d: ChooseOptionDecision): A
 /**
  * "Choose a card name" as an effect resolves (CR 201.4; Predict, Conundrum Sphinx: the name usually guesses the top card of a library): the first suggestion, which is the name most of
  * its own cards have (the engine lists the names it owns that way), so the likeliest top card of its own library; else the name of the source, as the legal actions offer it.
+ * For an Equipment that renames the creature as it becomes attached (Psychic Paper), a name of none of its own legendary permanents comes first, so the legend rule takes none.
  */
-export function chooseResolvingCardName(d: ChooseOptionDecision): Action {
-  return { kind: 'chooseOption', option: d.options[0] ?? d.sourceName };
+export function chooseResolvingCardName(view: GameView, d: ChooseOptionDecision): Action {
+  const renames = d.sourceOracleText.includes('becomes attached');
+  const mine = new Set(
+    view.battlefield
+      .filter((o) => o.controller === view.viewer && o.supertypes.includes('legendary'))
+      .map((o) => o.name),
+  );
+  const safe = renames ? d.options.find((name) => !mine.has(name)) : undefined;
+  return { kind: 'chooseOption', option: safe ?? d.options[0] ?? d.sourceName };
 }

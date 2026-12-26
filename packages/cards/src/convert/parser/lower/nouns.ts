@@ -211,11 +211,13 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:enteredThisTurn',
   'selector:notEnteredThisTurn',
   'selector:enteredUnderYourControl',
+  'selector:selfOrPaired',
   'selector:dealtDamageThisTurn',
   'selector:dealtDamageBySourceThisTurn',
   'selector:dealtDamageThisTurnBy',
   'selector:turnedFaceUpThisTurn',
   'selector:attackedThisTurn',
+  'selector:notAttackedThisTurn',
   'selector:dealtDamageToYouThisTurn',
   'selector:controllerDealtCombatDamageByAtLeast',
   'selector:modified',
@@ -426,6 +428,11 @@ function lowerFilterAt(
         kinds.push(word);
         continue;
       }
+      // CR 702.124m: "a card with doctor's companion" (An Unearthly Child).
+      if (word === "doctor's companion") {
+        kinds.push('doctorsCompanion');
+        continue;
+      }
       const kind = keywordKind(word);
       if (kind === undefined || !isGrantable(kind)) return null;
       kinds.push(kind);
@@ -461,6 +468,7 @@ function lowerFilterAt(
   if (filter.blockedBySource === true) parts.push('selector:blockedBySource');
   if (filter.unblocked === true) parts.push('selector:unblocked');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
+  if (filter.powerAtMostSource === true) parts.push('selector:powerAtMostSource');
   // "with lesser mana value" is read only by the target of a trigger (`declareTarget`), which takes the flag off; anywhere else the comparison would be dropped.
   if (filter.lesserThanTriggerSubject === true) return bad([]);
   if (filter.manaValueBelowSourcePower === true) parts.push('selector:manaValueBelow');
@@ -622,6 +630,11 @@ function lowerFilterAt(
     parts.push('selector:enteredThisTurn');
     if (filter.enteredUnderYourControl === true) parts.push('selector:enteredUnderYourControl');
   }
+  // Donna Noble: "~ or a creature it's paired with" (CR 702.95b).
+  if (filter.selfOrPaired === true) {
+    if (inner) return bad([]);
+    parts.push('selector:selfOrPaired');
+  }
   // Let the Galaxy Burn: "that didn't enter this turn" (CR 400.7), read where the filter is matched against the game.
   if (filter.notEnteredThisTurn === true) {
     if (inner) return bad([]);
@@ -651,6 +664,10 @@ function lowerFilterAt(
   if (filter.attackedThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:attackedThisTurn');
+  }
+  if (filter.notAttackedThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:notAttackedThisTurn');
   }
   // Otherworldly Escort: "that dealt damage to you this turn" (CR 120.3), read where the filter is matched against the game; never a member of a choice.
   if (filter.dealtDamageToYouThisTurn === true) {
@@ -1037,6 +1054,7 @@ function lowerFilterAt(
     ...(filter.blockedBySource === true ? { blockedBySource: true as const } : {}),
     ...(filter.unblocked === true ? { unblocked: true as const } : {}),
     ...(filter.powerLessThanSource === true ? { powerLessThanSource: true as const } : {}),
+    ...(filter.powerAtMostSource === true ? { powerAtMostSource: true as const } : {}),
     ...(filter.manaValueBelowSourcePower === true
       ? { manaValueBelow: { kind: 'powerOf' as const, of: { kind: 'this' as const } } }
       : {}),
@@ -1114,6 +1132,7 @@ function lowerFilterAt(
     ...(filter.activatedThisTurn === true ? { activatedThisTurn: true as const } : {}),
     ...(filter.notEnteredThisTurn === true ? { notEnteredThisTurn: true as const } : {}),
     ...(filter.enteredUnderYourControl === true ? { enteredUnderYourControl: true as const } : {}),
+    ...(filter.selfOrPaired === true ? { selfOrPaired: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
     ...(filter.dealtDamageBySourceThisTurn === true
       ? { dealtDamageBySourceThisTurn: true as const }
@@ -1130,6 +1149,7 @@ function lowerFilterAt(
     ...(filter.manaCostOneOf === undefined ? {} : { manaCostOneOf: filter.manaCostOneOf }),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),
     ...(filter.attackedThisTurn === true ? { attackedThisTurn: true as const } : {}),
+    ...(filter.notAttackedThisTurn === true ? { notAttackedThisTurn: true as const } : {}),
     ...(filter.dealtDamageToYouThisTurn === true
       ? { dealtDamageToYouThisTurn: true as const }
       : {}),
@@ -2808,7 +2828,7 @@ function selectorOf(
       void _t;
       eachNoun = { ...eachNoun, filter: rest };
     }
-    // "Destroy each nonland permanent with mana value equal to the number of charge counters on ~" (Blast Zone, CR 202.3, 122.1, 113.7a): the exact mana value is the counters of that
+    // "Destroy each nonland permanent with mana value (less than or) equal to the number of charge counters on ~" (Blast Zone, The Moment, CR 202.3, 122.1, 113.7a): the mana value is compared with the counters of that
     // kind on the permanent with the ability, as it is or as it last was (it is sacrificed as a cost); no other amount is the limit of a group.
     let eachExact = false;
     const eachAmount = noun.filter.manaValueAtMostAmount;
@@ -2823,13 +2843,12 @@ function selectorOf(
         eachAmount.kind !== 'countersOn' ||
         eachAmount.of.det !== 'self' ||
         eachAmount.counter === undefined ||
-        noun.filter.manaValueExact !== true ||
         eachLimit !== undefined
       ) {
         return failure(noun, []);
       }
       eachLimit = { kind: 'countersOn', of: { kind: 'this' }, counter: eachAmount.counter };
-      eachExact = true;
+      eachExact = noun.filter.manaValueExact === true;
       const { manaValueAtMostAmount: _amount, manaValueExact: _exact, ...rest } = eachNoun.filter;
       void _amount;
       void _exact;
@@ -2918,7 +2937,13 @@ function selectorOf(
   }
   // CR 603.2c, 510.2 (Heroes in a Half Shell): "those creatures" of "Whenever one or more Mutants you control deal combat damage to a player" are the creatures that dealt the damage,
   // the engine's `triggerSources`; the `triggerSubject` of such a trigger names no one object.
-  if (ctx.damageBatchTrigger && noun.det === 'triggerSubject' && noun.plural) {
+  // Vrestin, Menoptra Leader (CR 508.1, 603.2c): "each of them" of "Whenever you attack with one or more Insects" are the Insects the declaration counted, the engine's
+  // `triggerSources` of an `attackBatch` trigger.
+  if (
+    (ctx.damageBatchTrigger || ctx.attackBatchKind) &&
+    noun.det === 'triggerSubject' &&
+    noun.plural
+  ) {
     if (options.triggerSubject !== true) return failure(noun, []);
     return (
       gate(noun, ['selector:triggerSources']) ?? {

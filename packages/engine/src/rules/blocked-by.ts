@@ -75,3 +75,13 @@ export function attachedControlledByAnother(state: GameState, source: GameObject
   const host = state.objects[source.attachedTo];
   return host !== undefined && controllerOf(state, host) !== controllerOf(state, source);
 }
+
+/** CR 508.1, 506.4 (Ace's Baseball Bat): the permanent the source is attached to is an attacking creature now. */
+export function attachedIsAttacking(state: GameState, source: GameObject): boolean {
+  const host = source.attachedTo;
+  return (
+    typeof host === 'string' &&
+    state.objects[host]?.zone === 'battlefield' &&
+    (state.combat?.attackers.some((a) => a.object === host) ?? false)
+  );
+}

@@ -699,6 +699,15 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       // D-179: tapped is a state, not something the entering permanent has before it enters; the other fields are read as for the counters.
       checkEnteringFilter(r.what, `${path}.what`, out);
       return true;
+    case 'groupEntersAsCreature':
+      checkEnteringFilter(r.what, `${path}.what`, out);
+      if (!Number.isSafeInteger(r.power) || !Number.isSafeInteger(r.toughness)) {
+        issue(out, `${path}.power`, 'power and toughness are whole numbers');
+      }
+      if (!Array.isArray(r.subtypes) || r.subtypes.some((t) => typeof t !== 'string')) {
+        issue(out, `${path}.subtypes`, 'subtypes is a list of subtypes');
+      }
+      return true;
     default:
       return false;
   }
@@ -724,6 +733,7 @@ function checkEnteringFilter(what: ObjectFilter, path: string, out: AstIssue[]):
         f.powerX !== undefined ||
         f.powerAtMostX !== undefined ||
         f.powerLessThanSource !== undefined ||
+        f.powerAtMostSource !== undefined ||
         f.powerGreaterThanSource !== undefined ||
         f.controllerDealtDamageBySource !== undefined ||
         f.tapped !== undefined,
@@ -847,6 +857,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (
         !isOneOf(s.events, [
           'dealtByThis',
+          'dealtByThisToCreatures',
           'dealtByAttached',
           'dealtToYouAndYourOtherPermanents',
           'dealtToYouAndYourPlaneswalkers',
@@ -858,6 +869,9 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
         ])
       ) {
         issue(out, `${path}.events`, `unknown events ${JSON.stringify(s.events)}`);
+      }
+      if (s.shuffleRecipient !== undefined && s.events !== 'dealtByThisToCreatures') {
+        issue(out, `${path}.shuffleRecipient`, 'only the damage this creature deals to creatures');
       }
       if (s.events === 'dealtToYourOther' || s.events === 'dealtToYour') {
         if (s.recipients === undefined) {

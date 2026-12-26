@@ -55,6 +55,7 @@ type StateAmount = Extract<
       | 'countersOn'
       | 'aggregate'
       | 'attackersGreatestPower'
+      | 'attackersTotalPower'
       | 'greatestAmongSacrificed'
       | 'devotion'
       | 'commanderColors'
@@ -91,6 +92,7 @@ type StateAmount = Extract<
       | 'greatestManaValueCast'
       | 'cardsToGraveyardThisTurn'
       | 'sacrificedAsCost'
+      | 'emergeSacrificedToughness'
       | 'casualtyPaid'
       | 'conspirePaid'
       | 'tappedAsCostPower'
@@ -172,6 +174,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'countersOn' ||
     amount.kind === 'aggregate' ||
     amount.kind === 'attackersGreatestPower' ||
+    amount.kind === 'attackersTotalPower' ||
     amount.kind === 'greatestAmongSacrificed' ||
     amount.kind === 'devotion' ||
     amount.kind === 'commanderColors' ||
@@ -208,6 +211,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'greatestManaValueCast' ||
     amount.kind === 'cardsToGraveyardThisTurn' ||
     amount.kind === 'sacrificedAsCost' ||
+    amount.kind === 'emergeSacrificedToughness' ||
     amount.kind === 'casualtyPaid' ||
     amount.kind === 'conspirePaid' ||
     amount.kind === 'tappedAsCostPower' ||
@@ -929,6 +933,14 @@ export function stateAmountOf(
         targets,
       );
     }
+    case 'attackersTotalPower': {
+      // CR 508.1, 608.2h: each matching attacker as the ability resolves (as it last existed if it left), a negative power subtracting; CR 107.1b: not below 0.
+      let sum = 0;
+      for (const id of ctx.triggerAttackers ?? []) {
+        sum += statOf(state, id, 'power') ?? state.lki[id]?.power ?? 0;
+      }
+      return Math.max(0, sum);
+    }
     case 'attackersGreatestPower': {
       // CR 508.1, 608.2h: the power of each declared attacker as the ability resolves (as it last existed if it left); CR 107.1b: not below 0.
       let best = 0;
@@ -1234,6 +1246,11 @@ export function stateAmountOf(
     case 'countersRemovedAsCost':
       // CR 602.2b, 608.2h: the counters the cost of the ability that is resolving took off its source, as it was paid.
       return ctx.costCountersRemoved ?? 0;
+    case 'emergeSacrificedToughness': {
+      // CR 702.119a, 608.2h (Adipose Offspring): the toughness of the creature sacrificed for the emerge cost, which the permanent remembers.
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return source?.emergeToughness ?? source?.stack?.emergeToughness ?? 0;
+    }
     case 'sacrificedAsCost': {
       // CR 602.2b, 701.21a (D-584): "for each artifact sacrificed this way" in an activated ability whose cost sacrificed one or more permanents: the ability on the stack carries
       // them, and its resolution reads them (`ResolutionContext.costSacrificed`, which an ability without such a cost does not have).

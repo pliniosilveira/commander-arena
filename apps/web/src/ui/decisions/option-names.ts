@@ -141,7 +141,7 @@ export function namedOptionPrompt(
     ChooseOptionDecision,
     'purpose' | 'options' | 'sourceName' | 'riotSoFar' | 'replacement'
   > &
-    Partial<Pick<ChooseOptionDecision, 'vote' | 'seat' | 'meldOrder' | 'forCost'>>,
+    Partial<Pick<ChooseOptionDecision, 'vote' | 'seat' | 'meldOrder' | 'forCost' | 'addsCounters'>>,
 ): string {
   // CR 702.140c: the controller of a mutating creature spell chooses over or under.
   if (d.purpose === 'mutatePosition')
@@ -157,6 +157,8 @@ export function namedOptionPrompt(
   // CR 122.1, 122.5: the permanent and kind of counter taken, asked again while another may be.
   // CR 118.3, 602.2b: the counters removed to pay the cost of an ability, one at a time; Cancel takes the activation back.
   if (isCounterPickChoice(d)) {
+    // The Caves of Androzani: one more counter of the kind picked is put there.
+    if (d.addsCounters === true) return `Choose a counter to add another of for ${d.sourceName}.`;
     return d.forCost === true
       ? `Choose a counter to remove as a cost for ${d.sourceName}.`
       : `Choose a counter for ${d.sourceName}.`;

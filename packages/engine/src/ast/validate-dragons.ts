@@ -827,12 +827,12 @@ export function checkDragonsEffect(
       }
       if (
         e.otherwiseOptional !== undefined &&
-        (e.otherwiseOptional !== true || e.otherwiseTo === undefined || e.optional !== undefined)
+        (e.otherwiseOptional !== true || e.otherwiseTo === undefined)
       ) {
         issue(
           out,
           `${path}.otherwiseOptional`,
-          'otherwiseOptional is true, and only with `otherwiseTo`, not with `optional`',
+          'otherwiseOptional is true, and only with `otherwiseTo`',
         );
       }
       if (
@@ -977,6 +977,11 @@ export function checkDragonsEffect(
     case 'extraBeginningPhase':
       // CR 500.8 (D-356): "after this phase": the postcombat main phase the trigger is about; the phase added is a beginning phase, which ends in the draw step.
       // Obeka (CR 500.10): an added upkeep step follows the combat phase a combat damage trigger resolves in.
+      // The Ninth Doctor (CR 500.9): "after this step" is an added upkeep step, wherever the ability resolves.
+      if (e.afterStep !== undefined && (e.afterStep !== true || e.upkeepOnly !== true)) {
+        issue(out, `${path}.afterStep`, 'afterStep must be true, on an added upkeep step');
+      }
+      if (e.afterStep === true) return true;
       if (
         e.upkeepOnly === true
           ? scope.combatDamageTrigger !== true
@@ -1386,6 +1391,32 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
         }
       }
       return true;
+    case 'playFromLibraryTopOnceEachTurn':
+      checkFilter(s.lands, `${path}.lands`, out);
+      checkFilter(s.spells, `${path}.spells`, out);
+      for (const [key, filter] of [
+        ['lands', s.lands],
+        ['spells', s.spells],
+      ] as const) {
+        if (
+          filterSome(
+            filter,
+            (f) =>
+              f.zone !== undefined ||
+              f.owner !== undefined ||
+              f.controller !== undefined ||
+              f.stackKind !== undefined ||
+              readsCombatOrSource(f),
+          )
+        ) {
+          issue(
+            out,
+            `${path}.${key}`,
+            'a card on top of your library: no zone, owner, controller, stackKind, or anything read from the game',
+          );
+        }
+      }
+      return true;
     case 'castFromTopOfLibrary':
       // CR 601.3 (D-151): the spells the top card may be: a filter describing the card as it is in the library.
       checkFilter(s.spells, `${path}.spells`, out);
@@ -1677,6 +1708,14 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       if (s.cast === undefined && s.land !== true) {
         issue(out, path, 'the permission names the spells to cast, a land to play, or both');
       }
+      // The Eighth Doctor (CR 700.6): "a historic land".
+      if (s.lands !== undefined) {
+        if (s.land !== true) issue(out, `${path}.lands`, 'lands is only with land');
+        else checkFilter(s.lands, `${path}.lands`, out);
+      }
+      if (s.exileIfLeaves !== undefined && s.exileIfLeaves !== true) {
+        issue(out, `${path}.exileIfLeaves`, 'exileIfLeaves must be true when present');
+      }
       // Issue 102 (Kotis): "by exiling three other cards from your graveyard": an additional cost of the spell cast this way.
       if (
         s.exileOthers !== undefined &&
@@ -1810,7 +1849,8 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
           !(
             (r.fromGraveyard === true || r.exileTwoFromGraveyards !== undefined) &&
             f.zone === 'graveyard'
-          )) ||
+          ) &&
+          !(r.fromExile === true && f.zone === 'exile')) ||
         f.stackKind !== undefined ||
         f.attacking !== undefined ||
         f.attackingYou !== undefined ||
@@ -1862,6 +1902,21 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
   // Federation Fleet deck (CR 614.12, 707.9, 700.4): "... a copy of any creature card in your graveyard that was put there from the battlefield this turn".
   if (r.fromGraveyard !== undefined && r.fromGraveyard !== true) {
     issue(out, `${path}.fromGraveyard`, 'fromGraveyard is true when present');
+  }
+  // The Master, Formed Anew (CR 406.1): the card copied is in exile.
+  if (
+    r.fromExile !== undefined &&
+    (r.fromExile !== true ||
+      r.what?.zone !== 'exile' ||
+      r.fromGraveyard !== undefined ||
+      r.exileTwoFromGraveyards !== undefined ||
+      r.orTurnedFaceUp !== undefined)
+  ) {
+    issue(
+      out,
+      `${path}.fromExile`,
+      'fromExile is true, with what in the zone exile and no other source',
+    );
   }
   // Voq, Torchbearer (issue 77, CR 404.1): "a creature card in a graveyard": any player's graveyard.
   if (r.anyGraveyard !== undefined && (r.anyGraveyard !== true || r.fromGraveyard !== true)) {
@@ -1967,7 +2022,7 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
           checkGrantedKeyword(k, `${path}.gains[${i}]`, out);
         } else if (!GRANTABLE_KEYWORDS.includes(k?.kind)) {
           issue(out, `${path}.gains[${i}]`, 'only keywords without parameters can be gained');
-        } else if (k?.kind === 'riot' || k?.kind === 'unleash') {
+        } else if (k?.kind === 'riot' || k?.kind === 'unleash' || k?.kind === 'readAhead') {
           issue(
             out,
             `${path}.gains[${i}]`,
@@ -2124,17 +2179,18 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
     }
     // The player of the event is the trigger's: a filter that says `controller: "triggerPlayer"` outside such an ability matches nothing.
     // Nihiloor (CR 603.12): the reflexive ability of `tapForEachOpponent` is about the opponent each permanent was tapped for, its own trigger player.
-    const ownPlayer = JSON.stringify(a ?? null, (_key, v: unknown) =>
-      typeof v === 'object' && v !== null && (v as { kind?: unknown }).kind === 'tapForEachOpponent'
-        ? { ...v, reflexive: undefined }
-        : // Strax (CR 603.12): the reflexive ability whose player is one chosen at random has that trigger player of its own.
-          typeof v === 'object' &&
-            v !== null &&
-            (v as { kind?: unknown }).kind === 'reflexive' &&
-            (v as { chosenAsTriggerPlayer?: unknown }).chosenAsTriggerPlayer === true
-          ? undefined
-          : v,
-    );
+    // The Sea Devils: the delayed ability of `delayedCombatDamageTurn` with `anySource` is about the player damaged; it is validated as an ability of its own.
+    const ownPlayer = JSON.stringify(a ?? null, (_key, v: unknown) => {
+      if (typeof v !== 'object' || v === null) return v;
+      const node = v as { kind?: unknown; anySource?: unknown; chosenAsTriggerPlayer?: unknown };
+      if (node.kind === 'tapForEachOpponent') return { ...v, reflexive: undefined };
+      // Strax (CR 603.12): the reflexive ability whose player is one chosen at random has that trigger player of its own.
+      if (node.kind === 'reflexive' && node.chosenAsTriggerPlayer === true) return undefined;
+      if (node.kind === 'delayedCombatDamageTurn' && node.anySource === true) {
+        return { ...v, targets: undefined, effect: undefined };
+      }
+      return v;
+    });
     if (ownPlayer.includes('"controller":"triggerPlayer"')) {
       if (!triggered || !triggerHasPlayer(a.trigger)) {
         issue(

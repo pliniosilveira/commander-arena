@@ -176,6 +176,79 @@ export const STATIC_LINKED_EXILE_ABILITIES = defineRule<IrStatic>({
 });
 
 /**
+ * `static.self-exiled-card-abilities-and-bonus`: "~ has all activated and triggered abilities of the exiled card and gets +X/+X, where X is the exiled card's mana value." (Idris,
+ * Soul of the TARDIS; CR 613.1f, 613.4c, 607.2a, 202.3). Not read: only one half, another amount, another card.
+ */
+export const STATIC_SELF_EXILED_CARD_ABILITIES_AND_BONUS = defineRule<IrStatic>({
+  id: 'static.self-exiled-card-abilities-and-bonus',
+  family: 'static',
+  leading: ['~'],
+  cites: [
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 613.4c (Interaction of Continuous Effects)',
+    'CR 607.2a (Linked Abilities)',
+  ],
+  examples: [
+    "~ has all activated and triggered abilities of the exiled card and gets +X/+X, where X is the exiled card's mana value.",
+  ],
+  rejects: [
+    "~ has all activated abilities of the exiled card and gets +X/+X, where X is the exiled card's mana value.",
+    '~ has all activated and triggered abilities of the exiled card.',
+    "~ has all activated and triggered abilities of the exiled card and gets +X/+X, where X is the exiled card's power.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.self-exiled-card-abilities-and-bonus';
+    const r = sequence(
+      spanned(literal('~')),
+      spanned(
+        pattern(
+          / has all activated and triggered abilities of the exiled card and gets \+X\/\+X, where X is the exiled card['’]s mana value\./iu,
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [who, tail] = r.value;
+    const noun = (det: 'self' | 'linkedExile', raw: string, span: typeof who.span): IrNoun => ({
+      kind: 'noun',
+      det,
+      filter: { raw },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    });
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: noun('self', '~', who.span),
+        effects: [
+          {
+            kind: 'grantActivatedAbilitiesOfLinkedExile',
+            from: { raw: 'cards' },
+            triggered: true,
+          },
+          {
+            kind: 'ptCount',
+            power: 1,
+            toughness: 1,
+            count: {
+              kind: 'manaValueOf',
+              of: noun('linkedExile', 'the exiled card', tail.span),
+              span: tail.span,
+            },
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.self-linked-exile-abilities`: "~ has all activated abilities of all creature cards exiled with it." (Dark Impostor; CR 613.1f, 607.2a: the abilities of the cards the permanent
  * exiled with its linked ability are given to it in layer 6; CR 113.6: the ability works as long as the permanent is on the battlefield). The engine's
  * `grantActivatedAbilitiesOfLinkedExile` with the permanent itself as the subject. Not read: another subject, "all abilities", another kind of card than "land cards", "creature cards" or
@@ -582,6 +655,7 @@ export const F144_STATIC_RULES = [
   STATIC_TOP_CARD_ABILITIES,
   STATIC_LINKED_EXILE_ABILITIES,
   STATIC_SELF_LINKED_EXILE_ABILITIES,
+  STATIC_SELF_EXILED_CARD_ABILITIES_AND_BONUS,
   STATIC_SELF_GRAVEYARD_ABILITIES,
   STATIC_SELF_COUNTER_EXILE_ABILITIES,
   STATIC_SELF_OWNED_COUNTER_EXILE_ABILITIES,

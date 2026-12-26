@@ -24,7 +24,7 @@ function attachedTo(state: GameState, host: ObjectId): ObjectId[] {
 export function phaseOut(
   state: GameState,
   ids: readonly ObjectId[],
-  until?: { readonly source: ObjectId; readonly tapped: boolean },
+  until?: { readonly source: ObjectId; readonly tapped: boolean; readonly whileTapped?: boolean },
 ): GameState {
   let next = state;
   const direct = ids.filter((id) => next.objects[id]?.zone === 'battlefield');
@@ -56,6 +56,7 @@ export function phaseOut(
         : {
             phasedUntil: until.source,
             ...(until.tapped ? { phasesInTapped: true as const } : {}),
+            ...(until.whileTapped === true ? { phasedWhileTapped: true as const } : {}),
           }),
     });
   }
@@ -90,9 +91,14 @@ export function phaseInFor(state: GameState, seat: SeatId): GameState {
  * once, tapped when the effect said so (their status is otherwise as it was, CR 702.26d). Returns null when none is due.
  */
 export function releasePhasedOut(state: GameState): GameState | null {
+  const freed = freeFromTapped(state);
+  if (freed !== null) return freed;
   const due = (state.phased ?? []).filter((id) => {
     const holder = state.objects[id]?.phasedUntil;
-    return holder !== undefined && state.objects[holder]?.zone !== 'battlefield';
+    // A holder that phased out has not left the battlefield (CR 702.26d): what it holds stays out (Out of Time's ruling).
+    const zone = holder === undefined ? undefined : state.objects[holder]?.zone;
+    if (state.objects[id]?.phasedWhileTapped === true) return false;
+    return holder !== undefined && zone !== 'battlefield' && zone !== 'phased';
   });
   if (due.length === 0) return null;
   let next: GameState = {
@@ -114,6 +120,59 @@ export function releasePhasedOut(state: GameState): GameState | null {
           ...(phasesInTapped === true ? { tapped: true } : {}),
         },
       },
+    };
+  }
+  return next;
+}
+
+/**
+ * The Pandorica (CR 611.2b): "can't phase in for as long as ~ remains tapped" ends, for good, once the permanent is untapped or gone; the permanents do not phase in by this (the
+ * delayed ability, or their controller's next untap step, does that). Returns null when no permanent is freed.
+ */
+function freeFromTapped(state: GameState): GameState | null {
+  const freed = (state.phased ?? []).filter((id) => {
+    const obj = state.objects[id];
+    const holder = obj?.phasedUntil === undefined ? undefined : state.objects[obj.phasedUntil];
+    if (obj?.phasedWhileTapped !== true) return false;
+    return !(
+      (holder?.zone === 'battlefield' || holder?.zone === 'phased') &&
+      holder.tapped === true
+    );
+  });
+  if (freed.length === 0) return null;
+  let next = state;
+  for (const id of freed) {
+    const obj = next.objects[id];
+    if (obj === undefined) continue;
+    const { phasedUntil: _until, phasedWhileTapped: _while, ...rest } = obj;
+    next = { ...next, objects: { ...next.objects, [id]: rest } };
+  }
+  return next;
+}
+
+/** "That permanent phases in" (CR 702.26c): each of `ids` that is phased out phases in, with what phased out with it. */
+export function phaseInObjects(state: GameState, ids: readonly ObjectId[]): GameState {
+  const phased = state.phased ?? [];
+  const due = phased.filter((id) => {
+    const obj = state.objects[id];
+    return (
+      ids.includes(id) ||
+      (obj?.attachedTo !== undefined && ids.includes(obj.attachedTo as ObjectId))
+    );
+  });
+  if (due.length === 0) return state;
+  let next: GameState = {
+    ...state,
+    phased: phased.filter((id) => !due.includes(id)),
+    battlefield: [...state.battlefield, ...due],
+  };
+  for (const id of due) {
+    const obj = next.objects[id];
+    if (obj === undefined) continue;
+    const { phasedBy: _by, phasedUntil: _until, phasedWhileTapped: _while, ...rest } = obj;
+    next = {
+      ...next,
+      objects: { ...next.objects, [id]: { ...rest, zone: 'battlefield' as const } },
     };
   }
   return next;

@@ -19,7 +19,7 @@ export const VILLAINOUS_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] = [
     /^that player faces a villainous choice — /i,
   ],
   [
-    /face down(?: under your control)?\.$/i,
+    /face down(?: under your control)?(?: and tapped)?\.$/i,
     /^(?:it['’]s a|they['’]re) 2\/2 cyberman artifact creatures?\.$/i,
   ],
 ];

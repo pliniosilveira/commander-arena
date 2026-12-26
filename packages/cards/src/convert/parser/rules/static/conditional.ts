@@ -81,6 +81,8 @@ const STATIC_CONDITIONS = [
   'condition.blocking-or-blocked-by',
   // Security Bypass (CR 506.5): "enchanted creature is attacking alone".
   'condition.attacking-alone',
+  // Ace's Baseball Bat (CR 508.1): "equipped creature is attacking".
+  'condition.host-is-attacking',
   // Dog Umbra (CR 303.4e, 613.1b): "another player controls enchanted creature".
   'condition.another-player-controls-host',
   // D-427 (Danitha group 3): "enchanted creature is green", "another Aura is attached to enchanted creature", "~ entered this turn".
@@ -417,6 +419,7 @@ function hostWordOf(condition: IrCondition | undefined): 'enchanted' | 'equipped
   return test?.kind === 'attachedTo' ||
     test?.kind === 'otherAttachedToHost' ||
     test?.kind === 'attackingAlone' ||
+    test?.kind === 'hostAttacking' ||
     test?.kind === 'attachedControlledByAnother'
     ? test.via
     : undefined;

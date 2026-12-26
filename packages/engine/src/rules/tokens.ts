@@ -16,6 +16,7 @@ import { entryCounters } from './counter-bonus';
 import { quietFlow } from './damage-order';
 import { commandersCastCount } from './derive-count';
 import { entersAsSaga, entersTapped, entersWithCounters } from './enters';
+import { becomeGroupCreatureAsItEnters } from './enters-become';
 import {
   addCounterMaps,
   addEntrySubtypes,
@@ -23,9 +24,11 @@ import {
   groupEntryCounters,
   groupEntrySubtypes,
 } from './enters-group';
+import { withGrantedReadAhead } from './enters-keywords';
 import { becomePrepared } from './prepare';
 import { countMatching } from './select';
 import { tokenControllerOf } from './token-control';
+import { hypotheticalToken } from './token-object';
 import { settleTokens, type TokenBatch } from './token-replacement';
 
 export { hypotheticalToken } from './token-object';
@@ -196,7 +199,10 @@ export function makeTokens(
         // CR 614.12: an "if" of its counters looks at the battlefield without the tokens created with it.
         (condition) => evaluateCondition(before, condition, { controller: seat, source: id }),
       ),
-      abilities,
+      withGrantedReadAhead(before, abilities, {
+        ...hypotheticalToken(seat, definition),
+        id,
+      }),
       chosen ?? null,
     );
     // CR 306.5b, 310.4b (D-200): a planeswalker token enters with loyalty counters equal to its loyalty, a battle token with defense
@@ -267,6 +273,8 @@ export function makeTokens(
     );
     // CR 614.1c, 205.1b (Master Biomancer): "... and as a Mutant in addition to its other types", read as the token enters.
     state = addEntrySubtypes(state, id, entrySubtypes);
+    // CR 614.12, 613.2a (Displaced Dinosaurs): a token that is a historic permanent enters as the creature too.
+    state = becomeGroupCreatureAsItEnters(state, id);
     // D-151: a permanent that entered this turn (Celebration), as it entered.
     state = {
       ...state,

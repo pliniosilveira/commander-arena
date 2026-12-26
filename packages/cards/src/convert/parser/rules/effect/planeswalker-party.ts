@@ -47,7 +47,7 @@ const ID = 'effect.damage-exile-if-dies';
 export const EFFECT_DAMAGE_EXILE_IF_DIES = defineRule<Clauses>({
   id: ID,
   family: 'effect',
-  leading: ['~'],
+  leading: ['~', 'it'],
   cites: [
     'CR 120.2 (Damage)',
     'CR 614.1a (Replacement Effects)',
@@ -61,6 +61,8 @@ export const EFFECT_DAMAGE_EXILE_IF_DIES = defineRule<Clauses>({
     '~ deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead',
     '~ deals 3 damage to each creature. If a creature dealt damage this way would die this turn, exile it instead',
     '~ deals 3 damage to any target. If a creature dealt damage this way would die this turn, exile it instead',
+    // The War Doctor.
+    'it deals damage equal to the number of time counters on it to any target. If a creature dealt damage this way would die this turn, exile it instead',
     '~ deals 5 damage to target creature. Add {U}{R}{W}. If that creature would die this turn, exile it instead',
   ],
   rejects: [
@@ -74,7 +76,7 @@ export const EFFECT_DAMAGE_EXILE_IF_DIES = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     const r = sequence(
-      family<Clauses>('effect', { only: ['effect.damage'] }),
+      family<Clauses>('effect', { only: ['effect.damage', 'effect.damage-by-it'] }),
       // Narset's Rebuke (CR 106.1, 614.1a): "Add {U}{R}{W}." between the damage and the replacement, an instruction of its own that changes neither.
       optional(
         sequence(literal('. '), family<Clauses>('effect', { only: ['effect.add-mana'] })),

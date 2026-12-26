@@ -727,6 +727,15 @@ export function endStep(input: GameState): Outcome {
     // Priority was given during cleanup, so another cleanup step begins (CR 514.3a).
     return join({ state, events }, beginStep(state, 'cleanup'));
   }
+  // CR 500.9 (The Ninth Doctor): an upkeep step added "after this step" begins as this one ends.
+  if (step === 'upkeep' && state.turn.extraUpkeeps !== undefined) {
+    const { extraUpkeeps, ...turn } = state.turn;
+    state = {
+      ...state,
+      turn: extraUpkeeps > 1 ? { ...turn, extraUpkeeps: extraUpkeeps - 1 } : turn,
+    };
+    return join({ state, events }, beginStep(state, 'upkeep'));
+  }
   // The combat phase ends with its end step: everything is removed from combat (CR 511.3).
   if (step === 'endOfCombat') {
     state = endCombat(state);

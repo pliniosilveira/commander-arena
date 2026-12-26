@@ -1177,6 +1177,51 @@ export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.play-historic-from-top-once`: "Once each turn, you may play a historic land or cast a historic spell from the top of your library. When you do, create a Food
+ * token." (The Fourth Doctor; CR 305.1, 601.3, 401.5, 700.6, 603.12). The engine's `playFromLibraryTopOnceEachTurn`.
+ */
+export const STATIC_PLAY_HISTORIC_FROM_TOP_ONCE = defineRule<IrStatic>({
+  id: 'static.play-historic-from-top-once',
+  family: 'static',
+  leading: ['once'],
+  cites: [
+    'CR 305.1 (Lands)',
+    'CR 601.3 (Casting Spells)',
+    'CR 401.5 (Library)',
+    'CR 700.6 (General)',
+    'CR 603.12 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'Once each turn, you may play a historic land or cast a historic spell from the top of your library. When you do, create a Food token.',
+  ],
+  rejects: [
+    'Once each turn, you may play a historic land or cast a historic spell from the top of your library.',
+    'Once each turn, you may play a land or cast a spell from the top of your library. When you do, create a Food token.',
+    'Once each turn, you may play a historic land or cast a historic spell from your graveyard. When you do, create a Food token.',
+    'Once each turn, you may play a historic land or cast a historic spell from the top of your library. When you do, create a Food token. Draw a card.',
+    'You may play a historic land or cast a historic spell from the top of your library. When you do, create a Food token.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.play-historic-from-top-once';
+    const r = pattern(
+      /once each turn, you may play a historic land or cast a historic spell from the top of your library\. when you do, create a food token\.(?!\s*\S)/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const who = subject('you', 'you', { start: pos, end: pos }, id);
+    return {
+      ok: true,
+      value: statement(
+        id,
+        who,
+        { kind: 'playFromTopOnce', createsToken: 'Food' },
+        { start: pos, end: r.pos },
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 const LIFE_ID = 'static.play-lands-and-cast-from-top-for-life';
 
 /**
@@ -1380,6 +1425,7 @@ export const PLAY_RULE_STATIC_RULES = [
   STATIC_LOOK_AND_PLAY_LANDS_FROM_TOP,
   STATIC_PLAY_LANDS_AND_CAST_FROM_TOP,
   STATIC_PLAY_LANDS_AND_CAST_FROM_TOP_FOR_LIFE,
+  STATIC_PLAY_HISTORIC_FROM_TOP_ONCE,
   STATIC_ACTIVATE_AS_THOUGH_HASTE,
   STATIC_LOYALTY_ACTIVATION_LIMIT,
   STATIC_ATTACK_TAX,

@@ -992,6 +992,25 @@ const TRIGGER_CHOOSE_ODD_OR_EVEN = /^whenever [^,.]*, choose odd or even\.$/i;
 const PHASE_OUT_UNTIL_LEAVES_SENTENCE =
   /^(?:when [^,.]*enters, )?target creature phases out until [^.]* leaves the battlefield\.$/i;
 const TAP_AS_IT_PHASES_IN = /^tap that creature as it phases in this way\.$/i;
+/** "... create a token. If ~'s emerge cost was paid, instead create X of those tokens, ..." (Adipose Offspring): kept together for `effect.create-token-emerge-instead`. */
+const CREATE_TOKEN_SENTENCE = /^(?:when [^,.]*enters, )?create [^.]* token\.$/i;
+const EMERGE_PAID_INSTEAD_SENTENCE = /^if [^.]* emerge cost was paid, instead create [^.]*\.$/i;
+/** The three sentences of The Day of the Doctor's chapters, each kept together for its rule. */
+const EXILE_UNTIL_LEGENDARY_SENTENCE =
+  /^exile cards from the top of your library until you exile a legendary card\.$/i;
+const PLAY_WHILE_REMAINS_SENTENCE =
+  /^you may play that card for as long as ~ remains on the battlefield\.$/i;
+const REST_TO_BOTTOM_SENTENCE =
+  /^put the rest of those exiled cards on the bottom of your library in a random order\.$/i;
+const CHOOSE_UP_TO_SUBTYPE = /^choose up to (?:one|two|three|four|five) \p{L}+s\.$/iu;
+const MAY_EXILE_OTHERS = /^you may exile all other creatures\.$/i;
+const IF_DO_DAMAGE_YOU = /^if you do, ~ deals \d+ damage to you\.$/i;
+/** The three sentences of The Pandorica's ability (`effect.untap-phase-out-while-tapped`). */
+const UNTAP_THEN_PHASES_OUT =
+  /^(?:\{[^:]*: )?untap another target nonland permanent, then it phases out\.$/i;
+const CANT_PHASE_IN_WHILE_TAPPED = /^it can['’]t phase in for as long as ~ remains tapped\.$/i;
+const UNTAPPED_OR_LEAVES_PHASES_IN =
+  /^when ~ becomes untapped or leaves the battlefield, that permanent phases in\.$/i;
 const EXILE_CHOSEN_PARITY = /^exile each creature with mana value of the chosen quality\.$/i;
 const CHOSEN_PARITY_CANT_BLOCK =
   /^creatures with mana value of that quality can['’]t block this turn\.$/i;
@@ -1204,7 +1223,8 @@ const PUT_THAT_CARD_BATTLEFIELD_SHUFFLE = /^put that card onto the battlefield, 
  * "~ deals 3 damage to target creature or planeswalker. If a permanent dealt damage this way would die this turn, exile it instead." (Chandra, Awakened Inferno, CR 614.1a): the damage
  * and the replacement of what it kills are one instruction, kept together for `effect.damage-exile-if-dies`.
  */
-const DEALS_DAMAGE_TO_TARGET = /^~ deals [^.]*?damage[^.]* to (?:(?:any )?target|each)\b[^.]*\.$/i;
+const DEALS_DAMAGE_TO_TARGET =
+  /^(?:~|it) deals [^.]*?damage[^.]* to (?:(?:any )?target|each)\b[^.]*\.$/i;
 /** "Target creature gets -5/-5 until end of turn. If that creature would die this turn, exile it instead." (Ob Nixilis's Cruelty): the change and the replacement, one instruction (`effect.pump-exile-if-dies`). */
 const TARGET_GETS_UNTIL_EOT = /^target creature gets [^.]* until end of turn\.$/i;
 /** "~ deals 5 damage to target creature. Add {U}{R}{W}. If that creature would die this turn, exile it instead." (Narset's Rebuke): a fixed mana sentence between the two, kept with them. */
@@ -1257,6 +1277,20 @@ const PUT_NOT_CAST_BOTTOM =
 const SHUFFLE_THEN_REVEAL =
   /^the owner of [^.]* shuffles it into their library, then reveals the top card of their library\.$/i;
 const IF_ITS_CARD_PUT_ONTO = /^if it['’]s an? [^.,]* card, they put it onto the battlefield\.$/i;
+
+/**
+ * "Choose target creature. Its owner shuffles it into their library, then investigates." (Blink): "it" is the creature the first sentence chose, so the two are one instruction
+ * (`effect.owner-shuffles-target`).
+ */
+const ITS_OWNER_SHUFFLES_IT = /^its owner shuffles it into their library, then investigates\.$/i;
+
+/**
+ * "You may have an opponent gain control of it. If you do, it's goaded for as long as they control it." (Vislor Turlough): one instruction
+ * (`effect.offer-opponent-control-and-goad`).
+ */
+const OFFER_AN_OPPONENT_CONTROL = /(?:^|, )(?:you may )?have an opponent gain control of it\.$/i;
+const IF_YOU_DO_GOADED_WHILE_THEY_CONTROL =
+  /^if you do, it['’]s goaded for as long as they control it\.$/i;
 
 /**
  * "Look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand."
@@ -1872,6 +1906,12 @@ const THAT_PLAYER_GUESSES_MANA_VALUE =
   /^that player guesses whether the card['’]s mana value is greater than 4\.$/i;
 const IF_GUESSED_WRONG_CAST_FREE =
   /^if the player guessed wrong, you may cast the card without paying its mana cost\.$/i;
+/** The Seventh Doctor: the guess, the free cast and the Clue, kept together for `effect.guess-hand-card`. */
+const DEFENDING_PLAYER_GUESSES_ARTIFACTS =
+  /^defending player guesses whether that card['’]s mana value is greater than the number of artifacts you control\.$/i;
+const IF_THEY_GUESSED_WRONG_CAST_FREE =
+  /^if they guessed wrong, you may cast it without paying its mana cost\.$/i;
+const IF_NO_SPELL_CAST_INVESTIGATE = /^if you don['’]t cast a spell this way, investigate\.$/i;
 /** Psychic Battle: the reveal, the player with the greatest mana value, the tie and the exclusion, kept together for `effect.reveal-top-highest-changes-targets`. */
 const EACH_PLAYER_REVEALS_TOP_CARD =
   /(?:^|, )each player reveals the top card of their library\.$/i;
@@ -1994,6 +2034,12 @@ const OTHERWISE_DRAW_A_CARD = /^otherwise, draw a card\.$/i;
 const MAY_CAST_IF_LESSER =
   /^you may cast it without paying its mana cost if it['’]s a spell with lesser mana value\.$/i;
 const ELSE_CAST_INTO_HAND = /^if you don['’]t cast it, put it into your hand\.$/i;
+/** Rashmi and Ragavan (CR 608.2g): the exile, the offer to cast free and the later permission are one instruction about the card exiled. */
+const EXILE_OPPONENT_TOP_AND_TREASURE =
+  /(?:^|, )exile the top card of target opponent['’]s library and create a treasure token\.$/i;
+const MAY_CAST_EXILED_IF_UNDER_ARTIFACTS =
+  /^then you may cast the exiled card without paying its mana cost if it['’]s a spell with mana value less than the number of artifacts you control\.$/i;
+const ELSE_MAY_CAST_THIS_TURN = /^if you don['’]t cast it this way, you may cast it this turn\.$/i;
 /** "You may put that card onto the battlefield if it's a permanent card with mana value 3 or less." (Matter Reshaper, issue 130): the middle sentence of `effect.reveal-top-may-put`, with `OTHERWISE_PUT_INTO_HAND` after it. */
 const MAY_PUT_ONTO_IF_CARD = /^you may put that card onto the battlefield if it['’]s an? [^.]*\.$/i;
 /** Descendants' Path (CR 701.20a, 205.3m, 608.2g): the same three sentences with a creature card that shares a creature type with a creature you control, and the bottom of the library. */
@@ -2143,7 +2189,7 @@ const COPY_ONE_OF_THOSE =
 const CREATE_AURA_TOKEN = /^create [^.]* Aura enchantment token [^.]*\.$/i;
 // Estrid, the Masked (CR 702.5a, 702.89a): "The token has enchant permanent and umbra armor."
 const TOKEN_HAS_ENCHANT =
-  /^(?:the token|it) has enchant (?:creature|land|permanent)(?:\.| and umbra armor\.?| and ["“].*["”]\.?)$/i;
+  /^(?:the token|that token|it) has enchant (?:creature|land|permanent)(?:\.| and umbra armor\.?| and ["“].*["”]\.?)$/i;
 
 /**
  * "Look at the top four cards of your library. You may put a land card from among them onto the battlefield tapped. If you don't, put a card from among them into your hand. Put
@@ -2437,6 +2483,25 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 4;
       continue;
     }
+    // The Day of the Doctor: its two chapters of three sentences each.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      ((said(a, EXILE_UNTIL_LEGENDARY_SENTENCE) &&
+        said(b, PLAY_WHILE_REMAINS_SENTENCE) &&
+        said(c, REST_TO_BOTTOM_SENTENCE)) ||
+        (said(a, CHOOSE_UP_TO_SUBTYPE) && said(b, MAY_EXILE_OTHERS) && said(c, IF_DO_DAMAGE_YOU)) ||
+        (said(a, UNTAP_THEN_PHASES_OUT) &&
+          said(b, CANT_PHASE_IN_WHILE_TAPPED) &&
+          said(c, UNTAPPED_OR_LEAVES_PHASES_IN)) ||
+        (said(a, UNTAP_THEN_PHASES_OUT) &&
+          said(b, CANT_PHASE_IN_WHILE_TAPPED) &&
+          said(c, UNTAPPED_OR_LEAVES_PHASES_IN)))
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
     // Sin Prodder: the reveal, the opponents' choice, the damage and the hand.
     if (
       a !== undefined &&
@@ -2603,6 +2668,19 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
+      continue;
+    }
+    // The Seventh Doctor: the choice, the guess, the free cast when it was wrong and the Clue.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, CHOOSE_CARD_IN_YOUR_HAND) &&
+      said(b, DEFENDING_PLAYER_GUESSES_ARTIFACTS) &&
+      said(c, IF_THEY_GUESSED_WRONG_CAST_FREE) &&
+      said(d, IF_NO_SPELL_CAST_INVESTIGATE)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
       continue;
     }
     // Planeswalker's Mischief: the random reveal, the exile, the free cast while exiled and the return.
@@ -3389,6 +3467,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       c !== undefined &&
+      said(a, EXILE_OPPONENT_TOP_AND_TREASURE) &&
+      said(b, MAY_CAST_EXILED_IF_UNDER_ARTIFACTS) &&
+      said(c, ELSE_MAY_CAST_THIS_TURN)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
       said(a, REVEAL_TOP_CARD) &&
       said(b, MAY_CAST_IF_LESSER) &&
       said(c, ELSE_CAST_INTO_HAND)
@@ -3475,6 +3562,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, LOOK_TOP_X_WHERE) && said(b, IF_YOU_DO_ONE_ON_TOP_REST_BOTTOM)) ||
         (said(a, REVEAL_THAT_MANY) && said(b, PUT_ONE_REVEALED_HAND_REST_GRAVEYARD)) ||
         (said(a, SHUFFLE_THEN_REVEAL) && said(b, IF_ITS_CARD_PUT_ONTO)) ||
+        (said(a, CHOOSE_TARGET_CREATURE) && said(b, ITS_OWNER_SHUFFLES_IT)) ||
+        (said(a, OFFER_AN_OPPONENT_CONTROL) && said(b, IF_YOU_DO_GOADED_WHILE_THEY_CONTROL)) ||
         (said(a, CREATE_TOKENS) && said(b, TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_NAMED_TOKEN) && said(b, NAMED_TOKEN_ENTERS_TAPPED_ATTACKING)) ||
         (said(a, CREATE_COPY_TOKEN) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING_THAT_PLAYER)) ||
@@ -3594,6 +3683,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, EXILE_CHOSEN_PARITY)) ||
         (said(a, PHASE_OUT_UNTIL_LEAVES_SENTENCE) && said(b, TAP_AS_IT_PHASES_IN)) ||
+        (said(a, CREATE_TOKEN_SENTENCE) && said(b, EMERGE_PAID_INSTEAD_SENTENCE)) ||
         (said(a, CHOOSE_UP_TO_CREATURES) && said(b, DESTROY_THE_REST)) ||
         ((said(a, CHOOSE_ODD_OR_EVEN) || said(a, TRIGGER_CHOOSE_ODD_OR_EVEN)) &&
           said(b, CHOSEN_PARITY_CANT_BLOCK)) ||
@@ -4475,6 +4565,13 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 
+  // Don't Blink (CR 611.2a, 614.1a): "Until end of turn, if one or more creatures would enter from exile ..." is the effect of a spell for the turn, not a replacement effect of a permanent.
+  if (
+    /^until end of turn, if one or more creatures would enter from exile or after /iu.test(text)
+  ) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
   if (SPELL_LEAVE_EXILE_RIDER.test(text)) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
@@ -4511,6 +4608,8 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
         text,
       ) &&
       !/^if you would lose unspent mana, that mana becomes colorless instead\.$/iu.test(text) &&
+      // The Eighth Doctor: a permission to play from the graveyard whose rider gives the permanent the replacement (`static.graveyard-play-once-each-turn`).
+      !/^once during each of your turns, you may play a historic land /iu.test(text) &&
       // Illusionary Mask: an activated ability whose text goes on to describe the replacement on the creature it casts.
       !/^\{x\}: you may choose a creature card in your hand whose mana cost could be paid by /iu.test(
         text,

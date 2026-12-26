@@ -272,6 +272,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   exiledFromLibraryOrGraveyard: { kind: 'exiledFromLibraryOrGraveyard', who: 'you' },
   commanderToCommandZone: { kind: 'commanderToCommandZone', who: 'you' },
   exiledBatch: { kind: 'exiledBatch', fromYourHand: true, permanentsByYou: true },
+  phasedOutBatch: { kind: 'phasedOutBatch' },
   putIntoGraveyard: { kind: 'putIntoGraveyard', who: 'you', from: 'anywhere' },
   ringTempted: { kind: 'ringTempted' },
   dungeonCompleted: { kind: 'dungeonCompleted' },

@@ -406,6 +406,28 @@ export function blockCandidates(
   return out;
 }
 
+/** CR 509.1c ("must be blocked by a Dalek if able"): for each requirement on the attacker, the candidates that obey it by blocking it; a requirement nothing can obey is left out. */
+export function blockNeedsOf(
+  state: GameState,
+  attacker: ObjectId,
+  candidates: readonly { blocker: ObjectId; canBlock: ObjectId[] }[],
+): readonly (readonly ObjectId[])[] {
+  return derive(state, getObject(state, attacker))
+    .blockNeeds.map((need) =>
+      candidates
+        .filter(
+          (c) =>
+            c.canBlock.includes(attacker) &&
+            matchesFilter(state, getObject(state, c.blocker), need.filter, {
+              controller: need.controller,
+              source: need.source,
+            }),
+        )
+        .map((c) => c.blocker),
+    )
+    .filter((ids) => ids.length > 0);
+}
+
 /**
  * CR 509.1c (D-206): the requirements "this creature must be blocked if able" of the attackers are obeyed as far as the rules allow: the declaration
  * must block at least as many of those attackers as any other declaration of the same blockers could (an attacker with menace needs two
@@ -444,6 +466,14 @@ function unmetBlockRequirements(
       specific.set(`${c.blocker}|${a}`, (specific.get(`${c.blocker}|${a}`) ?? 0) + 1);
     }
   }
+  // CR 509.1c ("must be blocked by a Dalek if able"): one requirement for each such ability on an attacker that a creature can obey.
+  const needs = [...new Set(candidates.flatMap((c) => c.canBlock))].flatMap((attacker) =>
+    blockNeedsOf(state, attacker, candidates).map((ids) => ({ attacker, ids })),
+  );
+  const needsMet = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
+    needs.map((n) =>
+      assignment.some((b) => b.attacker === n.attacker && n.ids.includes(b.blocker)),
+    );
   const specificTotal = [...specific.values()].reduce((n, v) => n + v, 0);
   const specificMet = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     assignment.reduce((n, b) => n + (specific.get(`${b.blocker}|${b.attacker}`) ?? 0), 0);
@@ -451,7 +481,8 @@ function unmetBlockRequirements(
     required.length === 0 &&
     requiredBlockers.length === 0 &&
     lures.size === 0 &&
-    specificTotal === 0
+    specificTotal === 0 &&
+    needs.length === 0
   ) {
     return false;
   }
@@ -475,6 +506,7 @@ function unmetBlockRequirements(
     }).length +
     requiredBlockers.filter((b) => assignment.some((entry) => entry.blocker === b)).length +
     assignment.filter((entry) => lures.has(entry.attacker)).length +
+    needsMet(assignment).filter((met) => met).length +
     specificMet(assignment);
   const valid = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     (room === null || new Set(assignment.map((b) => b.blocker)).size <= room) &&
@@ -483,8 +515,9 @@ function unmetBlockRequirements(
       return count >= minFor(attacker) && count <= maxFor(attacker);
     });
   // An upper bound: a creature that can block two lures obeys one of its two requirements, so the search may not stop early on it.
-  const total = required.length + requiredBlockers.length + lureRequirements + specificTotal;
-  const requiredIds = new Set([...required, ...lures]);
+  const total =
+    required.length + requiredBlockers.length + lureRequirements + specificTotal + needs.length;
+  const requiredIds = new Set([...required, ...lures, ...needs.map((n) => n.attacker)]);
   const bound = new Set([...specific.keys()].map((k) => k.slice(0, k.indexOf('|'))));
   const supportingTargets = new Set(
     candidates.filter((c) => requiredBlockers.includes(c.blocker)).flatMap((c) => c.canBlock),
@@ -509,7 +542,7 @@ function unmetBlockRequirements(
       .map((a) => assignment.filter((b) => b.attacker === a.attacker).length)
       .join(
         ',',
-      )}|${requiredBlockers.filter((id) => assignment.some((b) => b.blocker === id)).length}|${specificMet(assignment)}`;
+      )}|${requiredBlockers.filter((id) => assignment.some((b) => b.blocker === id)).length}|${specificMet(assignment)}|${needsMet(assignment).map(Number).join('')}`;
     if (visited.has(key)) return;
     visited.add(key);
     if (index === relevant.length) {

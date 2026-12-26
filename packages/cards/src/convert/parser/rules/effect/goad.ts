@@ -196,7 +196,8 @@ export const EFFECT_ATTACK_RANDOM_OPPONENT_ANY = defineRule<Clauses>({
 
 /**
  * `effect.tokens-goaded`: "the tokens are goaded for the rest of the game" (Death Toll deck, group D, CR 701.15a, 701.15b, 611.2b; Rendmaw, Creaking Nest): the tokens the instruction before it
- * created (each player's, the engine's `moved`) are goaded by the controller of the ability with no end. The engine's `goad` with `forever`. Not read: a goad with an end ("until your next
+ * created (each player's, the engine's `moved`) are goaded by the controller of the ability with no end. The engine's `goad` with `forever`. "The tokens are goaded for as long as ~
+ * remains on the battlefield" (The War Games) ends as the permanent leaves: `whileSourceRemains`. Not read: another end ("until your next
  * turn"), another group ("the creatures", "those tokens"), the active voice ("goad the tokens"), "each of them", another duration.
  */
 export const EFFECT_TOKENS_GOADED = defineRule<Clauses>({
@@ -210,6 +211,8 @@ export const EFFECT_TOKENS_GOADED = defineRule<Clauses>({
     // Nettling Nuisance (issue 138): the one token the instruction before it created.
     'the token is goaded for the rest of the game',
     'The token is goaded for the rest of the game',
+    // The War Games: the goad ends as the Saga leaves the battlefield.
+    'The tokens are goaded for as long as ~ remains on the battlefield',
   ],
   rejects: [
     'the tokens are goaded',
@@ -227,9 +230,13 @@ export const EFFECT_TOKENS_GOADED = defineRule<Clauses>({
   parse: single(
     'effect.tokens-goaded',
     spanned(
-      pattern(/the (?:tokens are|token is) goaded for the rest of the game(?![\p{L}\p{N}])/iu),
+      pattern(
+        /the (?:tokens are|token is) goaded for (?:the rest of the game|as long as ~ remains on the battlefield)(?![\p{L}\p{N}])/iu,
+      ),
     ),
     (found) => {
+      // The War Games: the tokens every player created, which no pronoun names; the lowering reads them as the engine's `moved`.
+      if (/as long as/iu.test(found.value[0])) return { verb: 'goadCreatedTokens', args: {} };
       // "the tokens" are the tokens the instruction before it made, which the binding pass names for "that token": the noun is that pronoun (the engine's `moved` holds all of them).
       const objects: IrNoun = {
         kind: 'noun',

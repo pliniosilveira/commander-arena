@@ -96,7 +96,13 @@ const GRANT_KEYWORD_YOUR_TURN: Lowering<IrClause, Effects> = {
     if (word?.kind !== 'keywordName' || word.protection !== undefined) return failure(clause);
     if (clause.duration?.scope !== 'untilEndOfTurn') return failure(clause);
     const kind = keywordKind(word.name);
-    if (kind === undefined || !isGrantable(kind) || kind === 'riot' || kind === 'unleash')
+    if (
+      kind === undefined ||
+      !isGrantable(kind) ||
+      kind === 'riot' ||
+      kind === 'unleash' ||
+      kind === 'readAhead'
+    )
       return failure(clause);
     const objects = objectSelectorOf(subject, ctx);
     if (!objects.ok) return objects;
@@ -127,7 +133,10 @@ const SWITCH_SELF_PT: Lowering<IrClause, Effects> = {
     if (subject?.kind !== 'noun') return failure(clause);
     // `~` itself, or (Inversion Behemoth, CR 115.1) each of a slot of any number of targets.
     const anyNumberTargets = subject.det === 'target' && subject.anyNumber === true;
-    if (subject.det !== 'self' && !anyNumberTargets) return failure(clause);
+    // "each creature's" (Reverse the Polarity).
+    if (subject.det !== 'self' && subject.det !== 'each' && !anyNumberTargets) {
+      return failure(clause);
+    }
     if (clause.duration?.scope !== 'untilEndOfTurn') return failure(clause);
     const objects = objectSelectorOf(subject, ctx);
     if (!objects.ok) return objects;

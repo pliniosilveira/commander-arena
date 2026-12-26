@@ -654,11 +654,17 @@ function basePowerSuffix(plural: boolean): Parser<BasePt> {
 
 /**
  * " with power less than ~'s power" (Auron, Venerated Guardian, CR 208.1): the object's power is less than the power of the permanent with the ability, as it is now (the engine's
- * `powerLessThanSource`). Not read: "or equal to", another object's power ("target creature's power"), a number.
+ * `powerLessThanSource`). "or equal to" is `powerAtMostSource`. Not read: another object's power ("target creature's power"), a number.
  */
-const powerLessThanSelf: Parser<boolean> = map(
-  pattern(new RegExp(` with power less than (?:this creature|~)['’]s power${BOUNDARY}`, 'iu')),
-  () => true,
+const powerLessThanSelf: Parser<'less' | 'atMost'> = map(
+  // The Master, Mesmerist: "or equal to" includes the source's own power.
+  pattern(
+    new RegExp(
+      ` with power less than( or equal to)? (?:this creature|~)['’]s power${BOUNDARY}`,
+      'iu',
+    ),
+  ),
+  (m) => (m[1] === undefined ? 'less' : 'atMost'),
 );
 
 /**
@@ -891,7 +897,7 @@ export function permanentPhrase(
     noCounter: true | string | undefined;
     aboveBase: 'base' | 'toughness' | false;
     basePower: BasePt | undefined;
-    lessThanSelf: boolean;
+    lessThanSelf: false | 'less' | 'atMost';
     lesser: boolean;
   }> = (ctx, pos) => {
     const control = optional(EVENT_CONTROL_SUFFIX, undefined)(ctx, pos);
@@ -951,7 +957,7 @@ export function permanentPhrase(
     const basePower = optional(quiet(basePowerSuffix(plural)), undefined)(ctx, aboveBase.pos);
     if (!basePower.ok) return basePower;
     // "creature defending player controls with power less than ~'s power" (Auron, Venerated Guardian).
-    const lessThanSelf = optional(quiet(powerLessThanSelf), false)(ctx, basePower.pos);
+    const lessThanSelf = optional(quiet(powerLessThanSelf), false as const)(ctx, basePower.pos);
     if (!lessThanSelf.ok) return lessThanSelf;
     // Clement, the Worrywort (CR 202.3, 603.2): "target creature you control with lesser mana value": less than the mana value of the permanent the trigger is about, which the
     // lowering reads (only in the trigger of a permanent entering).
@@ -1100,7 +1106,8 @@ export function permanentPhrase(
           ...(aboveBase === 'base' ? { powerAboveBase: true as const } : {}),
           ...(aboveBase === 'toughness' ? { toughnessAbovePower: true as const } : {}),
           ...(basePower === undefined ? {} : basePower),
-          ...(lessThanSelf ? { powerLessThanSource: true as const } : {}),
+          ...(lessThanSelf === 'less' ? { powerLessThanSource: true as const } : {}),
+          ...(lessThanSelf === 'atMost' ? { powerAtMostSource: true as const } : {}),
           ...(lesser ? { lesserThanTriggerSubject: true as const } : {}),
         },
         compared,

@@ -23,7 +23,7 @@ import {
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { defineRule, node, spanned } from '../registry';
-import { CREATURE_TYPES } from './creature-types';
+import { CREATURE_TYPES, creatureTypeOf, MULTIWORD_FORMS } from './creature-types';
 import {
   BOUNDARY,
   CARD_TYPES,
@@ -41,7 +41,15 @@ import {
 
 /** A subtype as written on a card: one capitalized word ("Forest", "Aura"), CR 205.3b. */
 const SUBTYPE_WORD = '[A-Z][a-z]+(?:-[A-Z][a-z]+)?';
-const SUBTYPE = map(pattern(new RegExp(`${SUBTYPE_WORD}${BOUNDARY}`, 'u')), (m) => m[0]);
+const ONE_SUBTYPE = map(pattern(new RegExp(`${SUBTYPE_WORD}${BOUNDARY}`, 'u')), (m) => m[0]);
+/** A subtype, the two-word creature type ("Time Lord", CR 205.3m) read first. */
+const SUBTYPE: Parser<string> = choice(
+  map(
+    pattern(new RegExp(`(?:${MULTIWORD_FORMS.join('|')})${BOUNDARY}`, 'iu')),
+    (m) => creatureTypeOf(m[0]) ?? m[0],
+  ),
+  ONE_SUBTYPE,
+);
 /**
  * Radioactive Spider (CR 205.3a, 205.3m): "a Spider Hero card": two or more creature types said one after the other are a card that has all
  * of them. Only creature types are read this way, so a run of other capitalized words is not taken for subtypes.
@@ -226,8 +234,16 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
     // "tapped" and "untapped" mean nothing for a card in a library.
     if (parts.tapped !== undefined) return fail(ctx, pos);
     const kind = choice<
-      { types: string[] } | { subtype: string } | { subtypes: string[] } | { permanent: true }
+      | { types: string[] }
+      | { subtype: string; types?: string[] }
+      | { subtypes: string[] }
+      | { permanent: true }
     >(
+      // "a Time Lord creature card", "a Goblin creature card" (CR 205.3m): one creature type before the card type "creature".
+      map(
+        sequence(SUBTYPE, pattern(new RegExp(` creature(?= cards?${BOUNDARY})`, 'u'))),
+        ([subtype]) => ({ subtype, types: ['creature'] }),
+      ),
       // "a snow permanent card", "a nonland permanent card" (D-260, CR 110.1, 205.4g): a card of any of the permanent types, less those the "non" words leave out.
       map(pattern(new RegExp(`permanent${BOUNDARY}`, 'iu')), () => ({ permanent: true as const })),
       map(typeWords(CARD_TYPES, false), (t) => ({ types: t })),
@@ -334,7 +350,7 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
       'library',
       {
         ...parts,
-        types: 'types' in kinds ? kinds.types : [],
+        types: 'types' in kinds ? (kinds.types ?? []) : [],
         keywords: withKeyword?.ok === true ? [withKeyword.value.keyword] : [],
       },
       ctx.text.slice(pos, end),
@@ -419,6 +435,9 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
     'a basic land card',
     'a card',
     'a creature card',
+    'a Goblin creature card',
+    'a Time Lord creature card',
+    'a Time Lord card',
     'an artifact card',
     'a Forest card',
     'a Plains, Island, Swamp, or Mountain card',

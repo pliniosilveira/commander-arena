@@ -281,7 +281,7 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'player') return choosePlayerOption(view, d);
   if (d.purpose === 'cardName') return chooseCardNameOption(view, d);
   // CR 201.4 (Predict, Conundrum Sphinx): "choose a card name" as an effect resolves, the name most of its own cards have (casual-chosen-subject.ts).
-  if (d.purpose === 'resolvingCardName') return chooseResolvingCardName(d);
+  if (d.purpose === 'resolvingCardName') return chooseResolvingCardName(view, d);
   // D-451 (CR 702.16, 608.2d): "gains protection from the color of your choice", the color that threatens the protected permanents (casual-protection.ts).
   if (d.purpose === 'protectionColor') return chooseProtectionColor(view, d);
   // D-514 (CR 702.16a, 608.2d): "gains protection from the card type of your choice", the card type that threatens the protected permanents (casual-protection.ts).

@@ -365,7 +365,11 @@ export function modesDecision(
       legal: sets.some((s) => s.includes(index)),
     })),
     min: modal.choose.min,
-    max: modeLimit(state, modal, ctx),
+    // CR 107.3 ("choose X"): the dialog says "up to" the most the caster can pay for, not the cap on the sets listed.
+    max:
+      modal.choose.countIsX === true
+        ? sets.reduce((most, s) => Math.max(most, s.length), 0)
+        : modeLimit(state, modal, ctx),
     ...(modal.choose.repeatable === true ? { repeatable: true as const } : {}),
     ...(modal.choose.allOrNone === true ? { allOrNone: true as const } : {}),
     sets,

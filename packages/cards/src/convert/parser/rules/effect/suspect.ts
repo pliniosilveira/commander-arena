@@ -168,7 +168,7 @@ export const EFFECT_GOADED_WHILE_YOU_CONTROL = defineRule<Clauses>({
 /**
  * `effect.goad-per-opponent`: "for each opponent, goad up to one target creature that opponent controls" (Havoc Eater; CR 115.1, 601.2c: one slot that takes at most one target of
  * each opponent; CR 701.15a: goad). The same slot as the exile and destroy of "for each opponent" (the engine's `onePerOpponent`), read for goad. "Up to one" only, since an opponent
- * who controls no creature cannot be chosen. Not read: a count other than "up to one", "for each player", "that player controls", a stated controller, a duration.
+ * who controls no creature cannot be chosen. "That player controls" reads the same. Not read: a count other than "up to one", "for each player", a stated controller, a duration.
  */
 export const EFFECT_GOAD_PER_OPPONENT = defineRule<Clauses>({
   id: 'effect.goad-per-opponent',
@@ -178,6 +178,7 @@ export const EFFECT_GOAD_PER_OPPONENT = defineRule<Clauses>({
   examples: [
     'for each opponent, goad up to one target creature that opponent controls',
     'For each opponent, goad up to one target creature that opponent controls',
+    'for each opponent, goad up to one target creature that player controls',
   ],
   rejects: [
     'for each opponent, goad target creature that opponent controls',
@@ -195,7 +196,11 @@ export const EFFECT_GOAD_PER_OPPONENT = defineRule<Clauses>({
     const id = 'effect.goad-per-opponent';
     const head = literal('for each opponent, goad up to one target ')(ctx, pos);
     if (!head.ok) return head;
-    const noun = perOpponentNoun(ctx, pos, 'goad', head.pos, id, false, 'opponent');
+    // Sontaran General writes "that player controls" for "that opponent controls".
+    const byOpponent = perOpponentNoun(ctx, pos, 'goad', head.pos, id, false, 'opponent');
+    const noun = byOpponent.ok
+      ? byOpponent
+      : perOpponentNoun(ctx, pos, 'goad', head.pos, id, false, 'player');
     if (!noun.ok) return noun;
     if (noun.value.filter.types?.length !== 1 || noun.value.filter.types[0] !== 'creature') {
       return fail(ctx, pos);

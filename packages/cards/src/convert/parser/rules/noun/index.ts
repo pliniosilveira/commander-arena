@@ -36,6 +36,7 @@ import { CHOOSE_NOUN_RULES, NOUN_UP_TO_GRAVEYARD_CARDS, NOUN_UP_TO_ONE_PERMANENT
 import { CHOSEN_BY_PLAYER_NOUN_RULES } from './chosen-by-player';
 import { COLOR_CHOICE_NOUN_RULES } from './color-choice';
 import {
+  NOUN_EACH_DESTROYED_CREATURE_CONTROLLER,
   NOUN_EACH_EXILED_CONTROLLER,
   NOUN_EACH_GRAVEYARDED_CONTROLLER,
   NOUN_ITS_CONTROLLER,
@@ -88,6 +89,7 @@ import { JUDITH_REANIMATE_NOUN_RULES } from './judith-reanimate';
 import { KLINGON_FURY_NOUN_RULES } from './klingon-fury';
 import { KORVOLD_EARLY_NOUN_RULES, KORVOLD_NOUN_RULES } from './korvold';
 import { LIBRARY_NOUN_RULES } from './library';
+import { NOUN_LIBRARY_CARD_LIST } from './library-list';
 import { NOUN_LIBRARY_CARD_MANA_COST } from './library-mana-cost';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER } from './library-mv-below-power';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BOUND } from './library-mv-bound';
@@ -145,6 +147,8 @@ import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stac
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { EXCEPT_FOR_SUBTYPES, withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
+import { NOUN_TARGET_NAMED } from './target-named';
+import { TEN_MASTERS_NOUN_RULES } from './ten-masters';
 import { THAT_MANY_GRAVEYARD_NOUN_RULES } from './that-many-graveyard';
 import { fromThatPlayersGraveyard } from './that-players-graveyard';
 import { THOSE_CARDS_NOUN_RULES } from './those-cards';
@@ -1757,6 +1761,7 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each creature you control other than ~',
     // Blast Zone (CR 202.3, 122.1): the exact mana value is the number of counters of one kind on this permanent.
     'each nonland permanent with mana value equal to the number of charge counters on ~',
+    'each nonland permanent with mana value less than or equal to the number of time counters on ~',
     // Oblivion Stone (CR 122.1): the permanents with no counter of the kind named.
     'each nonland permanent without a fate counter on it',
     // Wave Goodbye (CR 122.1): no counter of any kind.
@@ -1800,6 +1805,7 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each creature you control except for tokens you control',
     'each token except for tokens you control',
     'each creature except for creatures you control',
+    "each creature you control that didn't attack this turn",
   ],
   parse: node<{ filter: IrFilter; other: boolean }, IrNoun>(
     ID.eachPermanent,
@@ -1821,6 +1827,11 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
                 pattern(/ that didn['’]t enter this turn(?![\p{L}\p{N}])/iu),
                 () => 'not' as const,
               ),
+              // The Fifth Doctor (CR 400.7, 508.1): neither declared as an attacker nor entered this turn.
+              map(
+                pattern(/ that didn['’]t attack or enter this turn(?![\p{L}\p{N}])/iu),
+                () => 'neither' as const,
+              ),
               // Shaile, Dean of Radiance (CR 400.7, 110.2): came in under the control of the ability's controller.
               map(
                 literal(' that entered the battlefield under your control this turn'),
@@ -1837,8 +1848,15 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
           // "each nonland permanent with mana value equal to the number of charge counters on ~" (Blast Zone, CR 202.3, 122.1): the exact mana value is the counters of this permanent.
           optional(
             map(
-              sequence(literal(' with mana value equal to '), NUMBER_OF_COUNTERS(ID.eachPermanent)),
-              ([, amount]) => amount,
+              sequence(
+                // The Moment (CR 202.3, 122.1): "less than or equal to" is at most the counters, "equal to" is exactly that many.
+                choice(
+                  map(literal(' with mana value equal to '), () => true),
+                  map(literal(' with mana value less than or equal to '), () => false),
+                ),
+                NUMBER_OF_COUNTERS(ID.eachPermanent),
+              ),
+              ([exact, amount]) => ({ exact, amount }),
             ),
             null,
           ),
@@ -1880,8 +1898,12 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
                 ],
               }
             : {}),
-          ...(entered === 'not'
-            ? { ...filter, notEnteredThisTurn: true as const }
+          ...(entered === 'not' || entered === 'neither'
+            ? {
+                ...filter,
+                notEnteredThisTurn: true as const,
+                ...(entered === 'neither' ? { notAttackedThisTurn: true as const } : {}),
+              }
             : entered
               ? {
                   ...filter,
@@ -1893,7 +1915,10 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
           ...(toughnessX ? { toughnessAtMostX: true as const } : {}),
           ...(limit === null
             ? {}
-            : { manaValueAtMostAmount: limit, manaValueExact: true as const }),
+            : {
+                manaValueAtMostAmount: limit.amount,
+                ...(limit.exact ? { manaValueExact: true as const } : {}),
+              }),
         },
         other: other || otherThanSelf,
       }),
@@ -2061,6 +2086,7 @@ export const NOUN_RULES = [
   ...LOREHOLD_G2_NOUN_RULES,
   // Mystic Intellect deck (issue 204, Runic Repetition): "target exiled card with flashback you own".
   ...EXILED_CARD_NOUN_RULES,
+  ...TEN_MASTERS_NOUN_RULES,
   // Espers to Magicite (issue 97): "up to one target creature card exiled this way", read by `effect.choose-card-exiled-this-way` only.
   ...ESPERS_NOUN_RULES,
   // D-517 (Hylda deck, group 2): "those creatures" and "X target creatures".
@@ -2183,9 +2209,12 @@ export const NOUN_RULES = [
   NOUN_EACH_EXILED_CONTROLLER,
   // Terastodon: "for each permanent put into a graveyard this way, its controller".
   NOUN_EACH_GRAVEYARDED_CONTROLLER,
+  NOUN_EACH_DESTROYED_CREATURE_CONTROLLER,
+  NOUN_TARGET_NAMED,
   NOUN_ATTACKED_BY_IT,
   ...SUBJECT_NOUN_RULES,
   ...CHOOSE_NOUN_RULES,
+  NOUN_LIBRARY_CARD_LIST,
   ...LIBRARY_NOUN_RULES,
   // Finale of Devastation: "a creature card with mana value X or less" in a search.
   NOUN_LIBRARY_CARD_MANA_VALUE_X,

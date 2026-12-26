@@ -11,6 +11,7 @@ import { activationCount, resolutionCount } from './action-taken';
 import { amountOf, playerStatOf, statOf, thisWayCount } from './amounts';
 import {
   attachedControlledByAnother,
+  attachedIsAttacking,
   attackingAloneHolds,
   blockingOrBlockedByHolds,
 } from './blocked-by';
@@ -106,6 +107,8 @@ export interface ConditionContext {
    */
   readonly targets?: readonly ChosenTarget[];
   readonly moved?: readonly ObjectId[];
+  /** The matching creatures of an `attackBatch` trigger, for an `attackersTotalPower` bound (Vulpine Harvester; CR 508.1). */
+  readonly triggerAttackers?: readonly ObjectId[];
   /** The permanents sacrificed to pay the cost of the activated ability that is resolving, for `sacrificedAsCost` (D-584, CR 602.2b). Absent for any other spell or ability. */
   readonly costSacrificed?: readonly ObjectId[];
   /** The cards discarded to pay the cost of the activated ability that is resolving, for `discardedAsCostMatches` (CR 602.2b, 701.9a). Absent for any other spell or ability. */
@@ -296,6 +299,11 @@ export function evaluateCondition(
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source !== null && source.stack?.alt === 'foretell';
     }
+    case 'emergeCostPaid': {
+      // CR 702.119a, 608.2h: the permanent (or the resolving spell) remembers the toughness sacrificed for its emerge cost; last-known information once it has left (CR 113.7a).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return (source?.emergeToughness ?? source?.stack?.emergeToughness) !== undefined;
+    }
     case 'manaColorSpent': {
       // CR 601.2h, 400.7d (Patagia Viper): mana of the color was spent on the spell the source is (on the stack) or the permanent came from; last-known information once it has left
       // (CR 113.7a). A permanent that was not cast remembers no mana, so the condition does not hold for it.
@@ -462,7 +470,11 @@ export function evaluateCondition(
       const limit = amountOf(
         state,
         condition.amount,
-        { controller: ctx.controller, source: ctx.source },
+        {
+          controller: ctx.controller,
+          source: ctx.source,
+          ...(ctx.triggerAttackers === undefined ? {} : { triggerAttackers: ctx.triggerAttackers }),
+        },
         [],
       );
       return condition.kind === 'manaValueAtLeastAmount' ? value >= limit : value <= limit;
@@ -1144,6 +1156,11 @@ export function evaluateCondition(
       // CR 506.5: read from the combat in progress for the source of the ability, as a static ability reads it.
       const source = ctx.source === null ? undefined : state.objects[ctx.source];
       return source !== undefined && attackingAloneHolds(state, condition, source);
+    }
+    case 'attachedIsAttacking': {
+      // CR 508.1 (Ace's Baseball Bat): read for the source of the ability, as a static ability reads it.
+      const source = ctx.source === null ? undefined : state.objects[ctx.source];
+      return source !== undefined && attachedIsAttacking(state, source);
     }
     case 'attachedControlledByAnother': {
       // CR 303.4e, 613.1b (Dog Umbra): read for the source of the ability, as a static ability reads it.

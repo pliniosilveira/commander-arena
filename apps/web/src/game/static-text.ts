@@ -404,6 +404,13 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
       if (subject === null || blockers === null) return null;
       return `${subject.text} can't be blocked by ${blockers}`;
     }
+    case 'mustBeBlockedBy': {
+      // CR 509.1c (Ace's Baseball Bat): "must be blocked by a Dalek if able".
+      const subject = subjectWords(effect.subject, ctx);
+      const blocker = effect.blockers.subtypes?.join(' or ');
+      if (subject === null || blocker === undefined) return null;
+      return `${subject.text} must be blocked by a ${blocker} if able`;
+    }
     case 'spellsCantBeCountered': {
       // D-185 (CR 101.2): "Creature spells you control can't be countered".
       const spells = spellsPhrase(effect.spells);

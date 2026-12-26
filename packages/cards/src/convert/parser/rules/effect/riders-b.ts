@@ -9,13 +9,13 @@ import { type Clauses, single } from './operands';
 /**
  * `effect.restrict-those-until-next-turn`: "until your next turn, those creatures can't block" (Taunt from the Rampart: "Goad all creatures your opponents control. Until your next turn, those
  * creatures can't block."; CR 611.2a, 611.2c, 500.1, 509.1b). The creatures are the group the sentence before it named, as that sentence left them (the lowering reads it from there
- * and refuses the sentence after any other); they can't block until the next turn of the controller of the effect begins. Not read: another restriction, another duration, "this turn",
+ * and refuses the sentence after any other); they can't block until the next turn of the controller of the effect begins. Not read: another restriction, another duration ("this turn" alone is read),
  * another subject ("they", "those creatures you control", "target creatures"), a singular.
  */
 export const EFFECT_RESTRICT_THOSE = defineRule<Clauses>({
   id: 'effect.restrict-those-until-next-turn',
   family: 'effect',
-  leading: ['until'],
+  leading: ['until', 'those'],
   cites: [
     'CR 611.2a (Continuous Effects)',
     'CR 611.2c (Continuous Effects)',
@@ -24,6 +24,7 @@ export const EFFECT_RESTRICT_THOSE = defineRule<Clauses>({
   ],
   examples: [
     "until your next turn, those creatures can't block",
+    "those creatures can't block this turn",
     'Until your next turn, those creatures can’t block',
   ],
   rejects: [
@@ -41,7 +42,12 @@ export const EFFECT_RESTRICT_THOSE = defineRule<Clauses>({
   ],
   parse: single(
     'effect.restrict-those-until-next-turn',
-    spanned(pattern(/until your next turn, those creatures can['’]t block(?![\p{L}\p{N}])/iu)),
+    // Sontaran General: "Those creatures can't block this turn." (this turn only).
+    spanned(
+      pattern(
+        /(?:(until your next turn), those creatures can['’]t block(?![\p{L}\p{N}])|those creatures can['’]t block this turn(?![\p{L}\p{N}]))/iu,
+      ),
+    ),
     (found) => {
       const kind: IrArg = {
         kind: 'restrictionKind',
@@ -51,7 +57,7 @@ export const EFFECT_RESTRICT_THOSE = defineRule<Clauses>({
       };
       const duration: IrDuration = {
         kind: 'duration',
-        scope: 'untilYourNextTurn',
+        scope: found.value[1] === undefined ? 'untilEndOfTurn' : 'untilYourNextTurn',
         span: found.span,
         rule: 'effect.restrict-those-until-next-turn',
       };

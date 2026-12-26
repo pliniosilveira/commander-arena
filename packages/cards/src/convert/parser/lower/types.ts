@@ -420,6 +420,8 @@ export interface LowerContext {
    * "those creatures" are every creature of the declaration (the engine's `triggerAttackers`).
    */
   attackBatchThose: boolean;
+  /** True in the body of "Whenever you attack with one or more Insects" (Vrestin, CR 508.1, 603.2c): a batch of attackers of a kind, whose "each of them" are the ones counted. */
+  attackBatchKind: boolean;
   /** True in the body of "Whenever one or more Devils you control attack one or more players" (Zurzoth, CR 508.6, 603.2c): "those players" are the players the counted creatures attack. */
   attackedPlayersTrigger: boolean;
   /** True in the body of "Whenever this creature attacks" (issue 144, CR 508.4): the source is the attacker, so a token "tapped and attacking" attacks whom it attacks (`enterAttacking`). */
@@ -1008,6 +1010,7 @@ export function newContext(
     entersTrigger: false,
     tapsTrigger: false,
     attackBatchThose: false,
+    attackBatchKind: false,
     attackedPlayersTrigger: false,
     selfAttackTrigger: false,
     attackingSourceEntersTrigger: false,

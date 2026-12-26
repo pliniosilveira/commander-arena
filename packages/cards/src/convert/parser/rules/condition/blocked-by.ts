@@ -141,6 +141,48 @@ export const CONDITION_ATTACKING_ALONE = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.host-is-attacking`: "enchanted creature is attacking", "equipped creature is attacking" (Ace's Baseball Bat; CR 508.1, 303.4b, 301.5a). The engine's `attachedIsAttacking`.
+ * Not read: "attacks", "is attacking alone" (`condition.attacking-alone`), "is blocking", "~ is attacking" (`condition.this-attacking`), another creature, a negative.
+ */
+export const CONDITION_HOST_IS_ATTACKING = defineRule<IrCondition>({
+  id: 'condition.host-is-attacking',
+  family: 'condition',
+  leading: ['enchanted', 'equipped'],
+  cites: ['CR 508.1 (Declare Attackers Step)', 'CR 301.5a (Equipment)', 'CR 303.4b (Auras)'],
+  examples: ['equipped creature is attacking', 'enchanted creature is attacking'],
+  rejects: [
+    'equipped creature is attacking alone',
+    'equipped creature attacks',
+    'equipped creature is blocking',
+    'equipped creature is attacking.',
+    'target creature is attacking',
+    'equipped creature is attacking or blocking',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `(enchanted|equipped) creature is attacking${BOUNDARY}(?! (?:alone|or|and)${BOUNDARY})`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const via = (r.value.value[1] ?? '').toLowerCase() === 'enchanted' ? 'enchanted' : 'equipped';
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'hostAttacking', via },
+        span: r.value.span,
+        rule: 'condition.host-is-attacking',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.another-player-controls-host`: "another player controls enchanted creature", "another player controls equipped creature" (Dog Umbra; CR 303.4e, 611.3a, 613.1b: the
  * controller of an Aura and the controller of the permanent it enchants may differ). The engine's `attachedControlledByAnother`. Not read: "an opponent controls ...", "you control
  * ...", another permanent than the one attached to.
@@ -187,5 +229,6 @@ export const CONDITION_ANOTHER_PLAYER_CONTROLS_HOST = defineRule<IrCondition>({
 export const BLOCKED_BY_CONDITION_RULES = [
   CONDITION_BLOCKING_OR_BLOCKED_BY,
   CONDITION_ATTACKING_ALONE,
+  CONDITION_HOST_IS_ATTACKING,
   CONDITION_ANOTHER_PLAYER_CONTROLS_HOST,
 ];

@@ -936,6 +936,14 @@ export function lowerCondition(
         ? ok({ kind: 'attackingAlone', of: { kind: 'attached' } })
         : failure(c, []);
     }
+    case 'hostAttacking': {
+      // "As long as equipped creature is attacking" (Ace's Baseball Bat, CR 508.1): the combat in progress, read for a static ability of the attachment the word names.
+      const blocked = missingFeatures(['condition:attachedIsAttacking']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.staticCondition !== true) return failure(c, []);
+      if (!(ctx.faceSubtypes ?? []).includes(HOST_KIND[test.via])) return failure(c, []);
+      return ok({ kind: 'attachedIsAttacking' });
+    }
     case 'attachedControlledByAnother': {
       // "As long as another player controls enchanted creature" (Dog Umbra, CR 303.4e, 613.1b): read for a static ability of an Aura or Equipment (the face's own word, `via`).
       const blocked = missingFeatures(['condition:attachedControlledByAnother']);
@@ -2288,6 +2296,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackingAlone',
   'condition:subjectWasAloneInCombat',
   'condition:notAddedManaWithThisAbility',
+  'condition:attachedIsAttacking',
   'condition:attachedControlledByAnother',
   // D-427 (Danitha group 3): "as long as ~ entered this turn".
   'condition:thisEnteredThisTurn',

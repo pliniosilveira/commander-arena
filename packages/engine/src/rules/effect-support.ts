@@ -20,7 +20,7 @@ import { drawSkippedBy, drawsFromBottom, drawWinBy, emptyLibraryReturnBy } from 
 import { layoutParts } from './layouts';
 import { gainLife, type LifeGainResult } from './life-gain';
 import { lifeLossAfterReplacements } from './life-loss';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { drawLimitReached } from './player-protection';
 import { prepareCardOf } from './prepare';
 import { resolveObjects, type SelectContext } from './select';
@@ -235,7 +235,7 @@ export function loseLifeOf(
   amount: number,
 ): StepOutcomeLike & { readonly lost: number } {
   const s = getSeat(state, seat);
-  if (amount <= 0 || lifeTotalIsLocked(state, seat)) return { state, events: [], lost: 0 };
+  if (amount <= 0 || lifeLossIsLocked(state, seat)) return { state, events: [], lost: 0 };
   const lost = lifeLossAfterReplacements(state, seat, amount);
   return {
     state: loseLifeBy(state, seat, lost),

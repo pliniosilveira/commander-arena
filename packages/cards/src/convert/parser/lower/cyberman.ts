@@ -18,6 +18,8 @@ const numberOf = (clause: IrClause): number => {
   return count?.kind === 'number' ? count.value : 0;
 };
 
+type MoveToZone = Extract<Effect, { kind: 'moveToZone' }>;
+
 const enter = (objects: ObjectSelector): Effect => ({
   kind: 'moveToZone',
   objects,
@@ -37,6 +39,27 @@ const TURN_CYBERMAN: Lowering<IrClause, Effects> = {
       (objects): Effect => ({ kind: 'turnFaceDown', objects, as: 'cyberman' }),
       'objects',
       {},
+    );
+  },
+};
+
+const RETURN_CYBERMAN: Lowering<IrClause, Effects> = {
+  head: 'returnCyberman',
+  id: 'lower.return-face-down-tapped-cyberman',
+  needs: ['effect:moveToZone', 'selector:triggerSubject'],
+  lower(clause, ctx) {
+    return eachObject(
+      clause,
+      ctx,
+      // CR 400.7: after a death it is the card in the graveyard (D-230), not the permanent the trigger is about.
+      (objects): Effect => ({
+        ...(enter(
+          objects.kind === 'triggerSubject' ? { kind: 'triggerCard' } : objects,
+        ) as MoveToZone),
+        tapped: true,
+      }),
+      'objects',
+      { triggerSubject: true },
     );
   },
 };
@@ -97,6 +120,7 @@ const MILL_EXILE_GRAVEYARD: Lowering<IrClause, Effects> = {
 
 export const CYBERMAN_LOWERINGS = [
   TURN_CYBERMAN,
+  RETURN_CYBERMAN,
   PUT_TOP_CYBERMEN,
   PUT_MILLED_CYBERMEN,
   PUT_EXILED_CYBERMEN,

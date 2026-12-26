@@ -113,7 +113,10 @@ export function lowerTokenAbilities(
   if (more.length > 0) {
     const attached = (a: Ability): boolean =>
       a.kind === 'static' &&
-      (a.static.kind === 'modifyPt' || a.static.kind === 'grantKeyword') &&
+      (a.static.kind === 'modifyPt' ||
+        a.static.kind === 'grantKeyword' ||
+        // CR 701.15a (The Rani): "gets +2/+2 and is goaded".
+        a.static.kind === 'goaded') &&
       a.static.subject.kind === 'attached';
     return attachedStatics && lowered.value.every(attached)
       ? { ok: true, value: lowered.value, rule: quoted.rule }
@@ -130,6 +133,12 @@ export function lowerTokenAbilities(
       return { ok: true, value: [only], rule: quoted.rule };
     }
     return only.static.kind === 'characteristicPt' ||
+      // CR 601.2f, 113.6 (The Eleventh Hour): "Doctor spells you cast cost {1} less to cast."
+      only.static.kind === 'costReduction' ||
+      // CR 615.1 (The Girl in the Fireplace): "Prevent all damage that would be dealt to this token."
+      only.static.kind === 'preventDamageToThis' ||
+      // CR 611.3a, 613.1f (The Girl in the Fireplace): "Doctors you control have horsemanship."
+      (only.static.kind === 'grantKeyword' && only.static.subject.kind === 'filter') ||
       only.static.kind === 'crewSaddleBonus' ||
       // CR 611.3a, 613.4c (Digsite Engineer, Minn, Wily Illusionist): "This token gets +1/+1 for each artifact you control.", a bonus of the token to itself.
       (only.static.kind === 'modifyPt' && only.static.subject.kind === 'this') ||

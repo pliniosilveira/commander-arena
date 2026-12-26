@@ -800,11 +800,17 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       return 'Whenever one or more cards are put into exile from your library and/or your graveyard';
     case 'exiledBatch':
       // CR 603.2c, 406.1 (Hero of Bretagard, Ranar the Ever-Watchful).
+      if (trigger.otherCards === true) {
+        return 'Whenever one or more other cards are put into exile from anywhere';
+      }
       return trigger.fromYourHand === true && trigger.permanentsByYou === true
         ? 'Whenever one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield'
         : trigger.fromYourHand === true
           ? 'Whenever one or more cards are put into exile from your hand'
           : 'Whenever a spell or ability you control exiles one or more permanents from the battlefield';
+    case 'phasedOutBatch':
+      // CR 702.26 (The War Doctor).
+      return 'Whenever one or more other permanents phase out';
     case 'putIntoGraveyard': {
       // CR 603.2, 603.2c: "Whenever a land card is put into your graveyard from anywhere", "one or more land cards ... for the first time each turn".
       const base = discardedCardWords(trigger.filter);

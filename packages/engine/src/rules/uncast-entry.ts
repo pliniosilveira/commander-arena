@@ -42,16 +42,8 @@ export function exiledForNotBeingCast(state: GameState, entry: UncastEntry): boo
     }
   }
   if (effects.length === 0) return false;
-  const { entering, copy, asCreature } = entry;
-  let there: GameState = {
-    ...state,
-    objects: { ...state.objects, [entering.id]: entering },
-    battlefield: [...state.battlefield, entering.id],
-  };
-  if (copy !== undefined) {
-    there = becomeCopyAsItEnters(there, entering.id, copy.rule, copy.copied, copy.controller).state;
-  }
-  if (asCreature !== undefined) there = enterAsCreature(there, entering.id, asCreature);
+  const there = asItWouldExist(state, entry);
+  const { entering } = entry;
   const object = there.objects[entering.id];
   return (
     object !== undefined &&
@@ -64,4 +56,26 @@ export function exiledForNotBeingCast(state: GameState, entry: UncastEntry): boo
       ),
     )
   );
+}
+
+/** The state with the permanent of `entry` on the battlefield as it would be once it has entered (CR 614.12): with the copy it enters as and the creature it becomes. */
+function asItWouldExist(state: GameState, entry: UncastEntry): GameState {
+  const { entering, copy, asCreature } = entry;
+  let there: GameState = {
+    ...state,
+    objects: { ...state.objects, [entering.id]: entering },
+    battlefield: [...state.battlefield, entering.id],
+  };
+  if (copy !== undefined) {
+    there = becomeCopyAsItEnters(there, entering.id, copy.rule, copy.copied, copy.controller).state;
+  }
+  if (asCreature !== undefined) there = enterAsCreature(there, entering.id, asCreature);
+  return there;
+}
+
+/** Whether the permanent of `entry` would be a creature as it enters (CR 614.12; Don't Blink). */
+export function wouldEnterAsCreature(state: GameState, entry: UncastEntry): boolean {
+  const there = asItWouldExist(state, entry);
+  const object = there.objects[entry.entering.id];
+  return object !== undefined && derive(there, object).types.includes('creature');
 }

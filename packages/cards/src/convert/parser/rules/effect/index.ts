@@ -65,6 +65,7 @@ import { BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES } from './becomes-copy-except-ty
 import { BECOMES_COPY_EXILED_EFFECT_RULES } from './becomes-copy-exiled';
 import { BECOMES_COPY_GRAVEYARD_EFFECT_RULES } from './becomes-copy-graveyard';
 import { BECOMES_LEGENDARY_CREATURE_EFFECT_RULES } from './becomes-legendary-creature';
+import { BECOMES_NAMED_CREATURE_EFFECT_RULES } from './becomes-named-creature';
 import { BECOMES_PERMANENTLY_EFFECT_RULES } from './becomes-permanently';
 import { BERSERKER_EFFECT_RULES } from './berserker';
 import { BITE_RULES, DAMAGE_AMOUNT } from './bite';
@@ -228,6 +229,7 @@ import { EXILE_GROUP_SEARCH_THAT_MANY_EFFECT_RULES } from './exile-group-search-
 import { EXILE_INSTEAD_THIS_TURN_RULES } from './exile-instead-this-turn';
 import { EXILE_MANIFEST_PILE_EFFECT_RULES } from './exile-manifest-pile';
 import { EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES } from './exile-one-per-card-type';
+import { EXILE_OWN_CREATURE_EFFECT_RULES } from './exile-own-creature';
 import { EXILE_OWNER_CAST_EFFECT_RULES } from './exile-owner-cast';
 import { EXILE_PILE_SHUFFLE_EFFECT_RULES } from './exile-pile-shuffle';
 import { EXILE_SPELL_RULES } from './exile-spell';
@@ -293,6 +295,7 @@ import { GROUP_BASE_PT_RULES } from './group-base-pt';
 import { GROUP_BASE_PT_SOURCE_RULES } from './group-base-pt-source';
 import { GROUP_BECOMES_COPY_EFFECT_RULES } from './group-becomes-copy';
 import { GROUP_LOSES_ABILITIES_EFFECT_RULES } from './group-loses-abilities';
+import { GUESS_HAND_CARD_EFFECT_RULES } from './guess-hand-card';
 import { GYCAST_EFFECT_RULES } from './gycast';
 import { HALDIR_EFFECT_RULES } from './haldir';
 import { HAND_BOTTOM_ANY_EFFECT_RULES } from './hand-bottom-any';
@@ -541,6 +544,7 @@ import { SEARCH_RULES } from './search';
 import { SEARCH_CONTROLLED_RULES } from './search-controlled';
 import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
 import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
+import { SEARCH_KICKED_EFFECT_RULES } from './search-kicked';
 import { SEARCH_OPPONENT_LIBRARY_EFFECT_RULES } from './search-opponent-library';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SEARCH_REPEAT_EFFECT_RULES } from './search-repeat';
@@ -570,6 +574,8 @@ import { STARRIX_EFFECT_RULES } from './starrix';
 import { SUSPECT_EFFECT_RULES } from './suspect';
 import { SUSPEND_GRANT_EFFECT_RULES } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
+import { TEN_MASTERS_EFFECT_RULES } from './ten-masters';
+import { TEN_MOM_EFFECT_RULES } from './ten-mom';
 import { THAT_MUCH_MANA_EFFECT_RULES } from './that-much-mana';
 import { THAT_SPELL_EFFECT_RULES } from './that-spell';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
@@ -578,6 +584,7 @@ import { THEN_MAY_RETURN_EFFECT_RULES } from './then-may-return';
 import { THRONE_EFFECT_RULES } from './throne';
 import { TIME_EFFECT_RULES } from './time';
 import { TIMED_FLASH_COUNTERS_EFFECT_RULES } from './timed-flash-counters';
+import { TIMEY_EFFECT_RULES } from './timey';
 import { TOKEN_EFFECT_RULES } from './token';
 import { TOKEN_CONTROL_EFFECT_RULES } from './token-control';
 import { TOKEN_INSTEAD_WITH_TREASURE_EFFECT_RULES } from './token-instead-with-treasure';
@@ -593,6 +600,7 @@ import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UNDEAD_UNLEASHED_D_EFFECT_RULES } from './undead-unleashed-d';
 import { UNDEAD_UNLEASHED_E_EFFECT_RULES } from './undead-unleashed-e';
 import { UNDEAD_UNLEASHED_F_EFFECT_RULES } from './undead-unleashed-f';
+import { UNTIL_EOT_COMBAT_TRIGGER_EFFECT_RULES } from './until-eot-combat-trigger';
 import { UNTIL_NEXT_TURN_TRIGGER_EFFECT_RULES } from './until-next-turn-trigger';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { UPGRADES_SORCERIES_EFFECT_RULES } from './upgrades-sorceries';
@@ -2262,6 +2270,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
     'counter target instant spell, sorcery spell, activated ability, or triggered ability',
     // Summary Dismissal (CR 701.6a): every activated and triggered ability on the stack.
     'counter all abilities',
+    // Reverse the Polarity (CR 701.6a): every other spell.
+    'counter all other spells',
   ],
   rejects: [
     'counter all other abilities',
@@ -2287,6 +2297,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.target-loyalty-ability',
           // Summary Dismissal (CR 701.6a): "counter all abilities".
           'noun.all-abilities',
+          // Reverse the Polarity: "counter all other spells".
+          'noun.all-other-spells',
           // Issue 105 (Disallow).
           'noun.target-spell-activated-or-triggered-ability',
           // Sister of Silence.
@@ -2611,6 +2623,7 @@ export const EFFECT_RULES = [
   // Doom Prevails deck (Kang Prime, Doom's Time Platform): "exile ... with two time counters on it. If it doesn't have suspend, it gains suspend." start like a plain exile, and are tried first.
   ...SUSPEND_GRANT_EFFECT_RULES,
   ...TIME_EFFECT_RULES,
+  ...TIMEY_EFFECT_RULES,
   // Issue 279 (Rakdos Charm): "each creature deals 1 damage to its controller" starts like the plain "each" rules, and is tried first.
   ...CONTROLLER_DAMAGE_EFFECT_RULES,
   // Issue 279 (Etali, Primal Storm): "exile the top card of each player's library" starts like the plain exile, and is tried first.
@@ -2732,7 +2745,9 @@ export const EFFECT_RULES = [
   ...MISHRA_E2_EFFECT_RULES,
   ...KEFKA_EFFECT_RULES,
   ...OWNER_LIBRARY_EFFECT_RULES,
+  ...TEN_MASTERS_EFFECT_RULES,
   ...INCUBATE_EFFECT_RULES,
+  ...TEN_MOM_EFFECT_RULES,
   ...CAST_MILLED_EFFECT_RULES,
   ...DACK_EFFECT_RULES,
   ...EXILE_TOP_UNTIL_ANOTHER_EFFECT_RULES,
@@ -2751,6 +2766,7 @@ export const EFFECT_RULES = [
   ...REPEAT_UNLESS_EFFECT_RULES,
   ...PAY_IF_ATTACHED_EFFECT_RULES,
   ...SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES,
+  ...SEARCH_KICKED_EFFECT_RULES,
   ...REVEAL_CHOSEN_TYPE_EFFECT_RULES,
   ...PAY_OR_CANT_ATTACK_EFFECT_RULES,
   // Champions of Minas Tirith: "that opponent may pay {X}, where X is the number of cards in their hand. If they don't, they can't attack you this combat."
@@ -2785,6 +2801,9 @@ export const EFFECT_RULES = [
   ...YOU_MAY_HAVE_EFFECT_RULES,
   ...SONG_FREYALISE_EFFECT_RULES,
   ...UNTIL_NEXT_TURN_TRIGGER_EFFECT_RULES,
+  ...UNTIL_EOT_COMBAT_TRIGGER_EFFECT_RULES,
+  ...EXILE_OWN_CREATURE_EFFECT_RULES,
+  ...BECOMES_NAMED_CREATURE_EFFECT_RULES,
   // Most Wanted deck, group 1 (Dead Before Sunrise): "Until end of turn, outlaw creatures you control get +1/+0 and gain \"{T}: ...\"".
   ...LEAD_PUMP_GRANT_ABILITY_RULES,
   // Elminster deck (issue 576): "Non-Angel creatures you control gain indestructible until your next turn".
@@ -2793,6 +2812,7 @@ export const EFFECT_RULES = [
   ...GOAD_DRACONIC_EFFECT_RULES,
   // Blame Game deck (Orzhov Advokist): the rider of the counters each player may put on a creature they control.
   ...ADVOKIST_EFFECT_RULES,
+  ...GUESS_HAND_CARD_EFFECT_RULES,
   // Blame Game deck (Immortal Obligation): what a creature is held to for as long as it has a counter.
   ...HELD_BY_COUNTER_EFFECT_RULES,
   ...RETURNED_LAND_EFFECT_RULES,

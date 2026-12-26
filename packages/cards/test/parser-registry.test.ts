@@ -150,6 +150,42 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast-or-activate-self': whenever,
   'static.draw-from-bottom': asIs,
   'static.first-spell-from-elsewhere-has-demonstrate': asIs,
+  // The Sagas and Missy group.
+  'noun.target-token-that-entered': spell((e) => `Create a token that's a copy of ${e}.`),
+  'noun.each-destroyed-creature-controller': spell(
+    (e) =>
+      `Destroy all creatures. ${cap(e)} creates a 3/3 green Mutant creature token with deathtouch.`,
+  ),
+  'noun.target-named': spell((e) => `Target creature fights ${e}.`),
+  'noun.library-card-list': spell(
+    (e) =>
+      `Reveal cards from the top of your library until you reveal ${e}. Put that card into your hand and the rest on the bottom of your library in a random order.`,
+  ),
+  // The goad, copy and shuffle cards of the Masters of Evil group.
+  'replacement.enchanted-deals-double-combat': asIs,
+  'replacement.enters-as-copy-artifact-myriad': asIs,
+  'replacement.enters-as-copy-of-exiled-takeover': asIs,
+  'static.prevent-and-shuffle': asIs,
+  'static.creature-tokens-safe-from-own-triggers': asIs,
+  'noun.target-face-up-card-they-own-in-exile': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, put ${e} on the bottom of their library.`,
+  ),
+  'static.play-historic-from-top-once': asIs,
+  // Time Travel themes (Donna Noble, The Eleventh Hour).
+  'keyword.vanishing-unnumbered': asIs,
+  'static.self-exiled-card-abilities-and-bonus': asIs,
+  'effect.untap-phase-out-while-tapped': permanent(
+    (e) => `{T}: ${e.charAt(0).toUpperCase()}${e.slice(1)}.`,
+  ),
+  'effect.exile-until-legendary-play-while-remains': permanent((e) => `When ~ enters, ${e}.`),
+  'effect.choose-up-to-then-exile-others': permanent((e) => `When ~ enters, ${e}.`),
+  'effect.delayed-combat-time-travel': permanent((e) => `When ~ enters, ${e}.`),
+  'trigger.opponent-with-named-acts': whenever,
+  'trigger.phase-out-or-exiled-batch': whenever,
+  'trigger.self-becomes-untapped-in-untap-step': whenever,
+  'replacement.enters-as-copy-vanishing': asIs,
+  'trigger.self-or-paired-dealt-damage': whenever,
+  'token.copy-except-legendary-named': permanent((e) => `Whenever you attack, create ${e}.`),
   'keyword.enchant-creature-planeswalker-or-clue': asIs,
   'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,
@@ -397,6 +433,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.you-control-attached': asIs,
   'static.group-then-conditional-also': asIs,
   'static.attached-then-conditional-more': asIs,
+  'static.attached-chosen-name-and-type': asIs,
   'static.group-also-conditional-suffix': asIs,
   // Seht's Tiger (issue 147): the clauses are read inside an enters trigger.
   'effect.you-gain-protection-from-chosen-color': permanent((e) => `When ~ enters, ${e}.`),
@@ -2001,6 +2038,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.opponents-cant-cast-during-combat': asIs,
   'static.group-enters-untapped': asIs,
   'static.group-enters-tapped': asIs,
+  'static.group-enters-as-creature': asIs,
   'static.spells-cant-be-countered': asIs,
   // Stage P43 (D-193): the damage that stays and the redirection of Ancient Adamantoise, lines of their own.
   'static.keeps-damage': asIs,
@@ -2261,6 +2299,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.permanent-left-under-control': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
+  'condition.subtype-died': permanent(
+    (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
+  'trigger.cast-subtype-or-artifact-creature': whenever,
   'condition.this-is-ring-bearer': permanent(
     (e) => `Whenever ~ attacks, draw a card. Then if ${e}, scry 1.`,
   ),
@@ -2713,6 +2755,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Security Bypass (CR 506.5): the creature an Aura enchants, while it is attacking alone.
   'condition.attacking-alone': permanent((e) => `As long as ${e}, it can't be blocked.`),
+  'condition.host-is-attacking': permanent((e) => `As long as ${e}, it has first strike.`),
   'condition.another-player-controls-host': permanent((e) => `As long as ${e}, it can't block.`),
   'condition.host-is-color': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),

@@ -27,7 +27,7 @@ import {
   entersTapped,
   lifeOf,
 } from './enters';
-import { becomeChosenAsItEnters } from './enters-become';
+import { becomeChosenAsItEnters, becomeGroupCreatureAsItEnters } from './enters-become';
 import { becomeCopyAsItEnters, copyCandidates } from './enters-copy';
 import {
   devourCandidates,
@@ -38,6 +38,7 @@ import {
   entryQuestionCount,
   keywordEntryCounters,
   riotGivesHaste,
+  withGrantedReadAhead,
 } from './enters-keywords';
 import {
   entersRemoveCountersOf,
@@ -47,7 +48,7 @@ import {
 } from './enters-remove-counters';
 import { canReveal, revealChoices, revealEvents, revealQuestion } from './enters-reveal';
 import { entersTurnFaceDownOf, turnDownCandidates } from './enters-turn-face-down';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
 import { tokenControllerOf } from './token-control';
@@ -58,6 +59,11 @@ import { sacrificeForDevour } from './zones';
 
 type EnterToken = Extract<Instruction, { kind: 'enterToken' }>;
 
+/** The abilities a token is read with as it enters: its own, with read ahead when a permanent gives it (CR 702.155a, 614.12). */
+function tokenEntryAbilities(state: GameState, seat: SeatId, definition: TokenDefinition) {
+  return withGrantedReadAhead(state, definition.abilities, hypotheticalToken(seat, definition));
+}
+
 /**
  * Whether a token with `definition`, created for `seat`, asks a question as it enters: a choice, riot (its own or a permanent's on the battlefield
  * gives it) or devour with a creature to sacrifice.
@@ -65,7 +71,7 @@ type EnterToken = Extract<Instruction, { kind: 'enterToken' }>;
 export function tokenAsks(state: GameState, seat: SeatId, definition: TokenDefinition): boolean {
   return (
     auraEnchantFilter(definition) !== null ||
-    entersChoice(definition.abilities) !== null ||
+    entersChoice(tokenEntryAbilities(state, seat, definition)) !== null ||
     // D-225 (CR 614.12, 707.9): a token that is a copy of a permanent that may enter as a copy of a creature asks which, when there is one.
     tokenCopyCandidates(state, seat, definition, null).length > 0 ||
     // D-211 (CR 614.12): a token that is a copy of a shock land or of a land that asks for a card to reveal asks as a permanent does.
@@ -214,7 +220,8 @@ export function runEnterToken(
       },
     };
   }
-  const what = entersChoice(definition.abilities);
+  const entryAbilities = tokenEntryAbilities(state, seat, definition);
+  const what = entersChoice(entryAbilities);
   const asked = (decision: NewDecision): StepOutcome => ({
     state,
     events: [],
@@ -230,9 +237,9 @@ export function runEnterToken(
       purpose: what,
       options: optionsFor(
         what,
-        entersOptions(definition.abilities),
+        entersOptions(entryAbilities),
         entersColorExcept(definition.abilities),
-        lifeTotalIsLocked(state, seat) ? 0 : getSeat(state, seat).life,
+        lifeLossIsLocked(state, seat) ? 0 : getSeat(state, seat).life,
         { state, seat: chooser ?? seat },
       ),
       // Nothing exists yet: the question is about the token that the resolving spell or ability makes.
@@ -266,7 +273,7 @@ export function runEnterToken(
     if (
       payment !== null &&
       (lifeOf(payment) <= 0 ||
-        (!lifeTotalIsLocked(state, seat) && getSeat(state, seat).life >= lifeOf(payment)))
+        (!lifeLossIsLocked(state, seat) && getSeat(state, seat).life >= lifeOf(payment)))
     ) {
       return asked({
         kind: 'confirmOptional',
@@ -286,7 +293,7 @@ export function runEnterToken(
     const askedPay =
       payment !== null &&
       (lifeOf(payment) <= 0 ||
-        (!lifeTotalIsLocked(state, seat) && getSeat(state, seat).life >= lifeOf(payment))) &&
+        (!lifeLossIsLocked(state, seat) && getSeat(state, seat).life >= lifeOf(payment))) &&
       !askedReveal;
     if (answered === true && askedReveal && reveal !== null) {
       // D-225 (CR 701.20a): with more than one card to reveal the player chooses which.
@@ -443,6 +450,8 @@ export function runEnterToken(
   }
   // CR 614.12a, 613.2a, 707.2 (Corrupted Shapeshifter): the token becomes what was chosen as it entered, after the copy effect it may enter with.
   if (token !== undefined) copied = becomeChosenAsItEnters(copied, token);
+  // CR 614.12, 613.2a (Displaced Dinosaurs): a token that is a historic permanent enters as the creature too.
+  if (token !== undefined) copied = becomeGroupCreatureAsItEnters(copied, token);
   // CR 303.4f (D-668): the Aura token enters attached to the permanent chosen.
   let hostEvents: GameEvent[] = [];
   if (host !== null && token !== undefined) {

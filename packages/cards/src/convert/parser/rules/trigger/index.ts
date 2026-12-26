@@ -137,6 +137,8 @@ import {
   youNoun,
 } from './subjects';
 import { SUSPECT_TRIGGER_RULES } from './suspect';
+import { TEN_MOM_TRIGGER_RULES } from './ten-mom';
+import { TIMEY_TRIGGER_RULES, TRIGGER_SELF_UNTAPPED_IN_UNTAP_STEP } from './timey';
 import { TOTAL_POWER_TRIGGER_RULES } from './total-power';
 import { TRANSFORMS_TRIGGER_RULES } from './transforms';
 import { TROYAN2_TRIGGER_RULES } from './troyan2';
@@ -2644,6 +2646,7 @@ export const TRIGGER_RULES = [
   // Stage P68 (D-229): cards leaving a graveyard, exiled from a library or graveyard, "casts their second spell each turn", creatures with a mana value
   // entering together, "you create one or more creature tokens".
   ...COMMANDER_ZONE_TRIGGER_RULES,
+  ...TEN_MOM_TRIGGER_RULES,
   ...HOFRI_TRIGGER_RULES,
   // Hero of Bretagard, Ranar the Ever-Watchful: "one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield".
   ...EXILE_BATCH_TRIGGER_RULES,
@@ -2686,6 +2689,8 @@ export const TRIGGER_RULES = [
   TRIGGER_ATTACKS_UNBLOCKED,
   TRIGGER_ATTACKS,
   TRIGGER_BECOMES_TAPPED,
+  // The Ninth Doctor: before the plain "becomes untapped", which would stop short of "during your untap step".
+  TRIGGER_SELF_UNTAPPED_IN_UNTAP_STEP,
   TRIGGER_BECOMES_UNTAPPED,
   TRIGGER_BECOMES_MONSTROUS,
   TRIGGER_BECOMES_RENOWNED,
@@ -2699,6 +2704,7 @@ export const TRIGGER_RULES = [
   TRIGGER_UPKEEP,
   TRIGGER_END_STEP,
   ...EVENT_TRIGGER_RULES,
+  ...TIMEY_TRIGGER_RULES,
   // Issue 347: "enchanted creature deals damage to an opponent".
   ...DEALS_DAMAGE_TRIGGER_RULES,
   // Issue 25 (D-333): "a source you control deals noncombat damage to an opponent".

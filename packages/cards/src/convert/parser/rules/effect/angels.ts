@@ -358,6 +358,50 @@ export const EFFECT_DESTROY_PER_OPPONENT = defineRule<Clauses>({
 });
 
 /**
+ * `effect.destroy-per-player`: "for each player, destroy up to one target creature that player controls" (The Curse of Fenric; CR 115.1, 601.2c): one slot of any number of
+ * creatures, no two controlled by the same player (the engine's `differentControllers`), the caster's included. "Up to one" only.
+ */
+export const EFFECT_DESTROY_PER_PLAYER = defineRule<Clauses>({
+  id: 'effect.destroy-per-player',
+  family: 'effect',
+  leading: ['for'],
+  cites: ['CR 115.1 (Targets)', 'CR 601.2c (Casting Spells)', 'CR 701.8a (Destroy)'],
+  examples: ['for each player, destroy up to one target creature that player controls'],
+  rejects: [
+    'for each player, destroy target creature that player controls',
+    'for each player, destroy up to one target creature',
+    'for each player, destroy up to two target creatures that player controls',
+    'for each player, destroy up to one target creature you control',
+    'for each player, destroy up to one target artifact or enchantment that player controls',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.destroy-per-player';
+    const head = literal('for each player, destroy up to one target creature')(ctx, pos);
+    if (!head.ok) return head;
+    const that = pattern(new RegExp(` that player controls${BOUNDARY}`, 'iu'))(ctx, head.pos);
+    if (!that.ok) return that;
+    const span = { start: pos, end: that.pos };
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: { raw: 'creature', types: ['creature'], zone: 'battlefield' },
+      anyNumber: true,
+      differentControllers: true,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos + 'for each player, destroy up to one '.length, end: that.pos },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: [makeClause(id, 'destroy', { objects: noun }, span)],
+      pos: that.pos,
+    };
+  },
+});
+
+/**
  * `effect.destroy-any-number-of-opponents`: "for any number of opponents, destroy target nonland permanent that player controls" (Windgrace's Judgment; CR 115.1, 601.2c: one target for
  * each opponent the controller chooses, none for the rest; CR 701.8a: destroy). The same slot as "for each opponent, destroy up to one target ... that player controls" (the engine's
  * `onePerOpponent`: at most one target controlled by each opponent still in the game, and none at all is allowed), read for the words that say the choice of opponents is the
@@ -475,6 +519,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast an Elemental spell or activate an ability of an Elemental',
     // Ixalli's Lorekeeper: "an ability of a <Type> source", with an article.
     'spend this mana only to cast a Dinosaur spell or activate an ability of a Dinosaur source',
+    // Gallifrey Council Chamber: two creature types, said again for the abilities of the permanents.
+    'spend this mana only to cast a Time Lord or Alien spell or activate an ability of a Time Lord or Alien',
     // Discreet Retreat (CR 700.12, 106.6): the outlaws, the five creature types.
     'spend this mana only to cast outlaw spells or activate abilities of outlaw sources',
     // Ambulatory Reactor (CR 106.6): one card type and the abilities of the sources of that type.
@@ -535,6 +581,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast a Hero spell or to activate an ability',
     'spend this mana only to cast a Hero spell or activate to an ability of a Hero source',
     'spend this mana only to cast an Elemental spell or activate an ability of a Dragon',
+    'spend this mana only to cast a Time Lord or Alien spell or activate an ability of a Time Lord or Dalek',
+    'spend this mana only to cast a Time Lord or Alien spell or activate an ability of a Time Lord',
     'spend this mana only to cast an Elemental spell or activate an ability of an Elemental you control',
     'spend this mana only to cast outlaw spells or activate abilities of Dragon sources',
     'spend this mana only to cast non-outlaw spells',
@@ -661,6 +709,50 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
         pos: sourcesEnd,
       };
     }
+    // Gallifrey Council Chamber (CR 106.6, 109.2): "a Time Lord or Alien spell or activate an ability of a Time Lord or Alien": the same creature types said again, the
+    // permanents that have one of them (no "source", so a permanent).
+    if (
+      article.ok &&
+      filter.types === undefined &&
+      filter.outlaw !== true &&
+      (filter.anyOf?.length ?? 0) > 1 &&
+      filter.anyOf?.every((m) => m.subtypes !== undefined && m.types === undefined) === true
+    ) {
+      const said = ctx.text.slice(article.pos, phrase.pos).replace(/ spell$/iu, '');
+      const again = literal(' or activate an ability of ')(ctx, phrase.pos);
+      const second = again.ok ? pattern(/an? /iu)(ctx, again.pos) : again;
+      const same = second.ok ? literal(said)(ctx, second.pos) : second;
+      if (same.ok && ctx.text.slice(same.pos).trim().replace(/\.$/u, '') === '') {
+        const end = same.pos;
+        const noun: IrNoun = {
+          kind: 'noun',
+          det: 'each',
+          filter,
+          upTo: false,
+          plural: true,
+          other: false,
+          span: phrase.value.span,
+          rule: id,
+        };
+        const at = { start: phrase.pos, end };
+        return {
+          ok: true,
+          value: [
+            makeClause(
+              id,
+              'spendOnly',
+              {
+                spells: noun,
+                alsoAbilities: flag(id, at),
+                abilitiesOfPermanents: flag(id, at),
+              },
+              { start: pos, end },
+            ),
+          ],
+          pos: end,
+        };
+      }
+    }
     // CR 106.6: "an artifact spell or activate an ability": card types alone, then any ability (not "an ability of <something>", read above).
     const typesOnly =
       filter.types !== undefined &&
@@ -785,6 +877,7 @@ export const ANGEL_EFFECT_RULES = [
   EFFECT_PROLIFERATE_TIMES,
   EFFECT_EXILE_PER_OPPONENT,
   EFFECT_DESTROY_PER_OPPONENT,
+  EFFECT_DESTROY_PER_PLAYER,
   EFFECT_DESTROY_ANY_NUMBER_OF_OPPONENTS,
   EFFECT_ONCE_EACH_TURN,
   EFFECT_SPEND_ONLY,

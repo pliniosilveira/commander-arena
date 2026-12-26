@@ -157,6 +157,23 @@ function effectsOf(
         { kind: 'setColors', objects: MOVED, colors: ['W'], duration: 'permanent' },
         { kind: 'loseAllAbilities', objects: MOVED, duration: 'permanent' },
       );
+    case 'artifactCreaturesDamage':
+      // CR 120.3: each artifact creature is the source of its own damage.
+      return ok({
+        kind: 'dealDamageFromEach',
+        sources: {
+          kind: 'each',
+          filter: { zone: 'battlefield', types: ['artifact', 'creature'], controller: 'you' },
+        },
+        to: { kind: 'chosenPlayer' },
+        amount: 1,
+      });
+    case 'youDrawChaos':
+      // CR 311.7, 901.9b: with no planar deck there is no chaos ability to trigger; the `planechase` effect is that instruction.
+      return ok(
+        { kind: 'draw', player: { kind: 'you' }, count: 1 },
+        { kind: 'planechase', action: 'chaosEnsues' },
+      );
     case 'copyToken':
       return ok({
         kind: 'createToken',

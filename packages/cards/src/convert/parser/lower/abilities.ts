@@ -1142,6 +1142,16 @@ export function lowerKeyword(
   if (ability.name === 'bushido' && ability.params[0]?.kind !== 'number') {
     return lowerBushidoX(ability);
   }
+  // CR 702.63b: "Vanishing" with no number.
+  if (ability.name === 'vanishing' && ability.params.length === 0) {
+    const blockedVanishing = gate(ability, ['ability:keyword', 'keyword:vanishing']);
+    if (blockedVanishing !== null) return blockedVanishing;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'vanishing' } }],
+      rule: ability.rule,
+    };
+  }
   if (
     ability.name === 'toxic' ||
     ability.name === 'annihilator' ||
@@ -1396,6 +1406,12 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (sources?.kind !== 'noun' || event.condition !== undefined) return failure(ability);
     const blocked = gate(ability, ['ability:replacement', 'replacement:damageDouble']);
     if (blocked !== null) return blocked;
+    // The Sound of Drums (CR 303.4, 120.2a): the combat damage of the enchanted creature.
+    if (event.args.enchantedHost?.kind === 'flag') {
+      const missing = gate(ability, ['selector:hostOfSource']);
+      if (missing !== null) return missing;
+      return built({ kind: 'damageDouble', sources: { hostOfSource: true }, combatOnly: true });
+    }
     const lowered = lowerFilter(sources);
     if (!lowered.ok) return lowered;
     const { zone, ...filter } = lowered.value;
@@ -1860,13 +1876,15 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       rule: ability.rule,
     };
   }
-  // Sanctuary Blade (CR 701.3, 607.2d): "As ~ becomes attached to a creature, choose a color."
+  // Sanctuary Blade, Psychic Paper (CR 701.3, 607.2d): "As ~ becomes attached to a creature, choose a color." / "... a creature card name and a creature type."
   if (event.verb === 'attachedChoose') {
     const what = event.args.what;
-    if (what?.kind !== 'choiceKind' || what.what !== 'color') return failure(ability);
+    if (what?.kind !== 'choiceKind' || (what.what !== 'color' && what.what !== 'cardNameAndType')) {
+      return failure(ability);
+    }
     const blocked = gate(ability, ['ability:replacement', 'replacement:asAttachedChoose']);
     if (blocked !== null) return blocked;
-    return built({ kind: 'asAttachedChoose', what: 'color' });
+    return built({ kind: 'asAttachedChoose', what: what.what });
   }
   if (event.verb === 'entersChoose') {
     // D-100: "As ~ enters, choose a creature type / a color". On a permanent face only; the engine
@@ -1914,6 +1932,8 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         ? failure(ability)
         : built({ kind: 'asEntersChoose', what: 'cardType', options: [...what.options] });
     }
+    // "a creature card name and a creature type" is asked as an Equipment becomes attached only (`attachedChoose`).
+    if (what.what === 'cardNameAndType') return failure(ability);
     return built({
       kind: 'asEntersChoose',
       what: what.what,
@@ -1934,6 +1954,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.fromGraveyard === undefined
         ? []
         : (['ability:copyEntersFromGraveyard'] as const)),
+      ...(event.args.fromExile === undefined ? [] : (['ability:copyEntersFromExile'] as const)),
       ...(event.args.exileTwo === undefined ? [] : (['ability:copyEntersExilesTwo'] as const)),
       ...(event.args.addTypes === undefined ? [] : (['ability:copyEntersAddsTypes'] as const)),
       ...(event.args.setTypes === undefined ? [] : (['ability:copyEntersSetsTypes'] as const)),
@@ -1970,11 +1991,15 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       event.args.fromGraveyard?.kind === 'flag' && event.args.fromGraveyard.value;
     // CR 614.12, 707.9b (The Mimeoplasm): "exile two creature cards from graveyards": the creature cards of every graveyard, which the filter says by its zone.
     const exileTwo = event.args.exileTwo?.kind === 'flag' && event.args.exileTwo.value;
+    // CR 406.1 (The Master, Formed Anew): a card in exile.
+    const fromExile = event.args.fromExile?.kind === 'flag' && event.args.fromExile.value;
     const { zone, ...unzoned } = filter.value;
     if (
-      fromGraveyard || exileTwo
-        ? zone !== 'graveyard'
-        : zone !== undefined && zone !== 'battlefield'
+      fromExile
+        ? zone !== 'exile'
+        : fromGraveyard || exileTwo
+          ? zone !== 'graveyard'
+          : zone !== undefined && zone !== 'battlefield'
     ) {
       return failure(ability);
     }
@@ -1983,7 +2008,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       event.args.manaSpentLimit?.kind === 'flag' && event.args.manaSpentLimit.value
         ? { manaValueAtMost: { kind: 'manaSpent' as const } }
         : {};
-    const kind = { ...(fromGraveyard || exileTwo ? filter.value : unzoned), ...spentLimit };
+    const kind = {
+      ...(fromGraveyard || exileTwo || fromExile ? filter.value : unzoned),
+      ...spentLimit,
+    };
     const gains: Keyword[] = [];
     for (const name of gained?.kind === 'keywordList' ? gained.names : []) {
       const word = keywordKind(name);
@@ -2138,6 +2166,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
           }
         : {}),
       ...(fromGraveyard ? { fromGraveyard: true as const } : {}),
+      ...(fromExile ? { fromExile: true as const } : {}),
       // CR 404.1 (Voq, Torchbearer): "a creature card in a graveyard": any player's graveyard.
       ...(fromGraveyard && event.args.anyGraveyard?.kind === 'flag' && event.args.anyGraveyard.value
         ? { anyGraveyard: true as const }
@@ -2197,6 +2226,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         : {}),
       ...(event.args.notLegendary?.kind === 'flag' && event.args.notLegendary.value
         ? { notLegendary: true as const }
+        : {}),
+      // CR 707.9a (Flesh Duplicate): "except it has vanishing 3 if that creature doesn't have vanishing".
+      ...(event.args.vanishingUnlessHas?.kind === 'number'
+        ? { vanishingUnlessHas: event.args.vanishingUnlessHas.value }
         : {}),
       // CR 707.9b, 107.3m: "except it enters with X additional +1/+1 counters on it".
       ...(event.args.withX?.kind === 'flag' && event.args.withX.value

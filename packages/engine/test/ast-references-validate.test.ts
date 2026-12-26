@@ -106,6 +106,8 @@ describe('amounts that read an object', () => {
       'aggregate',
       // Issue 337: "the greatest power among those creatures" of an attack batch trigger.
       'attackersGreatestPower',
+      // Vulpine Harvester: "their total power" of an attack batch trigger.
+      'attackersTotalPower',
       // Shadowgrange Archfiend: "the greatest power among creatures sacrificed this way".
       'greatestAmongSacrificed',
       'devotion',
@@ -235,6 +237,7 @@ describe('amounts that read an object', () => {
       // Issue 102: the cards put into your graveyard from your hand or library this turn.
       'cardsToGraveyardThisTurn',
       'sacrificedAsCost',
+      'emergeSacrificedToughness',
       'casualtyPaid',
       'conspirePaid',
       // D-575: the cards selected for a spell's optional hand-exile cost.

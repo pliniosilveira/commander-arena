@@ -90,7 +90,11 @@ export function runRevealTop(
             effect: {
               kind: 'conditional',
               condition: { kind: 'not', term: { kind: 'didPrevious' } },
-              effect: otherwiseMove(top, effect.otherwiseTo),
+              // Aid from the Cowl: "Otherwise, you may put it on the bottom" also offers the declined permanent card that choice.
+              effect:
+                effect.otherwiseOptional === true
+                  ? { kind: 'may', effect: otherwiseMove(top, effect.otherwiseTo) }
+                  : otherwiseMove(top, effect.otherwiseTo),
             },
           });
         }

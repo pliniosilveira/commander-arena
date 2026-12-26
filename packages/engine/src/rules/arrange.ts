@@ -23,7 +23,7 @@ import type { GameEvent } from '../state/events';
 import { getSeat, patchSeat, seatsInOrder } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { loseLifeOf } from './effect-support';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { shuffleLibrary } from './shuffle-library';
 import { surveilExtraLook } from './statics';
 import { done, type StepOutcome } from './step-outcome';
@@ -207,7 +207,7 @@ function redrawPiles(
 ): ArrangeCardsDecision['piles'] {
   const cost = instruction.life ?? 0;
   const canPay =
-    getSeat(state, instruction.seat).life >= cost && !lifeTotalIsLocked(state, instruction.seat);
+    getSeat(state, instruction.seat).life >= cost && !lifeLossIsLocked(state, instruction.seat);
   return canPay ? PILES.redraw : ['top'];
 }
 

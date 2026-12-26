@@ -2232,13 +2232,19 @@ function lowerThoseGroup(
       : // Thundermaw Hellkite (CR 608.2c): "deals 1 damage to each creature with flying your opponents control. Tap those creatures.": the group the damage named.
         e.kind === 'dealDamage' && e.to.kind === 'each'
         ? e.to
-        : e.kind === 'gainControl' && e.objects.kind === 'target'
+        : // The Fifth Doctor (CR 608.2c): "put a +1/+1 counter on each creature you control that didn't attack or enter this turn. Untap those creatures.": the counters change
+          // neither what attacked nor what entered, so the group the counters named is the same group again.
+          e.kind === 'addCounters' &&
+            e.objects.kind === 'each' &&
+            e.objects.filter.notAttackedThisTurn === true
           ? e.objects
-          : // Call for Aid (CR 611.2c, 400.7j): the permanents a group `gainControl` took are "those creatures": the engine's `moved`, as the filter of the group (the creatures the other player
-            // controls) no longer names them once they are controlled by you.
-            e.kind === 'gainControl' && e.objects.kind === 'each'
-            ? ({ kind: 'moved' } as const)
-            : null,
+          : e.kind === 'gainControl' && e.objects.kind === 'target'
+            ? e.objects
+            : // Call for Aid (CR 611.2c, 400.7j): the permanents a group `gainControl` took are "those creatures": the engine's `moved`, as the filter of the group (the creatures the other player
+              // controls) no longer names them once they are controlled by you.
+              e.kind === 'gainControl' && e.objects.kind === 'each'
+              ? ({ kind: 'moved' } as const)
+              : null,
   );
   // Champions from Beyond (CR 508.1): with no instruction before it, "those creatures" of an attack batch trigger are the creatures the attack declared.
   if (before === undefined && ctx.attackBatchThose) {
@@ -4043,12 +4049,13 @@ function lowerAfterSacrifice(
     return refused();
   }
   // The offer before it: the controller's own "you may sacrifice ..." of the permanents the sentence names.
-  const offer = steps[steps.length - 1]?.effects.at(-1);
+  // Nyssa of Traken (CR 701.21a): "sacrifice any number of artifacts." is no offer: the choice of none is its refusal.
+  const last = steps[steps.length - 1]?.effects.at(-1);
+  const offer = last?.kind === 'may' ? last.effect : last;
   if (
-    offer?.kind !== 'may' ||
-    offer.effect.kind !== 'sacrifice' ||
-    offer.effect.objects.kind !== 'choose' ||
-    offer.effect.player !== undefined
+    offer?.kind !== 'sacrifice' ||
+    offer.objects.kind !== 'choose' ||
+    offer.player !== undefined
   ) {
     return refused();
   }
@@ -4056,7 +4063,7 @@ function lowerAfterSacrifice(
   if (!kind.ok) return { stopped: kind };
   const { controller: _you, ...chosenKind } = kind.value;
   void _you;
-  if (JSON.stringify(chosenKind) !== JSON.stringify(offer.effect.objects.filter)) return refused();
+  if (JSON.stringify(chosenKind) !== JSON.stringify(offer.objects.filter)) return refused();
   const blocked = missingFeatures(['effect:reflexive']);
   if (blocked.length > 0) return refused(blocked);
   // "that many" after the offer is the number the sacrifice took, whichever wrapper the offer has.
@@ -5238,6 +5245,9 @@ function countsWhatHappened(
         (word === 'permanent' || names(earlier.args.objects).every((n) => n === word))
       );
     }
+    case 'phasedOutCreatures':
+      // Out of Time (CR 702.26a, 608.2c): a `phaseOut` of creatures before it in the same text.
+      return earlier.verb === 'untapAllThenPhaseOut' && word === 'creature';
     case 'goadedCount':
       // Kaima, the Fractured Calm (CR 701.15a, 608.2c): "for each creature goaded this way": a `goad` before it in the same text.
       return earlier.verb === 'goad';

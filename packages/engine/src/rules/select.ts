@@ -55,6 +55,7 @@ import { commanderCardOf, successorsOf } from './melded';
 import { isModified } from './modified';
 import { MUTATE_TARGET_ID } from './mutate-target';
 import { hasNoAbilities, hasNoManaAbilities } from './no-abilities';
+import { partnerOf } from './pairing';
 import { playerCanBeTargetedBy } from './player-protection';
 import { playerStatOf } from './player-stat';
 import { mayHaveStatic } from './printed-statics';
@@ -330,6 +331,14 @@ export function matchesFilter(
       });
     return aimed && matchesFilter(state, obj, rest, ctx);
   }
+  // CR 702.95b (Donna Noble): "~ or a creature it's paired with".
+  if (filter.selfOrPaired === true) {
+    const { selfOrPaired: _paired, ...rest } = filter;
+    const source = ctx.source === null ? undefined : state.objects[ctx.source];
+    const it =
+      obj.id === ctx.source || (source !== undefined && partnerOf(state, source)?.id === obj.id);
+    return it && matchesFilter(state, obj, rest, ctx);
+  }
   // CR 113.7a (Green Slime): "from an artifact or enchantment source": the ability's source, as it is or as it last was, is an object the inner filter matches.
   if (filter.abilitySource !== undefined) {
     const { abilitySource, ...rest } = filter;
@@ -510,7 +519,9 @@ export function matchesFilter(
           };
         })()
       : {}),
-    ...((filter.powerLessThanSource === true || filter.powerGreaterThanSource === true) &&
+    ...((filter.powerLessThanSource === true ||
+      filter.powerAtMostSource === true ||
+      filter.powerGreaterThanSource === true) &&
     ctx.source !== null
       ? { sourcePower: powerOfObject(state, ctx.source) }
       : {}),
@@ -566,7 +577,7 @@ export function matchesFilter(
         }
       : {}),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedUp: state.turnLog.turnedUp ?? [] } : {}),
-    ...(filter.attackedThisTurn === true
+    ...(filter.attackedThisTurn === true || filter.notAttackedThisTurn === true
       ? { attackedObjects: state.turnLog.attackedWith.map((a) => a.object) }
       : {}),
     ...(filter.dealtDamageThisTurn === true
@@ -658,6 +669,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.manaValueAbove !== undefined ||
     f.sameNameAsSource === true ||
     f.powerLessThanSource === true ||
+    f.powerAtMostSource === true ||
     f.powerGreaterThanSource === true ||
     f.sharesColorWithTriggerMana === true ||
     f.manaValueX === true ||
@@ -678,6 +690,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.dealtDamageThisTurnBy !== undefined ||
     f.turnedFaceUpThisTurn === true ||
     f.attackedThisTurn === true ||
+    f.notAttackedThisTurn === true ||
     f.dealtDamageToYouThisTurn === true ||
     f.exiledWithSource === true ||
     f.exiledThisWay === true ||

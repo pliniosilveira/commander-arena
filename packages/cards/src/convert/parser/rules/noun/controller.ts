@@ -412,3 +412,57 @@ export const NOUN_TARGET_SPELLS_CONTROLLER = defineRule<IrNoun>({
     return { ok: true, value: noun, pos: end };
   }) satisfies Parser<IrNoun>,
 });
+
+/**
+ * `noun.each-destroyed-creature-controller`: "for each creature destroyed this way, its controller" (The Curse of Fenric; CR 608.2c, 608.2h): the player who controlled each
+ * creature the destroy effects before it destroyed, once for each. Only "creature": the engine counts the creatures.
+ */
+export const NOUN_EACH_DESTROYED_CREATURE_CONTROLLER = defineRule<IrNoun>({
+  id: 'noun.each-destroyed-creature-controller',
+  family: 'noun',
+  leading: ['for'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 608.2h (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'for each creature destroyed this way, its controller',
+    'For each creature destroyed this way, its controller',
+  ],
+  rejects: [
+    'for each permanent destroyed this way, its controller',
+    'for each creature exiled this way, its controller',
+    'for each creature destroyed this way, its owner',
+  ],
+  parse: ((ctx, pos) => {
+    const m = pattern(/for each creature destroyed this way, its controller(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
+    if (!m.ok) return fail(ctx, pos);
+    const span = { start: pos, end: m.pos };
+    const rule = 'noun.each-destroyed-creature-controller';
+    const of: IrNoun = {
+      kind: 'noun',
+      det: 'creaturesDestroyedThisWay',
+      filter: { raw: 'each creature destroyed this way' },
+      upTo: false,
+      plural: true,
+      other: false,
+      span,
+      rule,
+    };
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'controllerOf',
+      filter: { raw: ctx.text.slice(pos, m.pos) },
+      upTo: false,
+      plural: false,
+      other: false,
+      of,
+      span,
+      rule,
+    };
+    return { ok: true, value: noun, pos: m.pos };
+  }) satisfies Parser<IrNoun>,
+});
