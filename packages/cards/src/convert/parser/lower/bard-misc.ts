@@ -2,7 +2,7 @@
  * The lowerings of `rules/effect/bard-misc.ts` (the Bard deck support issue, issue 937): the cards each player or opponent exiles from their library until their total mana value
  * reaches a number.
  */
-import type { Ability, Effect, StaticSubject } from '@commander-arena/engine';
+import type { Ability, Effect, StaticEffect, StaticSubject } from '@commander-arena/engine';
 import { bind } from '../ir/bind';
 import type { IrClause, IrQuotedAbility } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
@@ -87,6 +87,43 @@ export function lowerGrantedNoMaximumHandSize(
   return {
     ok: true,
     value: { kind: 'static', static: { kind: 'noMaximumHandSize' } },
+    rule: inner.rule,
+  };
+}
+
+type GrantedPrevention = Extract<
+  Extract<StaticEffect, { kind: 'grantAbility' }>['ability'],
+  { kind: 'static' }
+>;
+
+/**
+ * "Prevent all damage that would be dealt to this creature." given in quotes to the permanent an Equipment or an Aura is attached to (CR 613.1f, 615.1): a static ability of that
+ * creature. Null when the quoted ability is something else.
+ */
+export function lowerGrantedPrevention(
+  quoted: IrQuotedAbility,
+  subject: StaticSubject,
+  at: At,
+): LowerResult<GrantedPrevention> | null {
+  const inner = quoted.ability;
+  if (inner.kind !== 'static') return null;
+  const [effect, ...more] = inner.statement.effects;
+  if (effect?.kind !== 'preventDamageToThis' || more.length > 0) return null;
+  if (subject.kind !== 'attached' || inner.statement.condition !== undefined) {
+    return { ok: false, needs: [], at: at.span, rule: at.rule };
+  }
+  const missing = missingFeatures([
+    'ability:static',
+    'static:grantAbility',
+    'static:preventDamageToThis',
+  ]);
+  if (missing.length > 0) return { ok: false, needs: missing, at: at.span, rule: at.rule };
+  return {
+    ok: true,
+    value: {
+      kind: 'static',
+      static: { kind: 'preventDamageToThis', subject: { kind: 'this' }, scope: effect.scope },
+    },
     rule: inner.rule,
   };
 }

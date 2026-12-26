@@ -1792,6 +1792,16 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             'umbra armor is given to the Aura itself or to a group of Auras (a filter subject that names the subtype Aura)',
           );
         }
+      } else if (
+        s.ability?.kind === 'static' &&
+        s.ability.static?.kind === 'preventDamageToThis' &&
+        s.subject?.kind === 'attached'
+      ) {
+        // Caduceus, Staff of Hermes (CR 613.1f, 615.1): the attached permanent is given "Prevent all damage that would be dealt to this creature." of its own.
+        checkAbility(s.ability, `${path}.ability`, out);
+        if (s.ability.condition !== undefined || s.ability.functionsIn !== undefined) {
+          issue(out, `${path}.ability`, 'the granted prevention has no condition and no zone');
+        }
       } else if (s.ability?.kind === 'static' && s.ability.static?.kind === 'costIncrease') {
         // D-149 (CR 604.1, 613.1f): the one static ability a static ability gives; it has no condition and works on the battlefield.
         checkAbility(s.ability, `${path}.ability`, out);

@@ -37,7 +37,7 @@ import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family } from '../registry';
 import { QUOTED_GROUP_STATIC } from './granted-group-static';
 import { QUOTED_NO_MAX_HAND_SIZE } from './granted-no-max-hand-size';
-import { QUOTED_ABILITY } from './quoted';
+import { QUOTED_ABILITY, QUOTED_PREVENTION } from './quoted';
 import {
   AND_RESTRICTION,
   AND_THEY_RESTRICTION,
@@ -318,6 +318,7 @@ export const HAS_WHAT: Parser<Effects> = choice(
   QUOTED_WARD,
   QUOTED_MANA,
   QUOTED_ABILITY,
+  QUOTED_PREVENTION,
   QUOTED_COST_INCREASE,
   QUOTED_GROUP_STATIC,
   QUOTED_NO_MAX_HAND_SIZE,
@@ -495,6 +496,7 @@ export function predicate(mode: RestrictionSubject): Parser<Effects> {
               choice(
                 QUOTED_MANA,
                 QUOTED_ABILITY,
+                QUOTED_PREVENTION,
                 QUOTED_COST_INCREASE,
                 QUOTED_GROUP_STATIC,
                 QUOTED_NO_MAX_HAND_SIZE,

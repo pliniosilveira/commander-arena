@@ -71,7 +71,9 @@ const BRUTE = importCard(
   NO_OVERRIDES,
 ).definition;
 
-const CARDS = [GLEAM, HALIYA, SUNBORN, ARDENT, MUSTER, GIVER, VOID, RED, SKRELV, BRUTE];
+const CADUCEUS = real('Caduceus, Staff of Hermes');
+
+const CARDS = [CADUCEUS, GLEAM, HALIYA, SUNBORN, ARDENT, MUSTER, GIVER, VOID, RED, SKRELV, BRUTE];
 const LIBRARY = Array.from({ length: 20 }, () => 'Plains');
 
 function table(
@@ -278,5 +280,53 @@ describe('Skrelv, Defector Mite', () => {
     expect(seat(g, 1).life).toBe(38);
     expect(seat(g, 1).poison).toBe(1);
     expect(checkInvariants(g.state)).toEqual([]);
+  });
+});
+
+describe('Caduceus, Staff of Hermes', () => {
+  const equipped = (life: number) =>
+    table((b) =>
+      b
+        .seat(0)
+        .life(life)
+        .battlefield(CADUCEUS.name)
+        .battlefield('Grizzly Bears', { label: 'bear' })
+        .battlefield('Plains', 'Plains')
+        .seat(1)
+        .battlefield(BRUTE.name, { label: 'giant' }),
+    );
+  const attack = (g: ScenarioGame) => {
+    g.act(0).activate(CADUCEUS.name, { targets: ['bear'], pay: true });
+    g.passAll();
+    g.playCombat({
+      attack: [{ attacker: 'bear', target: { player: 1 } }],
+      block: [{ blocker: 'giant', attacker: 'bear' }],
+    });
+  };
+
+  test('at 30 or more life: +5/+5, indestructible, all damage prevented, lifelink', () => {
+    const g = equipped(30);
+    attack(g);
+    g.expect.pt('bear', 7, 7);
+    g.expect.zone('Grizzly Bears', 'battlefield');
+    g.expect.zone(BRUTE.name, 'graveyard');
+    expect(Object.values(g.state.objects).filter((o) => o.damage > 0)).toEqual([]);
+    expect(seat(g, 0).life).toBe(37);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('below 30 life only lifelink: the creature takes the damage and dies', () => {
+    const g = equipped(27);
+    attack(g);
+    g.expect.zone('Grizzly Bears', 'graveyard');
+    expect(seat(g, 0).life).toBe(29);
+  });
+
+  test('lifelink reaching 30 with the damage: not prevented, but indestructible in time', () => {
+    const g = equipped(29);
+    attack(g);
+    g.expect.zone('Grizzly Bears', 'battlefield');
+    expect(seat(g, 0).life).toBe(31);
+    expect(Object.values(g.state.objects).some((o) => o.damage === 3)).toBe(true);
   });
 });

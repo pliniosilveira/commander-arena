@@ -44,7 +44,7 @@ import { isAngelStatic, lowerAngelStatic } from './angels';
 import { isAnimateStatic, lowerAnimateStatic } from './animate';
 import { attachedTaxNeeds, isAttachedTax, lowerAttachedTax } from './attached-taxes';
 import { withoutZone } from './attachments';
-import { lowerGrantedNoMaximumHandSize } from './bard-misc';
+import { lowerGrantedNoMaximumHandSize, lowerGrantedPrevention } from './bard-misc';
 import {
   isBlitzCostReductionStatic,
   isSpellBlitzStatic,
@@ -553,6 +553,13 @@ function effectOf(
           return noMaximum.ok
             ? ok({ kind: 'grantAbility', subject, ability: noMaximum.value })
             : noMaximum;
+        }
+        // Caduceus, Staff of Hermes (CR 615.1): the equipped creature has "Prevent all damage that would be dealt to this creature."
+        const prevention = lowerGrantedPrevention(quoted, subject, at);
+        if (prevention !== null) {
+          return prevention.ok
+            ? ok({ kind: 'grantAbility', subject, ability: prevention.value })
+            : prevention;
         }
         if (subject.kind !== 'filter' || ctx.namedInQuotes) return failure(at);
         const tax = lowerGrantedCostIncrease(quoted, at);
@@ -1976,6 +1983,8 @@ function lowerPart(
       effect.ability.ability.kind === 'static' &&
       // Nerd Rage (CR 402.2, 613.1f): "You have no maximum hand size" is not a "+N/+N" or a keyword of a group; `effectOf` reads it.
       effect.ability.ability.statement.effects[0]?.kind !== 'noMaxHandSize' &&
+      // Caduceus: the granted prevention is read by `effectOf` too.
+      effect.ability.ability.statement.effects[0]?.kind !== 'preventDamageToThis' &&
       (subject.value.kind === 'attached' || subject.value.kind === 'this')
     ) {
       const each = lowerGrantedGroupStatics(
