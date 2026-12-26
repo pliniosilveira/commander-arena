@@ -2838,6 +2838,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.player-declines': permanent(
     (e) => `When ~ enters, target opponent may have you draw a card. If ${e}, you gain 1 life.`,
   ),
+  'condition.that-player-declines': permanent(
+    (e) => `When ~ enters, target opponent may have you draw a card. If ${e}, you gain 1 life.`,
+  ),
   // Meren deck, Braids: the sentence for the opponents who declined starts with the words instead of an "if".
   'condition.each-opponent-declines': permanent(
     (e) =>
