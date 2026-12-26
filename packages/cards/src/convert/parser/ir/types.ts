@@ -4367,6 +4367,8 @@ export interface IrKeyword extends IrNode {
   readonly orCost?: readonly IrCost[];
   /** "Equip Wizard {1}" (stage P67, D-220, CR 702.6c): the creature type of the creature the equip ability attaches to. */
   readonly quality?: string;
+  /** "Escape—{4}{G}{U}, Exile a land you control, Exile five other cards from your graveyard." (Lunar Hatchling): the escape cost also exiles a land the caster controls. */
+  readonly exilesLand?: true;
   /** "Equip commander {3}" (stage P70, D-259, CR 702.6c, 903.3): the equip ability attaches only to a creature that is a commander. */
   readonly commanderOnly?: true;
   /** "Equip legendary creature {3}" (issue 345, CR 702.6c, 205.4): the equip ability attaches only to a legendary creature. */

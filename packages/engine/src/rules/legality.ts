@@ -1248,6 +1248,13 @@ export function canCast(
       return false;
     }
   }
+  // CR 702.138a, 601.2h (Lunar Hatchling): an escape cost that exiles a permanent can be paid only with one to exile.
+  if (alternative === 'escape') {
+    const printed = alternativeOf(faceOf(state, obj), 'escape')?.exilePermanent;
+    if (printed !== undefined && controlledCandidates(state, seat, obj.id, printed).length === 0) {
+      return false;
+    }
+  }
   // CR 702.170d: a plotted card is cast during its owner's main phase while the stack is empty, whatever its types (flash does not change that), unless another permission lets it
   // be cast now.
   if (

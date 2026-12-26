@@ -1832,6 +1832,8 @@ export interface CastingContext {
      * (`rules/sneak.ts`, `rules/cast-additional.ts`). Absent for every other cast.
      */
     readonly returnToHand?: ObjectFilter;
+    /** The permanent of `returnToHand` is exiled rather than returned (an escape cost that exiles a permanent, Lunar Hatchling). */
+    readonly returnExiles?: true;
   };
   /**
    * The cost-payment keywords of the spell (Convoke, Improvise, Delve, D-120) not yet asked about, in order,

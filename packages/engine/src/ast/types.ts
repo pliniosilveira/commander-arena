@@ -4035,6 +4035,11 @@ export type AlternativeCost =
       readonly cost: readonly Cost[];
       /** How many OTHER cards of the caster's graveyard are exiled as part of the cost: at least 1 (CR 702.138a). */
       readonly exile: number;
+      /**
+       * "Escape—{4}{G}{U}, Exile a land you control, Exile five other cards from your graveyard." (Lunar Hatchling; CR 118.3, 702.138a): the caster also exiles one permanent they control that
+       * the filter matches, chosen once the mana is paid; the cost can be paid only while such a permanent is controlled.
+       */
+      readonly exilePermanent?: ObjectFilter;
       readonly condition?: Condition;
     };
 

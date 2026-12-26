@@ -1771,6 +1771,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
           : cost.returnToHand === undefined
             ? {}
             : { returnToHand: cost.returnToHand }),
+        ...(cost.returnExiles === true ? { returnExiles: true as const } : {}),
         ...(cost.blight === undefined ? {} : { blight: cost.blight }),
         ...(cost.collectEvidence === undefined ? {} : { collectEvidence: cost.collectEvidence }),
       },

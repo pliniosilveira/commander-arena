@@ -174,6 +174,8 @@ export interface SpellCost {
   readonly tap: TapRequirement | null;
   /** CR 702.196 (Beam me up): the permanent of the caster a flashback cost returns to its owner's hand, chosen once the mana is paid; absent for none. */
   readonly returnToHand?: ObjectFilter;
+  /** The permanent of `returnToHand` is exiled instead (the `exilePermanent` of an escape cost). */
+  readonly returnExiles?: true;
   /** D-351 (CR 609.4b): mana of any type can be spent on the spell, so any mana pays any symbol of `symbols`. */
   readonly anyType?: true;
   /** Issue 144 (CR 609.4b): mana can be spent as though it were mana of any color, so a mana of a color pays any colored symbol of `symbols`. */
@@ -1121,10 +1123,14 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     alternative === 'flashback'
       ? (flashbackCostOf(face)?.find((c) => c.kind === 'returnToHand') ?? null)
       : null;
+  // CR 702.138a, 118.3 (Lunar Hatchling): a printed escape cost may also exile a permanent the caster controls.
+  const escapeExiled =
+    alternative === 'escape' ? alternativeOf(face, 'escape')?.exilePermanent : undefined;
   const returnToHand =
-    flashbackReturn?.kind === 'returnToHand' && !('kind' in flashbackReturn.what)
+    escapeExiled ??
+    (flashbackReturn?.kind === 'returnToHand' && !('kind' in flashbackReturn.what)
       ? flashbackReturn.what
-      : undefined;
+      : undefined);
   // CR 702.33a, 118.8, 601.2h, 701.21a: "Kicker—Sacrifice a creature." is an additional cost paid when the spell is kicked: the permanent is chosen after the mana is paid, as an
   // additional cost's sacrifice is (`validateCard` refuses a card with another sacrifice in the same cast).
   const kickerSacrifice = kicker?.find((c) => c.kind === 'sacrifice') ?? null;
@@ -1190,6 +1196,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     ...(waterbend === null ? {} : { waterbend }),
     tap,
     ...(returnToHand === undefined ? {} : { returnToHand }),
+    ...(escapeExiled === undefined ? {} : { returnExiles: true as const }),
     ...(anyType ? { anyType: true as const } : {}),
     ...(anyColor ? { anyColor: true as const } : {}),
     castFrom: zone,
