@@ -120,6 +120,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'oncePerTurn',
     // CR 605.3a: "Activate only as an instant." of a mana ability (`ManaAbility.asInstant`).
     'manaAsInstant',
+    // CR 701.9, 118.3: "Discard your hand" as a cost of a mana ability; a discard of a chosen card (`manaCost:discard`) is not paid for mana.
+    'manaDiscardHand',
     // CR 702.57: a forecast ability, activated from the hand, revealing its card (`revealThis.forecast`, `GameObject.shownInHand`).
     'forecast',
     // CR 602.5b: "Activate no more than twice each turn." (`ActivatedAbility.timesPerTurn`).
@@ -1915,8 +1917,6 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mana',
     'payLife',
     'mill',
-    // "Discard your hand" (CR 701.9, 118.3): the whole hand only (`validateCard`).
-    'discard',
     'tapPermanents',
     // CR 107.3, 118.3 (Hazel of the Rootbloom): "{T}, Pay 2 life, Tap X untapped tokens you control: Add X mana in any combination of colors." (with `anyCombinationTapped`).
     'tapPermanentsX',
@@ -3950,6 +3950,8 @@ export const ABILITY_FEATURES = [
   'oncePerTurn',
   /** CR 605.3a: `ManaAbility.asInstant`, a mana ability activated only with priority. */
   'manaAsInstant',
+  /** CR 701.9, 118.3: a mana ability whose cost discards the whole hand (`discard` with `hand`). */
+  'manaDiscardHand',
   /** CR 702.57: a forecast ability: during the owner's upkeep, once each turn, the card revealed in hand until the upkeep ends. */
   'forecast',
   /** "Activate no more than twice each turn." (CR 602.5b): `ActivatedAbility.timesPerTurn`. */
@@ -6361,6 +6363,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   costReducedByTargetPower: true,
   oncePerTurn: true,
   manaAsInstant: true,
+  manaDiscardHand: true,
   forecast: true,
   timesPerTurn: true,
   activatedXNotZero: true,

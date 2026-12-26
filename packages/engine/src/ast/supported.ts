@@ -943,6 +943,8 @@ function walkAbility(
         });
       }
       for (const [i, c] of a.cost.entries()) {
+        // CR 118.3: "Discard your hand" is the one discard a mana ability pays (`ability:manaDiscardHand`).
+        if (c.kind === 'discard' && c.hand === true) continue;
         if (!SUPPORTED_FEATURES.manaAbilityCostKinds.includes(c.kind)) {
           out.push({
             path: `${path}.cost[${i}]`,

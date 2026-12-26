@@ -30,11 +30,11 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
     if (c?.kind === 'payLife' && Number.isSafeInteger(c.amount) && c.amount < 1) {
       issue(out, `${path}.cost[${i}].amount`, 'life paid must be at least 1');
     }
-    // CR 701.9, 118.3, 605.3b: the only discard a mana ability pays is "Discard your hand": nothing to choose as it is activated.
+    // CR 701.9, 118.3, 605.3b: "Discard your hand" takes the whole hand: nothing to choose as it is activated (any other discard is refused in `supported.ts`).
     if (
       c?.kind === 'discard' &&
-      (c.hand !== true ||
-        c.countX !== undefined ||
+      c.hand === true &&
+      (c.countX !== undefined ||
         c.filter !== undefined ||
         c.named !== undefined ||
         c.sameNameAsControlled !== undefined ||

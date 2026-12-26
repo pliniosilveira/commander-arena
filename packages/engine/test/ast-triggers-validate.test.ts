@@ -279,7 +279,7 @@ describe('mana abilities that sacrifice', () => {
     expect(messages(mana([{ kind: 'tap' }, { kind: 'payLife', amount: 1 }]))).toEqual([]);
     // A cost the engine does not pay on a mana ability is still named.
     expect(messages(mana([{ kind: 'tap' }, { kind: 'discard', count: 1 }]))).toEqual([
-      expect.stringContaining('discards the whole hand or nothing'),
+      expect.stringContaining('mana ability cost "discard"'),
     ]);
   });
 });

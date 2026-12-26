@@ -768,7 +768,10 @@ function lowerManaAbility(
     ...(spendOnly?.typesOrSubtypes === true
       ? (['ability:manaSpendOnlyTypesOrSubtypes'] as const)
       : []),
-    ...costs.value.map((c): FeatureRef => `manaCost:${c.kind}`),
+    ...costs.value.map(
+      (c): FeatureRef =>
+        c.kind === 'discard' && c.hand === true ? 'ability:manaDiscardHand' : `manaCost:${c.kind}`,
+    ),
     'effect:addMana',
     `manaProduction:${production.kind}`,
     ...effects.map((e): FeatureRef => `manaAlso:${e.kind}`),

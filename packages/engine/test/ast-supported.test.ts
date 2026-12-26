@@ -711,8 +711,6 @@ describe('supported feature gate', () => {
       'payLife',
       // Group 4 of the Vraska deck: "{T}, Mill a card" (Millikin).
       'mill',
-      // "Discard your hand, Sacrifice this artifact: ..." (CR 701.9, 118.3; Lion's Eye Diamond): the whole hand only.
-      'discard',
       // D-625: "{T}, Tap an untapped creature you control: Add one mana of any color" (Jaspera Sentinel, Holdout Settlement).
       'tapPermanents',
       // "{T}, Pay 2 life, Tap X untapped tokens you control: Add X mana in any combination of colors" (Hazel of the Rootbloom).

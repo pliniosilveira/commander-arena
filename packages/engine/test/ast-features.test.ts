@@ -612,8 +612,7 @@ describe('feature references', () => {
     expect(isFeatureSupported('ability:activated')).toBe(true);
     expect(isFeatureSupported('manaCost:tap')).toBe(true);
     expect(isFeatureSupported('manaCost:mana')).toBe(true);
-    expect(isFeatureSupported('manaCost:discard')).toBe(true);
-    expect(isFeatureSupported('manaCost:returnToHand')).toBe(false);
+    expect(isFeatureSupported('manaCost:discard')).toBe(false);
     expect(isFeatureSupported('manaProduction:oneOf')).toBe(true);
     expect(isFeatureSupported('manaAlso:dealDamage')).toBe(true);
     expect(isFeatureSupported('manaAlso:draw')).toBe(false);
