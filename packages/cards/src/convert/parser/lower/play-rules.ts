@@ -25,6 +25,7 @@ export type PlayRuleEffect = Extract<
       | 'additionalLandDrops'
       | 'lookAtTopOfLibrary'
       | 'revealTopOfLibrary'
+      | 'drawFromBottom'
       | 'playLandsFromTopOfLibrary'
       | 'playLandsFromGraveyard'
       | 'playFromExiledByYou'
@@ -46,6 +47,7 @@ export function isPlayRule(effect: IrStaticEffect): effect is PlayRuleEffect {
     effect.kind === 'additionalLandDrops' ||
     effect.kind === 'lookAtTopOfLibrary' ||
     effect.kind === 'revealTopOfLibrary' ||
+    effect.kind === 'drawFromBottom' ||
     effect.kind === 'playLandsFromTopOfLibrary' ||
     effect.kind === 'playLandsFromGraveyard' ||
     effect.kind === 'playFromExiledByYou' ||
@@ -71,6 +73,8 @@ export function playRuleNeeds(effect: PlayRuleEffect): FeatureRef[] {
       return ['static:lookAtTopOfLibrary'];
     case 'revealTopOfLibrary':
       return ['static:revealTopOfLibrary'];
+    case 'drawFromBottom':
+      return ['static:drawFromBottom'];
     case 'playLandsFromTopOfLibrary':
       return effect.alsoLook === true
         ? ['static:lookAtTopOfLibrary', 'static:playLandsFromTopOfLibrary']
@@ -149,6 +153,8 @@ export function lowerPlayRule(
     // "Play with the top card of your library revealed." (Oracle of Mul Daya, CR 401.5).
     case 'revealTopOfLibrary':
       return ok({ kind: 'static', static: { kind: 'revealTopOfLibrary' } });
+    case 'drawFromBottom':
+      return ok({ kind: 'static', static: { kind: 'drawFromBottom' } });
     // "You may play Forests from your graveyard." (Death Toll deck, group D, CR 305.1): the land cards of the named basic land type, or any land.
     case 'playLandsFromGraveyard':
       return ok({
@@ -341,6 +347,7 @@ export const PLAY_RULE_NEEDS: readonly FeatureRef[] = [
   'static:additionalLandDrops',
   'static:lookAtTopOfLibrary',
   'static:revealTopOfLibrary',
+  'static:drawFromBottom',
   'static:playLandsFromTopOfLibrary',
   'static:castOnceEachTurn',
   'castAlternative:lifeForMana',

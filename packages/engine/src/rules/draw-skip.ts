@@ -82,3 +82,17 @@ export function drawWinBy(state: GameState, seat: SeatId): ObjectId | null {
   }
   return null;
 }
+
+/** River Song (CR 121.1): whether a permanent `seat` controls makes them draw from the bottom of their library. */
+export function drawsFromBottom(state: GameState, seat: SeatId): boolean {
+  return state.battlefield.some((id) => {
+    const obj = state.objects[id];
+    return (
+      obj !== undefined &&
+      controllerOf(state, obj) === seat &&
+      derive(state, obj).abilities.some(
+        (a) => a.kind === 'static' && a.static.kind === 'drawFromBottom',
+      )
+    );
+  });
+}

@@ -284,6 +284,13 @@ const EVENT_WORD =
  * optional "or") follows it. The next comma, the one that ends the list, is followed by the effect. A trigger of one event or of "A or B" has no such comma.
  */
 function insideEventList(text: string, at: number): boolean {
+  // River Song: "an opponent scries, surveils, or searches their library".
+  if (
+    /\bopponent scries(?:, surveils)?$/iu.test(text.slice(Math.max(0, at - 40), at)) &&
+    /^, (?:surveils|or searches)(?![\p{L}\p{N}])/iu.test(text.slice(at, at + 30))
+  ) {
+    return true;
+  }
   return (
     new RegExp(`${EVENT_WORD}$`, 'iu').test(text.slice(Math.max(0, at - 40), at)) &&
     new RegExp(`^, (?:or )?${EVENT_WORD}(?![\\p{L}\\p{N}])`, 'iu').test(text.slice(at, at + 60))

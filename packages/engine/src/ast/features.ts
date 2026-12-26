@@ -1385,6 +1385,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'ownShuffle',
     // Galadriel group 1: "Whenever you surveil" (CR 701.25).
     'surveils',
+    'searchesLibrary',
     // CR 701.17a: "Whenever a player mills one or more creature cards".
     'milled',
     // Galadriel group 3: "Whenever you roll a die's highest natural result" (CR 706.1a, 706.2).
@@ -3084,6 +3085,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookAtTopOfLibrary',
     // CR 401.5: "Play with the top card of your library revealed." and "You may play lands from the top of your library."
     'revealTopOfLibrary',
+    'drawFromBottom',
     'playLandsFromTopOfLibrary',
     // D-125: "Creatures can't attack you unless their controller pays {M} for each creature ..."
     'attackTax',
@@ -5567,6 +5569,8 @@ export const STATIC_KINDS = [
   'lookAtTopOfLibrary',
   /** "Play with the top card of your library revealed." (CR 401.5): the engine's `revealTopOfLibrary`. */
   'revealTopOfLibrary',
+  /** "You draw cards from the bottom of your library rather than the top." (CR 121.1). */
+  'drawFromBottom',
   /** "You may play lands from the top of your library." (CR 305.1, 401.5): the engine's `playLandsFromTopOfLibrary`. */
   'playLandsFromTopOfLibrary',
   /** "Creatures can't attack you unless their controller pays {M} for each creature they control that's attacking you." (CR 508.1h, D-125). */
@@ -6940,6 +6944,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   scries: true,
   ownShuffle: true,
   surveils: true,
+  searchesLibrary: true,
   milled: true,
   rollsHighest: true,
   rollsAtLeast: true,

@@ -3442,6 +3442,7 @@ export type IrStaticEffect =
   | { readonly kind: 'lookAtTopOfLibrary' }
   /** "Play with the top card of your library revealed." (CR 401.5, Oracle of Mul Daya). The subject is `you`. */
   | { readonly kind: 'revealTopOfLibrary' }
+  | { readonly kind: 'drawFromBottom' }
   /**
    * "You may play lands from the top of your library." (CR 305.1, 401.5, Oracle of Mul Daya). The subject is `you`. `alsoLook` is the sentence "You may look at the top card of
    * your library any time, and you may play lands from the top of your library.", which is both abilities (issue 345).

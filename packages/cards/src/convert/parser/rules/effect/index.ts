@@ -23,6 +23,7 @@ import type { IrArg, IrCost, IrNoun, IrNounList, IrZoneSpec, Span } from '../../
 import { FOR_EACH_TAIL, scaled } from '../amount/scaled';
 import { EXCEPT_FOR_SUBTYPES } from '../noun/subtype-clause';
 import { defineRule, family, spanned } from '../registry';
+import { makeNoun } from '../trigger/subjects';
 import { ABOLETH_EFFECT_RULES } from './aboleth';
 import { ABZAN_SPELLS_EFFECT_RULES } from './abzan-spells';
 import { ADAPT_EFFECT_RULES } from './adapt';
@@ -821,6 +822,8 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
     '~ deals damage to you equal to the number of cards revealed this way',
     // Refuse (CR 115.1, 109.4, 202.3): the controller of a target spell, for that spell's mana value.
     "~ deals damage to target spell's controller equal to that spell's mana value",
+    // River Song: its own power, to "that player".
+    '~ deals damage to that player equal to its power',
   ],
   rejects: [
     '~ deals damage to that creature equal to the total mana value of those cards',
@@ -862,6 +865,11 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
         ),
         literal(' '),
         choice(
+          map(spanned(literal('equal to its power')), ({ span }) => ({
+            kind: 'powerOf' as const,
+            of: makeNoun('effect.damage-count', span, 'self', { raw: '~' }),
+            span,
+          })),
           // Falkenrath Exterminator (CR 122.1, 608.2h): "equal to the number of +1/+1 counters on ~": the counters of that kind on this permanent, and nothing else `equal to` reads.
           satisfy(
             family<IrArg>('amount', { only: ['amount.equal-to'] }),
@@ -883,6 +891,7 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
       ),
       ([, to, , amount]) =>
         (amount.kind !== 'cardsInHandOfAffected' || to.rule === 'noun.that-player') &&
+        (amount.kind !== 'powerOf' || to.rule === 'noun.that-player') &&
         (to.det !== 'eachOpponent' ||
           (amount.kind === 'thisWay' && amount.what === 'milledValue')) &&
         // The mana value is that of the target spell of "target spell's controller", and only that recipient reads it.

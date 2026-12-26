@@ -1195,6 +1195,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'additionalLandDrops':
     case 'lookAtTopOfLibrary':
     case 'revealTopOfLibrary':
+    case 'drawFromBottom':
     case 'playLandsFromTopOfLibrary':
     case 'playLandsFromGraveyard':
     case 'playFromExiledByYou':

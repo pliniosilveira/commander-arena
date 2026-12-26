@@ -597,6 +597,8 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'ownShuffle':
       // CR 701.24 (Widespread Panic).
       return 'Whenever a spell or ability causes its controller to shuffle their library';
+    case 'searchesLibrary':
+      return `Whenever ${trigger.who === 'you' ? 'you search your library' : `${BY_WORDS[trigger.who]} searches their library`}`;
     case 'surveils':
       // CR 701.25 (Galadriel group 1): once each time the player surveils.
       return `Whenever ${trigger.who === 'you' ? 'you surveil' : `${BY_WORDS[trigger.who]} surveils`}${trigger.firstEachTurn === true ? ' for the first time each turn' : ''}`;

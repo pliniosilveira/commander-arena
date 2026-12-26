@@ -1438,6 +1438,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'lookAtTopOfLibrary':
     case 'revealTopOfLibrary':
+    case 'drawFromBottom':
     case 'optionalUntap':
     case 'revealFirstDraw':
       break;
@@ -2469,6 +2470,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'activatesAbility':
     case 'scries':
     case 'surveils':
+    case 'searchesLibrary':
     case 'rollsHighest':
     case 'rollsAtLeast':
     case 'rollsDice':

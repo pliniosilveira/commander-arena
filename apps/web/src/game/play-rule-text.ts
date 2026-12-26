@@ -26,6 +26,8 @@ export function staticWording(effect: StaticEffect): string | null {
       return 'You may look at the top card of your library any time';
     case 'revealTopOfLibrary':
       return 'Play with the top card of your library revealed';
+    case 'drawFromBottom':
+      return 'You draw cards from the bottom of your library rather than the top';
     case 'playLandsFromTopOfLibrary':
       return effect.lands === undefined
         ? 'You may play lands from the top of your library'

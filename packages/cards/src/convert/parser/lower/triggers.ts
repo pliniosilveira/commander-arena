@@ -372,6 +372,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:scries']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'scries', who });
     }
+    case 'searchesLibrary': {
+      // River Song (CR 701.23): the player is relative to the controller of the ability.
+      const who = whoOf(t.actor);
+      if (who === null) return failure(t);
+      const blocked = missingFeatures(['trigger:searchesLibrary']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'searchesLibrary', who });
+    }
     case 'surveils': {
       // "Whenever you scry or surveil" (Galadriel deck, group 1, CR 701.25): the player is relative to the controller of the ability.
       const who = whoOf(t.actor);
@@ -1702,6 +1709,13 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
   ) {
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
   }
+  // River Song: "an opponent scries, surveils, or searches their library": the player of each of the three events.
+  if (
+    more.length > 0 &&
+    events.every((e) => ['scries', 'surveils', 'searchesLibrary'].includes(e.event))
+  ) {
+    return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
+  }
   if (more.length > 0) return null;
   // Widespread Panic: the player who shuffled.
   if (only.event === 'ownShuffle') {
@@ -1823,6 +1837,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'scries',
       'ownShuffle',
       'surveils',
+      'searchesLibrary',
       'milled',
       'rollsHighest',
       'rollsAtLeast',

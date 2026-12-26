@@ -755,6 +755,10 @@ function occurrences(
             },
           ]
         : [];
+    case 'searchesLibrary':
+      return event.kind === 'librarySearched' && event.of === undefined
+        ? [{ subject: null, seat: event.seat, player: event.seat }]
+        : [];
     case 'surveils':
       // CR 701.25 (Galadriel group 1): the player who surveilled, as for a scry; the cards looked at are those put into the graveyard and those put back on top.
       return event.kind === 'surveiled'
@@ -1785,6 +1789,7 @@ function matches(
       return trigger.who !== 'opponent' || occ.seat !== candidate.controller;
     case 'scries':
     case 'surveils':
+    case 'searchesLibrary':
     case 'rollsHighest':
     case 'rollsAtLeast':
     case 'rollsDice':
@@ -2446,6 +2451,7 @@ function isRelevant(event: GameEvent): boolean {
       return true; // CR 615.6 (Selfless Squire): "whenever damage that would be dealt to you is prevented"
     case 'scried':
     case 'surveiled':
+    case 'librarySearched': // CR 701.23 (River Song): "whenever an opponent searches their library"
     case 'libraryShuffled': // CR 701.24 (Widespread Panic): "causes its controller to shuffle their library"
     case 'dieRolled': // CR 706.2 (Galadriel group 3): "whenever you roll a die's highest natural result"
     case 'diceRolled': // CR 706.1 (Vrondiss): "whenever you roll one or more dice"

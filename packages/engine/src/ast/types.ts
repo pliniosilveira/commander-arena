@@ -11406,6 +11406,8 @@ export type Trigger =
    * also a surveil of a library with no card, CR 701.25d; never "surveil 0", CR 701.25c). "Whenever you scry or surveil" is two abilities with one body, as every "or" of events is.
    * `firstEachTurn` (Whispering Snitch: "Whenever you surveil for the first time each turn", CR 603.2): only the first surveil of that player in the turn (the turn log counts them); only with `who` "you".
    */
+  // River Song (CR 701.23): once each time the player `who` names searches their own library (the event `librarySearched` without `of`).
+  | { readonly kind: 'searchesLibrary'; readonly who: 'you' | 'opponent' | 'any' }
   | {
       readonly kind: 'surveils';
       readonly who: 'you' | 'opponent' | 'any';
@@ -15900,6 +15902,8 @@ export type StaticEffect =
    * cast or an ability activated stays hidden until that is done (CR 401.5). It says nothing about what may be played from there (`playLandsFromTopOfLibrary`).
    */
   | { readonly kind: 'revealTopOfLibrary' }
+  // River Song (CR 121.1, 614.1a): the controller draws the bottom card of their library instead of the top one.
+  | { readonly kind: 'drawFromBottom' }
   /**
    * "You may play lands from the top of your library." (CR 305.1, 401.5, 604.1, Oracle of Mul Daya): while the permanent has the ability, its controller may play the top card of their
    * library as a land play if it is a land card `lands` matches (any land when absent; as the card it is: its types and subtypes, `zone`, `owner` and `controller` are not read). When

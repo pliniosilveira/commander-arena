@@ -16,7 +16,12 @@ import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
 import { replacementSources } from './die-replacement';
 import { isFirstDrawOfDrawStep } from './draw-replace';
-import { drawSkippedBy, drawWinBy, emptyLibraryReturnBy } from './draw-skip';
+import {
+  drawSkippedBy,
+  drawsFromBottom,
+  drawWinBy,
+  emptyLibraryReturnBy,
+} from './draw-skip';
 import { layoutParts } from './layouts';
 import { gainLife, type LifeGainResult } from './life-gain';
 import { lifeLossAfterReplacements } from './life-loss';
@@ -185,7 +190,8 @@ export function drawCard(
     state = { ...state, turn: { ...state.turn, drewInDrawStep: true } };
   }
   const library = getSeat(state, seat).library;
-  const top = library[0];
+  // River Song: the draw takes the bottom card while its controller's permanent says so.
+  const top = drawsFromBottom(state, seat) ? library.at(-1) : library[0];
   if (top === undefined) {
     return {
       kind: 'done',

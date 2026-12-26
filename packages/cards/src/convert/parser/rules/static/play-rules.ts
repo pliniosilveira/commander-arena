@@ -219,6 +219,36 @@ export const STATIC_REVEAL_TOP = defineRule<IrStatic>({
 });
 
 /**
+ * `static.draw-from-bottom`: "You draw cards from the bottom of your library rather than the top." (River Song; CR 121.1, 614.1a). Not read: another player or another end.
+ */
+export const STATIC_DRAW_FROM_BOTTOM = defineRule<IrStatic>({
+  id: 'static.draw-from-bottom',
+  family: 'static',
+  leading: ['you'],
+  cites: ['CR 121.1 (Drawing a Card)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: ['You draw cards from the bottom of your library rather than the top.'],
+  rejects: [
+    'You draw cards from the top of your library rather than the bottom.',
+    'Each player draws cards from the bottom of their library rather than the top.',
+    'You draw cards from the bottom of your library.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/you draw cards from the bottom of your library rather than the top\./i)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const who = subject('you', 'you', { start: pos, end: pos + 3 }, 'static.draw-from-bottom');
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: statement('static.draw-from-bottom', who, { kind: 'drawFromBottom' }, span),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.play-lands-from-top`: "You may play lands from the top of your library." (CR 305.1, 401.5, 604.1, 305.2: the permission only says where the land card may come from;
  * when a land may be played, and how many, are those of the turn). The engine's `playLandsFromTopOfLibrary`. Not read: another card kind ("cast spells from the top"), a basic land
  * type, another zone, another player's library, a count, "once during each of your turns", and a line with more text.
@@ -1341,6 +1371,7 @@ export const PLAY_RULE_STATIC_RULES = [
   STATIC_ADDITIONAL_LAND,
   STATIC_LOOK_AT_TOP,
   STATIC_REVEAL_TOP,
+  STATIC_DRAW_FROM_BOTTOM,
   STATIC_PLAY_LANDS_FROM_TOP,
   STATIC_PLAY_LANDS_FROM_GRAVEYARD,
   STATIC_PLAY_EXILED_BY_YOU_WITH_COUNTERS,

@@ -851,7 +851,13 @@ export type GameEvent =
    * CR 701.23 (Search): `seat` searched their own library and found `found` cards (0 when they
    * found none or nothing matched). The cards' names are public only through `cardsRevealed`.
    */
-  | { readonly kind: 'librarySearched'; readonly seat: SeatId; readonly found: number }
+  /** `of` is the player whose library was searched, when it is not `seat`'s own. */
+  | {
+      readonly kind: 'librarySearched';
+      readonly seat: SeatId;
+      readonly found: number;
+      readonly of?: SeatId;
+    }
   /** "Look at the top six cards of your library" (D-139): `seat` looked at `count` cards; which they are stays hidden (`cardsRevealed` tells the ones revealed). */
   | { readonly kind: 'topCardsLooked'; readonly seat: SeatId; readonly count: number }
   /**
