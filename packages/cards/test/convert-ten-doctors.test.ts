@@ -38,6 +38,7 @@ const NYSSA = real('Nyssa of Traken');
 const DINOS = real('Displaced Dinosaurs');
 const EIGHTH = real('The Eighth Doctor');
 const FOURTH = real('The Fourth Doctor');
+const SECOND = real('The Second Doctor');
 
 const synthetic = (name: string, typeLine: string, oracleText = ''): CardDefinition =>
   importCard(
@@ -489,5 +490,28 @@ describe('The Fourth Doctor', () => {
     expect(() => g.act(0).cast('SYNTHETIC Hero', { pay: true })).toThrow();
     const h = start(BEARS);
     expect(() => h.act(0).cast(BEARS, { pay: true })).toThrow();
+  });
+});
+
+describe('The Second Doctor', () => {
+  test('only the opponents who drew cannot attack the controller during their next turn', () => {
+    const s = table(SECOND);
+    s.seat(0).battlefield('The Second Doctor');
+    s.seat(1).battlefield(BEARS, { label: 'one' });
+    s.seat(2).battlefield(BEARS, { label: 'two' });
+    const g = s.at('precombatMain').build();
+    const hand = (seat: 0 | 1 | 2) => g.state.seats[seat]?.hand.length ?? 0;
+    g.advanceTo('end');
+    g.passAll();
+    for (const yes of [true, true, false]) {
+      const asked = g.state.pending;
+      if (asked?.kind !== 'confirmOptional') throw new Error(`asked ${asked?.kind}`);
+      if (yes) g.act(asked.seat as 0).accept();
+      else g.act(asked.seat as 0).decline();
+    }
+    expect([hand(0), hand(1), hand(2)]).toEqual([1, 1, 0]);
+    g.advanceTo('declareAttackers', { block: false });
+    expect(g.state.turn.activeSeat).toBe(1);
+    expect(() => g.act(1).attack('one', { player: 0 })).toThrow();
   });
 });
