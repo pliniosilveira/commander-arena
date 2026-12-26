@@ -32,7 +32,8 @@ const DUST = 'Everything Comes to Dust';
 const PERI = 'Peri Brown';
 const CUT = 'Cut Short';
 const CLEANSING = 'Temporal Cleansing';
-const NAMES = [WAND, PHANTOM, KASLA, SCULPTOR, TRAFT, LOXODON, DUST, PERI, CUT, CLEANSING];
+const ANGEL = 'Angel of Salvation';
+const NAMES = [WAND, PHANTOM, KASLA, SCULPTOR, TRAFT, LOXODON, DUST, PERI, CUT, CLEANSING, ANGEL];
 const CARDS = new Map(NAMES.map((n) => [n, real(n)]));
 
 const FILLER = Array.from({ length: 12 }, () => 'Plains');
@@ -294,5 +295,62 @@ describe('Temporal Cleansing (CR 108.3, 401.7)', () => {
     const second = bears.state.objects[library[1] as keyof typeof bears.state.objects];
     expect(second?.zone).toBe('library');
     expect(bears.id({ name: 'Grizzly Bears', zone: 'library', seat: 1 })).toBe(library[1]);
+  });
+});
+
+describe('Angel of Salvation (CR 601.2d, 615.7)', () => {
+  test('the prevention is divided as the ability is put on the stack, each share a shield of its own', () => {
+    let b = scenario({ seats: 3 });
+    for (const c of CARDS.values()) b = b.define(c);
+    const g = b
+      .seat(0)
+      .life(20)
+      .hand(ANGEL)
+      .battlefield(...many('Plains', 8), 'Grizzly Bears')
+      .library(...FILLER)
+      .seat(1)
+      .life(20)
+      .hand('Lightning Bolt', 'Lightning Bolt', 'Lightning Bolt')
+      .battlefield(...many('Mountain', 3))
+      .library(...FILLER)
+      .seat(2)
+      .life(20)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(ANGEL);
+    convoke(g, []);
+    g.act(0).pass();
+    g.act(1).pass();
+    g.act(2).pass();
+    const d = g.state.pending;
+    if (d?.kind !== 'targets') throw new Error(`asked ${d?.kind}`);
+    const slot = d.specs[0];
+    expect(slot).toMatchObject({ divide: 5, dividePrevents: true });
+    const bears = g.id({ name: 'Grizzly Bears', zone: 'battlefield', seat: 0 });
+    g.act(0).choose({
+      kind: 'chooseTargets',
+      targets: [
+        { kind: 'player', seat: 0, specId: slot?.specId as string, share: 3 },
+        { kind: 'object', id: bears, specId: slot?.specId as string, share: 2 },
+      ],
+    });
+    g.passAll();
+    g.act(0).pass();
+    g.act(1).cast({ name: 'Lightning Bolt', nth: 0 }, { targets: [{ player: 0 }] });
+    if (g.state.pending?.kind === 'payMana') g.act(1).payAuto();
+    g.passAll();
+    expect(g.state.seats[0]?.life).toBe(20);
+    g.act(0).pass();
+    g.act(1).cast({ name: 'Lightning Bolt', nth: 0 }, { targets: ['Grizzly Bears'] });
+    if (g.state.pending?.kind === 'payMana') g.act(1).payAuto();
+    g.passAll();
+    // 2 of the 3 damage is prevented: the Bears (toughness 2) survives.
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
+    g.act(0).pass();
+    g.act(1).cast({ name: 'Lightning Bolt', nth: 0 }, { targets: [{ player: 0 }] });
+    if (g.state.pending?.kind === 'payMana') g.act(1).payAuto();
+    g.passAll();
+    expect(g.state.seats[0]?.life).toBe(17);
   });
 });

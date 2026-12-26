@@ -1769,6 +1769,7 @@ describe('unmatched abilities', () => {
       'effect.cast-free',
       'effect.for-each-create',
       'effect.damage-divided',
+      'effect.prevent-divided',
       'effect.reveal-top-highest-changes-targets',
       'effect.guess-mana-value-cast',
       'effect.player-chooses-step-to-skip',

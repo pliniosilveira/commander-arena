@@ -157,6 +157,9 @@ export function targetsPrompt(
   if (slot.spec.divide !== undefined && slot.spec.divideUpTo === true) {
     return `Choose targets for ${source}, then divide up to ${slot.spec.divide} among them.`;
   }
+  if (slot.spec.divide !== undefined && slot.spec.dividePrevents === true) {
+    return `Choose targets for ${source}, then divide the prevention of ${slot.spec.divide} damage among them.`;
+  }
   if (slot.spec.divide !== undefined) {
     return `Choose targets for ${source}, then divide ${slot.spec.divide} damage among them.`;
   }

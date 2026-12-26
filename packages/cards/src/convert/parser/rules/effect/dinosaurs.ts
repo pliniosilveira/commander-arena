@@ -1112,6 +1112,37 @@ export const EFFECT_DAMAGE_DIVIDED = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.prevent-divided`: "prevent the next 5 damage that would be dealt this turn to any number of targets, divided as you choose" (Angel of Salvation; CR 601.2d, 615.7). Not read: another
+ * number of targets, combat damage only, no division.
+ */
+export const EFFECT_PREVENT_DIVIDED = defineRule<Clauses>({
+  id: 'effect.prevent-divided',
+  family: 'effect',
+  leading: ['prevent'],
+  cites: ['CR 601.2d (Casting Spells)', 'CR 615.7 (Prevention Effects)'],
+  examples: [
+    'prevent the next 5 damage that would be dealt this turn to any number of targets, divided as you choose',
+  ],
+  rejects: [
+    'prevent the next 5 damage that would be dealt this turn to any number of targets',
+    'prevent the next X damage that would be dealt this turn to any number of targets, divided as you choose',
+    'prevent the next 5 combat damage that would be dealt this turn to any number of targets, divided as you choose',
+    'prevent the next 5 damage that would be dealt this turn to target creature, divided as you choose',
+  ],
+  parse: single(
+    'effect.prevent-divided',
+    sequence(
+      literal('prevent the next '),
+      family<IrAmount>('amount', { only: ['amount.number'] }),
+      literal(' damage that would be dealt this turn to '),
+      family<IrNoun>('noun', { only: ['noun.any-number-of-targets', 'noun.any-number-targets'] }),
+      literal(', divided as you choose'),
+    ),
+    ([, amount, , to]) => ({ verb: 'preventDividedDamage', args: { amount, to } }),
+  ),
+});
+
 export const DINOSAUR_EFFECT_RULES = [
   EFFECT_DOUBLE_PT,
   EFFECT_FIGHT,
@@ -1123,4 +1154,5 @@ export const DINOSAUR_EFFECT_RULES = [
   EFFECT_CAST_FREE,
   EFFECT_FOR_EACH_CREATE,
   EFFECT_DAMAGE_DIVIDED,
+  EFFECT_PREVENT_DIVIDED,
 ];

@@ -1997,6 +1997,28 @@ function runEffect(
     case 'dealDividedDamage':
       return runDealDividedDamage(state, res, effect, targets, flow);
 
+    case 'preventDividedDamage': {
+      // CR 601.2d, 615.7: one shield for each target still legal, of the share the caster gave it.
+      let next = state;
+      for (const t of targets) {
+        if (t.specId !== effect.to.id || t.share === undefined) continue;
+        const made = runPreventDamage(
+          next,
+          {
+            kind: 'preventDamage',
+            scope: 'all',
+            amount: t.share,
+            to: effect.to,
+            duration: 'untilEndOfTurn',
+          },
+          ctx,
+          [t],
+        );
+        next = made.state;
+      }
+      return done(next);
+    }
+
     case 'dealDamageFromEach':
       // CR 120.3 (Sarkhan the Masterless): each source deals its own damage.
       return runDealDamageFromEach(state, effect, ctx, targets, flow);

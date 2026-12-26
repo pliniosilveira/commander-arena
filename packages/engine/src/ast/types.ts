@@ -3055,6 +3055,8 @@ export interface TargetSpec {
      * still gets at least 1, and none may be chosen); the shares add up to at most `total`, not exactly it.
      */
     readonly upTo?: true;
+    /** The division is of damage prevented, not dealt (`preventDividedDamage`, Angel of Salvation): the players are told, and an agent aims it at its own side. */
+    readonly prevents?: true;
     /**
      * "If this spell's madness cost was paid, it deals X damage divided as you choose among those permanents and/or players instead" (Avacyn's Judgment, CR 601.2d, 702.35a, 608.2c): when the
      * spell was cast for the alternative cost `alternative` names, the caster divides `total` instead of the slot's own total. Read as the spell is cast, from the alternative cost the spell
@@ -4990,6 +4992,14 @@ export type Effect =
    */
   | {
       readonly kind: 'dealDividedDamage';
+      readonly to: { readonly kind: 'target'; readonly id: string };
+    }
+  /**
+   * "Prevent the next 5 damage that would be dealt this turn to any number of targets, divided as you choose" (Angel of Salvation; CR 601.2d, 615.7, 608.2b): each target of the slot still legal
+   * gets a prevention shield for the next damage in the share the caster gave it, until end of turn. The slot has `divide` with `prevents`.
+   */
+  | {
+      readonly kind: 'preventDividedDamage';
       readonly to: { readonly kind: 'target'; readonly id: string };
     }
   /**

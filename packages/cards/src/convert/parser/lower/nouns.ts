@@ -1252,9 +1252,15 @@ export function declareDividedTarget(
   total: Amount,
   /** "Distribute up to that many ...": the controller may give out fewer than the total (CR 601.2d). */
   upTo = false,
+  /** The division is of damage prevented (`preventDividedDamage`). */
+  prevents = false,
 ): LowerResult<string> {
   const id = noun.ref;
-  const divide = { total, ...(upTo ? { upTo: true as const } : {}) };
+  const divide = {
+    total,
+    ...(upTo ? { upTo: true as const } : {}),
+    ...(prevents ? { prevents: true as const } : {}),
+  };
   if (id === undefined || noun.det !== 'target' || noun.filter.player !== undefined) {
     return failure(noun, []);
   }

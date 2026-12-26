@@ -11207,14 +11207,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'preventDividedDamage':
     case 'dealDividedDamage':
       // CR 601.2d (D-145): the slot the effect names divides the damage; `checkDinosaursFace` checks that it has a `divide`.
       if (kindOf(e.to) !== 'target') {
-        issue(
-          out,
-          `${path}.to`,
-          'dealDividedDamage deals the damage to the targets of a slot: a target reference',
-        );
+        issue(out, `${path}.to`, `${e.kind} acts on the targets of a slot: a target reference`);
       } else {
         checkRef(e.to, 'any', `${path}.to`, scope, out);
       }
