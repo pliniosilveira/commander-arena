@@ -7,8 +7,8 @@
 // stops parsing always lowers a count. Refresh the baseline (`--update-baseline`) when the bulk
 // file changes.
 //
-// The top-500 and top-1,000 populations are picked by EDHREC rank, and ranks change from one bulk
-// file to the next, so on a different bulk file those two counts can drop without any parser
+// The top-500, top-1,000 and top-1,500 populations are picked by EDHREC rank, and ranks change from one bulk
+// file to the next, so on a different bulk file those counts can drop without any parser
 // regression. The check therefore fails on them only when the run reads the same bulk file (same
 // `source`) as the baseline; on a different file only `all` fails, and a drop in the top lists is
 // a warning that asks for a baseline refresh.
@@ -17,7 +17,7 @@ import { readFile } from 'node:fs/promises';
 import { type CoverageStats, percent, type Share } from './types.ts';
 
 export const BASELINE_VERSION = 1;
-export const GROUPS = ['all', 'top500', 'top1000'] as const;
+export const GROUPS = ['top500', 'top1000', 'top1500', 'all'] as const;
 export type Group = (typeof GROUPS)[number];
 
 export interface Baseline {
@@ -28,6 +28,8 @@ export interface Baseline {
   readonly all: Share;
   readonly top500: Share;
   readonly top1000: Share;
+  /** Absent from a baseline written before the top 1,500 was counted: that group is then not checked. */
+  readonly top1500?: Share;
 }
 
 export function makeBaseline(
@@ -42,6 +44,7 @@ export function makeBaseline(
     all: stats.all,
     top500: stats.top500,
     top1000: stats.top1000,
+    top1500: stats.top1500,
   };
 }
 
@@ -79,7 +82,8 @@ export async function readBaseline(file: string): Promise<Baseline | Error> {
     (scope !== 'commander-legal' && scope !== 'all-cards') ||
     !isShare(record.all) ||
     !isShare(record.top500) ||
-    !isShare(record.top1000)
+    !isShare(record.top1000) ||
+    (record.top1500 !== undefined && !isShare(record.top1500))
   ) {
     return new Error(
       `the baseline ${file} does not have the expected shape (version ${BASELINE_VERSION})`,
@@ -93,6 +97,7 @@ export async function readBaseline(file: string): Promise<Baseline | Error> {
     all: record.all,
     top500: record.top500,
     top1000: record.top1000,
+    ...(record.top1500 === undefined ? {} : { top1500: record.top1500 }),
   };
 }
 
@@ -105,6 +110,7 @@ const LABELS: Readonly<Record<Group, string>> = {
   all: 'all cards',
   top500: 'top 500',
   top1000: 'top 1,000',
+  top1500: 'top 1,500',
 };
 
 /**
@@ -135,6 +141,7 @@ export function checkAgainstBaseline(
   for (const group of GROUPS) {
     const fresh = stats[group];
     const base = baseline[group];
+    if (base === undefined) continue;
     const dropped = fresh.supported < base.supported;
     const failing = dropped && (sameFile || group === 'all');
     if (failing) ok = false;

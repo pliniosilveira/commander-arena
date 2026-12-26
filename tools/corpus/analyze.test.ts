@@ -56,6 +56,7 @@ describe('analyzeFile over the synthetic corpus', () => {
     expect(stats.ranked).toBe(21);
     expect(stats.top500).toEqual({ supported: 10, total: 21 });
     expect(stats.top1000).toEqual({ supported: 10, total: 21 });
+    expect(stats.top1500).toEqual({ supported: 10, total: 21 });
   });
 
   test('the top lists cut at 500 and 1,000 by rank, lowest rank first', async () => {

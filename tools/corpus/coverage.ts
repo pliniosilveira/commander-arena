@@ -20,12 +20,29 @@ export function topByRank(cards: readonly CardRecord[], n: number): CardRecord[]
     .slice(0, n);
 }
 
+/** How far down the ranking the report names the cards that are still unsupported. */
+export const MISSING_IN_TOP = 1500;
+
+export interface MissingCard {
+  /** 1 for the most popular card. */
+  readonly place: number;
+  readonly name: string;
+}
+
+/** The unsupported cards of the longest top list, most popular first. */
+export function missingInTop(cards: readonly CardRecord[]): MissingCard[] {
+  return topByRank(cards, MISSING_IN_TOP).flatMap((card, i) =>
+    card.supported ? [] : [{ place: i + 1, name: card.name }],
+  );
+}
+
 export function coverageStats(cards: readonly CardRecord[]): CoverageStats {
   const ranked = cards.filter((card) => card.rank !== null).length;
   return {
     all: shareOf(cards),
     top500: shareOf(topByRank(cards, 500)),
     top1000: shareOf(topByRank(cards, 1000)),
+    top1500: shareOf(topByRank(cards, 1500)),
     ranked,
     unranked: cards.length - ranked,
   };
