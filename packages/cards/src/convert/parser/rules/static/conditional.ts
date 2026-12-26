@@ -466,15 +466,15 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
     ? paying
     : pattern(/\s+using its blitz ability(?![\p{L}\p{N}])/iu)(ctx, r.pos);
   const using = !paying.ok && blitz.ok ? ('blitz' as const) : undefined;
-  // Dragon Man (CR 601.2b, 118.8): "... by discarding a card in addition to paying its other costs": one card of the hand discarded as an additional cost.
+  // Dragon Man (CR 601.2b, 118.8): "... by discarding a card (two cards) in addition to paying its other costs": one card of the hand discarded as an additional cost.
   const discarding =
     !paying.ok && !blitz.ok
-      ? pattern(/\s+by discarding a card in addition to paying its other costs(?![\p{L}\p{N}])/iu)(
-          ctx,
-          r.pos,
-        )
+      ? pattern(
+          /\s+by discarding (a card|two cards) in addition to paying its other costs(?![\p{L}\p{N}])/iu,
+        )(ctx, r.pos)
       : null;
-  const discard = discarding?.ok ? 1 : undefined;
+  // Me, the Immortal: two cards.
+  const discard = discarding?.ok ? (/^two/iu.test(discarding.value[1] ?? '') ? 2 : 1) : undefined;
   // Helbrute (CR 601.2b, 118.8): "... by exiling another creature card from your graveyard in addition to paying its other costs".
   const exiling =
     !paying.ok && !blitz.ok && !discarding?.ok
@@ -1061,6 +1061,7 @@ export const STATIC_CAST_FROM_GRAVEYARD = defineRule<IrStatic>({
     'You may cast this card from your graveyard by exiling another creature card from your graveyard in addition to paying its other costs.',
     // Squee, the Immortal: the permission works in exile too.
     'You may cast this card from your graveyard or from exile.',
+    'You may cast this card from your graveyard by discarding two cards in addition to paying its other costs.',
   ],
   rejects: [
     'You may cast this card from your graveyard or from exile using its blitz ability.',
@@ -1076,7 +1077,7 @@ export const STATIC_CAST_FROM_GRAVEYARD = defineRule<IrStatic>({
     'You may cast this card from your graveyard, then exile it.',
     'You may cast this card from a graveyard.',
     'You may cast this card from your graveyard by discarding a card in addition to paying its other costs',
-    'You may cast this card from your graveyard by discarding two cards in addition to paying its other costs.',
+    'You may cast this card from your graveyard by discarding three cards in addition to paying its other costs.',
     'You may cast this card from your graveyard by discarding a card.',
     'You may cast this card from your graveyard by exiling another creature card from your graveyard in addition to paying its other costs',
     'You may cast this card from your graveyard by exiling a creature card from your graveyard in addition to paying its other costs.',
