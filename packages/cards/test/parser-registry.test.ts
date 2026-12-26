@@ -160,6 +160,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.energy-gain-double': asIs,
   'replacement.energy-gain-bonus': asIs,
   'replacement.mill-plus': asIs,
+  'replacement.planechase': asIs,
   'replacement.exile-instead-of-your-graveyard': asIs,
   'replacement.roll-dice-extra-ignore-lowest': asIs,
   'replacement.copy-spell-extra': asIs,

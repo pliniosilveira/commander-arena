@@ -425,6 +425,7 @@ import { PEACE_OFFERING_EFFECT_RULES } from './peace-offering';
 import { PEACE_OFFERING_FISHER_EFFECT_RULES } from './peace-offering-fisher';
 import { PHASE_OUT_SOME_EFFECT_RULES } from './phase-out-some';
 import { PILES_EFFECT_RULES } from './piles';
+import { PLANECHASE_EFFECT_RULES } from './planechase';
 import { PLANESWALKER_EFFECT_RULES } from './planeswalker';
 import { PLANESWALKER_PARTY_EFFECT_RULES } from './planeswalker-party';
 import {
@@ -2988,6 +2989,7 @@ export const EFFECT_RULES = [
   ...COUNCIL_VOTES_EFFECT_RULES,
   // Secret council (Círdan the Shipwright, Elrond of the White Council, Trap the Trespassers, Erestor of the Council, Model of Unity): secret votes and what the votes came to.
   ...SECRET_VOTES_EFFECT_RULES,
+  ...PLANECHASE_EFFECT_RULES,
   // Council's Judgment: a vote for permanents and the exile of those with the most votes.
   ...VOTE_PERMANENTS_EFFECT_RULES,
   // Seize the Spotlight: each opponent chooses a word, then a reward for each player who chose it.

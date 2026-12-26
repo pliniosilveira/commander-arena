@@ -5105,6 +5105,10 @@ function runEffect(
       return done(next);
     }
 
+    case 'planechase':
+      // CR 701.31a, 901: a player may planeswalk only in a Planechase game, and there is no plane or planar die here, so nothing happens.
+      return done(state);
+
     case 'becomeMonarch': {
       // CR 725.1, 725.3 (D-127): the designation moves to the one player the selector names (nobody when that
       // player is gone, e.g. the controller of a creature that is no longer known); a player already the monarch

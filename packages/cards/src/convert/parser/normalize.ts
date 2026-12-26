@@ -90,6 +90,7 @@ export const ABILITY_WORDS: readonly string[] = [
   'vivid',
   'void',
   'will of the council',
+  'will of the planeswalkers',
 ];
 
 /** "Landfall — " at the start of a line: an ability word, an em dash and the ability. */

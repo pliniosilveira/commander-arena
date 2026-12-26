@@ -7121,6 +7121,14 @@ export type Effect =
     }
   | { readonly kind: 'becomeMonarch'; readonly player: PlayerSelector }
   /**
+   * The Planechase actions a card can name: "planeswalk", "chaos ensues" and "roll the planar die" (CR 701.31a, 901.3, 311.7). A Commander game has no planar deck, so it is not a Planechase game: a player may
+   * planeswalk only in one (CR 701.31a), no plane exists whose chaos ability could trigger (CR 311.7) and there is no planar die to roll. The effect is understood and does nothing.
+   */
+  | {
+      readonly kind: 'planechase';
+      readonly action: 'planeswalk' | 'chaosEnsues' | 'rollPlanarDie';
+    }
+  /**
    * "[Player] takes the initiative" (CR 726.1, 726.3, 726.5): the player the selector names (one player) has the initiative and the player who had it ceases to. A player who
    * already has it takes it again: nothing changes but the "whenever a player takes the initiative" ability (CR 726.2) triggers and they venture into Undercity again. Nothing
    * happens for a player who has left the game. The designation belongs to the player: it stays when the source leaves the battlefield. See `rules/initiative.ts`.
@@ -15006,6 +15014,11 @@ export type Replacement =
    * abilities") and applies to its controller only.
    */
   | { readonly kind: 'rollDiceExtraIgnoreLowest' }
+  /**
+   * "If you would planeswalk, instead ..." (Susan Foreman) and "If you would roll one or more planar dice, instead ..." (Ichor Elixir), CR 614.1a, 701.31a, 901.3: replacements of Planechase events.
+   * A Commander game has no planar deck or planar die, so the event never happens and the replacement never applies; the ability is understood and does nothing.
+   */
+  | { readonly kind: 'planechaseReplacement'; readonly replaces: 'planeswalk' | 'planarDiceRoll' }
   /**
    * "If you would copy a spell one or more times, instead copy it that many times plus an additional time. You may choose new targets for the additional copy." (Twinning Staff; CR 707.10,
    * 614.1a, 614.5, 616.1): a replacement effect of a permanent on the battlefield for every copying of a spell by its controller (a spell's Storm, Replicate or Casualty, an effect that copies

@@ -934,6 +934,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cumulativeUpkeep',
     // D-127: "you become the monarch" (CR 725).
     'becomeMonarch',
+    // Planeswalk, chaos ensues and the planar die (CR 701.31a, 901): understood, nothing happens in a game with no planar deck.
+    'planechase',
     // "You take the initiative" (CR 726) and "venture into Undercity" (CR 701.49, 309).
     'takeInitiative',
     // Avatar: "earthbend N" (a land becomes a 0/0 haste land creature with counters, returning when it dies or is exiled).
@@ -1806,6 +1808,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'millPlus',
     // "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll" (Barbarian Class, CR 706.6).
     'rollDiceExtraIgnoreLowest',
+    // Planechase replacements (CR 701.31a, 901.3): never apply without a planar deck.
+    'planechaseReplacement',
     // CR 707.10, 614.1a (Twinning Staff): "If you would copy a spell one or more times, instead copy it that many times plus an additional time."
     'copySpellExtra',
     // "If you would proliferate, proliferate twice instead" (Tekuthal, CR 614.1a).
@@ -6622,6 +6626,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   encore: true,
   cumulativeUpkeep: true,
   becomeMonarch: true,
+  planechase: true,
   takeInitiative: true,
   earthbend: true,
   venture: true,
@@ -7122,6 +7127,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   energyGainBonus: true,
   millPlus: true,
   rollDiceExtraIgnoreLowest: true,
+  planechaseReplacement: true,
   copySpellExtra: true,
   proliferateDouble: true,
   coinFlipTwice: true,

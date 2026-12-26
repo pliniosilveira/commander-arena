@@ -345,6 +345,7 @@ import { peaceOfferingLowerings } from './peace-offering';
 import { lookTopMayRevealCreateLowering } from './peace-offering-fisher';
 import { PHASE_OUT_SOME_LOWERINGS } from './phase-out-some';
 import { PILES_LOWERINGS } from './piles';
+import { PLANECHASE_LOWERINGS } from './planechase';
 import { PLANESWALKER_LOWERINGS } from './planeswalker';
 import { PLAYER_CHOICES_LOWERINGS, perChooserYouAndThatPlayerEachLowering } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_LOWERINGS } from './player-chooses-attacker';
@@ -5398,6 +5399,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...GAIN_KEYWORD_CHOICE_LOWERINGS,
   ...PARTY_LOWERINGS,
   ...NEXT_SPELL_LOWERINGS,
+  ...PLANECHASE_LOWERINGS,
   ...KENRITH_LOWERINGS,
   ...JUDITH_MANA_LOWERINGS,
   ...PUT_MILLED_LOWERINGS,

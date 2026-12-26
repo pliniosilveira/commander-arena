@@ -13237,6 +13237,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (!Number.isInteger(e.piles) || e.piles < 2)
         issue(out, `${path}.piles`, 'at least two piles');
       break;
+    case 'planechase':
+      if (!['planeswalk', 'chaosEnsues', 'rollPlanarDie'].includes(e.action))
+        issue(out, `${path}.action`, 'unknown Planechase action');
+      break;
     case 'becomeMonarch':
       // CR 725.3 (D-127): one player becomes the monarch, so the selector names exactly one.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
