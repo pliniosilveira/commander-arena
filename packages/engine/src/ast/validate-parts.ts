@@ -201,6 +201,8 @@ export interface Scope {
   readonly sacrificedEarlier?: boolean;
   /** True after a `revealUntil` effect in the same sequence: `bottomRevealed` has revealed cards to put on the bottom (Gift of Perfection). */
   readonly revealedEarlier?: boolean;
+  /** True after a `chooseCardName` effect in the same sequence: `chosenName` of a `revealUntil` has a name to read (Demonic Consultation). */
+  readonly choseCardName?: boolean;
   /** True after a `chooseNumber` effect in the same sequence: `powerAtLeastChosenNumber` has a number to read (Expel the Interlopers). */
   readonly chosenNumber?: boolean;
   /** True after a `chooseCommanderValue` effect in the same sequence: the amount `chosenValue` has a value to read (Stinging Study). */
@@ -644,6 +646,13 @@ export function checkFilter(
   // D-489 (CR 201.2): "a card named X" is the text of a name.
   if (f.named !== undefined && (typeof f.named !== 'string' || f.named === '')) {
     issue(out, `${path}.named`, 'named must be the name of a card');
+  }
+  // Tibalt's Trickery (CR 201.2): "a different name than that spell" names an object; `notNamed` is the name once read ('' for none).
+  if (f.differentNameFrom !== undefined && typeof f.differentNameFrom?.kind !== 'string') {
+    issue(out, `${path}.differentNameFrom`, 'differentNameFrom must name an object');
+  }
+  if (f.notNamed !== undefined && typeof f.notNamed !== 'string') {
+    issue(out, `${path}.notNamed`, 'notNamed must be text');
   }
   // D-120: "attacking" and "power less than this creature's power" are flags; D-179: so is "put there from the battlefield this turn", a graveyard card's.
   for (const key of [
@@ -1653,6 +1662,8 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.suspected !== undefined ||
   f.goadedOrSuspected !== undefined ||
   f.named !== undefined ||
+  f.differentNameFrom !== undefined ||
+  f.notNamed !== undefined ||
   f.targetsObject !== undefined ||
   f.abilitySource !== undefined ||
   f.targetsOnlyPermanentOrPlayer !== undefined ||
@@ -2521,6 +2532,26 @@ export function declareTargets(
           'equal toughness goes with any number of targets, and not with divide, countX, onePerOpponent, differentControllers, totalPowerAtMost or upToThatMany',
         );
       }
+    }
+    // Agadeem's Awakening (CR 115.1, 601.2c, 202.3): a rule of the whole choice, of a slot of any number of objects with no other such rule.
+    if (
+      spec.differentManaValues !== undefined &&
+      (spec.differentManaValues !== true ||
+        spec.anyNumber !== true ||
+        what?.kind !== 'object' ||
+        spec.differentControllers !== undefined ||
+        spec.onePerOpponent !== undefined ||
+        spec.totalPowerAtMost !== undefined ||
+        spec.totalManaValueAtMost !== undefined ||
+        spec.equalToughness !== undefined ||
+        spec.shareCreatureType !== undefined ||
+        spec.divide !== undefined)
+    ) {
+      issue(
+        out,
+        `${p}.differentManaValues`,
+        'different mana values go with any number of objects and no other rule on the choice',
+      );
     }
     if (spec.differentControllers !== undefined) {
       // Hylda group 3 (CR 115.1, 601.2c): "any number of target tapped creatures with different controllers".
@@ -7419,6 +7450,9 @@ export function checkCondition(
         issue(out, `${path}.times`, 'ringTemptedAtLeast times is a whole number of 1 or more');
       }
       break;
+    case 'thisHarnessed':
+      // CR 701.64b: the permanent the condition belongs to is harnessed; no operand.
+      break;
     case 'thisMonstrous':
       // CR 701.37b: the permanent the condition belongs to is monstrous; no operand.
       break;
@@ -9560,6 +9594,25 @@ function checkSearch(
   for (const key of ['reveal', 'shuffle'] as const) {
     if (typeof e[key] !== 'boolean') issue(out, `${path}.${key}`, `${key} must be a boolean`);
   }
+  if (e.withMoved !== undefined) {
+    const only = e.destinations?.length === 1 ? e.destinations[0] : undefined;
+    if (
+      e.withMoved !== true ||
+      e.player?.kind !== 'you' ||
+      e.optional !== undefined ||
+      e.zones !== undefined ||
+      e.mayPut !== undefined ||
+      e.byController !== undefined ||
+      e.controlledBy !== undefined ||
+      only?.zone !== 'battlefield'
+    ) {
+      issue(
+        out,
+        `${path}.withMoved`,
+        'cards moved before enter with the card found only in your own search of your library, with one destination, the battlefield',
+      );
+    }
+  }
   // CR 608.2c, 608.2d: "If <condition>, you may put that card onto the battlefield. If you don't, put it into your hand": one card found by you, which goes into the hand unless it is put.
   if (e.mayPut !== undefined) {
     const put = e.mayPut as {
@@ -9657,6 +9710,16 @@ function checkSearch(
   ) {
     issue(out, `${path}.destinations`, 'linked is true, on an exile destination');
   }
+  // CR 406.3: a face-down destination is an exile, and no linked one.
+  if (
+    e.destinations.some(
+      (d) =>
+        d?.unrevealed !== undefined &&
+        (d.unrevealed !== true || d.zone !== 'exile' || d.linked !== undefined),
+    )
+  ) {
+    issue(out, `${path}.destinations`, 'unrevealed is true, on an exile destination not linked');
+  }
   // CR 701.23a (Jace, Architect of Thought): the controller searches the library of each player named and exiles the cards found. CR 110.2a (Inevitable Betrayal): or puts the card
   // found onto the battlefield under their own control.
   if (e.byController !== undefined) {
@@ -9697,7 +9760,7 @@ function checkSearch(
   }
   // CR 607.2a (Strata Scythe): or a search of your own whose exile is `linked`: the permanent remembers the one card it exiled.
   if (
-    e.destinations.some((d) => d?.zone === 'exile' && d.linked !== true) &&
+    e.destinations.some((d) => d?.zone === 'exile' && d.linked !== true && d.unrevealed !== true) &&
     e.byController !== true &&
     !(e.anyNumber === true && e.player?.kind === 'you')
   ) {
@@ -11030,6 +11093,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (!Number.isInteger(e.min) || !Number.isInteger(e.max) || e.min < 0 || e.max < e.min) {
         issue(out, path, 'chooseNumber needs whole numbers 0 <= min <= max');
       }
+      if (e.atRandom !== undefined && e.atRandom !== true) {
+        issue(out, `${path}.atRandom`, 'atRandom must be true when present');
+      }
       break;
     case 'sequence':
       if (!Array.isArray(e.effects) || e.effects.length === 0) {
@@ -11132,6 +11198,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           if (child?.kind === 'rollDie' && child.dice !== undefined) {
             after = { ...after, diceRolled: true };
           }
+          if (child?.kind === 'chooseCardName') after = { ...after, choseCardName: true };
           // CR 701.20a: after a reveal until, `bottomRevealed` has revealed cards to move.
           if (child?.kind === 'revealUntil' && after.revealedEarlier !== true) {
             after = { ...after, revealedEarlier: true };
@@ -12121,17 +12188,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           "this player effect lasts until end of turn, until the controller's next turn or through the end of it",
         );
       }
-      // CR 101.2 (Single Combat): the card types of the spells that can't be cast, one or more.
-      if (e.spellTypes !== undefined) {
-        if (!Array.isArray(e.spellTypes) || e.spellTypes.length === 0) {
-          issue(out, `${path}.spellTypes`, 'spellTypes is a list of one or more card types');
+      // CR 101.2 (Single Combat, Ranger-Captain of Eos): the card types of the spells that can't be cast, or of those that still can, one or more.
+      for (const key of ['spellTypes', 'notOfTypes'] as const) {
+        const list = e[key];
+        if (list === undefined) continue;
+        if (!Array.isArray(list) || list.length === 0) {
+          issue(out, `${path}.${key}`, `${key} is a list of one or more card types`);
         } else {
-          for (const [i, t] of e.spellTypes.entries()) {
+          for (const [i, t] of list.entries()) {
             if (!CARD_TYPES.includes(t)) {
-              issue(out, `${path}.spellTypes[${i}]`, `unknown card type ${String(t)}`);
+              issue(out, `${path}.${key}[${i}]`, `unknown card type ${String(t)}`);
             }
           }
         }
+      }
+      if (e.spellTypes !== undefined && e.notOfTypes !== undefined) {
+        issue(out, `${path}.notOfTypes`, 'spellTypes and notOfTypes are not written together');
       }
       break;
     case 'requireObjectsAttackSource':
@@ -12877,7 +12949,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'exileUntilFound':
       // D-660 (CR 701.13, 101.4): each player the selector names exiles from their own library until a card the filter describes (a card in a library).
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
-      checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
+      // Tibalt's Trickery: the name of another object (`differentNameFrom`) is the one thing it may read from the game; the engine works it out as the effect starts.
+      {
+        const { differentNameFrom, ...own } = e.filter;
+        checkLibraryFilter(own, `${path}.filter`, out, scope);
+        if (differentNameFrom !== undefined) {
+          checkRef(differentNameFrom, 'object', `${path}.filter.differentNameFrom`, scope, out);
+        }
+      }
       // Tasha's Hideous Laughter (CR 701.13, 202.3): until the cards exiled add up to a mana value; every card counts, so the filter is empty and nothing else changes the cards kept.
       if (e.totalManaValue !== undefined) {
         if (!Number.isInteger(e.totalManaValue) || e.totalManaValue < 1) {
@@ -12994,6 +13073,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'assimilate':
       // The reminder text of the Borg cards is the rule: the objects assimilated, a card in a zone or a permanent.
       checkRef(e.what as ObjectRef, 'object', `${path}.what`, scope, out);
+      break;
+    case 'exileTopOrTake':
+      // Tainted Pact: the controller's own library, no parameters (rules/exile-top-or-take.ts).
       break;
     case 'bottomRevealed':
       // CR 701.20a, 608.2c (Gift of Perfection): the cards a `revealUntil` of the same sequence revealed.
@@ -13987,6 +14069,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.times`, 'times is a whole number of 2 or more');
       }
       break;
+    case 'turnManaTrigger': {
+      // CR 605.1b: mana of fixed types for whoever taps a permanent of the battlefield that matches.
+      if (
+        !Array.isArray(e.mana) ||
+        e.mana.length === 0 ||
+        !e.mana.every((m) => ['W', 'U', 'B', 'R', 'G', 'C'].includes(m))
+      ) {
+        issue(out, `${path}.mana`, 'turnManaTrigger adds one or more mana of fixed types');
+      }
+      checkFilter(e.what, `${path}.what`, out);
+      break;
+    }
     case 'forgetLoyaltyActivations':
       if (kindOf(e.objects) !== 'each') {
         issue(out, `${path}.objects`, 'forgetLoyaltyActivations names a group (each)');
@@ -16283,9 +16377,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.rest !== 'stay' &&
         e.rest !== 'bottomChosen' &&
         e.rest !== 'graveyard' &&
-        e.rest !== 'hand'
+        e.rest !== 'hand' &&
+        e.rest !== 'exile'
       ) {
-        issue(out, `${path}.rest`, 'rest is stay, bottomChosen, graveyard or hand when present');
+        issue(
+          out,
+          `${path}.rest`,
+          'rest is stay, bottomChosen, graveyard, hand or exile when present',
+        );
+      }
+      // Demonic Consultation (CR 701.13): "exile all other cards revealed this way" goes with a card found put into the hand, from your own library.
+      if (e.rest === 'exile' && (e.put !== 'hand' || e.from !== undefined)) {
+        issue(
+          out,
+          `${path}.rest`,
+          'rest exile goes with a card found put into the hand, from your own library',
+        );
+      }
+      // CR 201.4, 608.2d: "with the chosen name" reads a name a `chooseCardName` of the same resolution chose; with none it would match nothing.
+      if (e.filter.chosenName === true && scope.choseCardName !== true) {
+        issue(
+          out,
+          `${path}.filter.chosenName`,
+          'chosenName needs a chooseCardName before it in the same sequence',
+        );
       }
       // Treasure Hunt (CR 701.20a, 608.2c): "then put all cards revealed this way into your hand": the card found goes into the hand too, from the controller's own library.
       if (e.rest === 'hand' && (e.put !== 'hand' || e.from !== undefined)) {
@@ -16361,6 +16476,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 719.3a: no fields; the permanent the ability belongs to.
       if (scope.owner !== 'ability') {
         issue(out, path, 'only an ability of a permanent becomes solved');
+      }
+      break;
+    case 'harness':
+      // CR 701.64a: no fields; the permanent the ability belongs to.
+      if (scope.owner !== 'ability') {
+        issue(out, path, 'only an ability of a permanent becomes harnessed');
       }
       break;
     case 'monstrosity':

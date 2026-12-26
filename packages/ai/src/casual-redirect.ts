@@ -63,6 +63,7 @@ export function chooseNewTargets(view: GameView, d: TargetsDecision): Action | n
       spec.sameControllerAs === undefined &&
       spec.ownedBy === undefined &&
       spec.onePerGroup !== true &&
+      spec.differentManaValues !== true &&
       spec.totalPowerAtMost === undefined &&
       spec.totalManaValueAtMost === undefined &&
       spec.equalToughness !== true &&

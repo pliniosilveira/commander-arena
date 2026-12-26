@@ -26,6 +26,7 @@ import {
 } from './legality';
 import {
   activationChoices,
+  discardsHand,
   exileCostOf,
   manaExileCandidates,
   manaSacrificeCandidates,
@@ -243,6 +244,8 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
         exileCost !== null && exiles.length > exileCost.count
           ? { exileCandidates: [...exiles], exileCount: exileCost.count }
           : {};
+      // CR 118.3: the option says when its cost discards the hand, so that a player or an agent does not do that unawares.
+      const handInfo = discardsHand(ability) ? { discardsHand: true as const } : {};
       for (const choice of activationChoices(state, obj, ability)) {
         if (gives.length >= 2) {
           for (const sacrifice of gives) {
@@ -273,6 +276,7 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
             abilityIndex,
             ...choice,
             ...exileInfo,
+            ...handInfo,
           });
         }
       }

@@ -1410,6 +1410,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'solve':
       // CR 719.3a: the trigger of "To solve"; it is not a cost, so the label has nothing to show.
       return '';
+    case 'harness':
+      // CR 701.64a.
+      return 'Harness';
     case 'monstrosity':
       // CR 701.37a (D-445): "Monstrosity 5"; a count the game reads has no short word, so the label shows the cost only.
       return typeof effect.count === 'number' ? `Monstrosity ${effect.count}` : '';
@@ -1923,8 +1926,15 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'exileSpellWithTimeCounters':
       // D-651 (CR 608.2n, 122.1, 702.62b): "Exile this spell with three time counters on it".
       return `Exile this spell with ${effect.count} time counters on it`;
+    case 'exileTopOrTake':
+      // CR 701.13 (Tainted Pact).
+      return 'Exile the top card of your library until you take one or two share a name';
     case 'exileUntilFound':
       // CR 701.13, 101.4 (D-661): each player exiles from their own library until a nonland card.
+      // Tibalt's Trickery: one player, the countered spell's controller, and a card with another name than the spell.
+      if (effect.filter.differentNameFrom !== undefined) {
+        return 'Its controller exiles cards from the top of their library until they exile a nonland card with a different name';
+      }
       return 'Each player exiles cards from the top of their library until they exile a nonland card';
     case 'opponentChoosesCard':
       // CR 608.2d (D-661): the others are the cards exiled this way that were not chosen.

@@ -199,7 +199,7 @@ export function menuItems(decision: PriorityDecision, id: ObjectId, index?: Inde
             : base;
     items.push({
       key: `mana-${o.abilityIndex}-${o.combination?.join('') ?? o.color ?? 'x'}${o.extraColors === undefined ? '' : `+${o.extraColors.join('')}`}${o.sacrifice === undefined ? '' : `-${o.sacrifice}`}${o.tapped === undefined ? '' : `-t${o.tapped}`}${o.removed === undefined ? '' : `-r${o.removed}`}${o.sacrificedMany === undefined ? '' : `-x${o.sacrificedMany.length}`}${o.forPlayer === undefined ? '' : `-p${o.forPlayer}`}`,
-      label: life === '' ? what : `${what} (${life.toLowerCase()})`,
+      label: `${life === '' ? what : `${what} (${life.toLowerCase()})`}${o.discardsHand === true ? ' (discard your hand)' : ''}`,
       action: manaAction(id, o),
     });
   }

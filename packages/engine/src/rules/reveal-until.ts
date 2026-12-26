@@ -61,6 +61,8 @@ export function runRevealUntil(
           ...(res.chosenCreatureType === undefined
             ? {}
             : { sourceChosen: { creatureType: res.chosenCreatureType } }),
+          // CR 201.4, 608.2d (Demonic Consultation): "a card with the chosen name": the name chosen as this resolved.
+          ...(res.chosenCardNames === undefined ? {} : { chosenCardNames: res.chosenCardNames }),
           // D-261: "that shares a creature type with it": the creature a "dies" trigger is about.
           ...(res.triggerSubject === undefined ? {} : { triggerSubject: res.triggerSubject }),
           // CR 701.21a, 113.7a (Descendants' Fury): "shares a creature type with the sacrificed creature": the permanent the effects before this one sacrificed.
@@ -92,34 +94,37 @@ export function runRevealUntil(
   const bottom =
     effect.rest === 'stay'
       ? done(state)
-      : effect.rest === 'hand'
-        ? // Treasure Hunt (CR 701.20a, 608.2c): "then put all cards revealed this way into your hand": the cards revealed and not found go into the hand with the card found.
-          { ...done(state), front: moveInstructions(leftOver, 'hand', 'top', false, undefined) }
-        : effect.rest === 'graveyard'
-          ? // Issue 102 (Consuming Aberration, CR 701.20): "then puts those cards into their graveyard": every card revealed that was not found goes to its owner's graveyard.
-            {
-              ...done(state),
-              front: moveInstructions(leftOver, 'graveyard', 'top', false, undefined),
-            }
-          : effect.rest === 'bottomChosen'
-            ? // CR 401.4 (issue 81, Proteus Staff): the owner of the library chooses the order the cards go on the bottom in; with fewer than two there is nothing to order.
-              leftOver.length > 1
-              ? done(
-                  state,
-                  [],
-                  [
-                    {
-                      kind: 'arrange' as const,
-                      purpose: 'bottom' as const,
-                      seat,
-                      count: leftOver.length,
-                      cards: leftOver,
-                      arranged: null,
-                    },
-                  ],
-                )
-              : bottomInRandomOrder(state, seat, leftOver)
-            : bottomInRandomOrder(state, seat, leftOver);
+      : effect.rest === 'exile'
+        ? // Demonic Consultation (CR 701.13, 701.20a): every other card revealed is exiled.
+          { ...done(state), front: moveInstructions(leftOver, 'exile', 'top', false, undefined) }
+        : effect.rest === 'hand'
+          ? // Treasure Hunt (CR 701.20a, 608.2c): "then put all cards revealed this way into your hand": the cards revealed and not found go into the hand with the card found.
+            { ...done(state), front: moveInstructions(leftOver, 'hand', 'top', false, undefined) }
+          : effect.rest === 'graveyard'
+            ? // Issue 102 (Consuming Aberration, CR 701.20): "then puts those cards into their graveyard": every card revealed that was not found goes to its owner's graveyard.
+              {
+                ...done(state),
+                front: moveInstructions(leftOver, 'graveyard', 'top', false, undefined),
+              }
+            : effect.rest === 'bottomChosen'
+              ? // CR 401.4 (issue 81, Proteus Staff): the owner of the library chooses the order the cards go on the bottom in; with fewer than two there is nothing to order.
+                leftOver.length > 1
+                ? done(
+                    state,
+                    [],
+                    [
+                      {
+                        kind: 'arrange' as const,
+                        purpose: 'bottom' as const,
+                        seat,
+                        count: leftOver.length,
+                        cards: leftOver,
+                        arranged: null,
+                      },
+                    ],
+                  )
+                : bottomInRandomOrder(state, seat, leftOver)
+              : bottomInRandomOrder(state, seat, leftOver);
   const moves =
     found.length === 0 || effect.put === 'none'
       ? []

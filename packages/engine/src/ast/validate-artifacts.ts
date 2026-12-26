@@ -502,6 +502,13 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
       if (s.casters !== undefined && s.casters !== 'attackedThisTurn') {
         issue(out, `${path}.casters`, 'opponentsCantCastSpells casters must be "attackedThisTurn"');
       }
+      if (s.fromOutsideOwnHand !== undefined && s.fromOutsideOwnHand !== true) {
+        issue(
+          out,
+          `${path}.fromOutsideOwnHand`,
+          'opponentsCantCastSpells fromOutsideOwnHand is true',
+        );
+      }
       return true;
     case 'opponentsCantAttack':
       if (s.who !== 'castSpellThisTurn') {

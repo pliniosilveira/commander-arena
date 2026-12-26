@@ -251,6 +251,10 @@ export function targetChoiceSpecs(
           : Math.min(bounds.min, opponents),
       // D-234: "any number of target ...": every legal target at most.
       max: Math.min(
+        // CR 601.2c (Agadeem's Awakening): one target of each mana value among the legal ones at most.
+        spec.differentManaValues === true
+          ? new Set(legal.map((l) => (l.kind === 'object' ? l.manaValue : undefined))).size
+          : Number.MAX_SAFE_INTEGER,
         total === null ? bounds.max : Math.min(bounds.max, total),
         opponents,
         spec.anyNumber === true
@@ -266,6 +270,7 @@ export function targetChoiceSpecs(
         ? { onePerGroup: true as const }
         : {}),
       ...(spec.differentControllers === true ? { eachController: true as const } : {}),
+      ...(spec.differentManaValues === true ? { differentManaValues: true as const } : {}),
       ...(spec.singleGraveyard === true ? { sameGroup: true as const } : {}),
       ...(spec.differentFrom === undefined ? {} : { differentFrom: spec.differentFrom }),
       ...(spec.sameControllerAs === undefined ? {} : { sameControllerAs: spec.sameControllerAs }),

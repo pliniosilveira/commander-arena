@@ -353,6 +353,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'giftPromised':
       // CR 702.174k (D-135): "if the gift was promised".
       return negate ? "the gift wasn't promised" : 'the gift was promised';
+    case 'thisHarnessed':
+      // CR 702.186b: "as long as this permanent is harnessed".
+      return negate ? "this permanent isn't harnessed" : 'this permanent is harnessed';
     case 'thisMonstrous':
       // CR 701.37b: "as long as this permanent is monstrous".
       return negate ? "this permanent isn't monstrous" : 'this permanent is monstrous';

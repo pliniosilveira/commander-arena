@@ -65,6 +65,8 @@ const SPELL_STATICS = [
   // Hierophant Bio-Titan (CR 118.8, 601.2f): "As an additional cost to cast ~, you may remove any number of +1/+1 counters from among creatures you control. ~ costs {2} less ..." is tried first too.
   'static.additional-cost-remove-counters',
   'static.additional-cost',
+  // Beseech the Mirror (CR 702.166a): "Bargain", an additional cost of the spell's own.
+  'static.bargain',
   'static.free-cast',
   // Flare of Malice (CR 118.9, 701.21a): "You may sacrifice a nontoken black creature rather than pay this spell's mana cost."
   'static.sacrifice-alt-cost',

@@ -13,6 +13,12 @@
 
 /** Three sentences that are one instruction. */
 export const REVEAL_UNTIL_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, RegExp])[] = [
+  // Tainted Pact (CR 701.13, 608.2d): the loop over the top cards (`effect.exile-top-until-taken`).
+  [
+    /^exile the top card of your library\.$/i,
+    /^you may put that card into your hand unless it has the same name as another card exiled this way\.$/i,
+    /^repeat this process until you put a card into your hand or you exile two cards with the same name, whichever comes first\.$/i,
+  ],
   // Oath of Druids (CR 115.1, 701.20a): the second and third sentences are about the player the first names (`effect.opponent-ahead-on-creatures-reveals`).
   [
     /(?:^|, )that player chooses target player who controls more creatures than they do and is their opponent\.$/i,
@@ -42,6 +48,11 @@ export const REVEAL_UNTIL_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, RegE
  * is about what the first shuffled, so the two are one instruction (`effect.each-player-shuffles-owned-reveals-until`).
  */
 export const REVEAL_UNTIL_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] = [
+  // Demonic Consultation (CR 701.20a, 701.13): the second sentence says what is done with the card with the chosen name and the rest (`effect.reveal-until-chosen-name`).
+  [
+    /(?:^|, then )reveal cards from the top of your library until you reveal a card with the chosen name\.$/i,
+    /^put that card into your hand and exile all other cards revealed this way\.$/i,
+  ],
   // Divergent Transformations (CR 701.13, 701.20a): "For each of those creatures" is about the creatures the first sentence exiles (`effect.exile-targets-controllers-reveal-until`).
   [
     /^exile two target creatures\.$/i,
@@ -50,5 +61,16 @@ export const REVEAL_UNTIL_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] = [
   [
     /(?:^|, )each player shuffles all [a-z]+s they own into their library\.$/i,
     /^each player who shuffled an? nontoken [a-z]+ into their library this way reveals cards from the top of their library until they reveal an? [a-z]+ card, then puts that card onto the battlefield and the rest on the bottom of their library in a random order\.$/i,
+  ],
+];
+
+/** Four sentences that are one instruction. */
+export const REVEAL_UNTIL_QUAD_JOINS: readonly (readonly [RegExp, RegExp, RegExp, RegExp])[] = [
+  // Tibalt's Trickery (CR 701.17a, 701.13, 608.2g): `effect.random-number-mill-exile-cast`.
+  [
+    /^choose 1, 2, or 3 at random\.$/i,
+    /^its controller mills that many cards, then exiles cards from the top of their library until they exile a nonland card with a different name than that spell\.$/i,
+    /^they may cast that card without paying its mana cost\.$/i,
+    /^then they put the exiled cards on the bottom of their library in a random order\.$/i,
   ],
 ];

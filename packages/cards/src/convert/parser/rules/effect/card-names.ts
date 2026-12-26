@@ -6,6 +6,9 @@
  *   they chose, that player puts it into their hand. If it doesn't, that player puts it on the bottom of their library" (Conundrum Sphinx; CR 101.4, 201.4, 701.20a, 401.4). The engine's
  *   `chooseCardName` of each player and `revealTop` of each player whose filter is `chosenName`, the card going to the hand or the bottom. The sentences are kept together by the
  *   segmenter (`segment.ts`).
+ * - `effect.reveal-until-chosen-name`: "reveal cards from the top of your library until you reveal a card with the chosen name. Put that card into your hand and exile all other cards
+ *   revealed this way" (Demonic Consultation; CR 201.4, 701.20a, 701.13). The engine's `revealUntil` with the filter `chosenName` and `rest: 'exile'`. The two sentences are kept
+ *   together by the segmenter.
  * - `effect.each-player-reveals-loses-mana-value-to-hand`: "each player reveals the top card of their library, loses life equal to that card's mana value, then puts it into their hand"
  *   (Duskmantle Seer; CR 701.20a, 202.3, 119.3). The engine's `revealTopBranches` of each player with one branch for any card.
  */
@@ -117,8 +120,42 @@ export const EFFECT_EACH_PLAYER_REVEALS_LOSES_MANA_VALUE_TO_HAND = defineRule<Cl
   ),
 });
 
+const UNTIL_NAME_ID = 'effect.reveal-until-chosen-name';
+
+/**
+ * `effect.reveal-until-chosen-name` (Demonic Consultation): the controller reveals until the card named as this resolved is revealed, takes it and exiles the rest of what was revealed
+ * (the whole library, when the name is not in it). Not read: another place for the card found or the rest, another player's library, a card of a kind.
+ */
+export const EFFECT_REVEAL_UNTIL_CHOSEN_NAME = defineRule<Clauses>({
+  id: UNTIL_NAME_ID,
+  family: 'effect',
+  leading: ['reveal'],
+  cites: ['CR 201.4 (Name)', 'CR 701.13 (Exile)', 'CR 701.20a (Reveal)'],
+  examples: [
+    'reveal cards from the top of your library until you reveal a card with the chosen name. Put that card into your hand and exile all other cards revealed this way',
+  ],
+  rejects: [
+    'reveal cards from the top of your library until you reveal a card with the chosen name',
+    'reveal cards from the top of your library until you reveal a land card. Put that card into your hand and exile all other cards revealed this way',
+    'reveal cards from the top of your library until you reveal a card with the chosen name. Put that card onto the battlefield and exile all other cards revealed this way',
+    'reveal cards from the top of your library until you reveal a card with the chosen name. Put that card into your hand and the rest into your graveyard',
+    "reveal cards from the top of target opponent's library until you reveal a card with the chosen name. Put that card into your hand and exile all other cards revealed this way",
+  ],
+  parse: single(
+    UNTIL_NAME_ID,
+    pattern(
+      new RegExp(
+        `reveal cards from the top of your library until you reveal a card with the chosen name. put that card into your hand and exile all other cards revealed this way${BOUNDARY}(?![^.])`,
+        'iu',
+      ),
+    ),
+    () => ({ verb: 'revealUntilChosenName', args: {} }),
+  ),
+});
+
 export const CARD_NAMES_EFFECT_RULES = [
   EFFECT_CHOOSE_CARD_NAME,
   EFFECT_EACH_PLAYER_NAMES_THEN_REVEALS_TOP,
   EFFECT_EACH_PLAYER_REVEALS_LOSES_MANA_VALUE_TO_HAND,
+  EFFECT_REVEAL_UNTIL_CHOSEN_NAME,
 ].map(quietly);

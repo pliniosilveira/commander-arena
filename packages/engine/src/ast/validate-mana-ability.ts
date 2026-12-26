@@ -30,6 +30,19 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
     if (c?.kind === 'payLife' && Number.isSafeInteger(c.amount) && c.amount < 1) {
       issue(out, `${path}.cost[${i}].amount`, 'life paid must be at least 1');
     }
+    // CR 701.9, 118.3, 605.3b: "Discard your hand" takes the whole hand: nothing to choose as it is activated (any other discard is refused in `supported.ts`).
+    if (
+      c?.kind === 'discard' &&
+      c.hand === true &&
+      (c.countX !== undefined ||
+        c.filter !== undefined ||
+        c.named !== undefined ||
+        c.sameNameAsControlled !== undefined ||
+        c.manaValueOfTarget !== undefined ||
+        a.functionsIn === 'hand')
+    ) {
+      issue(out, `${path}.cost[${i}]`, 'a mana ability discards the whole hand or nothing');
+    }
     if (c?.kind === 'sacrifice' && c.count !== undefined) {
       issue(
         out,
@@ -158,6 +171,9 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       `${path}.cost`,
       'only a mana ability that works from the hand exiles its own card as a cost',
     );
+  }
+  if (a.asInstant !== undefined && a.asInstant !== true) {
+    issue(out, `${path}.asInstant`, 'asInstant is true or left out');
   }
   checkManaProduction(a.production, `${path}.production`, out);
   // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): "Add an amount of {B} equal to the sacrificed creature's mana value" counts the one permanent the cost sacrifices, a kind of

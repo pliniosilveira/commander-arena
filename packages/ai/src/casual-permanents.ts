@@ -2,6 +2,7 @@
  * CasualAgent choices about permanents and optional abilities: what to sacrifice, in what order
  * triggers go on the stack, and whether to take a "you may". Heuristics, deliberately simple.
  */
+
 import {
   type Action,
   type ChoosePermanentDecision,
@@ -18,6 +19,7 @@ import { answerAttachToEntered } from './casual-attachments';
 import { LAND_TARGET } from './casual-choices';
 import { answerGiveControl } from './casual-give-control';
 import { answerGraft } from './casual-graft';
+import { answerTakeExiled } from './casual-library-exile';
 import { answerHarmTarget } from './casual-may-target';
 import { answerPairReturn } from './casual-pair';
 import { answerDelayedMay } from './casual-soulbond';
@@ -555,6 +557,8 @@ export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Act
   if (d.purpose === 'exert') return answerExert(d, view);
   if (d.purpose === 'anyOpponentMay') return answerAnyOpponentMay(d, view);
   if (d.purpose === 'clash') return answerClash(d, view);
+  // Tainted Pact (CR 608.2d): take the card just exiled, or exile another (casual-library-exile.ts).
+  if (d.purpose === 'takeExiled') return answerTakeExiled(d, view);
   // Trade Secrets: asked of the opponent, who would give the caster up to four more cards for two of their own: the agent stops, which also ends the loop.
   if (d.purpose === 'repeatProcess') return { kind: 'declineOptional' };
   // "You may have ~ enter tapped. If you do, you get two rad counters" (CR 614.1d, 122.1i): rad counters mill the player and cost life, and the land would be tapped, so the

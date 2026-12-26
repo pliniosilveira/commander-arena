@@ -12,6 +12,7 @@ import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
 import { withLifeForMana } from './life-for-mana';
+import { onlyAsInstant } from './mana-abilities';
 import { activateManaAbility, applyPaymentPlan } from './mana-engine';
 import { lifeLossIsLocked } from './player-lock';
 
@@ -61,6 +62,10 @@ export function payByTapping(
   let working = state;
   const events: GameEvent[] = [];
   for (const tap of taps) {
+    // CR 605.3a: "Activate only as an instant" is a mana ability that cannot be activated while a cost is being paid.
+    if (onlyAsInstant(working, tap.object, tap.abilityIndex)) {
+      return { error: 'That mana ability can be activated only when you have priority' };
+    }
     const r = activateManaAbility(
       working,
       seat,

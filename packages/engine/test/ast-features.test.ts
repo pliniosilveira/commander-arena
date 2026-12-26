@@ -278,6 +278,8 @@ describe('the dimensions', () => {
       // D-423: "as long as this Aura entered this turn".
       'thisEnteredThisTurn',
       'thisMonstrous',
+      // CR 702.186b: "∞ — [ability]" is the ability while the permanent is harnessed.
+      'thisHarnessed',
       'thisRenowned',
       'playerDealtDamage',
       'combatDamagedBy',

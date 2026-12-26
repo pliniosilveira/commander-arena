@@ -98,6 +98,7 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
         (keyword.name !== 'undaunted' &&
           keyword.name !== 'cascade' &&
           keyword.name !== 'convoke' &&
+          keyword.name !== 'improvise' &&
           keyword.name !== 'storm')
       ) {
         return { ok: false, needs: [], at: clause.span, rule: clause.rule };
@@ -147,7 +148,12 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
         return { ok: false, needs: [], at: clause.span, rule: clause.rule };
       effect = { kind: 'nextSpellModifier', spells, affinity: { types: [counted] } };
     } else if (keyword?.kind === 'keywordName') {
-      if (keyword.name !== 'storm' && keyword.name !== 'cascade' && keyword.name !== 'convoke') {
+      if (
+        keyword.name !== 'storm' &&
+        keyword.name !== 'cascade' &&
+        keyword.name !== 'convoke' &&
+        keyword.name !== 'improvise'
+      ) {
         return { ok: false, needs: [], at: clause.span, rule: clause.rule };
       }
       effect = { kind: 'nextSpellModifier', spells, grants: keyword.name };

@@ -68,6 +68,8 @@ export interface AbilityChoice {
   readonly label: string;
   /** The life the ability costs, when the card's text says so: shown beside the label. */
   readonly life: number;
+  /** The ability's cost discards the whole hand (CR 118.3): the choice says so. */
+  readonly discardsHand?: true;
   /** The permanent this choice sacrifices ("Sacrifice a Spirit: Add {R}.", D-222), and its name for the button. */
   readonly sacrifice?: ObjectId;
   readonly sacrificeName?: string;
@@ -173,6 +175,7 @@ export function clickOutcome(
         o.forPlayer,
       )}${o.sacrificedMany === undefined ? '' : `, sacrificing ${o.sacrificedMany.length}`}`,
       life: lifeCostOf(index?.get(id), o.color, o.combination),
+      ...(o.discardsHand === true ? { discardsHand: true as const } : {}),
       ...(o.sacrifice === undefined
         ? {}
         : {

@@ -65,6 +65,51 @@ export const NOUN_TARGET_PERMANENT_YOU_OWN = defineRule<IrNoun>({
   },
 });
 
+const UP_TO_ONE_ID = 'noun.up-to-one-target-permanent-you-own';
+
+/**
+ * `noun.up-to-one-target-permanent-you-own`: "up to one target creature you own" (CR 115.1, 115.6, 108.3, 601.2c): no target or one, a permanent whose owner is the controller of the
+ * ability. The words before " you own" are one `noun.target-permanent` of "up to one" that names no controller. Not read: two or more, no "up to", "you control", "an opponent owns".
+ */
+export const NOUN_UP_TO_ONE_PERMANENT_YOU_OWN = defineRule<IrNoun>({
+  id: UP_TO_ONE_ID,
+  family: 'noun',
+  leading: ['up'],
+  cites: ['CR 108.3 (Owner)', 'CR 115.1 (Targets)', 'CR 115.6 (Targets)'],
+  examples: ['up to one target creature you own', 'up to one target permanent you own'],
+  rejects: [
+    'target creature you own',
+    'up to one target creature you control',
+    'up to two target creatures you own',
+    "up to one target creature you don't own",
+    'up to one target creature an opponent owns',
+    'up to one target creature you control you own',
+    'up to one creature you own',
+  ],
+  parse: (ctx, pos) => {
+    const seen = pattern(/(?=up to one target [^.,;:]*? you own(?![\p{L}\p{N}'’]))/iu)(ctx, pos);
+    if (!seen.ok) return seen;
+    const base = family<IrNoun>('noun', { only: ['noun.target-permanent'] })(ctx, pos);
+    if (!base.ok) return base;
+    const target = base.value;
+    if (!target.upTo || target.count?.kind !== 'number' || target.count.value !== 1) {
+      return fail(ctx, pos);
+    }
+    if (target.filter.controller !== undefined || target.filter.player !== undefined) {
+      return fail(ctx, pos);
+    }
+    const tail = pattern(/ you own(?![\p{L}\p{N}'’])/iu)(ctx, base.pos);
+    if (!tail.ok) return fail(ctx, pos);
+    const noun: IrNoun = {
+      ...target,
+      filter: { ...target.filter, ownedByYou: true, raw: ctx.text.slice(pos, tail.pos) },
+      span: { start: pos, end: tail.pos },
+      rule: UP_TO_ONE_ID,
+    };
+    return { ok: true, value: noun, pos: tail.pos };
+  },
+});
+
 const DIFFERENT_ID = 'noun.up-to-targets-controlled-by-different-players';
 
 /**
@@ -191,5 +236,6 @@ export const NOUN_EXACTLY_TARGETS_DIFFERENT_PLAYERS = defineRule<IrNoun>({
 export const ABZAN_ARMOR_NOUN_RULES = [
   NOUN_EXACTLY_TARGETS_DIFFERENT_PLAYERS,
   NOUN_TARGET_PERMANENT_YOU_OWN,
+  NOUN_UP_TO_ONE_PERMANENT_YOU_OWN,
   NOUN_UP_TO_TARGETS_DIFFERENT_PLAYERS,
 ];

@@ -402,8 +402,8 @@ const OPPONENTS_CANT_CAST = 'effect.opponents-cant-cast-spells-this-turn';
 /**
  * `effect.opponents-cant-cast-spells-this-turn`: "your opponents can't cast spells this turn" (Silence; CR 101.2: "can't" beats "can"; CR 611.2a: the effect of a resolving spell
  * lasts for the time it says and applies to the opponents the controller has as it resolves; CR 601.2: a spell cast earlier is unaffected). The engine's `playerCantCastSpells` for
- * each opponent until end of turn. Not read: "target opponent", "each opponent", "players" and "you" (other groups), another duration, a kind of spell, "additional", a second
- * instruction joined to it.
+ * each opponent until end of turn. "Noncreature spells" (Ranger-Captain of Eos, CR 205.2a) spares a spell that is a creature, whatever else it is. Not read: "target opponent",
+ * "each opponent", "players" and "you" (other groups), another duration, another kind of spell, "additional", a second instruction joined to it.
  */
 export const EFFECT_OPPONENTS_CANT_CAST_SPELLS_THIS_TURN = defineRule<Clauses>({
   id: OPPONENTS_CANT_CAST,
@@ -414,8 +414,13 @@ export const EFFECT_OPPONENTS_CANT_CAST_SPELLS_THIS_TURN = defineRule<Clauses>({
     "your opponents can't cast spells this turn",
     'your opponents can’t cast spells this turn',
     "Your opponents can't cast spells this turn",
+    // Ranger-Captain of Eos.
+    "Your opponents can't cast noncreature spells this turn",
   ],
   rejects: [
+    "your opponents can't cast noncreature spells",
+    "your opponents can't cast nonartifact spells this turn",
+    "target opponent can't cast noncreature spells this turn",
     "your opponents can't cast spells",
     "your opponents can't cast spells this game",
     "your opponents can't cast spells until end of turn",
@@ -430,8 +435,18 @@ export const EFFECT_OPPONENTS_CANT_CAST_SPELLS_THIS_TURN = defineRule<Clauses>({
   ],
   parse: single(
     OPPONENTS_CANT_CAST,
-    pattern(new RegExp(`your opponents can['’]t cast spells this turn${BOUNDARY}`, 'iu')),
-    () => ({ verb: 'opponentsCantCastSpellsThisTurn', args: {} }),
+    spanned(
+      pattern(
+        new RegExp(`your opponents can['’]t cast (noncreature )?spells this turn${BOUNDARY}`, 'iu'),
+      ),
+    ),
+    ({ value, span }) => ({
+      verb: 'opponentsCantCastSpellsThisTurn',
+      args:
+        value[1] === undefined
+          ? {}
+          : { noncreature: { kind: 'flag', value: true, span, rule: OPPONENTS_CANT_CAST } },
+    }),
   ),
 });
 

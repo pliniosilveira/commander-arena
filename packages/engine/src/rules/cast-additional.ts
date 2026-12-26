@@ -434,9 +434,11 @@ function payOptionalSacrifice(state: GameState, events: GameEvent[], finish: Fin
       source: casting.object,
       purpose: 'sacrifice',
       min: 0,
-      max: legal.length,
+      // CR 702.166a: bargain takes one permanent.
+      max: casting.extra.bargain === true ? 1 : legal.length,
       legal,
       forCost: true,
+      ...(casting.extra.bargain === true ? { bargain: true as const } : {}),
     },
   );
 }
@@ -471,7 +473,14 @@ function optionalSacrificeChosen(
     // D-491: the spell remembers what was sacrificed for it (`sacrificedAsCost`), which "for each creature sacrificed this way" counts.
     const stack = next.objects[casting.object]?.stack;
     if (stack !== undefined && stack !== null) {
-      next = patchObject(next, casting.object, { stack: { ...stack, sacrificedAsCost: chosen } });
+      next = patchObject(next, casting.object, {
+        stack: {
+          ...stack,
+          sacrificedAsCost: chosen,
+          // CR 702.166b.
+          ...(casting.extra?.bargain === true ? { bargained: true as const } : {}),
+        },
+      });
     }
   }
   const settled = next.casting;

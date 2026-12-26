@@ -131,6 +131,8 @@ export function staticConditionHolds(
       return source.chosen?.option === condition.option;
     case 'enteredThisTurn': // D-151: the turn log, which no layer changes
       return enteredThisTurnHolds(state, controllerOf(state, source), condition, source.id);
+    case 'thisHarnessed': // CR 701.64b: the designation of the permanent, which no layer changes
+      return source.zone === 'battlefield' && source.harnessed === true;
     case 'thisMonstrous': // CR 701.37b: the designation of the permanent, which no layer changes
       return source.zone === 'battlefield' && source.monstrous === true;
     case 'thisRenowned': // CR 702.112b: the designation of the permanent, which no layer changes

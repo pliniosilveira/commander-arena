@@ -186,6 +186,7 @@ import { runExilePileShuffleBack } from './exile-pile-shuffle';
 import { runExilePiles, startExilePiles } from './exile-piles';
 import { runExileRandomFromHand } from './exile-random-hand';
 import { startExileThenReveal } from './exile-reveal-until';
+import { runExileTopOrTake } from './exile-top-or-take';
 import { runExileUntilFound } from './exile-until-found';
 import { markExiledBy } from './exiled-by';
 import { runExplore } from './explore';
@@ -520,6 +521,7 @@ export function runInstruction(
       },
     };
   }
+  if (instruction.kind === 'exileTopOrTake') return runExileTopOrTake(state, res, instruction);
   if (instruction.kind === 'chooseCardName') {
     // CR 201.4, 608.2d (Predict, Conundrum Sphinx): the player names a card; the options are only suggestions, the names of the cards the chooser owns (`ownedCardNames`).
     if (instruction.chosen !== null) return done(state);
@@ -2019,6 +2021,25 @@ function runEffect(
       );
     }
     case 'chooseNumber':
+      // Tibalt's Trickery ("Choose 1, 2, or 3 at random"): the seeded generator picks, and the number is public.
+      if (effect.atRandom === true) {
+        const [chosenNumber, rng] = pickRandom(
+          Array.from({ length: effect.max - effect.min + 1 }, (_, i) => effect.min + i),
+          state.rng,
+        );
+        return {
+          ...done({ ...state, rng }, [
+            {
+              kind: 'optionChosen',
+              seat: res.controller,
+              source: res.object,
+              purpose: 'randomNumber',
+              option: String(chosenNumber),
+            },
+          ]),
+          chosenNumber,
+        };
+      }
       // CR 608.2d (Expel the Interlopers): the controller chooses a whole number from `min` to `max`.
       return done(
         state,
@@ -4954,6 +4975,24 @@ function runEffect(
       });
     }
 
+    case 'turnManaTrigger': {
+      // CR 605.1b, 611.2a: it lasts until the cleanup step ends and follows no object (`rules/mana-triggers.ts` reads it as mana is made).
+      const [timestamp, stamped] = allocateTimestamp(state);
+      return done({
+        ...stamped,
+        continuousEffects: [
+          ...stamped.continuousEffects,
+          {
+            id: `ce${timestamp}`,
+            timestamp,
+            objects: [],
+            until: 'endOfTurn',
+            change: { kind: 'turnManaTrigger', what: effect.what, mana: effect.mana },
+          },
+        ],
+      });
+    }
+
     case 'forgetLoyaltyActivations': {
       // CR 606.3 (The Chain Veil): the loyalty activations of these permanents this turn no longer count toward the limit of one.
       const ids = new Set(resolveObjects(state, effect.objects, ctx, targets));
@@ -6986,6 +7025,18 @@ function runEffect(
       };
     }
 
+    case 'harness': {
+      // CR 701.64a: "If this permanent isn't harnessed, it becomes harnessed": the permanent the ability belongs to, if it is still on the battlefield.
+      const source = res.source === null ? undefined : state.objects[res.source];
+      if (source?.zone !== 'battlefield' || source.harnessed === true) return done(state);
+      return {
+        ...done(patchObject(state, source.id, { harnessed: true }), [
+          { kind: 'becameHarnessed', object: source.id },
+        ]),
+        performed: 1,
+      };
+    }
+
     case 'monstrosity': {
       // CR 701.37a (D-445): "If this permanent isn't monstrous, put N +1/+1 counters on it and it becomes monstrous": the permanent the ability belongs to, if it is still on the
       // battlefield. A permanent that can't have the counters (D-380) still becomes monstrous.
@@ -7640,6 +7691,9 @@ function runEffect(
         });
         return done(state, [], asks);
       }
+      // Tibalt's Trickery: "that card" is the one with a different name than the spell, so the name is read before the question about the card is asked.
+      const castFilter =
+        effect.filter === undefined ? undefined : withOtherName(state, effect.filter, ctx, targets);
       // CR 115.1, 608.2b, 608.2g (Horde of Notions): "You may play target Elemental card from your graveyard without paying its mana cost": the question is about the target
       // card, if it is still in a graveyard as the object it was targeted as (`cards`), and about nothing else.
       if (effect.objects.kind === 'target') {
@@ -7731,7 +7785,7 @@ function runEffect(
             ...(effect.exileInstead === true ? { exileInstead: true as const } : {}),
             ...(effect.anyGraveyard === true ? { anyGraveyard: true as const } : {}),
             ...(caster === undefined ? {} : { seat: caster }),
-            ...(effect.filter === undefined ? {} : { filter: effect.filter }),
+            ...(castFilter === undefined ? {} : { filter: castFilter }),
             ...(effect.max === undefined ? {} : { remaining: effect.max }),
             // Rod of Absorption (CR 608.2g, 202.3, 107.3a): the total mana value the spells cast may have, the X of the ability, fixed now.
             ...(effect.totalManaValueAtMost === undefined
@@ -7833,9 +7887,19 @@ function runEffect(
       // CR 401.4, 701.20a (Gift of Perfection): the other cards revealed this way go on the bottom of their libraries in a random order.
       return runBottomRevealed(state, res);
 
+    case 'exileTopOrTake':
+      // CR 701.13, 608.2d (Tainted Pact): the loop is an instruction of its own, which asks its questions (rules/exile-top-or-take.ts).
+      return done(state, [], [{ kind: 'exileTopOrTake', names: [], card: null, answer: null }]);
+
     case 'exileUntilFound':
       // CR 701.13, 101.4 (D-660): each player exiles from the top of their library until a card matches (rules/exile-until-found.ts).
-      return runExileUntilFound(state, res, effect, ctx, targets);
+      return runExileUntilFound(
+        state,
+        res,
+        { ...effect, filter: withOtherName(state, effect.filter, ctx, targets) },
+        ctx,
+        targets,
+      );
 
     case 'handCards':
       // CR 608.2d, 402.3 (Extract Brain, Silent-Blade Oni): a player chooses cards of their hand, or the whole hand is looked at; the cards are `moved` (rules/hand-cards.ts).
@@ -7960,7 +8024,8 @@ function runEffect(
       // starts empty and each card the search puts somewhere is added as it moves.
       return {
         ...done(state, [], searchInstructions(state, effect, ctx, targets)),
-        lastMoved: [],
+        // `withMoved`: the search puts what the effect before it exiled onto the battlefield, so those stay "it".
+        ...(effect.withMoved === true ? {} : { lastMoved: [] }),
       };
 
     case 'attach': {
@@ -9073,4 +9138,22 @@ function counterToLibraryChoice(
     };
   });
   return done(state, events, [...moveInstructions(others, 'graveyard'), ...choices]);
+}
+
+/**
+ * "A card with a different name than that spell" (Tibalt's Trickery; CR 201.2, 608.2h): the name of the object the filter names, as it is or (countered, it left the stack) as it last
+ * was, written into the filter as `notNamed`. An object that is not found keeps the filter as it is, which matches nothing.
+ */
+function withOtherName(
+  state: GameState,
+  filter: ObjectFilter,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): ObjectFilter {
+  if (filter.differentNameFrom === undefined) return filter;
+  const { differentNameFrom, ...rest } = filter;
+  const [ref] = resolveObjects(state, differentNameFrom, ctx, targets);
+  const named = ref === undefined ? undefined : objectOrLki(state, ref);
+  if (named === undefined || named === null) return filter;
+  return { ...rest, notNamed: derive(state, named).name };
 }

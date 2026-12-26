@@ -1244,6 +1244,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'untapInOthersStep':
       return playRuleNeeds(effect);
     case 'additionalCost':
+    case 'bargain':
     case 'optionalSacrificeCopies':
     case 'optionalRemoveCountersReduction':
     case 'freeCast':
@@ -3432,6 +3433,7 @@ function lowerOwnStatic(
             spells: spells.value,
             ...(effect.during === undefined ? {} : { during: effect.during }),
             ...(effect.casters === undefined ? {} : { casters: effect.casters }),
+            ...(effect.fromOutsideOwnHand === true ? { fromOutsideOwnHand: true } : {}),
           },
         },
       ],

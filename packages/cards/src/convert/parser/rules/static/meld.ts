@@ -343,10 +343,71 @@ export const STATIC_ENCHANTED_PLAYER_CANT_CAST_MORE_THAN_ONE_SPELL = defineRule<
   },
 });
 
+/**
+ * `static.opponents-cant-cast-outside-hand`: "Your opponents can't cast spells from anywhere other than their hands." (Drannith Magistrate; CR 101.2: "can't" beats "can";
+ * CR 601.2a: a spell is cast from the zone it is in; CR 604.1): while the permanent has the ability no opponent of its controller can cast a spell from the command zone, a
+ * graveyard, exile, a library or another player's hand, by any means; lands are played, not cast, and a copy that is not cast is not stopped. The subject is the controller.
+ * The engine's `opponentsCantCastSpells` of every spell with `fromOutsideOwnHand`. Not read: another subject, a zone named, a kind of spell, no period.
+ */
+export const STATIC_OPPONENTS_CANT_CAST_OUTSIDE_HAND = defineRule<IrStatic>({
+  id: 'static.opponents-cant-cast-outside-hand',
+  family: 'static',
+  leading: ['your'],
+  cites: [
+    'CR 101.2 (The Magic Golden Rules)',
+    'CR 601.2a (Casting Spells)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    "Your opponents can't cast spells from anywhere other than their hands.",
+    'Your opponents can’t cast spells from anywhere other than their hands.',
+  ],
+  rejects: [
+    "Your opponents can't cast spells from anywhere other than their hands",
+    "Your opponents can't cast spells from graveyards.",
+    "Your opponents can't cast spells from anywhere other than their hands during your turn.",
+    "Your opponents can't cast creature spells from anywhere other than their hands.",
+    "Players can't cast spells from anywhere other than their hands.",
+    "Your opponents can't cast spells from anywhere other than their hands or activate abilities.",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /your opponents can['’]t cast spells from anywhere other than their hands\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'static.opponents-cant-cast-outside-hand';
+    const span = { start: pos, end: r.pos };
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'you',
+      filter: { raw: 'you' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 4 },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          { kind: 'opponentsCantCastSpells', spells: { raw: 'spells' }, fromOutsideOwnHand: true },
+        ],
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const MELD_STATIC_RULES = [
   STATIC_PLAYERS_CANT_CAST_SPELLS_OF_THE_CHOSEN_TYPE,
   STATIC_PLAYERS_CANT_CAST_MORE_THAN_ONE_NONCREATURE_SPELL,
   STATIC_ENCHANTED_PLAYER_CANT_CAST_MORE_THAN_ONE_SPELL,
   STATIC_OPPONENTS_CANT_CAST_SPELLS,
   STATIC_OPPONENTS_CANT_CAST_DURING_COMBAT,
+  STATIC_OPPONENTS_CANT_CAST_OUTSIDE_HAND,
 ];

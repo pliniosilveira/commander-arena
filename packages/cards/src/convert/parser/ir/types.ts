@@ -248,6 +248,8 @@ export interface IrNoun extends IrNode {
   readonly anyNumber?: true;
   /** "any number of target tapped creatures with different controllers" (Hylda group 3, CR 115.1, 601.2c): with `anyNumber` on a target, no two of them have the same controller. */
   readonly differentControllers?: true;
+  /** "any number of target creature cards that each have a different mana value X or less" (Agadeem's Awakening, CR 115.1, 202.3): with `anyNumber` on a target (the engine's `TargetSpec.differentManaValues`). */
+  readonly differentManaValues?: true;
   /** "any number of target creatures with equal toughness" (V.A.T.S., CR 115.1, 601.2c): with `anyNumber` on a target, all of them have the same toughness. */
   readonly equalToughness?: true;
   /** "Two target creatures you control that share a creature type" (Secret Tunnel, CR 115.1, 205.3m): the targets have a creature type in common (the engine's `shareCreatureType`). */
@@ -2188,7 +2190,7 @@ export interface IrZoneSpec extends IrNode {
   readonly faceChoice?: true;
   /** "return this card to the battlefield transformed" (Journey to Eternity, CR 712.14a): the card enters with its back face up (`moveToZone.transformed`). */
   readonly transformed?: true;
-  /** "return it to the battlefield face down under your control" (Ashcloud Phoenix, CR 708.2a, 708.3): the card enters face down, as a morph does (`faceDownAs` `morph`). */
+  /** "return it to the battlefield face down under your control" (Ashcloud Phoenix, CR 708.2a, 708.3): the card enters face down, as a morph does (`faceDownAs` `morph`). With `zone` `exile`, "... exile it face down" of a search (CR 406.3). */
   readonly faceDown?: true;
   /** "onto the battlefield tapped and attacking" (stage P34, D-152, CR 508.4): the permanent enters attacking, never declared as an attacker. */
   readonly attacking?: true;
@@ -3070,7 +3072,8 @@ export interface IrTrigger extends IrNode {
 export interface IrRestriction extends IrNode {
   readonly kind: 'restriction';
   /** Activate only as a sorcery. */
-  readonly timing?: 'sorcery';
+  /** `instant`: "Activate only as an instant.", read for a mana ability only (CR 605.3a). */
+  readonly timing?: 'sorcery' | 'instant';
   /** Activate only once each turn. */
   readonly perTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object. */
@@ -3397,6 +3400,8 @@ export type IrStaticEffect =
   // "Activated abilities of creatures you control cost {X} less to activate, where X is ~'s power. This effect can't reduce the mana in that cost to less than one mana." (Agatha of the
   // Vile Cauldron, issue 345, CR 601.2f, 118.7): the power of the permanent itself taken off the generic mana, leaving at least one mana.
   | { readonly kind: 'creatureAbilityCostReductionByPower' }
+  /** "Bargain" (CR 702.166a): the optional sacrifice of an artifact, enchantment or token as ~ is cast. The statement's subject is `~`. */
+  | { readonly kind: 'bargain' }
   /**
    * "As an additional cost to cast ~, sacrifice a creature." (stage P13, CR 118.8): costs paid with
    * the spell's total cost. The statement's subject is `~`.
@@ -3619,6 +3624,8 @@ export type IrStaticEffect =
       readonly during?: 'combat';
       /** "Each opponent who attacked with a creature this turn" (Angelic Arbiter, CR 508.1): only those opponents. */
       readonly casters?: 'attackedThisTurn';
+      /** "from anywhere other than their hands" (Drannith Magistrate, CR 601.2a). */
+      readonly fromOutsideOwnHand?: true;
     }
   /** "Each opponent who cast a spell this turn can't attack with creatures." (Angelic Arbiter, CR 101.2, 508.1c). The subject is `you`. */
   | { readonly kind: 'opponentsCantAttack'; readonly who: 'castSpellThisTurn' }

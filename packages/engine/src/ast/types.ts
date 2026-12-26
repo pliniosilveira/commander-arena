@@ -1777,6 +1777,13 @@ export interface ObjectFilter {
    */
   readonly named?: string;
   /**
+   * "A card with a different name than that spell" (Tibalt's Trickery; CR 201.2, 201.2a, 608.2h, 709.4a): the object shares no name with the object the reference names, as it is or
+   * as it last was. Read only in the filter of `exileUntilFound` and of `castFree` of a resolving effect, which work the name out (`notNamed`) as they start.
+   */
+  readonly differentNameFrom?: ObjectRef;
+  /** The object shares no name with this text; '' (a spell with no name) shares none with anything. What `differentNameFrom` becomes while it is read. */
+  readonly notNamed?: string;
+  /**
    * "A card with the chosen name" (Predict), "the card a player revealed has the name they chose" (Conundrum Sphinx) (CR 201.2, 201.4, 608.2d): the object's name (as `named` reads it) is the
    * card name a `chooseCardName` earlier in the same resolution had the player this filter is read for ("you") choose. Matches nothing when that player chose no name. Read only in a
    * resolving effect after such a choice.
@@ -3146,6 +3153,11 @@ export interface TargetSpec {
    */
   readonly differentControllers?: true;
   /**
+   * "Any number of target creature cards that each have a different mana value X or less" (CR 115.1, 601.2c, 202.3, Agadeem's Awakening): no two targets of this slot have the same
+   * mana value (the limit X or less is the filter's). A rule of the choice: a target that stays legal by itself stays a target. Only with `anyNumber` on an `object` slot.
+   */
+  readonly differentManaValues?: true;
+  /**
    * "Exile up to two target cards from a single graveyard" (CR 115.1, 601.2c, 404.1, Waste Management): every target of this slot is a card in the graveyard of one player, the same one
    * for all of them (the opposite of `differentControllers`). `what` is an `object` filter on graveyard cards; with `onePerOpponent`, `differentControllers`, `ownedByTarget`, `divide`,
    * `countX` or `totalPowerAtMost` it is refused. A card of a graveyard is its owner's (CR 404.1, 108.3).
@@ -3381,6 +3393,12 @@ export type Cost =
        * valid only with `atLeastOne`, and an additional cost of a spell has no `atLeastOne`.
        */
       readonly anyNumber?: true;
+      /**
+       * Bargain (CR 702.166a, 702.166b): "As you cast this spell, you may sacrifice an artifact, enchantment, or token". At most one permanent of `what`, or none, asked once the mana is
+       * paid; a spell that paid it is bargained (`StackData.bargained`, which `additionalCostPaid` reads, and a copy of the spell has it too, CR 707.10). Only an additional cost of a spell
+       * (`CardFace.additionalCosts`), with a filter and never with `this`, `count`, `countX` or `anyNumber`.
+       */
+      readonly bargain?: true;
       /** D-583: with `anyNumber`, at least one permanent: "Sacrifice one or more artifacts" as the cost of an activated ability. Not for an additional cost of a spell. */
       readonly atLeastOne?: true;
       /**
@@ -4503,6 +4521,11 @@ export interface SearchDestination {
   /** "Search your library for a land card, exile it" with a linked ability reading "the exiled card" (CR 607.2a): the permanent that searches remembers the card. Only with `zone` `exile`. */
   readonly linked?: true;
   /**
+   * "Search your library for a card, exile it face down, then shuffle" (CR 701.23, 406.3): the card is exiled face down and only the player who searched may look at it. Only with `zone`
+   * `exile` and not with `linked`.
+   */
+  readonly unrevealed?: true;
+  /**
    * "Shuffle and put that card third from the top" (CR 701.24b, 401.7; Long-Term Plans): with `zone` `library`, the place the card found takes once the rest is shuffled, counted from
    * the top: 2 or more (without it the card goes on top). Only with `zone` `library`.
    */
@@ -4771,7 +4794,13 @@ export type Effect =
    * included (a `chooseX` decision of purpose `chooseNumber`, asked even when only one number could be chosen: the choice is the player's). The number is what
    * `powerAtLeastChosenNumber` of an object filter reads in the instructions after it, in the same resolution.
    */
-  | { readonly kind: 'chooseNumber'; readonly min: number; readonly max: number }
+  | {
+      readonly kind: 'chooseNumber';
+      readonly min: number;
+      readonly max: number;
+      /** "Choose 1, 2, or 3 at random" (Tibalt's Trickery): nobody is asked, the seeded generator picks the number. */
+      readonly atRandom?: true;
+    }
   /**
    * "Add X mana in any combination of {R} and/or {G}, where X is the number of creatures you control." (Xenagos, the Reveler, CR 106.1b, 608.2d, 107.3c): an effect (not a mana ability: it
    * uses the stack) that adds `amount` mana, read as the effect runs, each of the first or the second color: the controller chooses how many of the first (a whole number from 0 to the amount,
@@ -5922,6 +5951,12 @@ export type Effect =
    */
   | { readonly kind: 'monstrosity'; readonly count: Amount }
   /**
+   * "Harness ~." (CR 701.64a, 701.64b): the permanent the ability belongs to becomes harnessed if it is not; nothing happens when it has left the battlefield or is harnessed already.
+   * Harnessed is a designation (`GameObject.harnessed`) with no rules meaning but to be read (`thisHarnessed`, the "∞ — [ability]" keyword, CR 702.186b); it stays until the permanent leaves
+   * the battlefield and is not copiable. Only in an ability of a permanent.
+   */
+  | { readonly kind: 'harness' }
+  /**
    * "Put N +1/+1 counters on it and it becomes renowned" (CR 702.112a, 702.112b): what renown does. `count` is N, an amount read as the effect resolves. The permanent is the one the ability
    * belongs to; nothing happens when it has left the battlefield or is renowned already. Renowned is a designation (`GameObject.renowned`) that stays until the permanent leaves the
    * battlefield and is not copiable. A permanent that can't have +1/+1 counters still becomes renowned. Only in an ability of a permanent.
@@ -6550,7 +6585,7 @@ export type Effect =
       readonly player?: PlayerSelector;
       readonly spells: ObjectFilter;
       readonly lessGeneric?: Amount;
-      readonly grants?: 'storm' | 'cascade' | 'undaunted' | 'convoke';
+      readonly grants?: 'storm' | 'cascade' | 'undaunted' | 'convoke' | 'improvise';
       /**
        * "The next spell you cast this turn has affinity for artifacts" (Saheeli, the Gifted, CR 702.41a, 601.2f): the spell `spells` describes costs {1} less for each permanent `affinity`
        * matches that its caster controls, counted as the cost is determined (so it is fixed before the cost is paid); it reduces generic mana only. Used up by the cast that matches.
@@ -8745,6 +8780,11 @@ export type Effect =
        * after this moment (a turn of theirs that has begun already is not counted).
        */
       readonly spellTypes?: readonly CardType[];
+      /**
+       * "Your opponents can't cast noncreature spells this turn." (Ranger-Captain of Eos, CR 101.2, 205.2a, 611.2a): only a spell with none of these card types (as it would be on
+       * the stack) is stopped, so an artifact creature spell is not. Not written with `spellTypes`.
+       */
+      readonly notOfTypes?: readonly CardType[];
     }
   /**
    * "Your opponents can't gain life this turn" (Atarka's Command, CR 119.7, 611.2a): until end of turn the players `player` names (as the effect resolves) can't gain life, by any means
@@ -8880,6 +8920,15 @@ export type Effect =
    * (the rulings of 2022-09-09). It does not need its source to stay on the battlefield.
    */
   | { readonly kind: 'yourPlaneswalkersLoyaltyTimesThisTurn'; readonly times: number }
+  /**
+   * "Until end of turn, whenever a player taps an Island for mana, that player adds an additional {U}." (CR 605.1b, 605.4a, 611.2a): a triggered mana ability that lasts the
+   * turn, whoever taps a permanent that matches `what` (read at the tap) gets `mana` with it. It uses no stack and several of them each add their mana.
+   */
+  | {
+      readonly kind: 'turnManaTrigger';
+      readonly what: ObjectFilter;
+      readonly mana: readonly ManaColor[];
+    }
   /**
    * "Move a loyalty counter from this artifact onto that planeswalker." (CR 122.1, 122.6; Gatewatch Beacon): up to `count` counters of the kind `counter` are taken off the permanent with the
    * ability and put on each permanent `to` names (the one the trigger is about, `triggerSubject`), as the effect runs. With none on the source, or the source gone, nothing moves; a
@@ -10155,7 +10204,11 @@ export type Effect =
        * `hand` (Treasure Hunt, CR 701.20a, 608.2c: "then put all cards revealed this way into your hand"): every card revealed that was not found goes into the hand too. Only with
        * `put: 'hand'` and the controller's own library (no `from`).
        */
-      readonly rest?: 'stay' | 'bottomChosen' | 'graveyard' | 'hand';
+      /**
+       * `exile` (CR 701.13, 701.20a, Demonic Consultation: "Put that card into your hand and exile all other cards revealed this way"): every card revealed that was not found is exiled face up;
+       * a library with no match is revealed to its end and all of it is exiled. Only with `put: 'hand'` and the controller's own library.
+       */
+      readonly rest?: 'stay' | 'bottomChosen' | 'graveyard' | 'hand' | 'exile';
       /**
        * "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (issue 102, Consuming Aberration; CR 701.20,
        * 101.4): the effect is done for every player `from` names, in the order it names them, each with their own library. Only with `from`, `put` `graveyard` and `rest` `graveyard` (no
@@ -10171,6 +10224,12 @@ export type Effect =
    * players in turn order. A card that left its library since (the one that was assimilated) is a new object and is not one of them. Needs a `revealUntil` before it (`validateCard`).
    */
   | { readonly kind: 'bottomRevealed' }
+  /**
+   * "Exile the top card of your library. You may put that card into your hand unless it has the same name as another card exiled this way. Repeat this process until you put a card into your
+   * hand or you exile two cards with the same name, whichever comes first." (Tainted Pact, CR 701.13, 201.2, 608.2d): the controller exiles their top card; if its name is new they may take
+   * it (ending the effect), else the next is exiled; a repeated name or an empty library ends it (`rules/exile-top-or-take.ts`).
+   */
+  | { readonly kind: 'exileTopOrTake' }
   /**
    * "Assimilate that card" (keyword action of the Star Trek Borg cards; the reminder text is the rule: "To assimilate a card, put it onto the battlefield under your control with a +1/+1 counter. It's a Borg
    * artifact creature and loses all other creature types."; for a permanent: "Gain control of it and put a +1/+1 counter on it. ..."): each object `what` names is assimilated by the controller of the
@@ -10454,6 +10513,13 @@ export type Effect =
       readonly perDestroyedLand?: true;
       /** As `perDestroyedLand`, for the lands a `sacrifice` effect of this resolution made their controllers sacrifice: "For each land sacrificed this way, its controller may search ..." (CR 701.21a). Not with `perDestroyedLand`. */
       readonly perSacrificedLand?: true;
+      /**
+       * "Exile up to one target creature you own, then search your library for a basic land card. Put both cards onto the battlefield under your control, then shuffle" (CR 701.23, 603.6a,
+       * 110.2a): the cards the effect before this one exiled (`moved`) enter the battlefield together with the card found, under the control of the controller of the effect. They enter
+       * also when nothing is found, the player can't search, or nothing was exiled before (then only the card found). Only with a `player` that is `you`, one `battlefield` destination
+       * and no `optional`, `zones`, `mayPut`, `byController` or `controlledBy`.
+       */
+      readonly withMoved?: true;
       readonly destinations: readonly SearchDestination[];
       readonly reveal: boolean;
       readonly shuffle: boolean;
@@ -14306,6 +14372,11 @@ export type Condition =
    */
   | { readonly kind: 'thisMonstrous' }
   /**
+   * "∞ — [ability]" (CR 702.186b: "As long as this permanent is harnessed, it has [ability]"): the permanent the condition belongs to has the harnessed designation (CR 701.64b). Reads the
+   * designation only, which no layer changes, so a static ability may use it in any layer.
+   */
+  | { readonly kind: 'thisHarnessed' }
+  /**
    * "As long as this creature is renowned", "if it's renowned" (CR 702.112b, 611.3a): the permanent the condition belongs to has the renowned designation (it became renowned by renown and is
    * still the same object, CR 400.7). Reads the designation only, which no layer changes, so a static ability may use it in any layer.
    */
@@ -17750,6 +17821,11 @@ export type StaticEffect =
        * (`turnLog.attackedWith`, whether or not the permanent was on the battlefield then) is stopped. Left out, every opponent is.
        */
       readonly casters?: 'attackedThisTurn';
+      /**
+       * "Your opponents can't cast spells from anywhere other than their hands." (Drannith Magistrate, CR 101.2, 601.2a, 604.1): only a spell that would be cast from anywhere
+       * but the caster's own hand (the command zone, a graveyard, exile, a library, another player's hand) is stopped. Playing a land and a copy that is not cast are unaffected.
+       */
+      readonly fromOutsideOwnHand?: true;
     }
   /**
    * "Each opponent who cast a spell this turn can't attack with creatures." (Angelic Arbiter, CR 101.2, 508.1c): while the permanent has the ability, no creature an
@@ -18168,6 +18244,11 @@ export type Ability =
 /** A mana ability (CR 605.1a), also the ability a static `grantAbility` gives (D-099). */
 export interface ManaAbility {
   readonly kind: 'mana';
+  /**
+   * "Activate only as an instant." (CR 605.3a): the ability stays a mana ability (no stack) but is activated only by a player with priority, never while a cost is being
+   * paid, and the payment planner never uses it.
+   */
+  readonly asInstant?: true;
   /**
    * {T}, "Sacrifice this permanent", "Pay N life" (CR 119.4, 605.3) and mana, which may use hybrid
    * symbols (CR 107.4e): {R/W}, {T}: Add {R}{R}, {R}{W} or {W}{W}.

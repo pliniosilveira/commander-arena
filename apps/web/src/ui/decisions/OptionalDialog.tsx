@@ -45,6 +45,7 @@ const DIALOG_LABELS: Readonly<
   exert: 'Exert',
   clash: 'Clash',
   anyOpponentMay: 'Deny the revealed card',
+  takeExiled: 'Take the exiled card',
   openingHand: 'Opening hand',
   searchPut: 'Search',
   repeatProcess: 'Repeat the process',

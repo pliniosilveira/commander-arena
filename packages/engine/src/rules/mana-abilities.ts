@@ -21,6 +21,7 @@ import { controlledSince, controllerOf } from './control';
 import { counterBlocked } from './counter-prevention';
 import { derive } from './derive';
 import { hasteActivationSources } from './derive-statics';
+import { discardObjects } from './discard-cost';
 import { loseEnergy } from './energy';
 import { exertPermanent } from './exert';
 import { hasKeyword } from './keywords';
@@ -38,6 +39,18 @@ import { cantBeSacrificed } from './sacrifice-prevention';
 import { matchesFilter } from './select';
 import { activationLockedByType } from './typed-activation-lock';
 import { moveObject } from './zones';
+
+/** True when the ability's cost discards the whole hand ("Discard your hand", CR 701.9, 118.3). */
+export const discardsHand = (ability: ManaAbility): boolean =>
+  ability.cost.some((c) => c.kind === 'discard' && c.hand === true);
+
+/** Whether the permanent's ability at `abilityIndex` is a mana ability that "Activate only as an instant" restricts. */
+export function onlyAsInstant(state: GameState, id: ObjectId, abilityIndex: number): boolean {
+  const obj = state.objects[id];
+  if (obj === undefined) return false;
+  const found = manaAbilitiesOf(state, obj).find((m) => m.abilityIndex === abilityIndex);
+  return found?.ability.asInstant === true;
+}
 
 export function manaAbilitiesOf(
   state: GameState,
@@ -582,6 +595,14 @@ export function payManaAbilityCosts(
     // CR 106.12 (D-189): tapping a permanent for mana is activating its mana ability with {T} in the cost; "whenever an opponent taps an artifact
     // for mana" reads it (the sacrifice below, as a Treasure's, is part of the same ability).
     events.push({ kind: 'tappedForMana', object: id, seat });
+  }
+  // CR 701.9, 118.3: "Discard your hand": every card goes, none chosen (madness and discard triggers as for any discard); an empty hand pays it.
+  if (discardsHand(ability)) {
+    const discarded = discardObjects(next, seat, [...getSeat(next, seat).hand]);
+    if (discarded !== null) {
+      next = discarded.state;
+      events.push(...discarded.events);
+    }
   }
   // CR 701.26a (D-625): the permanent tapped as a cost is tapped, not tapped for mana.
   if (tapFilterOf(ability) !== null) {

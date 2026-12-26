@@ -62,6 +62,8 @@ export const PERMANENT_OPERANDS = [
   'noun.target-commander',
   'noun.target-activated-planeswalker-or-tapped-creature',
   'noun.target-permanent',
+  // Sword of Hearth and Home's wording (CR 108.3, 115.6): "up to one target creature you own".
+  'noun.up-to-one-target-permanent-you-own',
   'noun.all-permanents',
   // CR 111.1: "all creature tokens".
   'noun.all-tokens',

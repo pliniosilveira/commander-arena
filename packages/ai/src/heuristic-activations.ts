@@ -73,6 +73,10 @@ const abilityOf = (view: GameView, a: Activation) =>
  */
 export function doesNothing(view: GameView, a: Activation): boolean {
   const effect = abilityOf(view, a)?.effect;
+  // CR 701.64a: harnessing a harnessed permanent does nothing.
+  if (effect?.kind === 'harness') {
+    return view.battlefield.find((o) => o.id === a.object)?.harnessed === true;
+  }
   if (effect?.kind === 'proliferate') return !proliferateHelps(view);
   if (effect?.kind !== 'untap' || effect.objects.kind !== 'this') return false;
   return view.battlefield.find((o) => o.id === a.object)?.tapped === false;

@@ -578,7 +578,7 @@ function lowerManaAbility(
     return failure(ability);
   }
   // "Activate only once each turn." (CR 602.5b) is the one timing a mana ability has (no "as a sorcery": CR 605.3a).
-  const restrictions = restrictionsOf(ability, false, true);
+  const restrictions = restrictionsOf(ability, false, true, true);
   if (!restrictions.ok) return restrictions;
   // CR 106.1b, 605.3b: the count of mana of the one color chosen as the ability resolves, from the "for each" of the sentence or from the X its ", where X is" defines.
   let production: ManaProduction;
@@ -768,12 +768,16 @@ function lowerManaAbility(
     ...(spendOnly?.typesOrSubtypes === true
       ? (['ability:manaSpendOnlyTypesOrSubtypes'] as const)
       : []),
-    ...costs.value.map((c): FeatureRef => `manaCost:${c.kind}`),
+    ...costs.value.map(
+      (c): FeatureRef =>
+        c.kind === 'discard' && c.hand === true ? 'ability:manaDiscardHand' : `manaCost:${c.kind}`,
+    ),
     'effect:addMana',
     `manaProduction:${production.kind}`,
     ...effects.map((e): FeatureRef => `manaAlso:${e.kind}`),
     ...(spendClause === undefined ? [] : (['ability:manaSpendOnly'] as const)),
     ...(restrictions.value.oncePerTurn === true ? (['ability:oncePerTurn'] as const) : []),
+    ...(restrictions.value.asInstant === true ? (['ability:manaAsInstant'] as const) : []),
     ...(spendOnly?.chosenType === true ? (['ability:manaSpendOnlyChosenType'] as const) : []),
     ...(spendOnly?.orLegendary === true ? (['ability:manaSpendOnlyOrLegendary'] as const) : []),
     ...(spendOnly?.monocoloredChosen === true
@@ -841,6 +845,9 @@ function lowerManaAbility(
   const removals = costs.value.filter((c) => c.kind === 'removeCounters').length;
   // CR 118.3, 122.1 (Wall of Roots): "Put a -0/-1 counter on ~", one such cost, the permanent itself; it pays for the ability like a counter taken off it.
   const additions = costs.value.filter((c) => c.kind === 'putCounters').length;
+  // CR 701.9, 118.3 (Lion's Eye Diamond): "Discard your hand", once; the whole hand only.
+  const discards = costs.value.filter((c) => c.kind === 'discard');
+  if (discards.some((c) => c.kind !== 'discard' || c.hand !== true)) return failure(ability);
   // Issue 144 (Arena of Glory, CR 701.43a): "Exert ~", the permanent itself, once.
   const exerts = costs.value.filter((c) => c.kind === 'exert').length;
   const sacrifices = costs.value.filter((c) => c.kind === 'sacrifice');
@@ -878,6 +885,7 @@ function lowerManaAbility(
     removing.length <= 1 &&
     additions <= 1 &&
     exerts <= 1 &&
+    discards.length <= 1 &&
     sacrifices.length <= 1 &&
     tapsOther.length <= 1 &&
     tapsXs.length <= 1 &&
@@ -896,6 +904,7 @@ function lowerManaAbility(
       removing.length +
       additions +
       exerts +
+      discards.length +
       sacrifices.length +
       tapsOther.length +
       tapsXs.length ===
@@ -918,6 +927,7 @@ function lowerManaAbility(
       ? {}
       : { activateOnlyIf: restrictions.value.activateOnlyIf }),
     ...(restrictions.value.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
+    ...(restrictions.value.asInstant === true ? { asInstant: true as const } : {}),
     ...(toChosenPlayer ? { toChosenPlayer: true as const } : {}),
     ...(handExile === 1 ? { functionsIn: 'hand' as const } : {}),
   };
@@ -1165,6 +1175,8 @@ interface Restrictions {
   readonly costIncreasedBy?: { readonly amount: Amount };
   /** "Activate only once each turn." (stage P31, D-140, CR 602.5b). */
   readonly oncePerTurn?: true;
+  /** "Activate only as an instant." (CR 605.3a): a mana ability's. */
+  readonly asInstant?: true;
   /** "Boast — [Cost]: [Effect]" (CR 702.142a): the ability is a Boast ability, which "Boast abilities you activate cost {1} less" names. */
   readonly boast?: true;
   /** "Activate no more than twice each turn." (CR 602.5b): at most this many activations a turn, 2 or more. */
@@ -1189,6 +1201,8 @@ function restrictionsOf(
   ability: Activated,
   allowTiming: boolean,
   allowOnce = allowTiming,
+  /** A mana ability only: "Activate only as an instant." (CR 605.3a). */
+  allowInstant = false,
 ): LowerResult<Restrictions> {
   let timing: 'sorcery' | undefined;
   let activateOnlyIf: Condition | undefined;
@@ -1202,6 +1216,7 @@ function restrictionsOf(
   let alsoInGraveyard = false;
   let activator: 'opponents' | 'attackedPlayer' | 'anyPlayer' | undefined;
   let xNotZero = false;
+  let asInstant = false;
   // CR 702.142a (Boast): "Boast — [Cost]: [Effect]" means "[Cost]: [Effect]. Activate only if this creature attacked this turn and only once each turn."
   if (ability.boast === true) {
     if (!allowOnce) return failure(ability);
@@ -1231,6 +1246,16 @@ function restrictionsOf(
     oncePerTurn = true;
   }
   for (const restriction of ability.restrictions) {
+    // "Activate only as an instant." (CR 605.3a): a mana ability that is activated only with priority; said once, alone in its sentence.
+    if (restriction.timing === 'instant') {
+      if (!allowInstant || asInstant || restriction.condition !== undefined) {
+        return failure(restriction);
+      }
+      const blocked = gate(restriction, ['ability:manaAsInstant']);
+      if (blocked !== null) return blocked;
+      asInstant = true;
+      continue;
+    }
     // "This ability costs {1} less to activate for each other artifact you control." (stage P31, D-140, CR 601.2f): an amount read as
     // the ability is activated, for its controller, off the generic part of an ordinary activation's mana cost.
     if (restriction.costReducedBy !== undefined) {
@@ -1410,6 +1435,7 @@ function restrictionsOf(
     ...(alsoInGraveyard ? { alsoInGraveyard: true as const } : {}),
     ...(activator === undefined ? {} : { activator }),
     ...(xNotZero ? { xNotZero: true as const } : {}),
+    ...(asInstant ? { asInstant: true as const } : {}),
   };
   return { ok: true, value, rule: ability.rule };
 }

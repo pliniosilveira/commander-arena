@@ -9,6 +9,7 @@
  * Deterministic, no randomness; only what the view shows (every player's battlefield and graveyard) is read.
  */
 import type { Action, ChooseOptionDecision, GameView } from '@commander-arena/engine';
+import { chooseSearchedName, SEARCHES_BY_NAME } from './casual-library-exile';
 
 export function choosePlayerOption(view: GameView, d: ChooseOptionDecision): Action {
   const graveyardOf = (option: string): number =>
@@ -52,6 +53,8 @@ export function chooseCardNameOption(view: GameView, d: ChooseOptionDecision): A
  * For an Equipment that renames the creature as it becomes attached (Psychic Paper), a name of none of its own legendary permanents comes first, so the legend rule takes none.
  */
 export function chooseResolvingCardName(view: GameView, d: ChooseOptionDecision): Action {
+  // Demonic Consultation: a name that is surely in the library (casual-library-exile.ts).
+  if (SEARCHES_BY_NAME.test(d.sourceOracleText)) return chooseSearchedName(d);
   const renames = d.sourceOracleText.includes('becomes attached');
   const mine = new Set(
     view.battlefield

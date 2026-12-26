@@ -118,6 +118,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costReducedByTargetPower',
     // D-139: "Activate only once each turn."
     'oncePerTurn',
+    // CR 605.3a: "Activate only as an instant." of a mana ability (`ManaAbility.asInstant`).
+    'manaAsInstant',
+    // CR 701.9, 118.3: "Discard your hand" as a cost of a mana ability; a discard of a chosen card (`manaCost:discard`) is not paid for mana.
+    'manaDiscardHand',
     // CR 702.57: a forecast ability, activated from the hand, revealing its card (`revealThis.forecast`, `GameObject.shownInHand`).
     'forecast',
     // CR 602.5b: "Activate no more than twice each turn." (`ActivatedAbility.timesPerTurn`).
@@ -336,6 +340,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'revealUntilGraveyard',
     // Treasure Hunt (CR 701.20a, 608.2c): "Reveal cards ... until you reveal a nonland card, then put all cards revealed this way into your hand" (`revealUntil` with `rest: 'hand'`).
     'revealUntilRestHand',
+    // Demonic Consultation (CR 701.13, 701.20a): "... and exile all other cards revealed this way" (`revealUntil` with `rest: 'exile'`).
+    'revealUntilRestExile',
     // Issue 102 (Consuming Aberration): "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (`revealUntil` with `perPlayer`).
     'revealUntilEachPlayer',
     // CR 401.4, 608.2d: "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (`putFromHandOnBottom` with `anyNumber`).
@@ -656,6 +662,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomeForetold',
     // D-445: "Monstrosity N" (CR 701.37).
     'monstrosity',
+    // CR 701.64: "Harness ~."
+    'harness',
     'renown',
     'exileRandomFromGraveyard',
     'chooseRandomFromGraveyard',
@@ -983,6 +991,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyCardByIdAndCast',
     // D-660: "each player exiles cards from the top of their library until they exile a nonland card" and "an opponent chooses a nonland card exiled this way".
     'exileUntilFound',
+    // Tainted Pact (CR 701.13): exile the top card, take it or go on (`exileTopOrTake`).
+    'exileTopOrTake',
     'opponentChoosesCard',
     // Grand Larceny deck, group B (Extract Brain, Silent-Blade Oni): "target opponent chooses X cards from their hand" and "look at that player's hand".
     'handCards',
@@ -1120,6 +1130,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'loyaltyTimesThisTurn',
     // Urza Assembles the Titans: "you may activate the loyalty abilities of planeswalkers you control twice this turn rather than only once" (CR 606.3, 611.2c).
     'yourPlaneswalkersLoyaltyTimesThisTurn',
+    'turnManaTrigger',
     // D-201: "You get an emblem with ..." (CR 114).
     'createEmblem',
     'delayedSacrifice',
@@ -2347,6 +2358,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mayPayOtherwise',
     // "Search your library for a Forest card, put it onto the battlefield tapped under target player's control" (CR 110.2a, 701.23; `search.controlledBy`).
     'searchControlledBy',
+    // "Put both cards onto the battlefield under your control" after an exile and a search (CR 603.6a, 110.2a; `search.withMoved`, Sword of Hearth and Home's wording).
+    'searchWithMoved',
     // D-181: "target spell or ability with a single target" (`ObjectFilter.singleTarget`).
     'singleTarget',
     'targetCountAtLeast',
@@ -2377,6 +2390,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyChooseOne',
     // D-489, D-656: "creatures named ~" (`ObjectFilter.named`).
     'named',
+    // Tibalt's Trickery: "a different name than that spell" (`ObjectFilter.differentNameFrom`) and a number picked at random (`chooseNumber.atRandom`).
+    'differentNameFrom',
+    'chooseNumberAtRandom',
     // D-652: "for each opponent, create two 3/3 tokens that attack that opponent this turn if able" (`createToken.forEachOpponent`).
     'tokensPerOpponent',
     // Three Dog, Galaxy News DJ (CR 303.4f): "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" (`createToken.attachToEach`).
@@ -2624,6 +2640,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countKicks',
     // Hylda group 3 (CR 115.1, 601.2c): "any number of target tapped creatures with different controllers" (`TargetSpec.differentControllers`).
     'differentControllers',
+    // Agadeem's Awakening (CR 115.1, 202.3): "that each have a different mana value" (`TargetSpec.differentManaValues`).
+    'differentManaValues',
     // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`).
     'singleGraveyard',
     // Guff Rewrites History (CR 115.1, 601.2c): "for each player, choose target ... that player controls" (`TargetSpec.everyController`).
@@ -2943,6 +2961,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisEnteredThisTurn',
     // CR 701.37b: "as long as this creature is monstrous".
     'thisMonstrous',
+    // CR 702.186b: "∞ — [ability]" is the ability as long as the permanent is harnessed.
+    'thisHarnessed',
     // CR 702.112b: "as long as this creature is renowned".
     'thisRenowned',
     'playerDealtDamage',
@@ -3928,6 +3948,10 @@ export const ABILITY_FEATURES = [
   /** Belt of Giant Strength (CR 601.2c, 602.2b): `ActivatedAbility.costReducedByTargetPower`, a reduction by the power of the target. */
   'costReducedByTargetPower',
   'oncePerTurn',
+  /** CR 605.3a: `ManaAbility.asInstant`, a mana ability activated only with priority. */
+  'manaAsInstant',
+  /** CR 701.9, 118.3: a mana ability whose cost discards the whole hand (`discard` with `hand`). */
+  'manaDiscardHand',
   /** CR 702.57: a forecast ability: during the owner's upkeep, once each turn, the card revealed in hand until the upkeep ends. */
   'forecast',
   /** "Activate no more than twice each turn." (CR 602.5b): `ActivatedAbility.timesPerTurn`. */
@@ -4147,6 +4171,8 @@ export const ABILITY_FEATURES = [
   'revealUntilGraveyard',
   /** "Reveal cards from the top of your library until you reveal a nonland card, then put all cards revealed this way into your hand" (Treasure Hunt, CR 701.20a, 608.2c): the engine's `revealUntil` with `put: 'hand'` and `rest: 'hand'`. */
   'revealUntilRestHand',
+  /** "Put that card into your hand and exile all other cards revealed this way" (CR 701.13, 701.20a): the engine's `revealUntil` with `put: 'hand'` and `rest: 'exile'`. */
+  'revealUntilRestExile',
   /** "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (issue 102, CR 701.20, 101.4): the engine's `revealUntil` with `perPlayer` and `rest: 'graveyard'`. */
   'revealUntilEachPlayer',
   /** "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (CR 401.4, 608.2d): the engine's `putFromHandOnBottom` with `anyNumber`, the cards put being `moved`. */
@@ -4767,6 +4793,8 @@ export const SELECTOR_KINDS = [
   'mayPayOtherwise',
   /** "Put it onto the battlefield tapped under target player's control" after a search (CR 110.2a, Yavimaya Dryad): the engine's `search.controlledBy`. */
   'searchControlledBy',
+  /** "Put both cards onto the battlefield under your control" after an exile (CR 603.6a): the engine's `search.withMoved`. */
+  'searchWithMoved',
   /** "That targets a creature" (CR 115.1, 601.2c, D-206): the engine's `ObjectFilter.targetsObject`. */
   'targetsObject',
   /** "An ability from an artifact source" (CR 113.7a): the engine's `ObjectFilter.abilitySource`. */
@@ -4795,6 +4823,10 @@ export const SELECTOR_KINDS = [
   'copyChooseOne',
   /** "Creatures named Leitmotif Composer" (CR 201.2, D-489, D-656): the engine's `ObjectFilter.named`, the name of the objects as they are now. */
   'named',
+  /** "A card with a different name than that spell" (CR 201.2, Tibalt's Trickery): the engine's `ObjectFilter.differentNameFrom`. */
+  'differentNameFrom',
+  /** "Choose 1, 2, or 3 at random": the engine's `chooseNumber.atRandom`. */
+  'chooseNumberAtRandom',
   /** "For each opponent, create two 3/3 tokens that attack that opponent this turn if able" (CR 111.2, 508.1d, D-652): the engine's `createToken.forEachOpponent`. */
   'tokensPerOpponent',
   /** "For each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" (CR 303.4f, 111.2; Three Dog, Galaxy News DJ): the engine's `createToken.attachToEach`. */
@@ -5096,6 +5128,8 @@ export const SELECTOR_KINDS = [
   'countKicks',
   /** "Any number of target tapped creatures with different controllers" (CR 115.1, 601.2c, Hylda group 3): the engine's `TargetSpec.differentControllers`. */
   'differentControllers',
+  /** "Any number of target creature cards that each have a different mana value X or less" (CR 115.1, 601.2c, Agadeem's Awakening): the engine's `TargetSpec.differentManaValues`. */
+  'differentManaValues',
   /** "Up to two target cards from a single graveyard" (CR 115.1, 404.1, Waste Management): the engine's `TargetSpec.singleGraveyard`, every target is in the graveyard of one player. */
   'singleGraveyard',
   /** "For each player, choose target nonland permanent that player controls" (CR 115.1, 601.2c, Guff Rewrites History): the engine's `TargetSpec.everyController`, a target for each player who has a legal one. */
@@ -5434,6 +5468,8 @@ export const CONDITION_KINDS = [
   'thisEnteredThisTurn',
   /** "As long as this creature is monstrous" (CR 701.37b): the engine's `thisMonstrous`. */
   'thisMonstrous',
+  /** "∞ — [ability]" (CR 702.186b): the engine's `thisHarnessed`. */
+  'thisHarnessed',
   /** "As long as this creature is renowned" (CR 702.112b): the engine's `thisRenowned`. */
   'thisRenowned',
   /** "An opponent was dealt 7 or more damage this turn" (D-151): the engine's `playerDealtDamage`. */
@@ -6326,6 +6362,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   costReducedIfTargets: true,
   costReducedByTargetPower: true,
   oncePerTurn: true,
+  manaAsInstant: true,
+  manaDiscardHand: true,
   forecast: true,
   timesPerTurn: true,
   activatedXNotZero: true,
@@ -6436,6 +6474,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   putOnTopByPlayer: true,
   revealUntilGraveyard: true,
   revealUntilRestHand: true,
+  revealUntilRestExile: true,
   revealUntilEachPlayer: true,
   putFromHandOnBottomAny: true,
   putFromHandOnBottomCount: true,
@@ -6626,6 +6665,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   solve: true,
   becomeForetold: true,
   monstrosity: true,
+  harness: true,
   renown: true,
   exileRandomFromGraveyard: true,
   chooseRandomFromGraveyard: true,
@@ -6799,6 +6839,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   copyCardAndCast: true,
   copyCardByIdAndCast: true,
   exileUntilFound: true,
+  exileTopOrTake: true,
   opponentChoosesCard: true,
   handCards: true,
   exilePiles: true,
@@ -6892,6 +6933,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   forgetLoyaltyActivations: true,
   loyaltyTimesThisTurn: true,
   yourPlaneswalkersLoyaltyTimesThisTurn: true,
+  turnManaTrigger: true,
   createEmblem: true,
   delayedSacrifice: true,
   myriad: true,

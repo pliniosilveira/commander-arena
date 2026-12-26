@@ -197,6 +197,8 @@ function PreviewDetails({ object }: { object: ObjectView }) {
   if (object.attachedToPlayer !== undefined && view !== null) {
     facts.push(`Enchants ${seatLabel(view, object.attachedToPlayer)} (CR 303.4b)`);
   }
+  // CR 701.64b, 702.186b: a harnessed permanent has its ∞ ability.
+  if (object.harnessed === true) facts.push('Harnessed: its ∞ ability is active (CR 702.186)');
   // CR 701.15 (D-639): a goaded creature says who goaded it; it attacks each combat if able, and not that player if able.
   if (object.goadedBy !== undefined) {
     const by =

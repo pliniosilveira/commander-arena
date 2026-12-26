@@ -52,6 +52,7 @@ import { chooseTurnFaceUp } from './casual-face-down';
 import { fightWorthCasting } from './casual-fight';
 import { creaturesToHelp, isHelpfulSpell } from './casual-helpful';
 import { chooseSpecialAction } from './casual-later';
+import { nameSearchWorthCasting, SEARCHES_BY_NAME } from './casual-library-exile';
 import { lifeForManaWorthIt } from './casual-life-for-mana';
 import { hasWorthwhileMode, isModalText } from './casual-modes';
 import { PAY_LIFE_ABOVE } from './casual-permanents';
@@ -61,6 +62,7 @@ import { chooseUnlockDoor } from './casual-rooms';
 import { chooseIgnoreSearchLock } from './casual-search-lock';
 import { chooseSecretReveal } from './casual-secret-player';
 import { chooseTapForMana } from './casual-tap-mana';
+import { turnManaWorthCasting } from './casual-turn-mana';
 import {
   asFace,
   effectiveCost,
@@ -86,6 +88,9 @@ const TARGETS_SPELL = /target (activated or triggered ability|(\w+ )?spell)/i;
 const TARGETS_CREATURE = /target creature/i;
 /** "Return X target creature cards from your graveyard": as many of its own creature cards as X (D-386). */
 const RETURNS_X_CREATURE_CARDS = /\bX target creature cards? from your graveyard/i;
+/** "Return ... target creature cards that each have a different mana value X or less" from its own graveyard (Agadeem's Awakening). */
+const RETURNS_DIFFERENT_MANA_VALUES =
+  /from your graveyard to the battlefield any number of target creature cards that each have a different mana value/i;
 const TARGETS_PERMANENT = /target (artifact|enchantment|planeswalker|battle|permanent)/i;
 
 /**
@@ -156,12 +161,20 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
   }
   if (!isNonPermanentSpell(spell)) return championWorthCasting(view, spell);
   if (isPreventionSpell(spell)) return worthCastingPrevention(view, spell);
+  // High Tide: only when the extra mana pays for something the agent wants (`casual-turn-mana.ts`).
+  const tide = turnManaWorthCasting(view, spell, (other) => worthCasting(view, other));
+  if (tide !== null) return tide;
+  // Demonic Consultation: exiles cards of its own library, and all of it when the name is missed (casual-library-exile.ts).
+  if (SEARCHES_BY_NAME.test(spell.oracleText)) return nameSearchWorthCasting(view);
   // A modal spell (D-114): worth casting when some mode is worth choosing now; the other modes' targets
   // do not matter (the engine offers it only when a legal set of modes exists).
   if (isModalText(spell.oracleText)) return hasWorthwhileMode(view, spell.oracleText);
   // D-386: "Return X target creature cards from your graveyard to your hand" has no hostile target: it is worth casting when a creature card of its own graveyard can be returned
   // (what it discards is judged with the additional cost, `additionalCostsWorthPaying`).
-  if (RETURNS_X_CREATURE_CARDS.test(spell.oracleText))
+  if (
+    RETURNS_X_CREATURE_CARDS.test(spell.oracleText) ||
+    RETURNS_DIFFERENT_MANA_VALUES.test(spell.oracleText)
+  )
     return ownGraveyardCreatures(view).length > 0;
   // D-429: the creatures that are lost are those with no Aura attached to them, on both sides.
   if (SWEEPER_SPARING_ENCHANTED.test(spell.oracleText)) {

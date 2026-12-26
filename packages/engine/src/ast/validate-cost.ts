@@ -87,6 +87,22 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
             'a spell sacrifices a count of 2 or more permanents as an additional cost, not with X or any number',
           );
         }
+        // CR 702.166a (Bargain): one permanent or none, of a filter, and the spell's one sacrifice.
+        if (
+          cost.bargain !== undefined &&
+          (cost.bargain !== true ||
+            kindOf(cost.what) === 'this' ||
+            cost.count !== undefined ||
+            cost.countX !== undefined ||
+            cost.anyNumber !== undefined ||
+            costs.some((c, j) => j !== i && c?.kind === 'sacrifice'))
+        ) {
+          issue(
+            out,
+            `${p}.bargain`,
+            'bargain sacrifices one permanent of a filter or none, and is the only sacrifice cost of a spell',
+          );
+        }
         // D-583: "one or more" is the cost of an activated ability; a spell's optional sacrifice may choose none.
         if (cost.atLeastOne !== undefined) {
           issue(

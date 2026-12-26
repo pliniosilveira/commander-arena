@@ -41,6 +41,8 @@ export interface StepOutcome {
   readonly voteCast?: readonly VoteCast[];
   /** How much this instruction did, added to `ResolutionContext.performed` for `didPrevious` and `reflexive` (D-135). */
   readonly performed?: number;
+  /** The number picked at random by this instruction, which becomes `ResolutionContext.chosenNumber` ("Choose 1, 2, or 3 at random"). */
+  readonly chosenNumber?: number;
   /** The result of a die this instruction rolled, which becomes `ResolutionContext.dieResult` (D-271). */
   readonly dieResult?: number;
   /** The results of the dice of a roll of several dice this instruction made, which become `ResolutionContext.diceResults` (CR 706.1). */

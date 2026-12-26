@@ -87,6 +87,8 @@ export type PriorityOption =
       readonly kind: 'activateAbility';
       readonly source: ObjectId;
       readonly abilityIndex: number;
+      /** A mana ability whose cost discards the player's whole hand (CR 118.3): the web client says so and an agent leaves it alone. */
+      readonly discardsHand?: true;
       /** For mana abilities with a choice of color (any color, commander identity, "could produce"). */
       readonly color: ManaColor | null;
       /**
@@ -271,6 +273,8 @@ export interface TargetChoiceSpec {
    * of the targets, any player's, the controller of the spell included, so the slot is not "for each opponent". Absent otherwise.
    */
   readonly eachController?: true;
+  /** "Each have a different mana value" (`TargetSpec.differentManaValues`, CR 202.3): no two targets chosen for this slot have the same `manaValue`, which each `legal` target says. */
+  readonly differentManaValues?: true;
   /** "Up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`, CR 115.1, 404.1): every target of this slot has the same `group` (the owner of the graveyard). */
   readonly sameGroup?: true;
   /** "Any number of target creature cards with total power 10 or less" (`TargetSpec.totalPowerAtMost`, CR 208.1): the targets of this slot have total power of at most this; each `legal` target says its `power`. */
@@ -760,6 +764,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * an effect: `source` is then that ability on the stack, and `cancel` is a legal answer, which
    * rewinds the whole activation (CR 733).
    */
+  /** CR 702.166a: the cost is bargain's optional sacrifice (`purpose` `sacrifice`, `min` 0, `max` 1). */
+  readonly bargain?: true;
   readonly forCost?: boolean;
   /**
    * True for a choice of the special action of turning a face-down permanent face up (CR 116.2b, 702.37e, Gift of Doom; `source` is that permanent, no spell or ability is involved): purpose
@@ -1197,6 +1203,8 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     // that card's mana value": `seat` is the opponent asked, `subject` the card the controller of the ability (`source`, on the stack) revealed from the top of their library. Accepting puts it
     // into that player's graveyard and deals the damage to `seat`; declining asks the next opponent, and when none accepts the card goes into its owner's hand.
     | 'anyOpponentMay'
+    // CR 701.13, 608.2d (Tainted Pact): "you may put that card into your hand": `subject` is the card just exiled (public), `source` the spell resolving; declining exiles the next card.
+    | 'takeExiled'
     // CR 103.6: "If this card is in your opening hand, you may begin the game with it on the battlefield": `source` is the card in `seat`'s hand; accepting puts it onto the battlefield.
     | 'openingHand'
     | 'searchPut'

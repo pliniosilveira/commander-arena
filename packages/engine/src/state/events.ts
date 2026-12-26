@@ -650,6 +650,8 @@ export type GameEvent =
     }
   /** CR 701.37a (D-445): the permanent became monstrous (the monstrosity action; the `counterAdded` event of its counters comes first). */
   | { readonly kind: 'becameMonstrous'; readonly object: ObjectId }
+  /** CR 701.64a: the permanent became harnessed. */
+  | { readonly kind: 'becameHarnessed'; readonly object: ObjectId }
   /** CR 702.112a: the creature became renowned (the `counterAdded` event of its counters comes first). */
   | { readonly kind: 'becameRenowned'; readonly object: ObjectId }
   /** A crew ability of the Vehicle `object` resolved (CR 702.122e: "whenever this Vehicle becomes crewed"). */
@@ -983,7 +985,8 @@ export type GameEvent =
       /** "For each player, choose friend or foe" (CR 101.4): the player `seat` chose `option` for. */
       readonly forSeat?: SeatId;
       readonly source: ObjectId;
-      readonly purpose:
+      readonly purpose: // Tibalt's Trickery: a number picked at random ("Choose 1, 2, or 3 at random"), which nobody chose.
+        | 'randomNumber'
         | 'resolvingCounterChange'
         | 'creatureType'
         | 'color'

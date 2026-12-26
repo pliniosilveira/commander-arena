@@ -160,8 +160,14 @@ export function isEntersRemoveCounters(
 /** The bar's second line: the running total for a crew, else what to click. */
 export function permanentsDetail(
   chosen: readonly ObjectId[],
-  decision: CrewFields & Partial<Pick<ChoosePermanentDecision, 'min' | 'devourQuality'>>,
+  decision: CrewFields &
+    Partial<Pick<ChoosePermanentDecision, 'min' | 'devourQuality' | 'bargain'>>,
 ): string {
+  if (decision.bargain === true) {
+    return chosen.length === 0
+      ? 'Click a permanent to sacrifice, or Confirm to cast without bargaining.'
+      : 'Bargaining. Click it again to take it back.';
+  }
   if (isCrew(decision)) return crewTotalText(chosen, decision);
   if (isKeep(decision) && !isKeepByPower(decision)) {
     return `Keeping ${plural(chosen.length, 'creature')}. The others are sacrificed.`;
@@ -441,7 +447,7 @@ export function choosePermanentPrompt(
     Partial<
       Pick<
         ChoosePermanentDecision,
-        'seat' | 'spare' | 'devourQuality' | 'maxTotalPower' | 'counter'
+        'seat' | 'spare' | 'devourQuality' | 'maxTotalPower' | 'counter' | 'bargain'
       >
     >,
   index: Index,
@@ -502,6 +508,10 @@ export function choosePermanentPrompt(
   if (isBounceCost(decision)) return bouncePrompt(decision, index);
   if (isExileCost(decision)) return exileCostPrompt(decision, index);
   const source = nameOf(index, decision.source);
+  // CR 702.166a (Bargain): one artifact, enchantment or token, or none.
+  if (decision.bargain === true) {
+    return `Bargain ${source}: you may sacrifice an artifact, enchantment or token.`;
+  }
   const offering = offeringPrompt(decision, index);
   if (offering !== null) return offering;
   if (isSpellCost(decision, index)) {

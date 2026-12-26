@@ -10,6 +10,7 @@ import { hasStorm } from './casual-copies';
 import { discountsHand } from './casual-costs';
 import { grantsLandDrops } from './casual-play-rules';
 import { type Play, spendOf, withFace, withType } from './casual-priority';
+import { isTurnManaSpell } from './casual-turn-mana';
 import { hasKeyword, manaValueOf, withoutReminder } from './casual-view';
 import { creatureValue, evaluate } from './evaluate';
 import { canPayAll, costSymbols, type ownUnits, unitsOf } from './heuristic-mana';
@@ -155,7 +156,8 @@ export function order(view: GameView, set: readonly Play[], weights: AgentWeight
 /** The plays that are made at sorcery timing: permanents, sorceries, and removal with a target worth it. */
 export function mainPlays(view: GameView, plays: readonly Play[], weights: AgentWeights): Play[] {
   return plays.filter((p) =>
-    isInstantSpeed(p.obj)
+    // High Tide is an instant that is made in the main phase (`casual-turn-mana.ts` has vetted it).
+    isInstantSpeed(p.obj) && !isTurnManaSpell(p.obj)
       ? isRemovalSpell(p.obj) && bestRemovalTarget(view, p.obj, weights) !== null
       : true,
   );

@@ -3,6 +3,8 @@
  * this way into your hand" (Treasure Hunt), "Reveal the top card of your library. You may play that card without paying its mana cost. If you don't, exile it." (Djinn of Wishes) and
  * "Reveal the top four cards of your library. You may put a creature card from among them onto the battlefield. It gains "...". Then put the rest ..." (Aethermage's Touch). The
  * lowerings are in `lower/reveal-library-top.ts`.
+ *
+ * Also `effect.exile-top-until-taken` (Tainted Pact): the loop that exiles the top card until the controller takes one or a name repeats.
  */
 import { choice, literal, map, optional, pattern, sequence } from '../../combinators';
 import type { IrArg, IrNoun } from '../../ir/types';
@@ -49,6 +51,36 @@ export const EFFECT_REVEAL_UNTIL_ALL_HAND = defineRule<Clauses>({
       verb: 'revealUntilAllHand',
       args: { card: { ...card, upTo: false, plural: false } },
     }),
+  ),
+});
+
+const TAKE_ID = 'effect.exile-top-until-taken';
+const TAKE_TEXT =
+  'exile the top card of your library. you may put that card into your hand unless it has the same name as another card exiled this way. repeat this process until you put a card into your hand or you exile two cards with the same name, whichever comes first';
+
+/**
+ * `effect.exile-top-until-taken` (Tainted Pact; CR 701.13, 608.2d, 201.2): the whole loop, three sentences the segmenter keeps together. The engine's `exileTopOrTake`. Not read: another
+ * library, another number of cards, another place for the card, another end of the loop.
+ */
+export const EFFECT_EXILE_TOP_UNTIL_TAKEN = defineRule<Clauses>({
+  id: TAKE_ID,
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 701.13 (Exile)', 'CR 608.2d (Resolving Spells and Abilities)', 'CR 201.2 (Name)'],
+  examples: [
+    'exile the top card of your library. You may put that card into your hand unless it has the same name as another card exiled this way. Repeat this process until you put a card into your hand or you exile two cards with the same name, whichever comes first',
+  ],
+  rejects: [
+    'exile the top card of your library',
+    'exile the top card of your library. You may put that card into your hand',
+    'exile the top card of your library. You may put that card into your hand unless it has the same name as another card exiled this way',
+    'exile the top card of your library. You may put that card onto the battlefield unless it has the same name as another card exiled this way. Repeat this process until you put a card into your hand or you exile two cards with the same name, whichever comes first',
+    'exile the top card of your library. You may put that card into your hand unless it has the same name as another card exiled this way. Repeat this process until you put a card into your hand or you exile three cards with the same name, whichever comes first',
+  ],
+  parse: single(
+    TAKE_ID,
+    pattern(new RegExp(`${TAKE_TEXT.replaceAll('.', '\\.')}(?![\\p{L}\\p{N}])(?![^.])`, 'iu')),
+    () => ({ verb: 'exileTopUntilTaken', args: {} }),
   ),
 });
 
@@ -182,6 +214,7 @@ export const EFFECT_REVEAL_PUT_ONTO = defineRule<Clauses>({
 });
 
 export const REVEAL_LIBRARY_TOP_EFFECT_RULES = [
+  EFFECT_EXILE_TOP_UNTIL_TAKEN,
   EFFECT_REVEAL_UNTIL_ALL_HAND,
   EFFECT_REVEAL_TOP_PLAY_FREE,
   EFFECT_REVEAL_PUT_ONTO,

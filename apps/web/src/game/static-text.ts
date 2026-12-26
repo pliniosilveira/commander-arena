@@ -424,10 +424,12 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
     case 'opponentsCantCastSpells': {
       // D-282 (CR 101.2, 601.2): "Your opponents can't cast spells with mana value 3 or less".
       const spells = spellsPhrase(effect.spells);
-      // Marisi, Breaker of the Coil (CR 500.1): "Your opponents can't cast spells during combat".
+      // Marisi, Breaker of the Coil (CR 500.1): "Your opponents can't cast spells during combat". Drannith Magistrate (CR 601.2a): "from anywhere other than their hands".
+      const from =
+        effect.fromOutsideOwnHand === true ? ' from anywhere other than their hands' : '';
       return spells === null
         ? null
-        : `Your opponents can't cast ${spells}${effect.during === 'combat' ? ' during combat' : ''}`;
+        : `Your opponents can't cast ${spells}${from}${effect.during === 'combat' ? ' during combat' : ''}`;
     }
     case 'playersCantCastSpells': {
       // CR 101.2, 607.2d (Archon of Valor's Reach): "Players can't cast spells of the chosen type".

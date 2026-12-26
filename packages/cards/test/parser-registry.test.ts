@@ -462,6 +462,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.creature-with-another-aura': permanent((e) => `Enchant ${e}`),
   'static.additional-cost': asIs,
+  'static.bargain': asIs,
   'static.free-cast': asIs,
   // Stage P20: power and toughness from a count; the statements are lines of their own.
   'static.pt-count': asIs,
@@ -608,6 +609,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 144 (Arena of Glory).
   'cost.exert': permanent((e) => `{R}, ${e}: Draw a card.`),
   'restriction.sorcery': permanent((e) => `{1}: Draw a card. ${cap(e)}`),
+  // "Activate only as an instant." (Lion's Eye Diamond) is read on a mana ability.
+  'restriction.instant': permanent((e) => `{T}: Add {C}. ${cap(e)}`),
   // Feather deck, group 2 (D-444): the two restrictions in the order of Hall of Oracles.
   'restriction.sorcery-and-if': permanent((e) => `{1}: Draw a card. ${cap(e)}`),
   // Issue 345: the sorcery timing and the count of one sentence.
@@ -2036,6 +2039,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.enchanted-player-cant-cast-more-than-one-spell': asIs,
   'static.players-cant-cast-spells-of-the-chosen-type': asIs,
   'static.opponents-cant-cast-during-combat': asIs,
+  'static.opponents-cant-cast-outside-hand': asIs,
   'static.group-enters-untapped': asIs,
   'static.group-enters-tapped': asIs,
   'static.group-enters-as-creature': asIs,
@@ -2178,6 +2182,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.roll-at-least': whenever,
   // Setzer, Wandering Gambler (CR 705.2): "you win a coin flip" follows "Whenever"; "flip a coin" is an instruction of a spell.
   'trigger.win-coin-flip': whenever,
+  // Archivist of Oghma (CR 701.23): "an opponent searches their library" follows "Whenever".
+  'trigger.searches-library': whenever,
   // Marvo, Deep Operative (CR 701.30d): "you win a clash" follows "Whenever".
   'trigger.win-clash': whenever,
   'trigger.reveal-drawn': whenever,
@@ -3627,6 +3633,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever equipped creature deals combat damage to a player, ${e}.`,
   ),
   'noun.target-permanent-you-own': spell((e) => `Destroy ${e}.`),
+  'noun.up-to-one-target-permanent-you-own': spell((e) => `Exile ${e}.`),
   'noun.target-permanent-that-isnt-subtype': permanent(
     (e) => `Whenever you attack, ${e} becomes a Demon in addition to its other types.`,
   ),

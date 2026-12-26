@@ -338,7 +338,9 @@ export function ChooserPopover({
   );
   return (
     <Popover anchor={anchor}>
-      {asksCombination ? (
+      {outcome.choices.some((c) => c.discardsHand === true) ? (
+        <legend className="dec-popover-title">Discard your hand for which mana?</legend>
+      ) : asksCombination ? (
         <legend className="dec-popover-title">Add {comboListText(wanted)}?</legend>
       ) : asksExtra ? (
         <legend className="dec-popover-title">Additional mana of which color?</legend>
@@ -351,7 +353,7 @@ export function ChooserPopover({
             key={`${c.action.abilityIndex}-${c.combination?.join('') ?? c.color ?? 'x'}-${c.extraColors?.join('') ?? ''}-${c.sacrifice ?? ''}-${c.tapped ?? ''}-${c.removed ?? ''}-${c.action.sacrificedMany?.length ?? ''}`}
             type="button"
             className="dec-chip dec-chip-mana"
-            aria-label={`${c.sacrificeName !== undefined ? `${c.label}, sacrificing ${c.sacrificeName}` : c.tappedName !== undefined ? `${c.label}, tapping ${c.tappedName}` : c.label}${c.life > 0 ? ` (${lifeNote(c.life).toLowerCase()})` : ''}`}
+            aria-label={`${c.sacrificeName !== undefined ? `${c.label}, sacrificing ${c.sacrificeName}` : c.tappedName !== undefined ? `${c.label}, tapping ${c.tappedName}` : c.label}${c.life > 0 ? ` (${lifeNote(c.life).toLowerCase()})` : ''}${c.discardsHand === true ? ' (discard your hand)' : ''}`}
             title={c.life > 0 ? lifeNote(c.life) : undefined}
             onClick={() =>
               c.exileCandidates === undefined

@@ -71,9 +71,15 @@ import {
 } from './segment-prevent-reflect';
 import { RADIANCE_JOINS } from './segment-radiance';
 import { REPEAT_UNLESS_PAIR_JOINS } from './segment-repeat-unless';
-import { REVEAL_UNTIL_PAIR_JOINS, REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
+import {
+  REVEAL_UNTIL_PAIR_JOINS,
+  REVEAL_UNTIL_QUAD_JOINS,
+  REVEAL_UNTIL_TRIPLE_JOINS,
+} from './segment-reveal-until';
+import { BARGAIN_CAST_PAIR_JOINS } from './segment-search-bargain';
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_OPPONENT_PAIR_JOINS } from './segment-search-opponent';
+import { SEARCH_PUT_BOTH_PAIR_JOINS } from './segment-search-put-both';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SEARCH_SET_PT_PAIR_JOINS } from './segment-search-set-pt';
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
@@ -3101,7 +3107,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       d !== undefined &&
-      [...PEACE_OFFERING_QUAD_JOINS, ...SUSPEND_GRANT_QUAD_JOINS].some(
+      [...PEACE_OFFERING_QUAD_JOINS, ...SUSPEND_GRANT_QUAD_JOINS, ...REVEAL_UNTIL_QUAD_JOINS].some(
         ([first, second, third, fourth]) =>
           said(a, first) && said(b, second) && said(c, third) && said(d, fourth),
       )
@@ -3629,6 +3635,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...EXILE_INSTEAD_RETURN_PAIR_JOINS,
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...SEARCH_OPPONENT_PAIR_JOINS,
+          ...SEARCH_PUT_BOTH_PAIR_JOINS,
+          ...BARGAIN_CAST_PAIR_JOINS,
           ...SEARCH_SET_PT_PAIR_JOINS,
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...ENTROPIC_PAIR_JOINS,

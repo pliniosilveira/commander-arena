@@ -3682,7 +3682,7 @@ function checkReturnedAsCost(face: CardFace, path: string, out: AstIssue[]): voi
 }
 
 /**
- * CR 118.8, 701.68a: the condition `additionalCostPaid` reads whether a spell paid the optional blight, waterbend, collect evidence or behold (CR 701.4) of its additional cost, so the face lists one and only the spell's own text reads it.
+ * CR 118.8, 701.68a: the condition `additionalCostPaid` reads whether a spell paid the optional blight, waterbend, collect evidence, behold (CR 701.4) or bargain (CR 702.166) of its additional cost, so the face lists one and only the spell's own text reads it.
  */
 function checkAdditionalCostPaid(face: CardFace, path: string, out: AstIssue[]): void {
   const reads = (node: unknown) => effectHas(node, 'additionalCostPaid');
@@ -3691,7 +3691,8 @@ function checkAdditionalCostPaid(face: CardFace, path: string, out: AstIssue[]):
       c?.kind === 'blight' ||
       c?.kind === 'waterbend' ||
       c?.kind === 'collectEvidence' ||
-      (c?.kind === 'behold' && c.optional === true),
+      (c?.kind === 'behold' && c.optional === true) ||
+      (c?.kind === 'sacrifice' && c.bargain === true),
   );
   face.abilities.forEach((a, i) => {
     if (reads(a)) {

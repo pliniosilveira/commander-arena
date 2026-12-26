@@ -79,6 +79,30 @@ function chooseSharedLandType(
 }
 
 /**
+ * CR 702.166b, 608.2g (Beseech the Mirror): a bargained spell may cast the card it finds, up to a mana value its text states, so the agent takes the nonland card of the highest mana
+ * value within it. Null when the search is not of such a spell or no card fits (the ordinary choice then).
+ */
+function chooseForBargainedCast(
+  view: GameView,
+  d: ChooseCardsDecision,
+  cards: ReadonlyMap<ObjectId, ObjectView>,
+): Action | null {
+  const spell = findObject(view, d.source);
+  if (spell?.bargained !== true || d.max !== 1) return null;
+  const stated = /mana value is (\d+) or less/u.exec(spell.oracleText ?? '')?.[1];
+  if (stated === undefined) return null;
+  const limit = Number(stated);
+  let best: { id: ObjectId; value: number } | null = null;
+  for (const id of d.legal) {
+    const o = cards.get(id);
+    if (o === undefined || isLand(o)) continue;
+    const value = manaValueOf(o);
+    if (value <= limit && (best === null || value > best.value)) best = { id, value };
+  }
+  return best === null ? null : { kind: 'chooseCards', objects: [best.id] };
+}
+
+/**
  * A search: find as many cards as allowed. A basic land of a colour the agent has no land of comes
  * first (and each colour counts once, so two Forests are not taken while Islands are missing);
  * otherwise the first card the engine lists. The answer is in the order found, which is the order
@@ -106,6 +130,8 @@ function chooseToFind(view: GameView, d: ChooseCardsDecision): Action {
     );
     return { kind: 'chooseCards', objects: best === undefined ? [] : [best] };
   }
+  const bargained = chooseForBargainedCast(view, d, cards);
+  if (bargained !== null) return bargained;
   const remaining = [...d.legal];
   const found: ObjectId[] = [];
   const want = Math.min(d.max, remaining.length);

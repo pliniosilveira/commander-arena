@@ -10,7 +10,7 @@
  */
 import type { Condition, Effect, ManaAbility, ManaProduction, Trigger } from '../ast/types';
 import type { ManaColor } from '../mana/types';
-import type { GameObject, GameState } from '../state/types';
+import type { ContinuousChange, GameObject, GameState } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
@@ -67,7 +67,11 @@ interface Index {
   readonly definitions: GameState['definitions'];
   readonly effects: GameState['continuousEffects'];
   readonly sources: readonly Source[];
+  /** The triggered mana abilities an effect made for the turn (`turnManaTrigger`): they belong to no permanent and add their mana to whoever taps. */
+  readonly forTheTurn: readonly TurnSource[];
 }
+
+type TurnSource = Extract<ContinuousChange, { kind: 'turnManaTrigger' }>;
 
 const cache = new WeakMap<object, Index>();
 
@@ -117,10 +121,13 @@ function scan(state: GameState): Index {
     definitions: state.definitions,
     effects: state.continuousEffects,
     sources,
+    forTheTurn: state.continuousEffects.flatMap((e) =>
+      e.change.kind === 'turnManaTrigger' ? [e.change] : [],
+    ),
   };
 }
 
-function sourcesOf(state: GameState): readonly Source[] {
+function indexOf(state: GameState): Index {
   const hit = cache.get(state.objects);
   if (
     hit !== undefined &&
@@ -128,11 +135,11 @@ function sourcesOf(state: GameState): readonly Source[] {
     hit.definitions === state.definitions &&
     hit.effects === state.continuousEffects
   ) {
-    return hit.sources;
+    return hit;
   }
   const fresh = scan(state);
   cache.set(state.objects, fresh);
-  return fresh.sources;
+  return fresh;
 }
 
 /** Whether the triggered mana ability `src` triggers when `tapped` is tapped for `produced`: whose permanent it is (`by`), the type of mana, the filter and the "if" (CR 106.12, 605.1b, 603.4). */
@@ -186,8 +193,8 @@ export function triggeredManaDamage(
   produced: readonly ManaColor[],
 ): number[] {
   if (produced.length === 0 || !ability.cost.some((c) => c.kind === 'tap')) return [];
-  return sourcesOf(state)
-    .filter((src) => src.damage > 0 && triggerApplies(state, src, tapped, produced))
+  return indexOf(state)
+    .sources.filter((src) => src.damage > 0 && triggerApplies(state, src, tapped, produced))
     .map((src) => src.damage);
 }
 
@@ -203,8 +210,8 @@ export function additionalManaOptions(
   produced: readonly ManaColor[],
 ): ManaColor[][] {
   if (produced.length === 0 || !ability.cost.some((c) => c.kind === 'tap')) return [[]];
-  const sources = sourcesOf(state);
-  if (sources.length === 0) return [[]];
+  const { sources, forTheTurn } = indexOf(state);
+  if (sources.length === 0 && forTheTurn.length === 0) return [[]];
   let options: ManaColor[][] = [[]];
   for (const src of sources) {
     // CR 106.12, 605.1b: `you` taps it for the controller of the ability; `tapper` is whoever controls the permanent that was tapped (only they can tap it, CR 605.2).
@@ -219,6 +226,12 @@ export function additionalManaOptions(
             ? colorMultisets(src.extra.count, false)
             : ANY_COLORS.map((c) => [c]);
     options = options.flatMap((so) => adds.map((a) => [...so, ...a]));
+  }
+  // CR 605.1b, 605.4a: "whenever a player taps an Island for mana": any player's permanent that matches now, each effect adding its own mana.
+  for (const turn of forTheTurn) {
+    const ctx = { controller: controllerOf(state, tapped), source: tapped.id };
+    if (!matchesFilter(state, tapped, { ...turn.what, zone: 'battlefield' }, ctx)) continue;
+    options = options.map((so) => [...so, ...turn.mana]);
   }
   return options;
 }

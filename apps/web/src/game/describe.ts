@@ -367,6 +367,15 @@ export function describeEvent(
       ) {
         return null;
       }
+      // CR 406.3: a card that was exiled face down and goes to a hand (Beseech the Mirror) was never shown, so the log names no card.
+      if (
+        event.fromZone === 'exile' &&
+        event.toZone === 'hand' &&
+        before.objects[event.from]?.exiledFaceDown === true
+      ) {
+        const owner = after.objects[event.to]?.owner;
+        return line('major', 'A face-down card is put into a hand.', owner ?? null, [], 'CR 406.3');
+      }
       // CR 406.3 (D-187): an effect that exiles cards face down from the top of a library ("Exile the top two cards of target opponent's library face
       // down"): nobody but the player the effect let look may examine them, and the log is read by both players, so it names no card and links none.
       if (event.toZone === 'exile' && after.objects[event.to]?.exiledFaceDown === true) {
@@ -828,6 +837,15 @@ export function describeEvent(
         [event.object],
         'CR 702.140',
       );
+    case 'becameHarnessed':
+      // CR 701.64a: the permanent is harnessed until it leaves the battlefield.
+      return line(
+        'major',
+        `${label(event.object)} became harnessed.`,
+        null,
+        [event.object],
+        'CR 701.64',
+      );
     case 'becameMonstrous':
       // CR 701.37a, 701.37b (D-445): the monstrosity action finished; the permanent is monstrous until it leaves the battlefield.
       return line(
@@ -1284,6 +1302,22 @@ export function describeEvent(
           'CR 701.23',
         );
       }
+      // Tainted Pact (CR 608.2d): take the exiled card, or go on to the next.
+      if (
+        asking?.kind === 'confirmOptional' &&
+        asking.purpose === 'takeExiled' &&
+        asking.source === event.source
+      ) {
+        return line(
+          'major',
+          event.accepted
+            ? `${who(event.seat)} ${verb(event.seat, 'take', 'takes')} the exiled card (${asking.sourceName}).`
+            : `${who(event.seat)} ${verb(event.seat, 'exile', 'exiles')} another card (${asking.sourceName}).`,
+          event.seat,
+          [],
+          'CR 608.2d',
+        );
+      }
       // "You may pay ... or it enters tapped" (CR 614.12): the question is about an object that is
       // still in the hand or on the stack, so the line is worded from the answer and the cost the
       // decision carried, never by resolving `event.source`.
@@ -1525,6 +1559,16 @@ export function describeEvent(
         return line(
           'major',
           `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} the number ${event.option} for ${label(event.source)}.`,
+          event.seat,
+          [],
+          'CR 608.2d',
+        );
+      }
+      // Tibalt's Trickery: "Choose 1, 2, or 3 at random": nobody chose it.
+      if (event.purpose === 'randomNumber') {
+        return line(
+          'major',
+          `The number ${event.option} is chosen at random for ${label(event.source)}.`,
           event.seat,
           [],
           'CR 608.2d',
@@ -2400,6 +2444,32 @@ function kickedText(event: Extract<GameEvent, { kind: 'spellCast' }>): string {
   return event.kicked === true || event.kicks !== undefined ? ', kicked' : '';
 }
 
+/**
+ * CR 406.3, 701.23 (Beseech the Mirror): the card a search exiled face down was not taken from the top of the library, so the line does not say it was, and names no card.
+ */
+function searchedFaceDown(
+  event: GameEvent,
+  events: readonly GameEvent[],
+  after: GameState,
+  viewer: SeatId,
+): Described | null {
+  if (event.kind !== 'zoneChanged' || event.fromZone !== 'library' || event.toZone !== 'exile') {
+    return null;
+  }
+  const card = after.objects[event.to];
+  if (card?.exiledFaceDown !== true || !events.some((e) => e.kind === 'librarySearched')) {
+    return null;
+  }
+  const whose = possessive(card.owner, viewer, seatsOf(after)).toLowerCase();
+  return {
+    level: 'major',
+    text: `A card is exiled face down from ${whose} library.`,
+    seat: card.owner,
+    objects: [],
+    rule: 'CR 406.3',
+  };
+}
+
 /** A card that went from a hand into a library: only the count may reach the log. */
 function handToLibrary(event: GameEvent): event is Extract<GameEvent, { kind: 'zoneChanged' }> {
   return event.kind === 'zoneChanged' && event.fromZone === 'hand' && event.toZone === 'library';
@@ -2606,6 +2676,7 @@ export function describeEvents(
     }
     const described =
       manaLifePayment(event, events[i - 1], viewer, seatsOf(after)) ??
+      searchedFaceDown(event, events, after, viewer) ??
       describeEvent(event, before, after, viewer);
     if (described !== null) out.push(described);
   }

@@ -258,9 +258,15 @@ export function chooseSlot(
   // D-149, CR 601.2c: "for each opponent" takes at most one target of each controller, the best-scored first.
   const seen = new Set<unknown>();
   const pool =
-    slot.onePerGroup === true
+    slot.onePerGroup === true || slot.differentManaValues === true
       ? ranked.filter((r) => {
-          const group = r.t.kind === 'object' ? r.t.group : undefined;
+          // Agadeem's Awakening (CR 601.2c): one target of each mana value; otherwise one of each controller.
+          const group =
+            r.t.kind !== 'object'
+              ? undefined
+              : slot.differentManaValues === true
+                ? r.t.manaValue
+                : r.t.group;
           if (group === undefined) return true;
           if (seen.has(group)) return false;
           seen.add(group);

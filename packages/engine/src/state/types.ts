@@ -256,6 +256,8 @@ export interface GameObject {
    * ability and is not a copiable value; a new object after any zone change (CR 400.7) is not monstrous.
    */
   readonly monstrous?: true;
+  /** The harnessed designation (CR 701.64b): set by the harness action, kept until the permanent leaves the battlefield. A marker only, not copiable; a new object (CR 400.7) is not harnessed. */
+  readonly harnessed?: true;
   /**
    * The renowned designation (CR 702.112b): set when renown puts its counters on the creature, kept until the permanent leaves the battlefield. Like `monstrous` it is only a marker, not an
    * ability and not a copiable value; a new object after any zone change (CR 400.7) is not renowned.
@@ -1140,6 +1142,8 @@ export interface StackData {
    * spell has left the stack). Absent when it was not paid and for every other object.
    */
   readonly blighted?: true;
+  /** CR 702.166b: the spell was bargained: a permanent was sacrificed for its bargain cost. */
+  readonly bargained?: true;
   /** For a spell cast with the optional behold of its additional cost paid (CR 701.4, 118.8, Dispelling Exhale): true, which the condition `additionalCostPaid` reads. Absent otherwise. */
   readonly beheld?: true;
   /** For a spell cast with the optional waterbend of its additional cost paid (CR 118.8): true, which the condition `additionalCostPaid` reads and the cost of the spell counts. Absent otherwise. */
@@ -1823,6 +1827,8 @@ export interface CastingContext {
      */
     readonly sacrificeAny?: ObjectFilter | null;
     readonly sacrificeAnyAsked?: true;
+    /** CR 702.166a: `sacrificeAny` is bargain's (one permanent or none; `StackData.bargained` when paid). */
+    readonly bargain?: true;
     /**
      * CR 702.153a, 702.153b (Casualty): the power each instance of casualty of the spell asks for, in the order they are asked, one question each ("you may sacrifice a creature with
      * power N or greater"); the ones left to ask. `casualtyAsked` is set once the question is being asked (the answer goes to it and not to the sacrifice).
@@ -2026,6 +2032,16 @@ export type Instruction =
       /** Asked as the permanent `forAttach` becomes attached (`rules/attach-as-choose.ts`): `seat` chooses, and the answer goes on the instruction that attaches it. */
       readonly forAttach?: ObjectId;
       readonly seat?: SeatId;
+    }
+  /**
+   * `exileTopOrTake` (Tainted Pact, CR 701.13, 608.2d): the names exiled so far, and the card exiled last while the controller is asked whether to take it (a `confirmOptional` decision
+   * of purpose `takeExiled`); `answer` is null until then. A new instruction with a null `card` exiles the next one.
+   */
+  | {
+      readonly kind: 'exileTopOrTake';
+      readonly names: readonly string[];
+      readonly card: ObjectId | null;
+      readonly answer: boolean | null;
     }
   /**
    * `chooseCardName` (CR 201.4, 608.2d, 101.4): `seat` chooses a card name, null until then, asked as a `chooseOption` decision of purpose `resolvingCardName`. The answer is added to
@@ -4145,6 +4161,12 @@ export type ContinuousChange =
    * `times` times this turn. `objects` is empty. No layer: read where the limit is counted (`rules/loyalty.ts`).
    */
   | { readonly kind: 'loyaltyTimesOfSeat'; readonly seat: SeatId; readonly times: number }
+  /** A triggered mana ability that lasts the turn (`turnManaTrigger`, CR 605.1b): read in `rules/mana-triggers.ts`. */
+  | {
+      readonly kind: 'turnManaTrigger';
+      readonly what: ObjectFilter;
+      readonly mana: readonly ManaColor[];
+    }
   /**
    * "You may cast spells from your hand this turn without paying their mana costs" (`mayCastHandFree`, Yusri, CR 118.9, 611.2a): `seat` may cast any spell of its hand for the
    * alternative cost `free` until the effect ends with the turn. No layer: read where casting is decided (`rules/legality.ts`, `alternativeCostAllowed`).
@@ -4289,7 +4311,7 @@ export type ContinuousChange =
       readonly seat: SeatId;
       readonly spells: ObjectFilter;
       readonly lessGeneric: number;
-      readonly grants?: 'storm' | 'cascade' | 'undaunted' | 'convoke';
+      readonly grants?: 'storm' | 'cascade' | 'undaunted' | 'convoke' | 'improvise';
       /** "Has affinity for artifacts" (Saheeli, the Gifted, CR 702.41a): {1} less for each permanent this matches that the caster controls, counted as the cost is determined. */
       readonly affinity?: ObjectFilter;
       /** "Can be cast as though it had flash" (Progenitor's Icon, CR 601.3b): the spell may be cast at the timing of an instant (`rules/legality.ts`). */
@@ -4412,7 +4434,11 @@ export type ContinuousChange =
   /** Prevents all increases and decreases to the player's life total (D-607). */
   | { readonly kind: 'playerCantChangeLifeTotal' }
   /** The players of the effect can't cast spells until the effect ends (`playerCantCastSpells`, CR 101.2): read wherever the engine decides whether a spell can be cast (`rules/cast-restrictions.ts`). */
-  | { readonly kind: 'playerCantCastSpells'; readonly spellTypes?: readonly CardType[] }
+  | {
+      readonly kind: 'playerCantCastSpells';
+      readonly spellTypes?: readonly CardType[];
+      readonly notOfTypes?: readonly CardType[];
+    }
   /** The players of the effect can't gain life until the effect ends (`playerCantGainLife`, CR 119.7): read by `cannotGainLife`. */
   | { readonly kind: 'playerCantGainLife' }
   /** The players of the effect can't lose life, lose the game or win it, as `what` says, until the effect ends (`playerCantLose`): read by `hasCantLose`. */
