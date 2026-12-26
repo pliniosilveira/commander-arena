@@ -13,26 +13,13 @@ import { counterBonuses } from './counter-bonus';
 import { counterRemovalLocked } from './counter-lock';
 import { counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
-import { hasSuspend } from './later-triggers';
 import { sourceInfo } from './source-info';
 import { done, type StepOutcome } from './step-outcome';
+import { suspendedCards } from './suspended-cards';
 import { TIME_COUNTER } from './time-counter';
 
 type TimeTravelInstruction = Extract<Instruction, { kind: 'timeTravel' }>;
 type RemoveSuspendedInstruction = Extract<Instruction, { kind: 'removeSuspendedTime' }>;
-
-/** CR 702.62b: every suspended card, whoever owns it, in the order they came to exile. */
-export function allSuspendedCards(state: GameState): ObjectId[] {
-  return state.exile.filter((id) => {
-    const card = state.objects[id];
-    return card !== undefined && (card.counters[TIME_COUNTER] ?? 0) > 0 && hasSuspend(state, card);
-  });
-}
-
-/** CR 702.62b: the suspended cards `seat` owns, in the order they came to exile. */
-export function suspendedCards(state: GameState, seat: SeatId): ObjectId[] {
-  return allSuspendedCards(state).filter((id) => state.objects[id]?.owner === seat);
-}
 
 /** The permanents `seat` controls with a time counter on them (CR 701.56a). A phased-out permanent is not on the battlefield list (CR 702.26b). */
 function timedPermanents(state: GameState, seat: SeatId): ObjectId[] {

@@ -6,7 +6,6 @@
  * path: a card using any other kind is rejected by validateCard before it can be supported.
  */
 
-import { hasSuspend } from './later-triggers';
 import type {
   CountersAmount,
   Effect,
@@ -325,6 +324,7 @@ import { runPlayerSpellsCostLess } from './spell-discount';
 import { runSpellEntersWithCounters } from './spell-enters-counters';
 import { done, type StepOutcome } from './step-outcome';
 import { runSuspect } from './suspect';
+import { hasSuspendAbility } from './suspended-cards';
 import { runChooseTap } from './tap-choice';
 import { runExchangeTextBoxes } from './text-exchange';
 import { TIME_COUNTER } from './time-counter';
@@ -5979,7 +5979,8 @@ function runEffect(
                 amountOf(state, effect.count, { ...ctx, eachObject: id }, targets)
               : count;
         if (own <= 0) continue;
-        if (effect.ifSuspend === true && (obj === undefined || !hasSuspend(state, obj))) continue;
+        if (effect.ifSuspend === true && (obj === undefined || !hasSuspendAbility(state, obj)))
+          continue;
         const put = putCountersOn(
           state,
           next,

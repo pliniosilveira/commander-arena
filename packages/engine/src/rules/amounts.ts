@@ -41,7 +41,7 @@ import {
   type SelectContext,
 } from './select';
 import { objectOrLki } from './source-info';
-import { suspendedCards } from './time-travel';
+import { suspendedCards } from './suspended-cards';
 import { timesMutatedOf } from './times-mutated';
 import { objectOption, seatOption } from './vote-options';
 

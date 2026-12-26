@@ -5,7 +5,7 @@
  * object (CR 400.7), so its old ObjectId no longer exists in the zone it was chosen in and is
  * simply illegal.
  */
-import { allSuspendedCards } from './time-travel';
+
 import type {
   Ability,
   ObjectFilter,
@@ -61,6 +61,7 @@ import { mayHaveStatic } from './printed-statics';
 import { hasProtectionFrom, sourceColors, sourceTypes } from './protection';
 import { ringBearerOf } from './ring-bearer';
 import { objectOrLki } from './source-info';
+import { allSuspendedCards } from './suspended-cards';
 import { unblockedAttackers } from './unblocked';
 import { objectOfOption, seatOfOption } from './vote-options';
 
