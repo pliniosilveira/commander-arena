@@ -674,7 +674,12 @@ export function matchesFilterWith(
   if (
     filter.facing !== undefined &&
     (d.isFaceDown ??
-      (obj.zone === 'battlefield' || obj.zone === 'stack' ? isFaceDown(obj) : undefined)) !==
+      (obj.zone === 'battlefield' || obj.zone === 'stack'
+        ? isFaceDown(obj)
+        : // CR 406.3: a card in exile is face down only when an effect exiled it so.
+          obj.zone === 'exile'
+          ? obj.exiledFaceDown === true
+          : undefined)) !==
       (filter.facing === 'down')
   ) {
     return false;
