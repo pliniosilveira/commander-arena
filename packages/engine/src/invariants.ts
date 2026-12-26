@@ -63,11 +63,12 @@ export function checkInvariants(state: GameState): string[] {
     else if (monarch.hasLost && state.result === null)
       problems.push('the monarch has left the game');
   }
-  // CR 701.54a, 701.54c, 400.7 (D-196): a Ring-bearer is a permanent of a player the Ring has tempted, and a player has one at most.
+  // CR 701.54a, 701.54c, 400.7 (D-196): a Ring-bearer is a permanent of a player the Ring has tempted, and a player has one at most. One that phased out keeps
+  // the designation (CR 702.26d); `rules/ring-bearer.ts` reads it only on the battlefield (CR 701.54e).
   const bearers = new Map<number, string>();
   for (const obj of Object.values(state.objects)) {
     if (obj.ringBearer === undefined) continue;
-    if (obj.zone !== 'battlefield')
+    if (obj.zone !== 'battlefield' && obj.zone !== 'phased')
       problems.push(`${obj.id} is a Ring-bearer but is in ${obj.zone}`);
     if (state.seats[obj.ringBearer]?.ring === undefined) {
       problems.push(
@@ -610,8 +611,9 @@ export function checkInvariants(state: GameState): string[] {
         problems.push(`${id} secretly chose player ${player} for ${by}, which it cannot have`);
       }
     }
-    if (obj.transformedAt !== undefined && obj.zone !== 'battlefield') {
-      problems.push(`${id} has transformed but is not on the battlefield`);
+    // CR 712.8: only a permanent transforms (on the battlefield or phased out, CR 702.26d).
+    if (obj.transformedAt !== undefined && obj.zone !== 'battlefield' && obj.zone !== 'phased') {
+      problems.push(`${id} has transformed but is not a permanent`);
     }
     if (obj.stack?.flashback === true) {
       // CR 702.34a: a printed flashback, or flashback with the cost equal to the mana cost that something gave the card.
@@ -675,10 +677,10 @@ export function checkInvariants(state: GameState): string[] {
       }
     }
     // D-121, D-124: a permanent that remembers an alternative cost (or that it was unearthed) is one on the
-    // battlefield whose face lists it (the unearth keyword).
+    // battlefield (or phased out, CR 702.26d) whose face lists it (the unearth keyword).
     if (obj.alt !== undefined) {
-      if (obj.zone !== 'battlefield') {
-        problems.push(`${id} remembers its ${obj.alt} cost but is not on the battlefield`);
+      if (obj.zone !== 'battlefield' && obj.zone !== 'phased') {
+        problems.push(`${id} remembers its ${obj.alt} cost but is not a permanent`);
       } else if (
         // The token a copy of an evoked or dashed permanent spell became remembers the cost too (CR 707.10), and a
         // token has no alternative costs to look up.
