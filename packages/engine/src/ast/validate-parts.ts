@@ -2001,6 +2001,8 @@ export function declareTargets(
         }
         break;
       }
+      case 'permanentOrSuspendedCard':
+        break;
       case 'objectOrGraveyardCard': {
         // D-270 (CR 115.1, 115.2): "target creatures from the battlefield and/or creature cards from graveyards": a permanent or a card of any graveyard.
         if (!crossZoneAllowed) {
@@ -2773,7 +2775,10 @@ function checkTargetRef(
   }
   if (expect === 'object' && kind === 'player') {
     issue(out, path, `target "${id}" is a player but an object is required here`);
-  } else if (expect === 'player' && (kind === 'object' || kind === 'objectOrGraveyardCard')) {
+  } else if (
+    expect === 'player' &&
+    (kind === 'object' || kind === 'objectOrGraveyardCard' || kind === 'permanentOrSuspendedCard')
+  ) {
     issue(out, path, `target "${id}" is an object but a player is required here`);
   }
 }
@@ -3097,6 +3102,16 @@ export function checkObjectSelector(
     // Radiance (CR 105.1): the object whose colors are shared is named by the effect, a target or an object of the resolution.
     if (each.sharingColorWith !== undefined) {
       checkRef(each.sharingColorWith, 'object', `${path}.sharingColorWith`, scope, out);
+    }
+    // CR 205.3m: likewise for the creature types shared.
+    if (each.sharingCreatureTypeWith !== undefined) {
+      checkRef(
+        each.sharingCreatureTypeWith,
+        'object',
+        `${path}.sharingCreatureTypeWith`,
+        scope,
+        out,
+      );
     }
     return;
   }
@@ -4053,6 +4068,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'commanderManaValue':
     case 'commanderCasts':
     case 'partySize':
+    case 'suspendedCards':
     case 'opponentsPoisonCounters':
     case 'radCounters':
     // CR 122.1: the experience counters of the controller, read as the amount is.
@@ -4851,6 +4867,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'partySize':
       // CR 700.8 (Archpriest of Iona): the controller's own party now; valid wherever an amount of an effect is.
+      break;
+    case 'suspendedCards':
+      // CR 702.62b: the controller's suspended cards now.
       break;
     case 'experienceCounters':
       // CR 122.1 (Meren of Clan Nel Toth): the controller's own experience counters now; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).
@@ -15699,6 +15718,37 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // The Face of Boe (CR 118.9, 702.62a): "pay its suspend cost rather than its mana cost", for one card of the hand.
+      if (e.suspendCost !== undefined) {
+        const chosen = objects as ChooseSelector;
+        const others = [
+          e.play,
+          e.max,
+          e.perOwner,
+          e.player,
+          e.remember,
+          e.paying,
+          e.fromHand,
+          e.payInstead,
+          e.energyForMana,
+          e.lifeForMana,
+          e.creatureGains,
+          e.atRandom,
+        ];
+        if (
+          e.suspendCost !== true ||
+          kindOf(objects) !== 'choose' ||
+          chosen.filter?.zone !== 'hand' ||
+          chosen.alsoGraveyard !== undefined ||
+          others.some((o) => o !== undefined)
+        ) {
+          issue(
+            out,
+            `${path}.suspendCost`,
+            'suspendCost is true, on a card chosen from the hand, with no other rider',
+          );
+        }
+      }
       // The Infamous Cruelclaw (CR 118.9, 701.9a): "by discarding a card rather than paying its mana cost": one discard of one card, for the card an effect before moved.
       if (e.payInstead !== undefined) {
         const only = e.payInstead;
@@ -16384,6 +16434,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'exileOwnHandCard':
       // CR 701.13, 402.1 (Arcane Artisan): "target player exiles a card from their hand": the players of the selector, each choosing among their own cards.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      if (e.optional !== undefined && e.optional !== true) {
+        issue(out, `${path}.optional`, 'optional must be true when present');
+      }
+      if (e.filter !== undefined) {
+        checkFilter(e.filter, `${path}.filter`, out);
+        if (
+          e.filter.zone !== 'hand' ||
+          (e.filter.controller !== undefined && e.filter.controller !== 'you')
+        ) {
+          issue(out, `${path}.filter`, 'the filter must describe cards in the hand');
+        }
+      }
+      break;
+    case 'timeTravel':
+      // CR 701.56a: `times` repeats the action.
+      if (e.times !== undefined && !(Number.isInteger(e.times) && e.times > 0)) {
+        issue(out, `${path}.times`, 'times must be a positive whole number');
+      }
+      break;
+    case 'changeChosenCounter':
+      checkRef(e.on, 'object', `${path}.on`, scope, out);
+      break;
+    case 'removeSuspendedTime':
+      checkAmount(e.count, `${path}.count`, scope, out);
       break;
     case 'exileOwnGraveyardCard':
       // D-231: "each player exiles a card from their graveyard": the players of the selector, each choosing among their own cards.

@@ -78,6 +78,7 @@ export function optionPrompt(
       d.purpose === 'manaColor' ||
       d.purpose === 'resolvingValue' ||
       d.purpose === 'resolvingCounterKind' ||
+      d.purpose === 'resolvingCounterChange' ||
       d.purpose === 'protectionCardType' ||
       d.purpose === 'resolvingCardType' ||
       d.purpose === 'counterPick' ||

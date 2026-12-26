@@ -8,6 +8,7 @@
  * Every amount is a whole number that is never negative (CR 107.1b: a negative number counts as 0 where a number of
  * objects or an amount of life or cards is needed).
  */
+
 import type { Amount, ObjectFilter, PlayerStat, ThisWayKind } from '../ast/types';
 import { BASIC_LAND_TYPES, isPermanentType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
@@ -40,6 +41,7 @@ import {
   type SelectContext,
 } from './select';
 import { objectOrLki } from './source-info';
+import { suspendedCards } from './suspended-cards';
 import { timesMutatedOf } from './times-mutated';
 import { objectOption, seatOption } from './vote-options';
 
@@ -84,6 +86,7 @@ type StateAmount = Extract<
       | 'energyCounters'
       | 'damagedExcessThisTurn'
       | 'partySize'
+      | 'suspendedCards'
       | 'spellsCastThisTurn'
       | 'greatestManaValueCast'
       | 'cardsToGraveyardThisTurn'
@@ -200,6 +203,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'energyCounters' ||
     amount.kind === 'damagedExcessThisTurn' ||
     amount.kind === 'partySize' ||
+    amount.kind === 'suspendedCards' ||
     amount.kind === 'spellsCastThisTurn' ||
     amount.kind === 'greatestManaValueCast' ||
     amount.kind === 'cardsToGraveyardThisTurn' ||
@@ -1143,6 +1147,8 @@ export function stateAmountOf(
     case 'energyPaidOrLostThisTurn':
       // CR 107.14 (Blaster Hulk): the energy the controller of the effect paid or lost this turn (`TurnLog.energyPaidOrLost`, `rules/energy.ts`).
       return energyPaidOrLostThisTurn(state, ctx.controller);
+    case 'suspendedCards':
+      return suspendedCards(state, ctx.controller).length;
     case 'partySize':
       // CR 700.8a, 700.8b: the creatures the controller of the effect controls, read as they are now.
       return partySizeOf(

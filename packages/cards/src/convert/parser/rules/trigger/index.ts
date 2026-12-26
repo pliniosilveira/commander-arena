@@ -40,6 +40,7 @@ import { BRAINSTEALER_G9_TRIGGER_RULES } from './brainstealer-g9';
 import { CAST_ABOVE_EXPERIENCE_TRIGGER_RULES } from './cast-above-experience';
 import { CAST_AND_DRAW_TRIGGER_RULES } from './cast-and-draw';
 import { CAST_DURING_TURN_TRIGGER_RULES } from './cast-during-turn';
+import { CAST_NOT_FROM_EXILE_TRIGGER_RULES } from './cast-not-from-exile';
 import { CAST_WHILE_TRIGGER_RULES } from './cast-while';
 import { CLASH_TRIGGER_RULES } from './clash';
 import { CLASS_TRIGGER_RULES } from './class';
@@ -2584,6 +2585,7 @@ export const TRIGGER_RULES = [
   // Azula deck (issue 597): "you cast a spell while ~ is attacking", of which "you cast a spell" is a prefix.
   ...CAST_ABOVE_EXPERIENCE_TRIGGER_RULES,
   ...CAST_WHILE_TRIGGER_RULES,
+  ...CAST_NOT_FROM_EXILE_TRIGGER_RULES,
   TRIGGER_CAST,
   TRIGGER_LANDFALL,
   // Stage P37 (D-180): "you cycle this card".

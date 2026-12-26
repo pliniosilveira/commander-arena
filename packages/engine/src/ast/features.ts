@@ -353,6 +353,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFreeCreatureGains',
     // The Infamous Cruelclaw (CR 118.9, 701.9a): "You may cast that card by discarding a card rather than paying its mana cost" (`castFree.payInstead`).
     'castFreeDiscardInstead',
+    // The Face of Boe (CR 702.62a): `castFree.suspendCost`.
+    'castSuspendCost',
     // Amped Raptor (CR 118.9, 107.14): "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost" (`castFree.energyForMana`).
     'castFreeEnergyForMana',
     // Eldrazi Incursion deck (Bismuth Mindrender, CR 118.9, 119.4): "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (`castFree.lifeForMana`).
@@ -1147,6 +1149,11 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castCard',
     // D-149: "proliferate" (CR 701.34).
     'proliferate',
+    // CR 701.56a: time travel, and the suspended card time counters come off.
+    'timeTravel',
+    // Clockspinning (CR 122.1, 608.2d).
+    'changeChosenCounter',
+    'removeSuspendedTime',
     // Issue 105: "Starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way."
     'eachPlayerChoosesDestroy',
     // Eye of Doom (CR 101.4): each player chooses a permanent and puts a counter on it.
@@ -2100,6 +2107,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerOrObject',
     // D-270: "up to three other target creatures from the battlefield and/or creature cards from graveyards" (`exile` only).
     'objectOrGraveyardCard',
+    'permanentOrSuspendedCard',
+    'permanentOrSuspendedCard',
     // Issue 81 (Fatehold Charm): "target spell or creature".
     'objectOrSpell',
     'each',
@@ -2505,6 +2514,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlus',
     // Radiance (CR 105.1): `each.sharingColorWith`, the creatures sharing a color with the target.
     'eachSharingColor',
+    // CR 205.3m: `each.sharingCreatureTypeWith`.
+    'eachSharingCreatureType',
     // D-131: `ObjectFilter.attackingYou` ("creatures attacking you"), several players at once ("you and target
     // opponent", `all`) and a creature that deals the damage (`dealDamage.from`, a "bite").
     'attackingYou',
@@ -3521,6 +3532,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damagedExcessThisTurn',
     // CR 700.8: "the number of creatures in your party".
     'partySize',
+    // CR 702.62b: the suspended cards of the controller.
+    'suspendedCards',
     // Bell Borca, Spectral Sergeant: "~'s power is equal to the greatest number noted for it this turn" (CR 604.3).
     'greatestNoted',
     // D-638: "the number of instant and sorcery spells you've cast this turn" (CR 601.2i).
@@ -4084,6 +4097,8 @@ export const ABILITY_FEATURES = [
   'castFreeCreatureGains',
   /** "You may cast that card by discarding a card rather than paying its mana cost" (The Infamous Cruelclaw, CR 118.9): the engine's `castFree` with `payInstead` one discard. */
   'castFreeDiscardInstead',
+  /** "You may cast a spell with suspend from your hand. If you do, pay its suspend cost rather than its mana cost." (CR 118.9, 702.62a): the engine's `castFree.suspendCost`. */
+  'castSuspendCost',
   /** "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost" (Amped Raptor, CR 118.9, 107.14): the engine's `castFree.energyForMana`. */
   'castFreeEnergyForMana',
   /** "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (Bismuth Mindrender, CR 118.9, 119.4): the engine's `castFree.lifeForMana`. */
@@ -4470,6 +4485,8 @@ export const SELECTOR_KINDS = [
   'playerOrObject',
   /** "Up to three other target creatures from the battlefield and/or creature cards from graveyards" (D-270): `TargetSpec.what` `objectOrGraveyardCard`. */
   'objectOrGraveyardCard',
+  /** "Target permanent or suspended card" (CR 115.1, 702.62b): `TargetSpec.what` `permanentOrSuspendedCard`. */
+  'permanentOrSuspendedCard',
   /** "Target spell or creature" (CR 115.1, issue 81): `TargetSpec.what` `objectOrSpell`. */
   'objectOrSpell',
   'each',
@@ -4908,6 +4925,8 @@ export const SELECTOR_KINDS = [
   'eachPlus',
   /** "Target creature and each other creature that shares a color with it" (radiance, CR 105.1): the engine's `each.sharingColorWith`. */
   'eachSharingColor',
+  /** "... shares a creature type with it" (CR 205.3m): the engine's `each.sharingCreatureTypeWith`. */
+  'eachSharingCreatureType',
   /** "Creatures attacking you" (CR 508.1b, D-131): the engine's `ObjectFilter.attackingYou`. */
   'attackingYou',
   /** "Creatures attacking your opponents and/or planeswalkers they control" (D-218): the engine's `ObjectFilter.attackingOpponents`. */
@@ -6036,6 +6055,8 @@ export const AMOUNT_KINDS = [
   'damagedExcessThisTurn',
   /** "The number of creatures in your party" (CR 700.8): the engine's `partySize`, an effect's amount, a cost reduction's, a condition's (a full party) or a characteristic-defining ability's. */
   'partySize',
+  /** "Each suspended card you own" (CR 702.62b): the engine's `suspendedCards`. */
+  'suspendedCards',
   /** "~'s power is equal to the greatest number noted for it this turn" (CR 604.3, Bell Borca): the engine's `greatestNoted`, a characteristic-defining ability's. */
   'greatestNoted',
   /** "The number of instant and sorcery spells you've cast this turn" (CR 601.2i, D-638): the engine's `spellsCastThisTurn`. */
@@ -6308,6 +6329,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   castFreeDiscardInstead: true,
   castFreeEnergyForMana: true,
   castFreeLifeForMana: true,
+  castSuspendCost: true,
   castFreeTotalManaValue: true,
   castFreeFromHand: true,
   lookRevealCastFree: true,
@@ -6752,6 +6774,9 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileInsteadOfGraveyardThisTurn: true,
   exileYourCardsInsteadOfGraveyardThisTurn: true,
   proliferate: true,
+  timeTravel: true,
+  changeChosenCounter: true,
+  removeSuspendedTime: true,
   eachPlayerChoosesDestroy: true,
   eachPlayerChoosesCounter: true,
   eachPlayerGainsChosenFromRight: true,

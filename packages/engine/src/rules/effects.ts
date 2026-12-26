@@ -324,9 +324,11 @@ import { runPlayerSpellsCostLess } from './spell-discount';
 import { runSpellEntersWithCounters } from './spell-enters-counters';
 import { done, type StepOutcome } from './step-outcome';
 import { runSuspect } from './suspect';
+import { hasSuspendAbility } from './suspended-cards';
 import { runChooseTap } from './tap-choice';
 import { runExchangeTextBoxes } from './text-exchange';
 import { TIME_COUNTER } from './time-counter';
+import { runChangeChosenCounter, runRemoveSuspendedTime, runTimeTravel } from './time-travel';
 import { makeSettled } from './token-batch';
 import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';
@@ -739,6 +741,13 @@ export function runInstruction(
     return runShuffledRevealUntil(state, res, instruction);
   }
   if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
+  if (instruction.kind === 'timeTravel') return runTimeTravel(state, res, instruction);
+  if (instruction.kind === 'removeSuspendedTime') {
+    return runRemoveSuspendedTime(state, res, instruction);
+  }
+  if (instruction.kind === 'changeChosenCounter') {
+    return runChangeChosenCounter(state, res, instruction);
+  }
   if (instruction.kind === 'auraEntry') return runAuraEntry(state, res, instruction);
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
   if (instruction.kind === 'assignControl') return runAssignControl(state, res, instruction);
@@ -5989,6 +5998,8 @@ function runEffect(
                 amountOf(state, effect.count, { ...ctx, eachObject: id }, targets)
               : count;
         if (own <= 0) continue;
+        if (effect.ifSuspend === true && (obj === undefined || !hasSuspendAbility(state, obj)))
+          continue;
         const put = putCountersOn(
           state,
           next,
@@ -7189,12 +7200,14 @@ function runEffect(
       // CR 701.13, 402.1, 101.4 (Arcane Artisan): each player named chooses a card of their own hand, in turn order from the active player, and it is exiled; with several players the cards
       // go together once the last has chosen. A hand of one card is exiled without a choice and an empty hand exiles nothing (`runChooseMove`).
       const seats = resolvePlayers(state, effect.players, ctx, targets);
+      const { controller: _own, ...filter } = effect.filter ?? { zone: 'hand' as const };
       const exile = (seat: SeatId) => ({
         kind: 'chooseMove' as const,
-        filter: { zone: 'hand' as const },
+        filter,
         count: 1,
         to: 'exile' as const,
         position: 'top' as const,
+        ...(effect.optional === true ? { optional: true as const } : {}),
         seat,
         chosen: null,
       });
@@ -7566,6 +7579,7 @@ function runEffect(
             ...(effect.payInstead === undefined ? {} : { payInstead: effect.payInstead }),
             ...(effect.energyForMana === true ? { energyForMana: true as const } : {}),
             ...(effect.lifeForMana === true ? { lifeForMana: true as const } : {}),
+            ...(effect.suspendCost === true ? { suspendCost: true as const } : {}),
             chosen: null,
           },
         ],
@@ -8192,6 +8206,32 @@ function runEffect(
         ),
         thisWay: { chosenPermanents: chosen },
       };
+    }
+
+    case 'timeTravel':
+      // CR 701.56a: each time is its own pair of choices (rules/time-travel.ts).
+      return done(
+        state,
+        [],
+        Array.from({ length: effect.times ?? 1 }, () => ({
+          kind: 'timeTravel' as const,
+          remove: null,
+          chosen: null,
+        })),
+      );
+
+    case 'changeChosenCounter': {
+      const [object] = resolveObjects(state, effect.on, ctx, targets);
+      return object === undefined
+        ? done(state)
+        : done(state, [], [{ kind: 'changeChosenCounter', object, chosen: null }]);
+    }
+
+    case 'removeSuspendedTime': {
+      const count = amountOf(state, effect.count, ctx, targets);
+      return count <= 0
+        ? done(state)
+        : done(state, [], [{ kind: 'removeSuspendedTime', count, chosen: null }]);
     }
 
     case 'proliferate':

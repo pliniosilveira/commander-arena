@@ -344,6 +344,8 @@ export function targetText(spec: TargetSpec | undefined): string {
         return `target spell, ${nounOf(spec.what.filter)}, or card in a graveyard`;
       }
       return `target spell or ${nounOf(spec.what.filter)}`;
+    case 'permanentOrSuspendedCard':
+      return 'target permanent or suspended card';
     case 'objectOrGraveyardCard': {
       // D-270 (CR 115.1): "up to three other target creatures from the battlefield and/or creature cards from graveyards".
       const cards = nounOf(spec.what.card);

@@ -300,6 +300,7 @@ import { SYNTHETIC_TAP_CHOICE_LIST } from './synthetic-tap-choice';
 import { SYNTHETIC_TAP_COST_LIST } from './synthetic-tap-cost';
 import { SYNTHETIC_TAP_X_LIST } from './synthetic-tap-x';
 import { SYNTHETIC_TARGETING_LIST } from './synthetic-targeting';
+import { SYNTHETIC_TIME_TRAVEL_LIST } from './synthetic-time-travel';
 import { SYNTHETIC_TOKEN_FIRST_LIST } from './synthetic-token-first';
 import { SYNTHETIC_TRIGGER_TARGET_LIST } from './synthetic-trigger-targets';
 import { SYNTHETIC_TRIGGER_LIST } from './synthetic-triggers';
@@ -609,6 +610,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_COMMANDER_TRIGGER_LIST,
   ...SYNTHETIC_BUCKLE_UP_LIST,
   ...SYNTHETIC_COUNTER_DOUBLING_LIST,
+  ...SYNTHETIC_TIME_TRAVEL_LIST,
   ...SYNTHETIC_REMOVE_COUNTERS_MANA_LIST,
   ...SYNTHETIC_CRUCIBLE_G4_LIST,
   ...SYNTHETIC_MANA_RESTRICTED_LIST,

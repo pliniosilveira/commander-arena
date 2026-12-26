@@ -861,6 +861,8 @@ export type Amount =
    * amount is; as the amount of a characteristic-defining ability it is read through layers 1 and 4 like a count (`DefinedPtAmount`).
    */
   | { readonly kind: 'partySize' }
+  /** "For each suspended card you own" (CR 702.62b, Rose Tyler): the suspended cards the controller of the ability owns, counted as the instruction runs. */
+  | { readonly kind: 'suspendedCards' }
   /**
    * "One plus the number of instant and sorcery spells you've cast this turn" (Prismari deck, group 1, CR 601.2i, 707.10): how many spells the controller of the spell or ability
    * has cast this turn (`TurnLog.castSpells`: a spell counts once it is on the stack with its costs paid, whether or not it resolved or was countered; a copy is not cast, and an
@@ -2625,6 +2627,8 @@ export type ObjectSelector =
        * whether or not it has a color. A reference that names nothing matches nothing.
        */
       readonly sharingColorWith?: ObjectRef;
+      /** "Each other creature that shares a creature type with it" (CR 205.3m, 608.2c): only the objects that have a creature type in common with those `sharingCreatureTypeWith` names, read as the effect runs. */
+      readonly sharingCreatureTypeWith?: ObjectRef;
     };
 
 export type PlayerSelector =
@@ -3018,6 +3022,11 @@ export interface TargetSpec {
      * "Return target spell or creature to its owner's hand" (CR 115.1, 601.2c, 405.1, issue 81, Fatehold Charm): one slot whose target is a permanent on the battlefield that `filter`
      * matches (no zone) or a spell on the stack that `spell` matches (`stackKind: 'spell'`, no zone). The slot is legal again as the ability resolves (CR 608.2b) where each now is.
      */
+    /**
+     * "Target permanent or suspended card" (Clockspinning, CR 115.1, 702.62b): one slot whose target is a permanent on the battlefield or a suspended card (in exile with suspend and a time
+     * counter, whoever owns it).
+     */
+    | { readonly kind: 'permanentOrSuspendedCard' }
     | {
         readonly kind: 'objectOrSpell';
         readonly filter: ObjectFilter;
@@ -4632,6 +4641,12 @@ export type Effect =
    */
   | { readonly kind: 'chooseColor' }
   /**
+   * "Choose a counter on target permanent or suspended card. Remove that counter from that permanent or card or put another of those counters on it." (Clockspinning; CR 122.1, 608.2d,
+   * 702.62b): the controller chooses, as this resolves, a kind of counter on the object `on` names and whether one is removed or another is put, one `chooseOption` decision of purpose
+   * `resolvingCounterChange`. Nothing happens for an object with no counters.
+   */
+  | { readonly kind: 'changeChosenCounter'; readonly on: ObjectRef }
+  /**
    * "Choose a card name" (Predict) and "each player chooses a card name" (Conundrum Sphinx) as the effect resolves (CR 201.4, 608.2d, 101.4): the controller, or with `players` each player
    * the selector names one after the other in the order of CR 101.4 (the active player first), chooses a card name, a `chooseOption` decision of purpose `resolvingCardName` (free text,
    * the options only suggestions: the names of the cards the chooser owns, CR 201.4 lets them name any card). Each answer is kept for the rest of the resolution under the player who
@@ -5635,7 +5650,14 @@ export type Effect =
    * active player, chooses a card of their own hand and exiles it (a hand of one card exiles it without a choice, an empty hand exiles nothing, and nobody sees the choice of another
    * before the last has chosen). The cards exiled are what `moved` names afterwards ("If a creature card is exiled this way, that player creates a token that's a copy of that card").
    */
-  | { readonly kind: 'exileOwnHandCard'; readonly players: PlayerSelector }
+  | {
+      readonly kind: 'exileOwnHandCard';
+      readonly players: PlayerSelector;
+      /** "You may exile a nonland card from your hand" (The Wedding of River Song): only the cards it matches (`zone` hand, no controller or owner: they are the chooser's own). */
+      readonly filter?: ObjectFilter;
+      /** "... you may": the player may choose none, and is asked whenever there is a card to choose. */
+      readonly optional?: true;
+    }
   /**
    * "Each player may put a land card from their hand onto the battlefield" (Kynaios and Tiro of Meletis; CR 101.4, 608.2d, 614.12, 603.6a): each player `players` names, in the order of
    * CR 101.4, may choose a card of their own hand that `filter` matches (a `chooseCards` decision of purpose `move`, none allowed; nothing is asked of a player with no such card), without
@@ -8106,6 +8128,8 @@ export type Effect =
        * for each object that got one. Only the expansion of the Evolve keyword sets it; `counter` is `+1/+1`.
        */
       readonly evolves?: true;
+      /** "... on each of those cards that has suspend" (Ecstatic Beauty, CR 702.62a): only the objects that have suspend get counters. */
+      readonly ifSuspend?: true;
     }
   /**
    * "For each kind of counter on target permanent or player, give that permanent or player another counter of that kind", "for each kind of counter among creatures you control, put a counter of that
@@ -9567,6 +9591,16 @@ export type Effect =
    */
   | { readonly kind: 'proliferate'; readonly times?: Amount }
   /**
+   * "Time travel" (CR 701.56a): the controller chooses any number of permanents they control with a time counter and suspended cards they own, and for each puts a time
+   * counter on it or removes one, all at once (`rules/time-travel.ts`). `times` ("Time travel three times") does it again, one after the other; a positive whole number.
+   */
+  | { readonly kind: 'timeTravel'; readonly times?: number }
+  /**
+   * "Choose a suspended card you own and remove that many time counters from it" (CR 702.62b, 122.1; Amy Pond): the controller chooses one of their suspended cards (with one,
+   * it is that one; with none, nothing happens) and up to `count` time counters come off it.
+   */
+  | { readonly kind: 'removeSuspendedTime'; readonly count: Amount }
+  /**
    * "Starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way." (Druid of Purification, issue 105; CR 101.4, 608.2d,
    * 701.8): every player still in the game, in turn order starting with the controller of the effect (CR 101.4), may choose one permanent `filter` matches (a `choosePermanent` decision,
    * none allowed; `filter.controller` is read from the controller of the effect), each choosing knowing the choices before. Then every permanent chosen is destroyed together. A permanent
@@ -9815,6 +9849,12 @@ export type Effect =
        * `filter`, `payInstead`, `energyForMana` or `lifeForMana`.
        */
       readonly atRandom?: true;
+      /**
+       * "You may cast a spell with suspend from your hand. If you do, pay its suspend cost rather than its mana cost." (The Face of Boe, CR 118.9, 702.62a, 608.2g): only the cards of the
+       * hand with a printed suspend ability (not one with "suspend X") are offered, and the one cast is paid for with its suspend cost, an alternative cost. Only with a `choose` selector
+       * of the hand, and with no other rider.
+       */
+      readonly suspendCost?: true;
     }
   /**
    * "You may cast target instant or sorcery card from a graveyard, and mana of any type can be spent to cast that spell. If that spell would be put into a graveyard, exile it
@@ -10754,6 +10794,8 @@ export type Trigger =
        * battlefield.
        */
       readonly self?: true;
+      /** "When you cast this spell from anywhere other than exile" (Rory Williams, CR 601.2a, 603.2): only a spell cast from a zone that is not exile. Only with `self`. */
+      readonly notFromExile?: true;
       /**
        * "Whenever you cast or copy an instant or sorcery spell" (Magecraft, D-218, CR 707.10, 603.2): also a copy of a spell put onto the stack under the
        * control of the player `by` names, which is not cast. The copy is the subject (`triggerSubject`). Not with `self`.

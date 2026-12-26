@@ -78,7 +78,11 @@ import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './seg
 import { SEARCH_SET_PT_PAIR_JOINS } from './segment-search-set-pt';
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
 import { SEIZE_CONTROL_PAIR_JOINS } from './segment-seize-control';
-import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
+import {
+  SUSPEND_GRANT_PAIR_JOINS,
+  SUSPEND_GRANT_QUAD_JOINS,
+  SUSPEND_GRANT_TRIPLE_JOINS,
+} from './segment-suspend-grant';
 import { UNDEAD_UNLEASHED_F_JOINS } from './segment-undead-unleashed-f';
 import { UNTAP_ANIMATE_PAIR_JOINS } from './segment-untap-animate';
 import { VILLAINOUS_PAIR_JOINS } from './segment-villainous';
@@ -831,7 +835,7 @@ const PUT_ONE_AMONG_REST_GRAVEYARD =
  * are read as one instruction (`effect.look-top-x-one-on-top`; the first may follow the comma of a trigger).
  */
 const LOOK_TOP_X_WHERE =
-  /(?:^|, )(?:you may )?look at the top X cards of your library, where X is [^.]*\.$/i;
+  /(?:^|, |^then )(?:you may )?look at the top X cards of your library, where X is [^.]*\.$/i;
 const IF_YOU_DO_ONE_ON_TOP_REST_BOTTOM =
   /^if you do, put one of those cards on top of your library and the rest on the bottom of your library in any order\.$/i;
 /**
@@ -2984,7 +2988,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       d !== undefined &&
-      PEACE_OFFERING_QUAD_JOINS.some(
+      [...PEACE_OFFERING_QUAD_JOINS, ...SUSPEND_GRANT_QUAD_JOINS].some(
         ([first, second, third, fourth]) =>
           said(a, first) && said(b, second) && said(c, third) && said(d, fourth),
       )

@@ -2534,8 +2534,13 @@ function selectorOf(
   options: RefOptions = {},
 ): LowerResult<ObjectSelector> {
   // Radiance (CR 105.1, 115.1, 608.2c): the one target and each other creature sharing a color with it: the engine's `each` of the creatures, `sharingColorWith` and `plus` the target.
-  if (noun.det === 'targetAndColorSharers') {
-    const blocked = gate(noun, ['selector:each', 'selector:eachPlus', 'selector:eachSharingColor']);
+  if (noun.det === 'targetAndColorSharers' || noun.det === 'targetAndTypeSharers') {
+    const byType = noun.det === 'targetAndTypeSharers';
+    const blocked = gate(noun, [
+      'selector:each',
+      'selector:eachPlus',
+      byType ? 'selector:eachSharingCreatureType' : 'selector:eachSharingColor',
+    ]);
     if (blocked !== null) return blocked;
     const target = selectorOf({ ...noun, det: 'target', plural: false }, ctx, options);
     if (!target.ok) return target;
@@ -2547,7 +2552,9 @@ function selectorOf(
       value: {
         kind: 'each',
         filter: filter.value,
-        sharingColorWith: target.value,
+        ...(byType
+          ? { sharingCreatureTypeWith: target.value }
+          : { sharingColorWith: target.value }),
         plus: target.value,
       },
       rule: noun.rule,

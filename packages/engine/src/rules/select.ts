@@ -5,6 +5,7 @@
  * object (CR 400.7), so its old ObjectId no longer exists in the zone it was chosen in and is
  * simply illegal.
  */
+
 import type {
   Ability,
   ObjectFilter,
@@ -60,6 +61,7 @@ import { mayHaveStatic } from './printed-statics';
 import { hasProtectionFrom, sourceColors, sourceTypes } from './protection';
 import { ringBearerOf } from './ring-bearer';
 import { objectOrLki } from './source-info';
+import { allSuspendedCards } from './suspended-cards';
 import { unblockedAttackers } from './unblocked';
 import { objectOfOption, seatOfOption } from './vote-options';
 
@@ -1277,6 +1279,16 @@ function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext):
     }
     return out;
   }
+  if (spec.what.kind === 'permanentOrSuspendedCard') {
+    // CR 115.1, 702.62b (Clockspinning): the permanents, then the suspended cards of every player.
+    for (const id of objectsInZone(state, 'battlefield')) {
+      if (canBeTargetedBy(state, getObject(state, id), ctx.controller, ctx.source)) {
+        out.push({ kind: 'object', id, specId });
+      }
+    }
+    for (const id of allSuspendedCards(state)) out.push({ kind: 'object', id, specId });
+    return out;
+  }
   if (spec.what.kind === 'objectOrSpell') {
     // CR 115.1 (issue 81): "target spell or creature": the permanents the filter matches, then the spells on the stack the spell filter matches. A spell never targets itself
     // while it is being put on the stack.
@@ -1814,12 +1826,20 @@ export function resolveObjects(
           : resolveObjects(state, selector.sharingColorWith, ctx, targets).flatMap(
               (id) => derive(state, getObject(state, id)).colors,
             );
+      // CR 205.3m, 608.2c: the creature types of what `sharingCreatureTypeWith` names, read now.
+      const types =
+        selector.sharingCreatureTypeWith === undefined
+          ? null
+          : resolveObjects(state, selector.sharingCreatureTypeWith, ctx, targets).flatMap((id) =>
+              creatureTypesOfObject(state, id),
+            );
       const matched = objectsInZone(state, zone).filter(
         (id) =>
           !left.includes(id) &&
           matchesFilter(state, getObject(state, id), eachFilter, named) &&
           (sharing === null ||
-            derive(state, getObject(state, id)).colors.some((c) => sharing.includes(c))),
+            derive(state, getObject(state, id)).colors.some((c) => sharing.includes(c))) &&
+          (types === null || creatureTypesOfObject(state, id).some((t) => types.includes(t))),
       );
       if (selector.plus === undefined) return matched;
       // CR 608.2c (Legions to Ashes): "the target and all tokens ... with the same name": the referenced object joins the set, once.

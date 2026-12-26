@@ -326,7 +326,8 @@ const AGGREGATE = (rule: string): Parser<IrAmount> => {
 export const COUNTERS_AMONG = (rule: string): Parser<IrAmount> => {
   const group = counted(rule, true);
   return (ctx, pos) => {
-    const head = spanned(pattern(/the number of counters among /iu))(ctx, pos);
+    // "The number of time counters among permanents you control" (Kate Stewart): only that kind of counter.
+    const head = spanned(pattern(/the number of (time )?counters among /iu))(ctx, pos);
     if (!head.ok) return head;
     const of = group(ctx, head.pos);
     if (!of.ok) return of;
@@ -336,6 +337,7 @@ export const COUNTERS_AMONG = (rule: string): Parser<IrAmount> => {
         kind: 'aggregate',
         how: 'total',
         stat: 'counters',
+        ...(head.value.value[1] === undefined ? {} : { counter: 'time' }),
         of: of.value,
         span: { start: pos, end: of.pos },
       },

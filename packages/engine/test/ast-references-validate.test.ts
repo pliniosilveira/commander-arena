@@ -224,6 +224,8 @@ describe('amounts that read an object', () => {
       'energyCounters',
       'damagedExcessThisTurn',
       'partySize',
+      // CR 702.62b: the suspended cards of the controller.
+      'suspendedCards',
       // CR 604.3 (Bell Borca): "the greatest number noted for it this turn".
       'greatestNoted',
       // D-638 (CR 601.2i): the instants and sorceries cast this turn.

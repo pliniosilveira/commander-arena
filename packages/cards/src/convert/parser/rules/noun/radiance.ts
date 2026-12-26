@@ -58,4 +58,56 @@ export const NOUN_TARGET_AND_COLOR_SHARERS = defineRule<IrNoun>({
   },
 });
 
-export const RADIANCE_NOUN_RULES = [NOUN_TARGET_AND_COLOR_SHARERS];
+const TYPE_ID = 'noun.target-and-type-sharers';
+
+/**
+ * `noun.target-and-type-sharers`: "target creature and each other creature that shares a creature type with it" (Killer; CR 115.1: only the first creature is targeted; CR 205.3m: the creature
+ * types read as the effect resolves). Lowered to the engine's `each` with `sharingCreatureTypeWith` the target and `plus` it. Not read: another kind of permanent, "another" or "up to" before
+ * "target", "you control".
+ */
+export const NOUN_TARGET_AND_TYPE_SHARERS = defineRule<IrNoun>({
+  id: TYPE_ID,
+  family: 'noun',
+  leading: ['target'],
+  cites: [
+    'CR 205.3m (Subtypes)',
+    'CR 115.1 (Targets)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: ['target creature and each other creature that shares a creature type with it'],
+  rejects: [
+    'target creature and each creature that shares a creature type with it',
+    'target creature and each other creature that shares a color with it',
+    'target permanent and each other permanent that shares a creature type with it',
+    'target creature you control and each other creature that shares a creature type with it',
+    'target creature and each other creature that shares a creature type with that creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      pattern(
+        /target creature and each other creature that shares a creature type with it(?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'noun',
+        det: 'targetAndTypeSharers',
+        filter: toFilter(
+          'battlefield',
+          { ...NO_PARTS, types: ['creature'] },
+          ctx.text.slice(pos, r.pos),
+        ),
+        upTo: false,
+        plural: true,
+        other: false,
+        span: { start: pos, end: r.pos },
+        rule: TYPE_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const RADIANCE_NOUN_RULES = [NOUN_TARGET_AND_COLOR_SHARERS, NOUN_TARGET_AND_TYPE_SHARERS];

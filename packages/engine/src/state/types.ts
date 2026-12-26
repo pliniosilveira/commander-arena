@@ -1992,6 +1992,11 @@ export type Instruction =
    * `ResolutionContext.chosenCounterKind`, which `addCounters` with `counterKind` `chosen` reads. Asked as a `chooseOption` decision of purpose `resolvingCounterKind` (the options are the kinds).
    */
   | {
+      readonly kind: 'changeChosenCounter';
+      readonly object: ObjectId;
+      readonly chosen: string | null;
+    }
+  | {
       readonly kind: 'chooseCounterKind';
       readonly from: CounterKindSource;
       readonly random: boolean;
@@ -3011,6 +3016,21 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
       readonly players: readonly SeatId[];
     }
+  /**
+   * "Time travel" (`timeTravel`, CR 701.56a): `remove` is null while the objects that lose a time counter are being chosen, then what was chosen, while the ones that gain one
+   * are; `chosen` is the pending answer (null until then). See rules/time-travel.ts.
+   */
+  | {
+      readonly kind: 'timeTravel';
+      readonly remove: readonly ObjectId[] | null;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  /** `removeSuspendedTime` (Amy Pond): `count` time counters off the suspended card chosen (`chosen`, null until answered). See rules/time-travel.ts. */
+  | {
+      readonly kind: 'removeSuspendedTime';
+      readonly count: number;
+      readonly chosen: readonly ObjectId[] | null;
+    }
   /** CR 701.24 (Shuffle): `seat` shuffles their library with the game's random number generator. */
   | {
       readonly kind: 'shuffle';
@@ -3614,6 +3634,8 @@ export type Instruction =
       readonly fromHand?: true;
       /** `castFree.energyForMana` (Amped Raptor, CR 118.9): each card is cast paying energy equal to its mana value rather than its mana cost (`payInsteadFor`, `rules/cast-free.ts`). */
       readonly energyForMana?: true;
+      /** `castFree.suspendCost` (The Face of Boe, CR 702.62a): each card is cast paying its suspend cost rather than its mana cost. */
+      readonly suspendCost?: true;
       /** `castFree.lifeForMana` (Bismuth Mindrender, CR 118.9, 119.4): each card is cast paying life equal to its mana value rather than its mana cost (`payInsteadFor`). */
       readonly lifeForMana?: true;
       readonly chosen: readonly ObjectId[] | null;

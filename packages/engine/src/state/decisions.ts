@@ -655,7 +655,11 @@ export interface ChoosePermanentDecision extends DecisionBase {
     // CR 701.3, 608.2d (Cass, Hand of Vengeance): "attach any number of Equipment that were attached to it to that creature": `legal` are the permanents that could be attached to `subject`, `min` 0.
     | 'attach'
     // CR 708.11, 707.9 (Vesuvan Shapeshifter): the creature a permanent being turned face up becomes a copy of ("As ~ enters or is turned face up, you may choose another creature"): `subject` and `source` the permanent, `min` 0, `max` 1; asked by the special action (with `turnUp`, no `cancel`: the cost is paid) and by an effect that turns it up.
-    | 'turnUpCopy';
+    | 'turnUpCopy'
+    // CR 701.56a: the permanents and suspended cards (in exile) that lose a time counter, then those (of the others) that gain one; `min` 0. And the suspended card time counters come off (`min` = `max` = 1).
+    | 'timeTravelRemove'
+    | 'timeTravelAdd'
+    | 'suspendedRemove';
   /**
    * For `'fight'` (D-145, CR 701.14: "Each of those tokens fights a different one of those creatures"): `seat` (the controller of the effect)
    * chooses which creature of `legal` the creature `subject` fights; exactly one (`min` = `max` = 1). For `'auraHost'` (D-149, CR 303.4f):
@@ -1322,6 +1326,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'resolvingCardType'
     // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard): "Choose a kind of counter ..." as an effect resolves: the options are the kinds of counter; the answer is kept for the rest of the resolution.
     | 'resolvingCounterKind'
+    // CR 122.1, 608.2d (Clockspinning): a counter of the target and whether to remove one or put another: the options are "Remove a time counter" and "Put a time counter" for each kind.
+    | 'resolvingCounterChange'
     // CR 903.3, 608.2d (Stinging Study): "the mana value of a commander you own": the options are the distinct mana values of the commanders, least first, as numbers.
     | 'resolvingValue'
     | 'protectionCardType'
