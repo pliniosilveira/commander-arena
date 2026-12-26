@@ -107,6 +107,7 @@ describe('the biggest threat first', () => {
       damage: 0,
       spare: 10,
       spellId: undefined,
+      givesBack: 0,
       weights: DEFAULT_WEIGHTS,
     };
     const bears = hurt.battlefield.filter((o) => o.name === BEARS);

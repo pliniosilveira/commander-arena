@@ -23,6 +23,7 @@ import { helpedPlayer } from './casual-player-help';
 import { activatedAbilityOf, chooseTriggerTargets, triggeredAbilityOf } from './casual-triggers';
 import { findObject, isCreature, isLand, manaValueOf, powerOf } from './casual-view';
 import { unitsOf } from './heuristic-mana';
+import { hasAllItsLands, onlyALand } from './spare-lands';
 
 /** A hand with 2 to 5 lands is kept (CR 103.5); anything else is mulliganed while that is allowed. */
 export const KEEP_MIN_LANDS = 2;
@@ -53,6 +54,8 @@ export function chooseMulligan(view: GameView, d: MulliganDecision, minKeepSize:
  * is out of reach (more mana value than lands); with every card in reach, the cheapest goes. Issue
  * 773: with nine lands the agent would have discarded a 7-drop and a 6-drop it could cast and kept
  * a 2-drop and a 3-drop, which played out far worse. A mulligan has no lands yet and keeps the rule.
+ * Once the lands in play cast the whole hand (`hasAllItsLands`) one land in hand is enough, and a spell
+ * that only finds a land goes first: with eleven lands the agent kept four more and lost its creatures.
  */
 export function chooseCardsToLose(
   view: GameView,
@@ -62,12 +65,15 @@ export function chooseCardsToLose(
     d.kind === 'discard'
       ? view.battlefield.filter((o) => o.controller === view.viewer && isLand(o)).length
       : Number.NEGATIVE_INFINITY;
+  const plenty = d.kind === 'discard' && hasAllItsLands(view);
+  const landTarget = plenty ? 1 : LAND_TARGET;
   const cards = d.hand.map((id, index) => {
     const o = findObject(view, id);
     return {
       id,
       index,
-      land: o !== undefined && isLand(o),
+      land: o !== undefined && (plenty ? onlyALand(o) : isLand(o)),
+      finder: o !== undefined && !isLand(o),
       mv: o === undefined ? 0 : manaValueOf(o),
       // D-128 (CR 702.35a): a card with madness is exiled when discarded and may be cast cheaply: losing it is a gain.
       madness: d.kind === 'discard' && o !== undefined && hasMadness(o),
@@ -80,10 +86,10 @@ export function chooseCardsToLose(
     const nonlands = pool.filter((c) => !c.land);
     let pick: (typeof cards)[number] | undefined;
     const madness = nonlands.find((c) => c.madness);
-    if (landsLeft <= LAND_TARGET && madness !== undefined) {
+    if (landsLeft <= landTarget && madness !== undefined) {
       pick = madness;
-    } else if (landsLeft > LAND_TARGET || nonlands.length === 0) {
-      pick = pool.find((c) => c.land);
+    } else if (landsLeft > landTarget || nonlands.length === 0) {
+      pick = pool.find((c) => c.land && c.finder) ?? pool.find((c) => c.land);
     } else if (nonlands.some((c) => c.mv > reach)) {
       pick = nonlands.reduce((a, b) => (b.mv > a.mv ? b : a));
     } else {

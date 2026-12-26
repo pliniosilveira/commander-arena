@@ -15,22 +15,15 @@
  * rule: a hand that is kept after a free mulligan is judged like any other.
  */
 import type { Action, GameView, MulliganDecision, ObjectView } from '@commander-arena/engine';
-import { findObject, isLand, manaValueOf, withoutReminder } from './casual-view';
+import { findObject, findsLand, isLand, manaValueOf } from './casual-view';
 import { unitsOf } from './heuristic-mana';
 import type { Reason } from './reasons';
 import type { AgentWeights } from './weights';
 
-/** "Search your library for a basic land card, put it onto the battlefield" or "... into your hand": a spell that finds a land. */
-const FINDS_LAND =
-  /search your library for (?:a|an|up to \w+) (?:basic )?(?:land|forest|island|swamp|mountain|plains)/i;
-
 /** A card of mana value 2 or less that makes mana or finds a land: a mana source of an opening hand (see the module comment). */
 export function isCheapRamp(o: ObjectView): boolean {
   if (isLand(o) || manaValueOf(o) > 2) return false;
-  return (
-    unitsOf({ ...o, tapped: false, summoningSick: false }).length > 0 ||
-    FINDS_LAND.test(withoutReminder(o.oracleText))
-  );
+  return unitsOf({ ...o, tapped: false, summoningSick: false }).length > 0 || findsLand(o);
 }
 
 export function chooseHeuristicMulligan(
