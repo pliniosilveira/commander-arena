@@ -3120,6 +3120,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           'any',
           'playerOrPlaneswalker',
           'playerOrBattle',
+          'owner',
         ])
       ) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);

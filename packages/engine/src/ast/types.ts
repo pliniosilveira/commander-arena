@@ -11066,7 +11066,9 @@ export type Trigger =
         | 'creature'
         | 'any'
         | 'playerOrPlaneswalker'
-        | 'playerOrBattle';
+        | 'playerOrBattle'
+        /** "deals combat damage to its owner" (The Beast, Deathless Prince; CR 108.3): the player damaged owns the source. */
+        | 'owner';
       readonly filter?: ObjectFilter;
     }
   /**

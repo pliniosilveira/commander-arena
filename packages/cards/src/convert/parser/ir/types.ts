@@ -2834,6 +2834,7 @@ export interface IrTrigger extends IrNode {
     | 'creature'
     | 'playerOrPlaneswalker'
     | 'playerOrBattle' // Furnace Reins: "to a player or battle"
+    | 'owner' // The Beast: "to its owner" (CR 108.3)
     | 'you'
     // 'dealsDamage' (Hellish Rebuke, CR 603.2): "deals damage to the player who cast ¤", the player who cast the spell that gave the ability.
     | 'spellCaster'

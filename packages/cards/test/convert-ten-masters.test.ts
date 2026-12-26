@@ -283,3 +283,26 @@ describe('The Sound of Drums', () => {
     expect(life(g, 1)).toBe(38);
   });
 });
+
+describe('The Beast, Deathless Prince', () => {
+  test('a stolen creature that damages its owner removes a stun counter and draws', () => {
+    const s = table(['The Beast, Deathless Prince']);
+    s.seat(0)
+      .hand('The Beast, Deathless Prince')
+      .battlefield('Mountain', 'Mountain', 'Swamp', 'Swamp');
+    s.seat(1).battlefield('Raging Goblin');
+    s.seat(2).battlefield('Grizzly Bears');
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('The Beast, Deathless Prince', { pay: true });
+    g.act(0).chooseTargets('Raging Goblin');
+    g.passAll();
+    const beast = () => getView(g.state, 0).battlefield.find((o) => o.name.startsWith('The Beast'));
+    expect(beast()?.counters.stun).toBe(6);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('Raging Goblin', { player: 1 });
+    const hand = zoneNames(g, 0, 'hand').length;
+    g.advanceTo('postcombatMain');
+    expect(beast()?.counters.stun).toBe(5);
+    expect(zoneNames(g, 0, 'hand')).toHaveLength(hand + 1);
+  });
+});
