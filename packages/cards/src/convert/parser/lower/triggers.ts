@@ -920,6 +920,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
             ...(t.fromExile === true ? { fromExile: true as const } : {}),
             ...(t.legendary === true ? { legendary: true as const } : {}),
             ...(t.landsOnly === true ? { landsOnly: true as const } : {}),
+            ...(t.landsOnly === true && t.other === true ? { other: true as const } : {}),
             ...(landWho === null || landWho === 'you' ? {} : { who: landWho }),
           });
     }
@@ -1377,6 +1378,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const missing = missingFeatures(['trigger:choosesTargets']);
       if (missing.length > 0) return failure(t, missing);
       return ok({ kind: 'choosesTargets' });
+    }
+    case 'countersSpell': {
+      // Baral, Chief of Compliance (CR 701.6a, 603.2): "a spell or ability you control counters a spell".
+      const missing = missingFeatures(['trigger:countersSpell']);
+      return missing.length > 0 ? failure(t, missing) : ok({ kind: 'countersSpell' });
     }
     case 'unblockedAttackBatch': {
       // "Whenever one or more creatures an opponent controls attack you and aren't blocked" (CR 509.1h, 508.1b): the creatures of an opponent.
@@ -3955,6 +3961,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:unblockedAttackBatch',
   'trigger:playerAttacksOpponent',
   'trigger:choosesTargets',
+  'trigger:countersSpell',
   'trigger:entersBatch',
   'trigger:leftGraveyard',
   'trigger:exiledFromLibraryOrGraveyard',

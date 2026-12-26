@@ -512,6 +512,11 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // Forge Anew (CR 611.3a): "During your turn, you may activate equip abilities any time ...": read as the ability is activated, which no layer changes.
+  if (s?.kind === 'instantSpeedEquip') {
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
   // CR 702.187b (Mayhem): "As long as you discarded this card this turn, you may cast it from your graveyard": the card's own permission, read as the spell is cast (`rules/legality.ts`,
   // with `evaluateCondition`) from the turn log, which no layer changes.
   if (s?.kind === 'castFromGraveyard' && condition?.kind === 'thisDiscardedThisTurn') {
@@ -599,6 +604,11 @@ export function checkStaticCondition(
   }
   // Issue 81 (Windcrag Siege, "Mardu — ..."; CR 607.2d): an additional trigger linked to an option the permanent chose as it entered, read by `rules/trigger-doubling.ts`. No other condition.
   if (s?.kind === 'doubleTriggers') {
+    // Cloud (CR 603.2d): "As long as ~ is equipped, ..." reads the permanent itself; `rules/trigger-doubling.ts` reads the last-known one for a look-back ability.
+    if (s.equipmentToo === true) {
+      checkCondition(condition, `${path}.condition`, out);
+      return;
+    }
     if (kindOf(condition) !== 'chosenOption') {
       issue(
         out,

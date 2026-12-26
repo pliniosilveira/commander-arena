@@ -106,8 +106,27 @@ const thatManyPlus = (verb: Parser<unknown>): Parser<IrAmount> =>
       span,
     }),
   );
+/** "draws that many cards minus one" (Dark Deal; CR 107.1b, 608.2c): what the instruction before it did, less a whole number, never below 0. */
+const thatManyMinus = (verb: Parser<unknown>): Parser<IrAmount> =>
+  map(
+    spanned(
+      sequence(
+        verb,
+        family<IrAmount>('amount', { only: ['amount.that-many'] }),
+        DRAW_CARDS,
+        literal(' minus '),
+        family<IrAmount>('amount', { only: ['amount.number'] }),
+      ),
+    ),
+    ({ value: [, many, , , less], span }): IrAmount => ({
+      kind: 'minus',
+      of: many,
+      by: less.kind === 'number' ? less.value : 0,
+      span,
+    }),
+  );
 const drawAmount = (verb: Parser<unknown>): Parser<IrAmount> =>
-  choice(thatManyPlus(verb), cardsAmount(verb, DRAW_CARDS));
+  choice(thatManyPlus(verb), thatManyMinus(verb), cardsAmount(verb, DRAW_CARDS));
 
 /** A player verb phrase, given the subject it is said of. Returns one clause. */
 export type Action = (subject: IrNoun, you: boolean, rule: string) => Parser<IrClause>;
@@ -744,7 +763,7 @@ const sacrificeAction: Action = (subject, you, rule) =>
   // Infernal Offering: "you and that player each sacrifice a creature": the plural verb of two players, each choosing among what they control (CR 701.21a, 101.4).
   // Damocles Base (CR 701.55a): "They sacrifice a nontoken creature of their choice": "they" is the player the text has just named, as for the other verbs of that subject.
   you &&
-  !(subject.det === 'target' && subject.anyNumber === true) &&
+  !(subject.det === 'target' && manyTargets(subject)) &&
   subject.det !== 'players' &&
   !(subject.det === 'anaphor' && subject.filter.raw.toLowerCase() === 'they')
     ? (ctx, pos) => fail(ctx, pos)
@@ -828,7 +847,7 @@ const investigateAction: Action = (subject, you, rule) =>
  * players ("each opponent becomes the monarch") are not read, as the monarch is only one of them.
  */
 const monarchAction: Action = (subject, you, rule) =>
-  !(subject.det === 'you' || (subject.det === 'target' && subject.anyNumber !== true))
+  !(subject.det === 'you' || (subject.det === 'target' && !manyTargets(subject)))
     ? (ctx, pos) => fail(ctx, pos)
     : map(
         spanned(sequence(verbWord('become', you), pattern(/the monarch(?![\p{L}\p{N}])/iu))),
@@ -841,7 +860,7 @@ const monarchAction: Action = (subject, you, rule) =>
  * `takeInitiative` names one player. Several players are not read, as the initiative is held by one of them.
  */
 const initiativeAction: Action = (subject, you, rule) =>
-  !(subject.det === 'you' || (subject.det === 'target' && subject.anyNumber !== true))
+  !(subject.det === 'you' || (subject.det === 'target' && !manyTargets(subject)))
     ? (ctx, pos) => fail(ctx, pos)
     : map(
         spanned(sequence(verbWord('take', you), pattern(/the initiative(?![\p{L}\p{N}])/iu))),
@@ -919,7 +938,7 @@ const gainControlOfSelfAction: Action = (subject, you, rule) =>
   // Act of Authority (CR 109.4, 608.2h): "its controller", the controller of an object an earlier instruction of the text acted on.
   subject.det === 'controllerOf' ||
   // Riders of Rohan deck, group B (Humble Defector): "Target opponent gains control of ~." (CR 115.1, 613.1b): one chosen player takes the permanent with the ability.
-  (subject.det === 'target' && subject.anyNumber !== true && !subject.upTo)
+  (subject.det === 'target' && !manyTargets(subject) && !subject.upTo)
     ? false
     : subject.det !== 'anaphor' || subject.filter.raw.toLowerCase() !== 'that player')
     ? (ctx, pos) => fail(ctx, pos)
@@ -1046,6 +1065,8 @@ export const PLAYER_SUBJECTS = [
   'noun.you-and-those-players',
   // D-486: "any number of target players each lose 2 life and sacrifice a creature of their choice".
   'noun.any-number-target-players',
+  // Gleaming Splendor: "two target players each draw a card".
+  'noun.two-target-players',
   // Court of Cunning: "each of those players mills ten cards instead", the players an earlier sentence chose.
   'noun.each-of-those-players',
   // Will of the Abzan: "any number of target opponents each sacrifice a creature with the greatest power among creatures that player controls and lose 3 life".
@@ -1087,6 +1108,10 @@ export const PLAYER_SUBJECTS = [
   'noun.they',
 ] as const;
 
+/** Several targeted players: "any number of target players each" and "two target players each". */
+const manyTargets = (subject: IrNoun): boolean =>
+  subject.anyNumber === true || subject.count !== undefined;
+
 /** A parser that never matches: the verbs said of one player only are not read for several. */
 function never(id: string): Parser<IrClause> {
   return named(id, (ctx, pos) => fail(ctx, pos));
@@ -1101,6 +1126,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
   id: 'effect.player',
   family: 'effect',
   leading: [
+    'two',
     'you',
     'target',
     'another',
@@ -1509,7 +1535,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
       const several = subject.det === 'players';
       const they = subject.det === 'anaphor' && subject.filter.raw.toLowerCase() === 'they';
       // D-486: "any number of target players each" takes the plural verb, as "you" does.
-      const eachOfMany = subject.det === 'target' && subject.anyNumber === true;
+      const eachOfMany = subject.det === 'target' && manyTargets(subject);
       const you = subject.det === 'you' || several || they || eachOfMany;
       const part = (id: string, action: Action) => named(id, action(subject, you, 'effect.player'));
       const alone = (id: string, action: Action) => (several ? never(id) : part(id, action));
@@ -1599,6 +1625,7 @@ export const EFFECT_DRAW = defineRule<Clauses>({
     'draw X cards',
     'draw a card for each creature you control',
     'draw a card for each card in your hand',
+    'draw a card for each color among permanents you control',
     'draw a card for each time ~ was kicked',
     'draw a card for each time it was kicked',
     'draw two cards for each time it was kicked',
@@ -1611,8 +1638,11 @@ export const EFFECT_DRAW = defineRule<Clauses>({
     'draw a card for each creature you control with a +1/+1 counter on it',
     // "that many" and a number more (Celes, Rune Knight).
     'draw that many cards plus one',
+    // Dark Deal.
+    'draw that many cards minus one',
   ],
   rejects: [
+    'draw that many cards minus',
     'draw that many cards plus',
     'draw that many cards plus a creature',
     'draw a card, then discard a card',

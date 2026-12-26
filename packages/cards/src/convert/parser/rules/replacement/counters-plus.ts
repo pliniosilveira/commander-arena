@@ -399,7 +399,104 @@ export const REPLACEMENT_COUNTERS_DOUBLE_YOU_PUT = defineRule<IrAbility>({
   },
 });
 
+/**
+ * `replacement.counters-halve`: "If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent
+ * or player instead, rounded down." (Vorinclex, Monstrous Raider; CR 614.1a, 122.6a, 614.5): the engine's `countersHalve`. Not read: another player who puts them, only permanents or
+ * only players, "twice", "rounded up", a missing "instead", a missing period.
+ */
+export const REPLACEMENT_COUNTERS_HALVE = defineRule<IrAbility>({
+  id: 'replacement.counters-halve',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 122.6a (Counters)',
+    'CR 614.5 (Replacement Effects)',
+  ],
+  examples: [
+    'If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.',
+  ],
+  rejects: [
+    'If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead.',
+    'If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded up.',
+    'If an opponent would put one or more counters on a permanent, they put half that many of each of those kinds of counters on that permanent instead, rounded down.',
+    'If you would put one or more counters on a permanent or player, put half that many of each of those kinds of counters on that permanent or player instead, rounded down.',
+    'If an opponent would put one or more counters on a permanent or player, they put twice that many of each of those kinds of counters on that permanent or player instead, rounded down.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.counters-halve';
+    const r = sequence(
+      literal('if an opponent would put one or more counters on a permanent or player, '),
+      literal(
+        'they put half that many of each of those kinds of counters on that permanent or player',
+      ),
+      pattern(/ instead, rounded down\./iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'countersHalve',
+      args: {},
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
+/**
+ * `replacement.counters-plus-you-put`: "If you would put one or more counters on a creature or planeswalker you control or on yourself, put that many plus one of each of those kinds
+ * of counters on that permanent or player instead." (Lae'zel, Vlaakith's Champion; CR 614.1a, 122.6a, 614.5): the engine's `countersPlus` of every kind, only for the counters the
+ * controller puts, on their creatures, planeswalkers and themselves. Not read: another set of permanents, another number, a missing "or on yourself".
+ */
+export const REPLACEMENT_COUNTERS_PLUS_YOU_PUT = defineRule<IrAbility>({
+  id: 'replacement.counters-plus-you-put',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 122.6a (Counters)',
+    'CR 614.5 (Replacement Effects)',
+  ],
+  examples: [
+    'If you would put one or more counters on a creature or planeswalker you control or on yourself, put that many plus one of each of those kinds of counters on that permanent or player instead.',
+  ],
+  rejects: [
+    'If you would put one or more counters on a creature or planeswalker you control, put that many plus one of each of those kinds of counters on that permanent instead.',
+    'If you would put one or more counters on a creature or planeswalker you control or on yourself, put that many plus two of each of those kinds of counters on that permanent or player instead.',
+    'If an opponent would put one or more counters on a creature or planeswalker you control or on yourself, put that many plus one of each of those kinds of counters on that permanent or player instead.',
+    'If you would put one or more counters on a creature you control or on yourself, put that many plus one of each of those kinds of counters on that permanent or player instead.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.counters-plus-you-put';
+    const r = sequence(
+      literal(
+        'if you would put one or more counters on a creature or planeswalker you control or on yourself, ',
+      ),
+      literal(
+        'put that many plus one of each of those kinds of counters on that permanent or player',
+      ),
+      pattern(/ instead\./iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'countersPlusYouPut',
+      args: {},
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
 export const COUNTERS_PLUS_REPLACEMENT_RULES = [
+  REPLACEMENT_COUNTERS_HALVE,
+  REPLACEMENT_COUNTERS_PLUS_YOU_PUT,
   REPLACEMENT_COUNTERS_PLUS,
   REPLACEMENT_COUNTERS_PLUS_EACH_KIND,
   REPLACEMENT_PLAYER_COUNTERS_PLUS,

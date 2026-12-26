@@ -43,7 +43,12 @@ function wouldDieOf(
  */
 export function replacementSources(state: GameState): ObjectId[] {
   return state.battlefield
-    .filter((id) => wouldDieOf(state, id) !== null || exilesOwnGraveyardOf(state, id) !== null)
+    .filter(
+      (id) =>
+        wouldDieOf(state, id) !== null ||
+        exilesOwnGraveyardOf(state, id) !== null ||
+        linkingExileControllerOf(state, id) !== null,
+    )
     .sort((a, b) => (state.objects[a]?.timestamp ?? 0) - (state.objects[b]?.timestamp ?? 0));
 }
 
@@ -67,6 +72,31 @@ export function exilesOwnGraveyardOf(state: GameState, id: ObjectId): SeatId | n
   if (abilities === undefined || object === undefined) return null;
   return abilities.some(
     (a) => a.kind === 'replacement' && a.replacement.kind === 'exileInsteadOfYourGraveyard',
+  )
+    ? controllerOf(state, object)
+    : null;
+}
+
+/**
+ * The controller of `id` when it has `exileLinkedInsteadOfOpponentGraveyard` (Valgavoth, CR 614.1a), or null; read like `exilesOwnGraveyardOf`.
+ */
+export function linkingExileControllerOf(state: GameState, id: ObjectId): SeatId | null {
+  const live = state.objects[id];
+  if (
+    live !== undefined &&
+    !copiableValues(state, live).abilities.some(
+      (a) =>
+        a.kind === 'replacement' && a.replacement.kind === 'exileLinkedInsteadOfOpponentGraveyard',
+    )
+  ) {
+    return null;
+  }
+  const abilities = live === undefined ? state.lki[id]?.abilities : derive(state, live).abilities;
+  const object = live ?? state.lki[id]?.object;
+  if (abilities === undefined || object === undefined) return null;
+  return abilities.some(
+    (a) =>
+      a.kind === 'replacement' && a.replacement.kind === 'exileLinkedInsteadOfOpponentGraveyard',
   )
     ? controllerOf(state, object)
     : null;

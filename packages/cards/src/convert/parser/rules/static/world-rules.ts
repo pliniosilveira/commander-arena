@@ -437,8 +437,53 @@ export const STATIC_CREATURES_ENTERING_DONT_TRIGGER = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.permanents-entering-dont-trigger-opponents`: "Permanents entering don't cause abilities of permanents your opponents control to trigger." (Elesh Norn, Mother of
+ * Machines; CR 603.6a, 604.1): the engine's `entersDontTrigger` of every permanent, for the abilities of the opponents' permanents only. Not read: another player, a kind of
+ * permanent, abilities that are not of permanents, a duration or a condition.
+ */
+export const STATIC_PERMANENTS_ENTERING_DONT_TRIGGER_OPPONENTS = defineRule<IrStatic>({
+  id: 'static.permanents-entering-dont-trigger-opponents',
+  family: 'static',
+  leading: ['permanents'],
+  cites: ['CR 603.6a (Zone-Change Triggers)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: [
+    "Permanents entering don't cause abilities of permanents your opponents control to trigger.",
+  ],
+  rejects: [
+    "Permanents entering don't cause abilities of permanents your opponents control to trigger",
+    "Permanents entering don't cause abilities of permanents you control to trigger.",
+    "Permanents entering don't cause abilities to trigger.",
+    "Permanents dying don't cause abilities of permanents your opponents control to trigger.",
+    "Creatures entering don't cause abilities of permanents your opponents control to trigger.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(literal('permanents')),
+      pattern(
+        / entering don['’]t cause abilities of permanents your opponents control to trigger\./iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [who] = r.value;
+    const id = 'static.permanents-entering-dont-trigger-opponents';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('you', 'permanents', who.span, id),
+        [{ kind: 'permanentsEnteringDontTriggerOpponents' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 export const WORLD_RULES_STATIC_RULES = [
   STATIC_CREATURES_ENTERING_DONT_TRIGGER,
+  STATIC_PERMANENTS_ENTERING_DONT_TRIGGER_OPPONENTS,
   STATIC_OPPONENT_SEARCH_TOP_ONLY,
   STATIC_PLAYERS_CANT_GAIN_LIFE,
   STATIC_DAMAGE_CANT_BE_PREVENTED,

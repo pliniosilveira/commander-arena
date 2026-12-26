@@ -1453,8 +1453,21 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:objectMatches']);
       if (blocked.length > 0) return failure(c, blocked);
       // D-412 (CR 608.2c): "into your hand this way" follows a move to the hand and "onto the battlefield this way" does not: the words must say what the move before did.
+      if (test.kind === 'exiledThisWay' && test.any === true) {
+        // Bonehoard Dracosaur: "you exiled a land card this way" asks about the cards an exile off the top of the library moved, counted as they moved (a token made
+        // by an instruction between is no card of them).
+        if (ctx?.exiled !== 'top') return failure(c, []);
+        const counted = missingFeatures(['condition:thisWayAtLeast']);
+        if (counted.length > 0) return failure(c, counted);
+        const land = test.filter.types?.includes('land') === true;
+        return ok({
+          kind: 'thisWayAtLeast',
+          what: land ? 'exiledTopLandCards' : 'exiledTopNonlandCards',
+          count: 1,
+        });
+      }
       if (test.kind === 'exiledThisWay') {
-        if (ctx?.exiledRef === null || ctx?.exiledRef === undefined) return failure(c, []);
+        if ((ctx?.exiledRef ?? null) === null) return failure(c, []);
       } else if (test.zone === 'graveyard') {
         // Chandra, Chill of Compliance (CR 701.25a, 608.2c): the card a surveil just before it put into the graveyard; `moved` names only those (`runArrange`), so no zone is asked.
         if (ctx?.surveiled !== true) return failure(c, []);
@@ -1477,6 +1490,9 @@ export function lowerCondition(
             kind: 'objectMatches',
             of: { kind: 'moved' },
             filter: filter.value,
+            ...(test.kind === 'putThisWay' && test.another === true
+              ? { notSourceCard: true as const }
+              : {}),
             ...(test.kind === 'exiledThisWay'
               ? { inZone: 'exile' as const }
               : test.zone === 'hand'
@@ -1736,6 +1752,12 @@ export function lowerCondition(
             count: test.count,
             ...(test.fromType === undefined ? {} : { fromType: test.fromType }),
           });
+    }
+    case 'manaSpentMoreThanSourcePower': {
+      if (ctx?.castTrigger !== true) return failure(c, []);
+      const blocked = missingFeatures(['condition:manaSpentMoreThanSourcePower']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'manaSpentMoreThanSourcePower' });
     }
     case 'manaSpentLessThanManaValue': {
       // CR 601.2h, 202.3 (Ancient Cellarspawn): "it" is the spell that caused a cast trigger; in any other text no spell is named, so it is not lowered. "Equal to the difference" after it is the gap.
@@ -2280,6 +2302,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:endOfCombatStep',
   'condition:manaSpentAtLeast',
   'condition:manaSpentLessThanManaValue',
+  'condition:manaSpentMoreThanSourcePower',
   'condition:cardLeftYourGraveyard',
   'condition:descendedThisTurn',
   'condition:playedLandThisTurn',

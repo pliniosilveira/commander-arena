@@ -181,7 +181,13 @@ function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
  * "create five of those tokens instead" makes more of.
  */
 function noteTokensMade(effects: readonly Effect[], ctx: LowerContext): void {
-  const MAKES = ['createToken', 'createCopies', 'populate', 'copyOneOfTriggerCards'];
+  const MAKES = [
+    'createToken',
+    'createCopies',
+    'populate',
+    'copyOneOfTriggerCards',
+    'copyEachOfTriggerCards',
+  ];
   if (effects.some((e) => MAKES.includes(e.kind))) {
     ctx.tokensMade = true;
     const [only, gain, ...rest] = effects;
@@ -363,14 +369,19 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       lastLowered?.kind === 'addCounters' &&
       (lastLowered.objects.kind === 'each' || counteredTargets)
         ? lastLowered.objects
-        : // In the Darkness Bind Them (CR 608.2c, 611.2c): "For each opponent, gain control of up to one target creature ... Untap those creatures. They gain haste ...": the creatures
-          // the control effect named as targets (`untapThose` does not clear it: it is not lowered as a clause).
-          lastLowered?.kind === 'gainControl' && lastLowered.objects.kind === 'target'
+        : // Karlach (CR 608.2c, 611.2c): "untap all attacking creatures. They gain first strike until end of turn": "they" is that group.
+          lastLowered?.kind === 'untap' &&
+            lastLowered.objects.kind === 'each' &&
+            lastLowered.objects.filter.attacking === true
           ? lastLowered.objects
-          : // "They gain flying and vigilance until end of turn": one grant for each keyword, all of the same group.
-            lastLowered?.kind === 'grantKeyword' && lastLowered.objects === ctx.lastCounteredGroup
-            ? ctx.lastCounteredGroup
-            : null;
+          : // In the Darkness Bind Them (CR 608.2c, 611.2c): "For each opponent, gain control of up to one target creature ... Untap those creatures. They gain haste ...": the creatures
+            // the control effect named as targets (`untapThose` does not clear it: it is not lowered as a clause).
+            lastLowered?.kind === 'gainControl' && lastLowered.objects.kind === 'target'
+            ? lastLowered.objects
+            : // "They gain flying and vigilance until end of turn": one grant for each keyword, all of the same group.
+              lastLowered?.kind === 'grantKeyword' && lastLowered.objects === ctx.lastCounteredGroup
+              ? ctx.lastCounteredGroup
+              : null;
     // Call for Aid: "those creatures" after "gain control of all creatures target opponent controls": the permanents the group `gainControl` took (`moved`), until an instruction moves other objects.
     ctx.gainedGroup =
       lastLowered?.kind === 'gainControl' && lastLowered.objects.kind === 'each'
@@ -2413,6 +2424,53 @@ function lowerOfferedSearch(
  * process is the one sentence before it, which is not a choice of targets (a second choice of targets would be another question); a text that repeats more than one sentence is refused,
  * as the words do not say how far back "this process" goes. The test is read as the instruction comes up (the engine's `conditional`). Only "once".
  */
+function lowerRepeatAnyNumber(
+  sentence: IrSentence,
+  steps: readonly Step[],
+  ctx: LowerContext,
+): LowerResult<Effects> {
+  const [clause, ...more] = sentence.clauses;
+  const effects = steps.flatMap((s) => s.effects);
+  if (
+    clause === undefined ||
+    more.length > 0 ||
+    clause.condition !== undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.instead === true ||
+    sentence.reflexive === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined ||
+    effects.length === 0 ||
+    // A choice of targets in the process would be asked again, which no text says; the process is without any.
+    ctx.targets.length > 0
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures([
+    'effect:repeatable',
+    'effect:repeatProcess',
+    'effect:playersMay',
+  ]);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'repeatable',
+        effect: {
+          kind: 'sequence',
+          effects: [
+            ...effects,
+            { kind: 'playersMay', players: { kind: 'you' }, effect: { kind: 'repeatProcess' } },
+          ],
+        },
+      },
+    ],
+    rule: clause.rule,
+  };
+}
+
 function lowerRepeatProcess(
   sentence: IrSentence,
   steps: readonly Step[],
@@ -5473,9 +5531,10 @@ function lowerDividedInstead(
   ctx: LowerContext,
 ): LowerResult<Effects> {
   const [base, ...rest] = previous?.effects ?? [];
+  const test = sentence.condition?.test;
   if (
     sentence.clauses.length !== 1 ||
-    sentence.condition?.test.kind !== 'madnessCostPaid' ||
+    (test?.kind !== 'madnessCostPaid' && test?.kind !== 'xAtLeast') ||
     sentence.where !== undefined ||
     clause.optional ||
     clause.condition !== undefined ||
@@ -5487,11 +5546,20 @@ function lowerDividedInstead(
   ) {
     return refuse(sentence);
   }
-  const blocked = missingFeatures(['effect:dealDividedDamage', 'condition:castForAlternative']);
+  const blocked = missingFeatures([
+    'effect:dealDividedDamage',
+    test.kind === 'xAtLeast' ? 'condition:xAtLeast' : 'condition:castForAlternative',
+  ]);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   const index = ctx.targets.findIndex((t) => t.id === base.to.id);
   const spec = ctx.targets[index];
-  if (spec?.divide === undefined || spec.divide.ifCastFor !== undefined) return refuse(sentence);
+  if (
+    spec?.divide === undefined ||
+    spec.divide.ifCastFor !== undefined ||
+    spec.divide.ifXAtLeast !== undefined
+  ) {
+    return refuse(sentence);
+  }
   ctx.readAsCast = true;
   let total: Amount;
   try {
@@ -5503,7 +5571,13 @@ function lowerDividedInstead(
   }
   ctx.targets[index] = {
     ...spec,
-    divide: { ...spec.divide, ifCastFor: { alternative: 'madness', total } },
+    divide: {
+      ...spec.divide,
+      // "If X is 6 or more, ... twice X damage ... instead": the X announced decides which total is divided.
+      ...(test.kind === 'xAtLeast'
+        ? { ifXAtLeast: { value: test.atLeast, total } }
+        : { ifCastFor: { alternative: 'madness' as const, total } }),
+    },
   };
   return { ok: true, value: [base], rule: clause.rule };
 }
@@ -6768,6 +6842,14 @@ function lowerStep(
     steps.push({ effects: repeated.value, replaceable: false });
     return { last: i };
   }
+  // "You may repeat this process any number of times." (Ad Nauseam): the text before it is the process.
+  if (first.verb === 'repeatProcessAnyNumber') {
+    const repeated = lowerRepeatAnyNumber(sentence, steps, ctx);
+    if (!repeated.ok) return stop(repeated);
+    steps.splice(0, steps.length);
+    steps.push({ effects: repeated.value, replaceable: false });
+    return { last: i };
+  }
   if (first.verb === 'repeatProcess') {
     const repeated = lowerRepeatProcess(sentence, steps, ctx);
     if (!repeated.ok) return stop(repeated);
@@ -6904,7 +6986,8 @@ function lowerStep(
     // Willie Lumpkin: the offer to draw that "If they do" asks about.
     const offered = asking.result.value[asking.result.value.length - 1];
     ctx.lastWasDrawOffer = offered?.kind === 'playersMay' && offered.effect.kind === 'draw';
-    return { last: asking.last };
+    // A "where X is ..." of the sentence a declined offer runs is read there (`lowerPlayersMay`).
+    return { last: asking.last, ...(asking.last > i ? { whereRead: true as const } : {}) };
   }
   if (sentence.condition?.test.kind === 'declined') return stop(refuse(sentence));
   // "You may return that card to the battlefield under its owner's control. If you don't, at the beginning of the next end step, return that card ..." (Gilraen, CR 608.2c, 603.7c).
@@ -7391,6 +7474,14 @@ function lowerPlayersMay(
   ) {
     return refused(refuse(sentence));
   }
+  // "If that player doesn't" (Palantír of Orthanc) names the one player asked: after a question put to several players it is not told which.
+  if (
+    sentences[i + 1]?.condition?.rule === 'condition.that-player-declines' &&
+    by.who.det !== 'target' &&
+    by.who.det !== 'triggerActor'
+  ) {
+    return refused(refuse(sentence));
+  }
   const players = playerSelectorOf(by.who, ctx);
   if (!players.ok) return refused(players);
   // D-287: with no "have you" the player asked does the instruction, as "you" (`runsAs: 'chooser'`): a rule that reads "you" or "your" of the controller refuses then.
@@ -7512,9 +7603,12 @@ function lowerPlayersMay(
     return refused(refuse(next));
   }
   if (declines && next !== undefined) {
+    // Palantír of Orthanc (CR 107.3c, 608.2h): "you mill X cards, where X is ..." of the sentence a declined offer runs: X is read by the controller as it resolves, so a sentence
+    // the asked player does does not take it.
+    const whereAmount = next.where;
     if (
       next.instead === true ||
-      next.where !== undefined ||
+      (whereAmount !== undefined && (whereAmount.kind === 'x' || askedActs)) ||
       next.mayBy !== undefined ||
       next.reflexive === true ||
       next.delayed !== undefined ||
@@ -7526,9 +7620,32 @@ function lowerPlayersMay(
     // (the engine's `declinedPlayer`, D-576), which is who "they" and "that player" name while the sentence of "if they don't" is lowered.
     const wasDeclined = ctx.declinedPlayer;
     ctx.declinedPlayer = !by.haveYou;
+    const defined =
+      whereAmount === undefined
+        ? null
+        : {
+            amount: whereAmount,
+            used: false,
+            lower: () => {
+              const outerWhere = ctx.xIs;
+              ctx.xIs = null;
+              try {
+                return lowerAmount(whereAmount, ctx, 'body.sentence');
+              } finally {
+                ctx.xIs = outerWhere;
+              }
+            },
+          };
+    const outerX = ctx.xIs;
+    if (defined !== null) ctx.xIs = defined;
     const other = lowerClauses(next.clauses, ctx);
+    ctx.xIs = outerX;
     ctx.declinedPlayer = wasDeclined;
     if (!other.ok) return refused(other);
+    if (defined !== null) {
+      if (!defined.used) return refused(refuse(next));
+      ctx.xDefined = true;
+    }
     otherwise = oneEffect(other.value);
   }
   // Borderland Explorer (CR 701.23i, 101.4): "Each player who discarded a card this way may search their library for a basic land card, ...": the players asked, in turn order, say yes or

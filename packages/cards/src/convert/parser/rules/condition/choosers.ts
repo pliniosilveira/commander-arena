@@ -56,6 +56,36 @@ export const CONDITION_PLAYER_DECLINES = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.that-player-declines`: "that player doesn't" (Palantír of Orthanc; CR 608.2d), after a "may" sentence that asked one player ("target opponent may have you draw a card. If
+ * that player doesn't, ..."): the lowering refuses it after a sentence that asked several.
+ */
+export const CONDITION_THAT_PLAYER_DECLINES = defineRule<IrCondition>({
+  id: 'condition.that-player-declines',
+  family: 'condition',
+  leading: ['that'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: ["that player doesn't", 'that player doesn’t', "That player doesn't"],
+  rejects: ['that player does', "that player didn't", "those players don't"],
+  parse: (ctx, pos) => {
+    const r = pattern(/that player doesn['’]t(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'declined' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.that-player-declines',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.each-opponent-declines`: "for each opponent who doesn't" (Meren deck, Braids, Arisen Nightmare; CR 608.2d, 608.2c, 101.4): after "each opponent may sacrifice a permanent",
  * what is done for each opponent who did not, as "If they don't" does for the players a "may" sentence asked. The sentence parser reads it where it reads "if" (the words start
  * the sentence). Not read: "for each opponent who does", "for each player who doesn't", "for each opponent who didn't", "each opponent who doesn't" (no "for").
@@ -276,6 +306,7 @@ export const CONDITION_ASKED_PLAYER_DOES = defineRule<IrCondition>({
 
 export const CHOOSER_CONDITION_RULES = [
   CONDITION_PLAYER_DECLINES,
+  CONDITION_THAT_PLAYER_DECLINES,
   CONDITION_ASKED_PLAYER_DOES,
   CONDITION_EACH_OPPONENT_DECLINES,
   CONDITION_DISCARDED_THIS_WAY,

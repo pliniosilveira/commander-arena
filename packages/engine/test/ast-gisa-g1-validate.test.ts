@@ -131,10 +131,12 @@ describe('a granted landwalk (CR 702.14a, 702.14e)', () => {
   });
 
   test('the other keywords with a parameter are still not granted', () => {
-    for (const keyword of [
-      { kind: 'toxic', count: 1 },
-      { kind: 'bushido', count: 1 },
-    ]) {
+    // Toxic is granted since Skrelv (CR 702.164b: the values add up), with a positive count.
+    expect(messages(spell(grantEffect({ kind: 'toxic', count: 1 })))).toBe('');
+    expect(messages(spell(grantEffect({ kind: 'toxic', count: 0 })))).toContain(
+      'toxic needs a positive integer',
+    );
+    for (const keyword of [{ kind: 'bushido', count: 1 }]) {
       expect(messages(creature([staticGrant(keyword)])), keyword.kind).toContain(
         'only keywords without parameters can be granted',
       );

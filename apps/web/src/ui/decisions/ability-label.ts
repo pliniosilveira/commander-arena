@@ -445,6 +445,9 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
     case 'triggerCard':
       // Persist and Undying: "return it to the battlefield", the card the creature became (CR 603.10a); D-230 "return that card".
       return 'it';
+    case 'triggerCards':
+      // Hedge Shredder: the cards of the batch.
+      return 'those cards';
     case 'triggerSources':
       // Issue 81 (Tamiyo): the creatures that dealt the combat damage of the trigger.
       return 'those creatures';
@@ -612,6 +615,8 @@ function recipientText(
       return 'it';
     case 'triggerDamagedObject':
       return 'that creature';
+    case 'triggerCards':
+      return 'those cards';
     case 'triggerSources':
     case 'triggerAttackers':
       return 'those creatures';
@@ -685,6 +690,11 @@ function recipientText(
       return 'each player who put counters on a creature this way';
     case 'eachPlayerWithoutVotes':
       return 'each player who received no votes';
+    case 'eachPlayerByNumber':
+      // Wheel of Misfortune.
+      return to.number === 'highest'
+        ? 'each player who chose the highest number'
+        : 'each player who did not choose the lowest number';
     case 'eachPlayerWhoChose':
       // CR 101.4 (Seize the Spotlight).
       return `each player who chose ${to.option}`;
@@ -954,6 +964,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'eachPlayerWithoutVotes':
     case 'eachOpponentWhoVoted':
     case 'eachPlayerWhoChose':
+    case 'eachPlayerByNumber':
     case 'attackedPlayers':
     case 'lostLifeThisTurn':
     case 'playersWithTurnCount':

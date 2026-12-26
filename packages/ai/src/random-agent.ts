@@ -263,7 +263,8 @@ export function createRandomHandlers(draw: (n: number) => number): DecisionHandl
       kind: 'chooseX',
       value:
         d.values === undefined
-          ? d.min + draw(d.max - d.min + 1)
+          ? // Wheel of Misfortune: a secret number has no real top, so the random player keeps to small ones.
+            d.min + draw((d.secret === true ? Math.min(d.max, 10) : d.max) - d.min + 1)
           : (d.values[draw(d.values.length)] ?? d.min),
     }),
     // CR 700.2 (D-114): any of the legal sets of modes the engine lists.

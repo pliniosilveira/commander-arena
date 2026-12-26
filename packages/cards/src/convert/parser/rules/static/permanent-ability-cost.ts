@@ -196,8 +196,8 @@ export const STATIC_FIRST_ARTIFACT_ABILITY_COST_REDUCTION = defineRule<IrStatic>
 
 /**
  * `static.creature-ability-cost-reduction-floor`: "Activated abilities of creatures you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one
- * mana." (Training Grounds; CR 601.2f, 602.2b, 118.7: the generic mana of the total cost of an activation goes down, and the whole cost keeps at least one mana, a generic number counting
- * its value). A static ability of a permanent: the engine's `abilityCostReduction` of the creatures its controller controls, with a floor of one. Whole numbers of generic mana only; both
+ * mana." (Training Grounds; "of artifacts you control", Forensic Gadgeteer; CR 601.2f, 602.2b, 118.7: the generic mana of the total cost of an activation goes down, and the whole cost keeps at least one mana, a generic number counting
+ * its value). A static ability of a permanent: the engine's `abilityCostReduction` of the creatures or artifacts its controller controls (mana abilities too), with a floor of one. Whole numbers of generic mana only; both
  * sentences together. Not read: the first sentence alone (Foods and the like have their own rule, a creature group has none without the floor), another floor, "{X}", colored mana, "more",
  * a creature type, another kind of permanent, a group that is not the controller's, "where X is" (the power rule).
  */
@@ -213,6 +213,7 @@ export const STATIC_CREATURE_ABILITY_COST_REDUCTION_FLOOR = defineRule<IrStatic>
   examples: [
     "Activated abilities of creatures you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
     "Activated abilities of creatures you control cost {1} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+    "Activated abilities of artifacts you control cost {1} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
   ],
   rejects: [
     'Activated abilities of creatures you control cost {2} less to activate.',
@@ -225,7 +226,7 @@ export const STATIC_CREATURE_ABILITY_COST_REDUCTION_FLOOR = defineRule<IrStatic>
     "Activated abilities of creatures your opponents control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
     "Activated abilities of creatures cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
     "Activated abilities of Elves you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
-    "Activated abilities of artifacts you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+    "Activated abilities of enchantments you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
   ],
   parse: (ctx, pos) => {
     const id = 'static.creature-ability-cost-reduction-floor';
@@ -241,13 +242,13 @@ export const STATIC_CREATURE_ABILITY_COST_REDUCTION_FLOOR = defineRule<IrStatic>
     if (!r.ok) return r;
     const [, objects, , amount] = r.value;
     const { subtypes, types, anyOf } = objects.filter;
-    // Only the plain group "creatures you control": no creature type, no other card type, no other controller.
+    // Only the plain group "creatures you control" or "artifacts you control": no subtype, no other card type, no other controller.
     if (
       objects.filter.controller !== 'you' ||
       anyOf !== undefined ||
       (subtypes ?? []).length > 0 ||
       types?.length !== 1 ||
-      types[0] !== 'creature'
+      (types[0] !== 'creature' && types[0] !== 'artifact')
     ) {
       return fail(ctx, pos);
     }

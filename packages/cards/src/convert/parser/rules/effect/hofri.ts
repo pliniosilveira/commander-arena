@@ -946,6 +946,47 @@ export const EFFECT_EACH_EXILES_THEN_COUNTERS = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.exile-card-then-counter`: "exile target card from a graveyard. When a creature card is exiled this way, put a +1/+1 counter on target creature you control"
+ * (Agatha's Soul Cauldron; CR 701.13, 603.12: the reflexive ability triggers when the card exiled was a creature card, and chooses its target as it goes on the stack). The
+ * engine's `exile` and a `reflexive` with `ifThisWay` `exiledCreatureCards`. Not read: another card, another counter, a reflexive that says another event.
+ */
+export const EFFECT_EXILE_CARD_THEN_COUNTER = defineRule<Clauses>({
+  id: 'effect.exile-card-then-counter',
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 701.13 (Exile)', 'CR 603.12 (Reflexive Triggered Abilities)', 'CR 122.1b (Counters)'],
+  examples: [
+    'exile target card from a graveyard. When a creature card is exiled this way, put a +1/+1 counter on target creature you control',
+  ],
+  rejects: [
+    'exile target card from a graveyard. When a land card is exiled this way, put a +1/+1 counter on target creature you control',
+    'exile target card from a graveyard. When you do, put a +1/+1 counter on target creature you control',
+    'exile target card from a graveyard. When a creature card is exiled this way, put a -1/-1 counter on target creature you control',
+  ],
+  parse: (ctx, pos) => {
+    const verb = pattern(/[Ee]xile /u)(ctx, pos);
+    if (!verb.ok) return verb;
+    const card = family<IrNoun>('noun', { only: ['noun.target-graveyard-card'] })(ctx, verb.pos);
+    if (!card.ok) return card;
+    const middle = pattern(
+      /\. When a creature card is exiled this way, put a \+1\/\+1 counter on /u,
+    )(ctx, card.pos);
+    if (!middle.ok) return middle;
+    const target = family<IrNoun>('noun', { only: ['noun.target-permanent'] })(ctx, middle.pos);
+    if (!target.ok) return target;
+    const id = 'effect.exile-card-then-counter';
+    const span = { start: pos, end: target.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(id, 'exileCardThenCounter', { card: card.value, objects: target.value }, span),
+      ],
+      pos: target.pos,
+    };
+  },
+});
+
 /** Whether the operand names several objects: the verb of "phase out" agrees with it. */
 function isPlural(objects: IrNoun | { readonly kind: 'nounList' }): boolean {
   return objects.kind === 'nounList' || objects.plural || objects.anyNumber === true;

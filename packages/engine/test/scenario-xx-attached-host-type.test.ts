@@ -155,6 +155,7 @@ describe('GRANTABLE_KEYWORDS is exported for the parser', () => {
         'firstStrike',
         'exploit',
         'training',
+        'toxic',
         'doubleStrike',
         'menace',
         'reach',

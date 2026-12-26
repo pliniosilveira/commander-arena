@@ -24,6 +24,11 @@ const GAIN_PROTECTION = 'effect.gain-protection';
 
 /** What a protection granted for the turn is from: named colors, or the color the controller chooses as the effect resolves. */
 const PROTECTION_QUALITY: Parser<NonNullable<IrKeywordArg['protection']>> = choice(
+  // Giver of Runes (CR 702.16a, 105.2c): colorless, or one of the five colors, chosen as the effect resolves.
+  map(
+    pattern(/protection from colorless or from the color of your choice(?![\p{L}\p{N}])/iu),
+    (): NonNullable<IrKeywordArg['protection']> => ({ choice: 'colorlessOrColor' }),
+  ),
   map(
     pattern(/protection from the color of your choice(?![\p{L}\p{N}])/iu),
     (): NonNullable<IrKeywordArg['protection']> => ({ choice: 'color' }),
@@ -72,6 +77,7 @@ export const EFFECT_GAIN_PROTECTION = defineRule<Clauses>({
     'another target creature you control gains protection from the card type of your choice until end of turn',
     'target creature gains protection from the card type of your choice until end of turn',
     'target creature gains protection from red until end of turn',
+    'another target creature you control gains protection from colorless or from the color of your choice until end of turn',
     'target creature gains protection from red and from blue until end of turn',
     '~ gains protection from the color of your choice until end of turn',
     'it gains protection from the color of your choice until end of turn',
@@ -106,6 +112,8 @@ export const EFFECT_GAIN_PROTECTION = defineRule<Clauses>({
     'target creatures gain protection from red until end of turn',
     'creatures you control gain protection from the color of your choice until end of turn',
     'target creature has protection from red until end of turn',
+    'target creature gains protection from colorless until end of turn',
+    'target creature gains protection from colorless or from the color of your choice until your next turn',
   ],
   parse: (ctx, pos) => {
     const r = sequence(

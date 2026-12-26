@@ -406,6 +406,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersAddsTypes',
     // "You may have ~ enter tapped as a copy of any land on the battlefield" (`entersAsCopy.entersTapped`, CR 614.1c, 614.12).
     'copyEntersTapped',
+    // "..., except it has ~'s other abilities" (`entersAsCopy.keepsOwnAbilities`, CR 707.9a).
+    'copyEntersKeepsOwn',
     // "You may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~" (`entersAsCopy.what.manaValueAtMost` of `manaSpent`, CR 202.3, 601.2h).
     'copyEntersManaSpent',
     // Ghired, Conclave Exile (CR 110.5b): "Populate. The token enters tapped" (`populate.tapped`).
@@ -884,6 +886,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'payLifeOrPutOnTop',
     // Stillness in Motion: "put five cards from your graveyard on top of your library in any order".
     'putFromGraveyardOnTop',
+    'exchangeHandWithLibraryTop',
+    'secretNumbers',
     // Issue 81 (Jace, Multiverse Architect): "put a card from your hand on the bottom of your library".
     'putFromHandOnBottom',
     // Issue 81 (Jace, Multiverse Architect): "creatures they control can't attack Jaces you control this turn".
@@ -1169,6 +1173,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putOneOfTriggerCards',
     // Twilight Diviner: "create a token that's a copy of one of them" of the permanents a batch enters trigger saw (CR 603.2c, 707.2).
     'copyOneOfTriggerCards',
+    'copyEachOfTriggerCards',
     // D-145: "you may cast a spell ... from your hand without paying its mana cost", "you may play the exiled card" (CR 608.2g).
     'castFree',
     // D-350: "you may cast target instant or sorcery card from a graveyard, and mana of any type can be spent to cast that spell. If that spell would be put into a graveyard, exile it instead" (CR 608.2g, 609.4b).
@@ -1385,6 +1390,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cycled',
     // CR 701.43d: "When you do" after "You may exert ~ as it attacks".
     'exerted',
+    // "Whenever a spell or ability you control counters a spell" (CR 701.6a).
+    'countersSpell',
     // D-196: "Whenever the Ring tempts you" (CR 701.54d).
     'ringTempted',
     // CR 309.7, 701.49c: "Whenever you complete a dungeon".
@@ -1799,6 +1806,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'asTurnedFaceUpAttach',
     // CR 701.27, 712.18 (Ludevic, Necrogenius): "As this creature transforms into ..., it becomes a copy of a creature card exiled with it, except ...".
     'asTransforms',
+    // Sephiroth, One-Winged Angel: "As this creature transforms into ..., you get an emblem with ...".
+    'asTransformsEmblem',
     'asEntersChoose',
     // CR 614.12a (Sanctuary Blade): "As this Equipment becomes attached to a creature, choose a color".
     'asAttachedChoose',
@@ -1818,6 +1827,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'wouldDie',
     // Issue 102 (Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it".
     'exileInsteadOfOpponentGraveyard',
+    // Valgavoth, Terror Eater: the cards "you didn't control", exiled with the permanent.
+    'exileLinkedInsteadOfOpponentGraveyard',
     // Hades, Sorcerer of Eld: "If a card or token would be put into your graveyard from anywhere, exile it instead."
     'exileInsteadOfYourGraveyard',
     // Abandoned Sarcophagus: "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead".
@@ -1863,6 +1874,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countersPlus',
     // "..., twice that many +1/+1 counters are put on that creature instead" (Branching Evolution).
     'countersDouble',
+    // "If an opponent would put one or more counters on a permanent or player, they put half that many ..." (Vorinclex).
+    'countersHalve',
     // "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead" (Winding Constrictor).
     'playerCountersPlus',
     'othersEnterWithCounters',
@@ -2481,6 +2494,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'triggerCard',
     // Issue 81 (Tamiyo): "those creatures" of a combat damage batch trigger.
     'triggerSources',
+    // Hedge Shredder: "them" of a batch of cards put into a graveyard.
+    'triggerCards',
     // Phage the Untouchable: "that creature" of a trigger about combat damage dealt to a creature.
     'triggerDamagedObject',
     // Champions from Beyond: "those creatures" of an attack batch trigger.
@@ -2611,6 +2626,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachOpponentWhoVoted',
     // CR 101.4: "for each player who chose fame" (Seize the Spotlight).
     'eachPlayerWhoChose',
+    'eachPlayerByNumber',
     // CR 701.54e (Galadriel, Elven-Queen): "your Ring-bearer" (`ObjectRef` `ringBearer`).
     'ringBearer',
     // CR 113.6, 613.1f (Grothama, All-Devouring): the permanent that grants the ability (`ObjectRef` `granter`).
@@ -2922,6 +2938,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playedLandThisTurn',
     'manaSpentAtLeast',
     'manaSpentLessThanManaValue',
+    'manaSpentMoreThanSourcePower',
     'manaSpentFromSubtype',
     'colorlessManaSpentAtLeast',
     'castFromZone',
@@ -3193,6 +3210,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantKeywordsOfCards',
     // Manascape Refractor: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities."
     'abilitiesPayAsAnyColor',
+    // Chromatic Orrery: "You may spend mana as though it were mana of any color." (CR 609.4b)
+    'spendManaAsAnyColor',
     // K'rrik, Son of Yawgmoth: "For each {B} in a cost, you may pay 2 life rather than pay that mana." (CR 107.4f, 118.3).
     'payLifeForColoredMana',
     'castAsThoughFlash',
@@ -3244,6 +3263,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'instantSpeedLoyalty',
     // CR 702.6a, 602.5d (Leonin Shikari): "You may activate equip abilities any time you could cast an instant."
     'instantSpeedEquip',
+    'firstEquipCostReplacement',
     // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
     'opponentsSkipExtraTurns',
     // CR 614.10, 500.7 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
@@ -3336,6 +3356,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'boastActivationLimit',
     // D-179: "Your opponents can't cast spells during your turn."
     'opponentsCantCastOnYourTurn',
+    // "Each opponent can cast spells only any time they could cast a sorcery." (CR 307.1, 101.2)
+    'opponentsCastAtSorcerySpeed',
     // D-282: "Your opponents can't cast spells with mana value 3 or less."
     'opponentsCantAttack',
     'opponentsCantCastSpells',
@@ -3584,6 +3606,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cardTypesAmongTriggerCards',
     // D-194: "the number of profit votes" (CR 701.38a).
     'votesFor',
+    'highestSecretNumber',
     // CR 701.38a, 701.38b: "for each vote they received" (Círdan the Shipwright), "put that many stun counters on it" (Trap the Trespassers).
     'votesReceived',
     'votesForObject',
@@ -3683,6 +3706,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'overload',
     'evoke',
     'dash',
+    'warp',
     'bestow',
     // CR 702.140: Mutate.
     'mutate',
@@ -3760,6 +3784,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'prowess',
   // D-110: read straight from the abilities `derive` leaves (not an expansion), so a grant works.
   'infect',
+  // Skrelv: "gains toxic 1"; read straight from the derived abilities by the damage (CR 702.164c).
+  'toxic',
   'wither',
   // D-120: read straight from the derived abilities by the blocker check.
   'skulk',
@@ -4237,6 +4263,7 @@ export const ABILITY_FEATURES = [
   'copyEntersAddsTypes',
   /** "You may have ~ enter tapped as a copy of any land on the battlefield" (CR 614.1c, 614.12): the engine's `entersAsCopy.entersTapped`. */
   'copyEntersTapped',
+  'copyEntersKeepsOwn',
   /** "... a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~" (CR 202.3, 601.2h): the engine's `entersAsCopy` with a `manaSpent` limit. */
   'copyEntersManaSpent',
   /** "Populate. The token enters tapped" (CR 110.5b, 701.36): the engine's `populate.tapped`. */
@@ -4955,6 +4982,8 @@ export const SELECTOR_KINDS = [
   'triggerCard',
   /** "Those creatures" of a combat damage batch trigger (CR 603.2c, issue 81): the engine's `triggerSources`. */
   'triggerSources',
+  /** "Them" of a trigger about cards put into a graveyard together (CR 603.2c, Hedge Shredder): the engine's `triggerCards`. */
+  'triggerCards',
   /** "That creature" of a trigger about combat damage dealt to a creature (CR 510.2, 603.2, Phage the Untouchable): the engine's `triggerDamagedObject`. */
   'triggerDamagedObject',
   /** "Those creatures" of an attack batch trigger (CR 508.1, 603.2, Champions from Beyond): the engine's `triggerAttackers`. */
@@ -5098,6 +5127,8 @@ export const SELECTOR_KINDS = [
   'eachOpponentWhoVoted',
   /** "For each player who chose fame" (CR 101.4, Seize the Spotlight): the engine's `eachPlayerWhoChose`. */
   'eachPlayerWhoChose',
+  /** The players by the numbers of `secretNumbers` (Wheel of Misfortune): the engine's `eachPlayerByNumber`. */
+  'eachPlayerByNumber',
   /** "Put a +1/+1 counter on your Ring-bearer" (CR 701.54e, Galadriel, Elven-Queen): the engine's `ObjectRef` `ringBearer`. */
   'ringBearer',
   /** "Other creatures have \"... fight [this card].\"" (CR 113.6, 613.1f, Grothama, All-Devouring): the engine's `ObjectRef` `granter`. */
@@ -5413,6 +5444,8 @@ export const CONDITION_KINDS = [
   'manaSpentAtLeast',
   /** "If the amount of mana spent to cast it was less than its mana value" (Ancient Cellarspawn, CR 601.2h, 603.4): the engine's `manaSpentLessThanManaValue`. */
   'manaSpentLessThanManaValue',
+  /** "If the amount of mana spent to cast that spell is greater than ~'s power" (CR 601.2h, 603.4): the engine's `manaSpentMoreThanSourcePower`. */
+  'manaSpentMoreThanSourcePower',
   /** "If mana from a Treasure was spent to cast it" (Smaug, Wicked Worm, CR 601.2h): the engine's `manaSpentFromSubtype`. */
   'manaSpentFromSubtype',
   /** "If at least three colorless mana was spent to cast this spell" (Desecrate Reality, CR 601.2h): the engine's `colorlessManaSpentAtLeast`. */
@@ -5732,6 +5765,8 @@ export const STATIC_KINDS = [
   'grantKeywordsOfCards',
   /** "You may spend mana as though it were mana of any color to pay the activation costs of this artifact's abilities" (Manascape Refractor, CR 609.4b): the engine's `abilitiesPayAsAnyColor`. */
   'abilitiesPayAsAnyColor',
+  /** "You may spend mana as though it were mana of any color" (Chromatic Orrery, CR 609.4b): the engine's `spendManaAsAnyColor`. */
+  'spendManaAsAnyColor',
   /** "For each {B} in a cost, you may pay 2 life rather than pay that mana" (K'rrik, Son of Yawgmoth; CR 107.4f, 118.3): the engine's `payLifeForColoredMana`. */
   'payLifeForColoredMana',
   /** "You may cast artifact spells as though they had flash" (CR 601.3b, D-139): the engine's `castAsThoughFlash`. */
@@ -5786,6 +5821,8 @@ export const STATIC_KINDS = [
   'instantSpeedLoyalty',
   /** "You may activate equip abilities any time you could cast an instant" (CR 702.6a, 602.5d): the engine's `instantSpeedEquip`. */
   'instantSpeedEquip',
+  /** "You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns" (CR 118.9): the engine's `firstEquipCostReplacement`. */
+  'firstEquipCostReplacement',
   /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
   'opponentsSkipExtraTurns',
   /** "If a player would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `playersSkipExtraTurns`. */
@@ -5827,6 +5864,8 @@ export const STATIC_KINDS = [
   'cantCastThis',
   /** "Your opponents can't cast spells during your turn" (CR 101.2, D-179): the engine's `opponentsCantCastOnYourTurn`. */
   'opponentsCantCastOnYourTurn',
+  /** "Each opponent can cast spells only any time they could cast a sorcery" (CR 101.2, 307.1): the engine's `opponentsCastAtSorcerySpeed`. */
+  'opponentsCastAtSorcerySpeed',
   /** "Your opponents can't cast spells with mana value 3 or less" (CR 101.2, D-282): the engine's `opponentsCantCastSpells`. */
   'opponentsCantCastSpells',
   /** "Each opponent who cast a spell this turn can't attack with creatures" (CR 101.2, 508.1c, Angelic Arbiter): the engine's `opponentsCantAttack`. */
@@ -6175,6 +6214,7 @@ export const AMOUNT_KINDS = [
   'cardTypesAmongTriggerCards',
   /** "The number of profit votes" (CR 701.38a, D-194): the engine's `votesFor`. */
   'votesFor',
+  'highestSecretNumber',
   /** "For each vote they received" (CR 701.38a, Círdan the Shipwright): the engine's `votesReceived`. */
   'votesReceived',
   /** "That many stun counters" for the votes for a creature (CR 701.38a, Trap the Trespassers): the engine's `votesForObject`. */
@@ -6281,6 +6321,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'overload',
   'evoke',
   'dash',
+  'warp',
   'bestow',
   'mutate',
   'spectacle',
@@ -6292,6 +6333,8 @@ export const CAST_ALTERNATIVE_KINDS = [
   'madness',
   'miracle',
   'foretell',
+  // Airbend (CR 701.65a): {2} rather than the mana cost, of a card the permission of `mayPlay.airbend` names.
+  'airbend',
   'morph',
   'disguise',
   'tapPermanents',
@@ -6507,6 +6550,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersWithX: true,
   copyEntersAddsTypes: true,
   copyEntersTapped: true,
+  copyEntersKeepsOwn: true,
   copyEntersManaSpent: true,
   populateTapped: true,
   copyEntersFromGraveyard: true,
@@ -6781,6 +6825,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   putFromHandOnTop: true,
   payLifeOrPutOnTop: true,
   putFromGraveyardOnTop: true,
+  exchangeHandWithLibraryTop: true,
+  secretNumbers: true,
   putFromHandOnBottom: true,
   cantAttackPlaneswalkers: true,
   youCantAttackPlayers: true,
@@ -6898,6 +6944,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   mayPlayCounterCard: true,
   putOneOfTriggerCards: true,
   copyOneOfTriggerCards: true,
+  copyEachOfTriggerCards: true,
   fight: true,
   castFree: true,
   castCard: true,
@@ -7061,6 +7108,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   choosesTargets: true,
   cycled: true,
   exerted: true,
+  countersSpell: true,
   ringTempted: true,
   dungeonCompleted: true,
   expend: true,
@@ -7310,6 +7358,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asTurnedFaceUp: true,
   asTurnedFaceUpAttach: true,
   asTransforms: true,
+  asTransformsEmblem: true,
   asEntersChoose: true,
   asAttachedChoose: true,
   asEntersRemoveCounters: true,
@@ -7320,6 +7369,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asEntersEmblem: true,
   wouldDie: true,
   exileInsteadOfOpponentGraveyard: true,
+  exileLinkedInsteadOfOpponentGraveyard: true,
   exileUncycledCyclingCardInsteadOfGraveyard: true,
   exileInsteadOfGraveyard: true,
   shuffleIntoLibraryInsteadOfGraveyard: true,
@@ -7343,6 +7393,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   loseGameInstead: true,
   countersPlus: true,
   countersDouble: true,
+  countersHalve: true,
   playerCountersPlus: true,
   othersEnterWithCounters: true,
   tokensInstead: true,

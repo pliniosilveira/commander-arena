@@ -5,6 +5,7 @@ import { literal, pattern, quiet, sequence } from '../../combinators';
 import type { IrAmount, IrNoun } from '../../ir/types';
 import { BOUNDARY, spellPhrase } from '../noun/phrases';
 import { defineRule, quietly, spanned } from '../registry';
+import { makeNoun } from '../trigger/subjects';
 import { type Clauses, makeClause } from './operands';
 
 const ID = 'effect.copy-spell-twice';
@@ -77,5 +78,55 @@ export const EFFECT_COPY_SPELL_TWICE = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.copy-spell-per-earlier-spell`: "copy it for each other instant and sorcery spell you've cast before it this turn. You may choose new targets for the copies." (Thousand-Year
+ * Storm; CR 707.10, 707.10c, 601.2i). The engine's `copySpell` of the spell of the cast trigger, with a count of the controller's instant and sorcery spells cast before it this
+ * turn. Not read: another card type, every player's spells, "after it", no permission to choose new targets.
+ */
+export const EFFECT_COPY_SPELL_PER_EARLIER_SPELL = defineRule<Clauses>({
+  id: 'effect.copy-spell-per-earlier-spell',
+  family: 'effect',
+  leading: ['copy'],
+  cites: [
+    'CR 707.10 (Copying Objects)',
+    'CR 707.10c (Copying Objects)',
+    'CR 601.2i (Casting Spells)',
+  ],
+  examples: [
+    "copy it for each other instant and sorcery spell you've cast before it this turn. you may choose new targets for the copies",
+  ],
+  rejects: [
+    "copy it for each other instant and sorcery spell you've cast before it this turn",
+    "copy it for each instant and sorcery spell you've cast this turn. you may choose new targets for the copies",
+    "copy it for each other spell you've cast before it this turn. you may choose new targets for the copies",
+    'copy it for each other instant and sorcery spell cast before it this turn. you may choose new targets for the copies',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.copy-spell-per-earlier-spell';
+    const r = sequence(
+      pattern(
+        /copy it for each other instant and sorcery spell you(?:'|’)ve cast before it this turn/iu,
+      ),
+      quiet(
+        pattern(
+          /\. you may choose new targets for the copies(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu,
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const spell = makeNoun(id, span, 'triggerSubject', { raw: 'it' });
+    const flag = { kind: 'flag', value: true, span, rule: id } as const;
+    return {
+      ok: true,
+      value: [makeClause(id, 'copySpell', { spell, newTargets: flag, castBefore: flag }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 // Read quietly: a copy line this rule does not read keeps the diagnostic of `effect.copy-spell`.
-export const COPY_SPELL_TWICE_EFFECT_RULES = [EFFECT_COPY_SPELL_TWICE].map(quietly);
+export const COPY_SPELL_TWICE_EFFECT_RULES = [
+  EFFECT_COPY_SPELL_TWICE,
+  EFFECT_COPY_SPELL_PER_EARLIER_SPELL,
+].map(quietly);

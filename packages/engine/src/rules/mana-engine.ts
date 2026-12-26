@@ -21,6 +21,7 @@ import type { ManaColor, ManaObject, ManaRestriction, ManaRider } from '../mana/
 import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy, patchSeat } from '../state/ops';
 import type { GameObject, GameState, StepId } from '../state/types';
+import { manaAbilityCostSymbols } from './activate-adjust';
 import { derive } from './derive';
 import { runImmediateEffects } from './effects';
 import {
@@ -47,7 +48,7 @@ import {
   tapXFilterOf,
   withProducedMana,
 } from './mana-abilities';
-import { doubledOutcome, manaDoublings } from './mana-double';
+import { manaMultiplier, multipliedOutcome } from './mana-double';
 import {
   acceptedCombination,
   canonicalCombination,
@@ -75,7 +76,7 @@ export {
   wouldBeSummoningSick,
 } from './mana-abilities';
 
-import { abilitiesPayAsAnyColor } from './ability-any-color';
+import { abilitiesPayAsAnyColor, withAbilityAnyMana, withAnyColorMana } from './ability-any-color';
 import { controllerOf } from './control';
 
 export { payableSources, paymentSources, planFor } from './mana-sources';
@@ -96,10 +97,13 @@ function poolPayment(
     pool: getSeat(state, seat).manaPool,
     sources: [],
     lifeAvailable: 0,
+    ...withAnyColorMana(state, seat),
     // Manascape Refractor (CR 609.4b): mana of any color may pay the cost of an ability of a permanent that says so.
-    spell: abilitiesPayAsAnyColor(state, obj)
-      ? { ability: true, anyColor: true }
-      : { ability: true },
+    spell: {
+      ability: true,
+      ...(abilitiesPayAsAnyColor(state, obj) ? { anyColor: true as const } : {}),
+      ...withAbilityAnyMana(state, seat, obj),
+    },
   });
 }
 
@@ -116,7 +120,7 @@ export function canActivateManaAbility(
   seat: SeatId,
 ): boolean {
   if (!canPayPhysicalCosts(state, obj, ability, seat)) return false;
-  const symbols = manaCostSymbols(ability);
+  const symbols = manaAbilityCostSymbols(state, seat, obj, manaCostSymbols(ability));
   return symbols.length === 0 || poolPayment(state, seat, symbols, obj) !== null;
 }
 
@@ -459,23 +463,23 @@ export function activateManaAbility(
     : perValue !== null
       ? // CR 614.1a (Mana Reflection): the mana of the mana value is made twice as much too.
         {
-          chosen: doubledOutcome(
+          chosen: multipliedOutcome(
             Array.from({ length: sacrificedValue }, () => perValue.mana),
-            manaDoublings(state, obj, found.ability),
+            manaMultiplier(state, obj, found.ability),
           ),
         }
       : sacrificedColors !== null
         ? // CR 614.1a (Mana Reflection): the mana the sacrificed permanents name is made twice as much too.
-          { chosen: doubledOutcome(sacrificedColors, manaDoublings(state, obj, found.ability)) }
+          { chosen: multipliedOutcome(sacrificedColors, manaMultiplier(state, obj, found.ability)) }
         : xChosen !== null
           ? // CR 614.1a (Mana Reflection): the mana the permanents tapped as the cost name is made twice as much too.
-            { chosen: doubledOutcome(xChosen, manaDoublings(state, obj, found.ability)) }
+            { chosen: multipliedOutcome(xChosen, manaMultiplier(state, obj, found.ability)) }
           : removesAny && found.ability.production.kind === 'anyCombinationRemoved'
             ? // CR 614.1a (Mana Reflection): the mana the counters removed as the cost name is made twice as much too.
               {
-                chosen: doubledOutcome(
+                chosen: multipliedOutcome(
                   canonicalCombination(combination ?? []),
-                  manaDoublings(state, obj, found.ability),
+                  manaMultiplier(state, obj, found.ability),
                 ),
               }
             : removesAny
@@ -495,7 +499,7 @@ export function activateManaAbility(
   const chosen = picked.chosen;
   const snow = derive(state, obj).supertypes.includes('snow');
   let working = state;
-  const symbols = manaCostSymbols(found.ability);
+  const symbols = manaAbilityCostSymbols(working, seat, obj, manaCostSymbols(found.ability));
   if (symbols.length > 0) {
     // CR 605.3a, 118.3: the cost is paid from the mana already in the pool.
     const plan = poolPayment(working, seat, symbols, obj);

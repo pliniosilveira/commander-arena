@@ -83,6 +83,8 @@ export const FOR_EACH_AMOUNTS = [
   // Exit from Exile deck (Journey to the Lost City): the creature cards the exile before it exiled.
   'amount.for-each-creature-card-among-those-cards',
   'amount.for-each-counter',
+  // Chromatic Orrery (CR 105.2): the colors among the permanents a group names.
+  'amount.for-each-color',
   // Moira Brown, Guide Author (CR 122.1): the counters of one kind among the permanents a group names.
   'amount.for-each-counter-among',
   // Otharri, Suns' Glory (CR 122.1): the experience counters the controller has.

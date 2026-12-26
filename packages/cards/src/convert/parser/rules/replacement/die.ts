@@ -323,6 +323,47 @@ export const REPLACEMENT_EXILE_INSTEAD_OF_OPPONENT_GRAVEYARD = defineRule<IrAbil
 });
 
 /**
+ * `replacement.exile-linked-instead-of-opponent-graveyard`: "If a card you didn't control would be put into an opponent's graveyard from anywhere, exile it instead." (Valgavoth, Terror
+ * Eater; CR 614.1a, 400.3, 607.2a). The engine's `exileLinkedInsteadOfOpponentGraveyard`. Not read: "a card" alone, a counter, your graveyard, a zone other than anywhere.
+ */
+export const REPLACEMENT_EXILE_LINKED_INSTEAD_OF_OPPONENT_GRAVEYARD = defineRule<IrAbility>({
+  id: 'replacement.exile-linked-instead-of-opponent-graveyard',
+  family: 'replacement',
+  leading: ['if'],
+  cites: ['CR 614.1a (Replacement Effects)', 'CR 400.3 (General)', 'CR 607.2a (Linked Abilities)'],
+  examples: [
+    "If a card you didn't control would be put into an opponent's graveyard from anywhere, exile it instead.",
+    'If a card you didn’t control would be put into an opponent’s graveyard from anywhere, exile it instead.',
+  ],
+  rejects: [
+    "If a card you didn't control would be put into an opponent's graveyard from anywhere, exile it instead",
+    "If a card you didn't own would be put into an opponent's graveyard from anywhere, exile it instead.",
+    "If a card you didn't control would be put into your graveyard from anywhere, exile it instead.",
+    "If a creature you didn't control would be put into an opponent's graveyard from anywhere, exile it instead.",
+    "If a card you didn't control would be put into an opponent's graveyard from the battlefield, exile it instead.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.exile-linked-instead-of-opponent-graveyard';
+    const r = spanned(
+      pattern(
+        /if a card you didn['’]t control would be put into an opponent['’]s graveyard from anywhere, exile it instead\./iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = r.value.span;
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'wouldExileLinkedInsteadOfOpponentGraveyard',
+      args: {},
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
+/**
  * `replacement.exile-instead-of-own-graveyard`: "If ~ would be put into a graveyard from anywhere, exile it instead." (issue 839, Luminous Phantom; CR 614.1a, 614.6, 400.3): the
  * replacement effect of the object itself, for the card going to a graveyard from any zone. The engine's `exileInsteadOfGraveyard`. Not read: another object ("a creature", "a card"), a
  * zone other than anywhere, "instead exile it" with a counter or another clause, a missing end.
@@ -414,6 +455,7 @@ export const REPLACEMENT_EXILE_UNCYCLED_CYCLING_CARD = defineRule<IrAbility>({
 export const DIE_REPLACEMENT_RULES = [
   REPLACEMENT_WOULD_DIE,
   REPLACEMENT_EXILE_INSTEAD_OF_OPPONENT_GRAVEYARD,
+  REPLACEMENT_EXILE_LINKED_INSTEAD_OF_OPPONENT_GRAVEYARD,
   REPLACEMENT_EXILE_INSTEAD_OF_OWN_GRAVEYARD,
   REPLACEMENT_EXILE_UNCYCLED_CYCLING_CARD,
 ];

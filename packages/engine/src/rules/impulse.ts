@@ -98,9 +98,14 @@ export function runExileTop(
   // CR 608.2c (Journey to the Lost City): a creature card that really goes to exile counts, "for each creature card among those cards" (a card in a library is never a token).
   const moves = moveInstructions(top, 'exile').map((m) => {
     const card = m.kind === 'move' ? state.objects[m.object] : undefined;
-    return card !== undefined && derive(state, card).types.includes('creature')
-      ? { ...m, countsCreatureCard: true as const }
-      : m;
+    if (card === undefined) return m;
+    const types = derive(state, card).types;
+    const kind = types.includes('land') ? ('land' as const) : ('nonland' as const);
+    return {
+      ...m,
+      countsExiledKind: kind,
+      ...(types.includes('creature') ? { countsCreatureCard: true as const } : {}),
+    };
   });
   // CR 607.2a, 611.2a (Furious Rise): "until you exile another card with this enchantment": exiling another card with the permanent's linked ability ends the permission to play the one before.
   const exiling =
@@ -228,6 +233,10 @@ export function runMayPlay(
           effect.byOwner === true ? (state.objects[id]?.owner ?? res.controller) : res.controller,
         // Lorehold group 1: "you may cast it this turn" is no permission to play a land.
         ...(effect.castOnly === true ? { castOnly: true as const } : {}),
+        // Warp (CR 702.185a): "after the current turn has ended".
+        ...(effect.afterThisTurn === true ? { afterTurn: state.turn.number } : {}),
+        // Airbend (CR 701.65a).
+        ...(effect.airbend === true ? { airbend: true as const } : {}),
         // Issue 101 (Neriv): "during any turn you attacked with a commander".
         ...(effect.duringTurnsAttackedWithCommander === true
           ? { whenAttackedWithCommander: true as const }

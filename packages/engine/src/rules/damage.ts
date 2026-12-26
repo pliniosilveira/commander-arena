@@ -20,7 +20,7 @@ import { getSeat, loseLifeBy, patchObject, seatsInOrder } from '../state/ops';
 import type { GameObject, GameState, PendingTrigger } from '../state/types';
 import { controllerOf } from './control';
 import { gainControlOfEach } from './control-effects';
-import { counterBonuses } from './counter-bonus';
+import { counterBonuses, counterCountOn } from './counter-bonus';
 import { counterRemovalLocked } from './counter-lock';
 import { counterBlocked, counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
@@ -629,8 +629,18 @@ export function dealDamageAsking(
           // are not damage, so lethal damage (CR 704.5g) does not count them; toughness does.
           // D-380 (CR 122.6, 101.2): a creature that can't have -1/-1 counters gets none; the damage is still dealt (lifelink still gains), it just marks nothing.
           if (!counterBlocked(state, obj, '-1/-1')) {
-            counters['-1/-1'] = (counters['-1/-1'] ?? 0) + amount;
-            events.push({ kind: 'counterAdded', object: to.id, counter: '-1/-1', count: amount });
+            // CR 614.1a, 120.3d: the source's controller puts them, so effects on the number put on reach them.
+            const put = counterCountOn(
+              state,
+              obj,
+              '-1/-1',
+              amount,
+              info?.controller ?? controllerOf(state, obj),
+            );
+            if (put > 0) {
+              counters['-1/-1'] = (counters['-1/-1'] ?? 0) + put;
+              events.push({ kind: 'counterAdded', object: to.id, counter: '-1/-1', count: put });
+            }
           }
         } else {
           // CR 120.3e: damage is marked on a creature.

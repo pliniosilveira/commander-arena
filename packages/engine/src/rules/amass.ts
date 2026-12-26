@@ -110,16 +110,19 @@ export function runAmass(
   if (picked === undefined || obj === undefined) return { ...done(next, events), lastMoved: [] };
   if (ins.amount > 0) {
     const put = counterCountOn(next, obj, '+1/+1', ins.amount, seat);
-    next = patchObject(next, picked, {
-      counters: { ...obj.counters, '+1/+1': (obj.counters['+1/+1'] ?? 0) + put },
-    });
-    events.push({
-      kind: 'counterAdded',
-      object: picked,
-      counter: '+1/+1',
-      count: put,
-      by: seat,
-    });
+    // CR 614.6: an effect that halves them to nothing leaves no counter.
+    if (put > 0) {
+      next = patchObject(next, picked, {
+        counters: { ...obj.counters, '+1/+1': (obj.counters['+1/+1'] ?? 0) + put },
+      });
+      events.push({
+        kind: 'counterAdded',
+        object: picked,
+        counter: '+1/+1',
+        count: put,
+        by: seat,
+      });
+    }
   }
   // "If it isn't a [subtype], it becomes a [subtype] in addition to its other types."
   if (!derive(next, obj).subtypes.includes(ins.subtype)) {

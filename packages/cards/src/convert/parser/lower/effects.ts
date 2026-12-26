@@ -35,6 +35,7 @@ import {
   revealCopyCreaturesLowering,
   revealEachTokenLowering,
 } from './ahoy-g10';
+import { AIRBEND_LOWERINGS } from './airbend';
 import { ALEXANDER_LOWERINGS } from './alexander';
 import { lowerAmount } from './amounts';
 import { ANGEL_LOWERINGS } from './angels';
@@ -82,6 +83,7 @@ import { CHOOSE_ONE_OF_THEM_LOWERINGS } from './choose-one-of-them';
 import { CHOOSE_PER_OPPONENT_LOWERINGS } from './choose-per-opponent';
 import { CHOOSE_PER_OPPONENT_COPY_LOWERINGS } from './choose-per-opponent-copy';
 import { CHOSEN_COLOR_MANA_LOWERINGS } from './chosen-color-mana';
+import { EVADE_CHOSEN_COLOR, SHIELD_FROM_CHOSEN_COLOR } from './chosen-color-shield';
 import { CLASH_DEFENDING_LOWERINGS } from './clash-defending';
 import { amountArg, arg, type Effects, eachObject, failure, operand } from './clauses';
 import { CLOAK_LOWERINGS } from './cloak';
@@ -445,6 +447,7 @@ import { TIME_LOWERINGS } from './time';
 import { TIMEY_LOWERINGS } from './timey';
 import { TOKEN_CONTROL_LOWERINGS } from './token-control';
 import { lowerTokenAbilities, tokenRulesText } from './tokens';
+import { TOP1500_G6_LOWERINGS } from './top1500-g6';
 import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import { TURF_WAR_LOWERINGS } from './turf-war';
@@ -1081,7 +1084,8 @@ function lowerDamage(clause: IrClause, ctx: LowerContext): LowerResult<Effects> 
     // "Each other creature" leaves out the source of the ability, not the creature that deals the damage: it cannot
     // be said of another source (stage P28). Stage P34 (D-152): with the creature a target, the engine says which one is left out
     // (`except`): "Target creature you control deals damage equal to its power to each other creature and each opponent."
-    if (from !== undefined && item.other) {
+    // "Each other opponent" is another than the player the event is about, not than the source (Kediss, CR 102.2): read as any recipient.
+    if (from !== undefined && item.other && item.det !== 'eachOpponent') {
       // D-446 (CR 115.3, 601.2c): "Target creature you control deals damage equal to its power to another target creature": "another" is a target that is not the target
       // of the slot before it, the creature that deals the damage; the engine's `differentFrom`.
       if (from.kind === 'target' && item.det === 'target' && itemsOf(to).length === 1) {
@@ -2865,6 +2869,18 @@ const CHOOSE_CREATURE_TYPE: Lowering<IrClause, Effects> = {
   }),
 };
 
+/** "That many" (of the cards discarded, alone or less a number) read as each player's own discard; null for any other amount. */
+function ownDiscardCount(amount: Amount): Amount | null {
+  if (typeof amount !== 'object') return null;
+  if (amount.kind === 'minus') {
+    const of = ownDiscardCount(amount.of);
+    return of === null ? null : { kind: 'minus', of, by: amount.by };
+  }
+  return amount.kind === 'thisWay' && amount.what === 'discarded'
+    ? { kind: 'thisWay', what: 'discardedByAffected' }
+    : null;
+}
+
 function playerVerb(
   verb:
     | 'draw'
@@ -2901,7 +2917,13 @@ function playerVerb(
         // "Each player discards their hand" (Lorehold group 3, CR 701.9a): each player discards the hand they have as their instruction comes up, so the count is not the controller's.
         // "Discard all the cards in your hand" (CR 701.9a, 608.2c): the same whole-hand discard, whose cards "that many" counts afterwards.
         if (player.value.kind !== 'you' || arg(clause, 'allCards') !== undefined) {
-          if (arg(clause, 'allCards') !== undefined) ctx.thisWay = 'discarded';
+          if (arg(clause, 'allCards') !== undefined) {
+            ctx.thisWay = 'discarded';
+            // Several players discard: "that many" of a draw by the same players is each one's own number (CR 608.2c).
+            ctx.eachDiscarded = ['eachPlayer', 'eachOpponent'].includes(player.value.kind)
+              ? JSON.stringify(player.value)
+              : null;
+          }
           return {
             ok: true,
             value: [{ kind: 'discard', player: player.value, count: 0, hand: true }],
@@ -2929,6 +2951,17 @@ function playerVerb(
       const amount = amountArg(clause, 'amount', ctx);
       ctx.theirPlayer = null;
       if (!amount.ok) return amount;
+      // Dark Deal: "Each player discards all the cards in their hand, then draws that many cards minus one": each player's own discard, not the total.
+      if (verb === 'draw' && ctx.eachDiscarded === JSON.stringify(player.value)) {
+        const own = ownDiscardCount(amount.value);
+        if (own !== null) {
+          return {
+            ok: true,
+            value: [{ kind: 'draw', player: player.value, count: own }],
+            rule: clause.rule,
+          };
+        }
+      }
       // "Each opponent loses life equal to the life that player lost this turn" (D-365, CR 119.3): the amount of another player than "you" (who is "that
       // player"), of a loss of life; each affected player's own number.
       if (
@@ -5231,6 +5264,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   LOOK_TAKE_ONE_BOTTOM,
   PUMP,
   BECOME_CHOSEN_COLOR,
+  SHIELD_FROM_CHOSEN_COLOR,
+  EVADE_CHOSEN_COLOR,
   PUMP_EITHER,
   GRANT_KEYWORD,
   GRANT_ABILITY,
@@ -5506,6 +5541,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...BOTTOM_GRAVEYARD_LOWERINGS,
   ...TEN_MASTERS_LOWERINGS,
   ...ELVEN_COUNCIL_LOWERINGS,
+  ...TOP1500_G6_LOWERINGS,
   // Quandrix Unlimited deck, group D2: reveal X cards or until X cards of a kind, the cards of the kind onto the battlefield tapped.
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
@@ -5610,6 +5646,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVIVAL_TRANCE_LOWERINGS,
   ...GRAVECAST_LOWERINGS,
   ...GRAVEYARD_CAST_LOWERINGS,
+  ...AIRBEND_LOWERINGS,
   ...CANT_GAIN_LIFE_LOWERINGS,
   // Flare of Fortitude: "Until end of turn, your life total can't change".
   ...LIFE_TOTAL_LOCK_LOWERINGS,

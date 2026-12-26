@@ -4,7 +4,7 @@
 // cannot be paid and the card has an enters ability worth the mana; Dash when the ordinary cast cannot be
 // paid, or in the first main phase when nothing untapped can block the creature. Every cast it makes is one
 // the engine lists (the agent never sends an option the engine did not offer).
-import type { Action, NamedAlternativeKind } from '@commander-arena/engine';
+import type { Action, CardDefinition, NamedAlternativeKind } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { chooseNamedAlternative } from '../src/casual-alt-costs';
@@ -434,5 +434,143 @@ describe('Overload of a counterspell', () => {
     expect(choose([])).toBeUndefined();
     expect(choose([0])).toBeUndefined();
     expect(choose([1])).toBe('overload');
+  });
+});
+
+describe('Warp', () => {
+  const WARPER: CardDefinition = {
+    oracleId: null,
+    support: 'supported',
+    name: 'SYNTHETIC Warp Scout',
+    layout: 'normal',
+    colorIdentity: ['R'],
+    faces: [
+      {
+        name: 'SYNTHETIC Warp Scout',
+        manaCost: ['3', 'R'],
+        supertypes: [],
+        types: ['creature'],
+        subtypes: ['Scout'],
+        colors: ['R'],
+        power: 2,
+        toughness: 2,
+        loyalty: null,
+        defense: null,
+        oracleText: 'Warp {R}',
+        abilities: [],
+        spell: null,
+        alternativeCosts: [{ kind: 'warp', cost: [{ kind: 'mana', symbols: ['R'] }] }],
+      },
+    ],
+  } as unknown as CardDefinition;
+  const board = (lands: number) =>
+    scenario()
+      .define(WARPER)
+      .seat(0)
+      .hand(WARPER.name)
+      .battlefield('Mountain', { count: lands })
+      .build();
+
+  test('only the warp cost payable: warped', async () => {
+    const g = board(1);
+    expect(await answer(g)).toEqual({
+      kind: 'castSpell',
+      object: g.id(WARPER.name),
+      alternative: 'warp',
+    });
+  });
+
+  test('the full cost payable: the ordinary cast', async () => {
+    const g = board(4);
+    expect(await answer(g)).toEqual({ kind: 'castSpell', object: g.id(WARPER.name) });
+  });
+});
+
+describe('Airbend', () => {
+  const AIRBENT: CardDefinition = {
+    oracleId: null,
+    support: 'supported',
+    name: 'SYNTHETIC Airbent Scout',
+    layout: 'normal',
+    colorIdentity: ['R'],
+    faces: [
+      {
+        name: 'SYNTHETIC Airbent Scout',
+        manaCost: ['4', 'R', 'R'],
+        supertypes: [],
+        types: ['creature'],
+        subtypes: ['Scout'],
+        colors: ['R'],
+        power: 6,
+        toughness: 6,
+        loyalty: null,
+        defense: null,
+        oracleText: '',
+        abilities: [],
+        spell: null,
+      },
+    ],
+  } as unknown as CardDefinition;
+  // SYNTHETIC: exiles every creature and lets each owner cast it for {2}.
+  const GUST: CardDefinition = {
+    oracleId: null,
+    support: 'supported',
+    name: 'SYNTHETIC Gust',
+    layout: 'normal',
+    colorIdentity: [],
+    faces: [
+      {
+        name: 'SYNTHETIC Gust',
+        manaCost: ['0'],
+        supertypes: [],
+        types: ['sorcery'],
+        subtypes: [],
+        colors: [],
+        power: null,
+        toughness: null,
+        loyalty: null,
+        defense: null,
+        oracleText: '',
+        abilities: [],
+        spell: {
+          effect: {
+            kind: 'sequence',
+            effects: [
+              {
+                kind: 'exile',
+                objects: { kind: 'each', filter: { zone: 'battlefield', types: ['creature'] } },
+              },
+              {
+                kind: 'mayPlay',
+                objects: { kind: 'moved' },
+                byOwner: true,
+                castOnly: true,
+                airbend: true,
+                lasts: 'whileExiled',
+              },
+            ],
+          },
+        },
+      },
+    ],
+  } as unknown as CardDefinition;
+
+  test('the airbent creature is cast from exile for {2}', async () => {
+    const g = scenario()
+      .define(AIRBENT)
+      .define(GUST)
+      .seat(0)
+      .hand(GUST.name)
+      .battlefield(AIRBENT.name)
+      .battlefield('Mountain', { count: 2 })
+      .build();
+    g.act(0).cast(GUST.name, { pay: true });
+    g.passAll();
+    g.expect.zone(AIRBENT.name, 'exile');
+    expect(await answer(g)).toEqual({
+      kind: 'castSpell',
+      object: g.id(AIRBENT.name),
+      alternative: 'airbend',
+    });
   });
 });

@@ -287,6 +287,10 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'resolvingCardName') return chooseResolvingCardName(view, d);
   // D-451 (CR 702.16, 608.2d): "gains protection from the color of your choice", the color that threatens the protected permanents (casual-protection.ts).
   if (d.purpose === 'protectionColor') return chooseProtectionColor(view, d);
+  // Skrelv: "Choose a color" before "hexproof from that color" and "can't be blocked by creatures of that color": the same question, the color that threatens most.
+  if (d.purpose === 'resolvingColor' && /hexproof from that color/i.test(d.sourceOracleText)) {
+    return chooseProtectionColor(view, d);
+  }
   // D-514 (CR 702.16a, 608.2d): "gains protection from the card type of your choice", the card type that threatens the protected permanents (casual-protection.ts).
   if (d.purpose === 'protectionCardType') return chooseProtectionCardType(view, d);
   const spelled = new Map(d.options.map((o) => [o.replaceAll('’', "'"), o] as const));

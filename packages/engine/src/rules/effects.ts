@@ -204,6 +204,11 @@ import { landCardsToGraveyard } from './graveyard-lands';
 import { runGraveyardPair, startGraveyardPair } from './graveyard-pair';
 import { runGraveyardUpkeep } from './graveyard-upkeep';
 import { runHandCards, startHandCards } from './hand-cards';
+import {
+  exchangeHandWithLibraryTop,
+  runExchangeTopCards,
+  runOrderReturnedCards,
+} from './hand-library-swap';
 import { runHeldByCounter } from './held-by-counter';
 import { hideawayFields, mayLookAtExiled } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
@@ -215,6 +220,7 @@ import { runGrantPlayFromLibraryTop } from './library-top-grant';
 import {
   costWithAmounts,
   costWithHandSizeX,
+  discardedByAffectedDraws,
   lifeAmountFor,
   millAmountFor,
   resolveMayPayCost,
@@ -239,6 +245,7 @@ import {
 import { runMeld } from './meld';
 import { successorsOf } from './melded';
 import { millCards } from './mill';
+import { millOfferImpossible } from './mill-offer';
 import { runMiracleReveal } from './miracle';
 import { becomeMonarch } from './monarch';
 import { cardCandidates, fixedLimit, isCardZoneChoice, runChooseMove } from './move-choice';
@@ -312,6 +319,7 @@ import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
 import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
 import { runSecretNumberGuess } from './secret-number';
+import { runSecretNumbers, secretNumbersInstruction } from './secret-numbers';
 import { runBlockSameSector } from './sector-block';
 import {
   apnapOrder,
@@ -522,6 +530,11 @@ export function runInstruction(
     };
   }
   if (instruction.kind === 'exileTopOrTake') return runExileTopOrTake(state, res, instruction);
+  if (instruction.kind === 'exchangeTopCards') return runExchangeTopCards(state, res);
+  if (instruction.kind === 'secretNumbers') return runSecretNumbers(state, res, instruction);
+  if (instruction.kind === 'orderReturnedCards') {
+    return runOrderReturnedCards(state, res, instruction);
+  }
   if (instruction.kind === 'chooseCardName') {
     // CR 201.4, 608.2d (Predict, Conundrum Sphinx): the player names a card; the options are only suggestions, the names of the cards the chooser owns (`ownedCardNames`).
     if (instruction.chosen !== null) return done(state);
@@ -1004,6 +1017,8 @@ export function runInstruction(
     }
     // D-187: "you may sacrifice one or more Treasures" with no Treasure to sacrifice: there is nothing to say yes to (CR 701.21), so nothing is asked.
     const offered = instruction.effect;
+    // CR 701.17b: a mill of more cards than the library holds can't be chosen.
+    if (millOfferImpossible(state, res.controller, offered)) return done(state);
     if (
       offered.kind === 'sacrifice' &&
       offered.objects.kind === 'choose' &&
@@ -1338,6 +1353,10 @@ export function runInstruction(
       instruction.countsCreatureCard === true &&
       result.newObject !== null &&
       hidden.objects[result.newObject]?.zone === 'exile';
+    const countedKind =
+      result.newObject !== null && hidden.objects[result.newObject]?.zone === 'exile'
+        ? instruction.countsExiledKind
+        : undefined;
     const countedArtifactOrLand =
       instruction.countsArtifactOrLandCard === true &&
       result.newObject !== null &&
@@ -1378,6 +1397,7 @@ export function runInstruction(
       ...(countedNonland ||
       countedReturned ||
       countedCreatureCard ||
+      countedKind !== undefined ||
       countedArtifactOrLand ||
       countedToHand ||
       exiledPower !== undefined ||
@@ -1392,6 +1412,8 @@ export function runInstruction(
               ...(exiledCreature ? { exiledCreatures: 1 } : {}),
               ...(exiledCreatureLeft ? { exiledCreaturesLeft: 1 } : {}),
               ...(countedCreatureCard ? { exiledCreatureCards: 1 } : {}),
+              ...(countedKind === 'land' ? { exiledTopLandCards: 1 } : {}),
+              ...(countedKind === 'nonland' ? { exiledTopNonlandCards: 1 } : {}),
               ...(countedArtifactOrLand ? { exiledArtifactOrLandCards: 1 } : {}),
               ...(exiledPower === undefined
                 ? {}
@@ -1650,6 +1672,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     ...(res.thisWay === undefined ? {} : { thisWay: res.thisWay }),
     ...(res.votes === undefined ? {} : { votes: res.votes }),
     ...(res.voteCast === undefined ? {} : { voteCast: res.voteCast }),
+    ...(res.secretNumbers === undefined ? {} : { secretNumbers: res.secretNumbers }),
     ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
     ...(res.diceResults === undefined ? {} : { diceResults: res.diceResults }),
     ...(res.coinTally === undefined ? {} : { coinTally: res.coinTally }),
@@ -1736,7 +1759,13 @@ function searchInstructions(
       );
     }
   }
+  // CR 608.2b (Gifts Ungiven): the opponent who picks among the cards found.
+  const [pickSeat] =
+    effect.opponentPicks === undefined
+      ? []
+      : resolvePlayers(state, effect.opponentPicks.chooser, ctx, targets);
   const one = (seat: SeatId) => ({
+    ...(pickSeat === undefined ? {} : { pickSeat }),
     kind: 'search' as const,
     search,
     seat,
@@ -3001,7 +3030,7 @@ function runEffect(
       const ids = resolveObjects(state, effect.objects, ctx, targets).filter((id) =>
         canBeCountered(state, id),
       );
-      for (const id of ids) events.push({ kind: 'countered', object: id });
+      for (const id of ids) events.push({ kind: 'countered', object: id, by: res.controller });
       // CR 701.6a, 614.1a: "exile it instead of putting it into its owner's graveyard": the card exiled is `moved` for the instructions after this one.
       if (effect.exileInstead === true) {
         return { ...done(state, events, moveInstructions(ids, 'exile')), lastMoved: [] };
@@ -3155,12 +3184,18 @@ function runEffect(
         return done(state);
       // CR 122.6, 101.2 (D-380): a permanent that can't have age counters gets none; the cost is then for the age counters it already has (none: nothing to pay).
       const noAge = counterBlocked(state, source, AGE_COUNTER);
-      const age = (source.counters[AGE_COUNTER] ?? 0) + (noAge ? 0 : 1);
-      if (!noAge) {
+      const added = noAge ? 0 : counterCountOn(state, source, AGE_COUNTER, 1, res.controller);
+      const age = (source.counters[AGE_COUNTER] ?? 0) + added;
+      if (added > 0) {
         next = patchObject(next, source.id, {
           counters: { ...source.counters, [AGE_COUNTER]: age },
         });
-        events.push({ kind: 'counterAdded', object: source.id, counter: AGE_COUNTER, count: 1 });
+        events.push({
+          kind: 'counterAdded',
+          object: source.id,
+          counter: AGE_COUNTER,
+          count: added,
+        });
       }
       if (age === 0) return done(next, events);
       // CR 702.24a, 705.2 (Karplusan Minotaur): "Cumulative upkeep—Flip a coin.": the controller flips a coin for each age counter, calling each (once they start they flip them all), or
@@ -5066,6 +5101,28 @@ function runEffect(
         ],
       );
 
+    case 'copyEachOfTriggerCards': {
+      // CR 603.2c, 608.2c, 707.2 (Kambal): a copy of each permanent of the batch, read as it is or as it last was (CR 608.2h), all of them one creation (CR 111.2, 616.1).
+      const parts = (res.triggerCards ?? []).flatMap((id) => {
+        const definition = tokenDefinitionOf(
+          state,
+          { kind: 'copyOf', object: { kind: 'moved' } },
+          { ...ctx, moved: [id] },
+          targets,
+        );
+        return definition === null ? [] : [{ definition, count: 1, original: true }];
+      });
+      if (parts.length === 0) return done(state);
+      const made = makeSettled(state, res, res.controller, parts, effect.tapped === true, flow);
+      if (made.kind === 'asked') return asking(state, made);
+      return {
+        ...done(made.state, made.events, made.front),
+        lastMoved: made.created,
+        createdTokens: [...(res.createdTokens ?? []), ...made.created],
+        performed: made.created.length,
+      };
+    }
+
     case 'populate':
       // CR 701.36 (D-627): the choice of the creature token and its copy come up as the instruction runs (rules/populate.ts).
       return done(
@@ -5709,6 +5766,18 @@ function runEffect(
     }
 
     case 'draw': {
+      // Dark Deal (CR 608.2c): "that many cards minus one" is each affected player's own number of cards discarded.
+      const perSeat = discardedByAffectedDraws(effect.count, ctx);
+      if (perSeat !== null) {
+        return done(
+          state,
+          [],
+          resolvePlayers(state, effect.player, ctx, targets).flatMap((seat) => {
+            const n = perSeat(seat);
+            return n <= 0 ? [] : [{ kind: 'draw' as const, seat, count: n, commanderChoice: null }];
+          }),
+        );
+      }
       const count = amountOf(state, effect.count, ctx, targets);
       // D-217 (CR 121.1, 608.2d): "may draw up to two cards": the player who draws chooses how many.
       if (effect.upTo === true) {
@@ -7047,16 +7116,18 @@ function runEffect(
       const monstrousEvents: GameEvent[] = [];
       if (count > 0 && !blocks(state, counterBlockers(state), source, '+1/+1')) {
         const put = counterCountOn(state, source, '+1/+1', count, ctx.controller);
-        afterCounters = patchObject(afterCounters, source.id, {
-          counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
-        });
-        monstrousEvents.push({
-          kind: 'counterAdded',
-          object: source.id,
-          counter: '+1/+1',
-          count: put,
-          by: ctx.controller,
-        });
+        if (put > 0) {
+          afterCounters = patchObject(afterCounters, source.id, {
+            counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
+          });
+          monstrousEvents.push({
+            kind: 'counterAdded',
+            object: source.id,
+            counter: '+1/+1',
+            count: put,
+            by: ctx.controller,
+          });
+        }
       }
       monstrousEvents.push({ kind: 'becameMonstrous', object: source.id });
       return {
@@ -7078,16 +7149,18 @@ function runEffect(
       const renownEvents: GameEvent[] = [];
       if (count > 0 && !blocks(state, counterBlockers(state), source, '+1/+1')) {
         const put = counterCountOn(state, source, '+1/+1', count, ctx.controller);
-        afterCounters = patchObject(afterCounters, source.id, {
-          counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
-        });
-        renownEvents.push({
-          kind: 'counterAdded',
-          object: source.id,
-          counter: '+1/+1',
-          count: put,
-          by: ctx.controller,
-        });
+        if (put > 0) {
+          afterCounters = patchObject(afterCounters, source.id, {
+            counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
+          });
+          renownEvents.push({
+            kind: 'counterAdded',
+            object: source.id,
+            counter: '+1/+1',
+            count: put,
+            by: ctx.controller,
+          });
+        }
       }
       renownEvents.push({ kind: 'becameRenowned', object: source.id });
       return {
@@ -7970,6 +8043,12 @@ function runEffect(
       );
     }
 
+    case 'secretNumbers':
+      return done(state, [], [secretNumbersInstruction(state)]);
+
+    case 'exchangeHandWithLibraryTop':
+      return exchangeHandWithLibraryTop(state, res);
+
     case 'putFromHandOnBottom':
       // CR 401.4, 608.2d: "any number of cards from your hand on the bottom of your library": none up to the whole hand, in the order the player chooses; the cards put are what the
       // effects after it call "that many" (`moved` starts empty and each move adds its card).
@@ -8123,11 +8202,18 @@ function runEffect(
         // CR 122.1d (Fear of Sleep Paralysis): a counter that can't be removed does not move.
         if (counterRemovalLocked(state, from, counter)) continue;
         delete fromCounters[counter];
-        toCounters = { ...toCounters, [counter]: (toCounters[counter] ?? 0) + count };
-        events.push(
-          { kind: 'counterRemoved', object: from.id, counter, count },
-          { kind: 'counterAdded', object: to.id, counter, count, by: res.controller },
-        );
+        events.push({ kind: 'counterRemoved', object: from.id, counter, count });
+        // CR 122.5, 614.1a: moving a counter puts it on the second permanent, which effects that change the number put on reach.
+        const put = counterCountOn(state, to, counter, count, res.controller);
+        if (put === 0) continue;
+        toCounters = { ...toCounters, [counter]: (toCounters[counter] ?? 0) + put };
+        events.push({
+          kind: 'counterAdded',
+          object: to.id,
+          counter,
+          count: put,
+          by: res.controller,
+        });
       }
       if (events.length === 0) return done(next);
       moved = patchObject(moved, from.id, { counters: fromCounters });
@@ -9052,6 +9138,34 @@ function runEffect(
         if (color === undefined) return done(state);
         const { chosenColor: _chosen, ...fixed } = effect;
         return runContinuous(state, { ...fixed, colors: [color] }, ctx, targets);
+      }
+      // Skrelv (CR 608.2d): "hexproof from that color" and "can't be blocked by creatures of that color": the color `chooseColor` chose is fixed into the effect (CR 611.2c).
+      if (
+        effect.kind === 'grantKeyword' &&
+        effect.keyword.kind === 'hexproofFrom' &&
+        effect.keyword.chosenColor === true
+      ) {
+        const color = ctx.sourceChosen?.color;
+        if (color === undefined) return done(state);
+        return runContinuous(
+          state,
+          { ...effect, keyword: { kind: 'hexproofFrom', colors: [color] } },
+          ctx,
+          targets,
+        );
+      }
+      if (
+        effect.kind === 'restrict' &&
+        effect.blockers?.chosenColor === true &&
+        ctx.sourceChosen?.color !== undefined
+      ) {
+        const { chosenColor: _chosen, ...blockers } = effect.blockers;
+        return runContinuous(
+          state,
+          { ...effect, blockers: { ...blockers, colors: [ctx.sourceChosen.color] } },
+          ctx,
+          targets,
+        );
       }
       // CR 702.16k (Guardian Archon): "gains protection from the chosen player" is protection from the player the source chose secretly, read as the effect resolves.
       if (

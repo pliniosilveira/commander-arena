@@ -34,6 +34,7 @@ import { onceCastGrant } from './cast-once';
 import {
   castForbiddenByOpponentsPermanent,
   castForbiddenByOwnAbility,
+  castHeldToSorceryTiming,
   leastAllowedX,
   withAnnouncedX,
 } from './cast-restrictions';
@@ -276,6 +277,20 @@ function attackedWithTokenThisTurn(state: GameState, seat: SeatId): boolean {
   return state.turnLog.attackedWith.some((a) => a.seat === seat && a.token === true);
 }
 
+/** CR 701.65a (Airbend): whether `seat` may cast `obj`, a card airbent into exile, for {2} rather than its mana cost. */
+function airbendPermitted(state: GameState, seat: SeatId, obj: GameObject): boolean {
+  return (
+    obj.zone === 'exile' &&
+    state.continuousEffects.some(
+      (e) =>
+        e.change.kind === 'playPermission' &&
+        e.change.airbend === true &&
+        e.change.seat === seat &&
+        e.objects.includes(obj.id),
+    )
+  );
+}
+
 export function mayPlayFromExile(
   state: GameState,
   seat: SeatId,
@@ -302,7 +317,8 @@ export function mayPlayFromExile(
     // CR 601.2a, 305.1, 604.1 (Haldan, Avid Arcanist): "you may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them": a permission of a permanent that pays the ordinary cost.
     ((!free && !life && exiledByYouPermitted(state, seat, obj, asLand, face)) ||
       // CR 607.2a, 601.2a (Evendo Brushrazer): "you may play cards exiled with this creature", a permission of a static ability that pays the ordinary cost: no free or life alternative.
-      (!free && !life && linkedExilePlayPermitted(state, seat, obj, asLand)) ||
+      // Valgavoth (CR 118.9): or one whose spells are cast by paying life (`life`).
+      (!free && linkedExilePlayPermitted(state, seat, obj, asLand, life)) ||
       state.continuousEffects.some(
         (e) =>
           e.change.kind === 'playPermission' &&
@@ -311,6 +327,10 @@ export function mayPlayFromExile(
           // Lobelia (CR 118.9, 305.1): a land is played whatever the permission says about the mana cost of a spell: "without paying its mana cost" is no cost to a land.
           (asLand || (e.change.free === true) === free) &&
           (asLand || (e.change.lifeForMana === true) === life) &&
+          // Airbend (CR 701.65a): only the alternative cost `airbend` (`airbendPermitted`).
+          e.change.airbend !== true &&
+          // Warp (CR 702.185a): "after the current turn has ended".
+          (e.change.afterTurn === undefined || state.turn.number > e.change.afterTurn) &&
           // "You may cast it this turn" (Lorehold group 1): a permission to cast is none to play a land.
           !(asLand && e.change.castOnly === true) &&
           // Vivien, Champion of the Wilds (CR 601.2): "you may cast it if it's a creature spell": the permission is for a creature card only.
@@ -845,6 +865,10 @@ export function castZone(
   // CR 702.35a, 702.94a (D-128, D-274): a card is cast for its madness or miracle cost only as that ability resolves
   // (`castExiled`); it is never cast that way from a hand, so `canCast` and the option lists never offer it.
   if (alternative === 'madness' || alternative === 'miracle') return null;
+  // CR 702.185a: "You may cast this card from your hand by paying [warp cost]": from no other zone (not the command zone, a graveyard or exile).
+  if (alternative === 'warp') return obj.zone === 'hand' && obj.owner === seat ? 'hand' : null;
+  // CR 701.65a: an airbent card is cast from exile, by its owner.
+  if (alternative === 'airbend') return airbendPermitted(state, seat, obj) ? 'exile' : null;
   // CR 702.143a (D-128): a foretold card is cast from exile, after the turn it was foretold has ended, for its
   // foretell cost.
   if (alternative === 'foretell') {
@@ -1231,6 +1255,8 @@ export function canCast(
   if (types.includes('land')) return false;
   // CR 101.2 (D-149): "You can't cast ~ during your first, second, or third turns of the game".
   if (castForbiddenByOwnAbility(state, seat, spell)) return false;
+  // CR 101.2, 307.1 (Teferi, Time Raveler): flash and every other permission to cast sooner lose to "only any time they could cast a sorcery".
+  if (!hasSorceryTiming(state, seat) && castHeldToSorceryTiming(state, seat)) return false;
   // CR 101.2 (D-179): "Your opponents can't cast spells during your turn"; (D-282) "... with mana value 3 or less", read with the least X the spell can be cast with.
   // CR 107.3b: a spell cast with a `castOnceEachTurn` permission has X 0, as one cast without paying its mana cost.
   const withX = hasX(spellXCostOf(state, spell, once === null ? alternative : 'free'));
@@ -1474,6 +1500,8 @@ export function canCastDuringResolution(
   if (derive(state, spell).types.includes('land')) return false;
   if (castForbiddenByOwnAbility(state, seat, spell)) return false; // CR 101.2 (D-149)
   if (castForbiddenByOpponentsPermanent(state, seat, spell)) return false; // CR 101.2 (D-179, D-282: a free cast has X 0, CR 107.3b)
+  // CR 608.2g, 307.1: no time while an effect resolves is one they could cast a sorcery (Teferi, Time Raveler).
+  if (castHeldToSorceryTiming(state, seat)) return false;
   const kickedWays = hasKickedTargets(faceOf(state, spell)) ? [false, true] : [false];
   const from = obj.zone;
   const payments = modePayments(state, seat, spell);
@@ -1644,6 +1672,12 @@ export function alternativeCastObjects(
         )
       : []),
     ...freeFromExile,
+    // CR 701.65a: the airbent cards in exile.
+    ...(kind === 'airbend'
+      ? state.exile.filter(
+          (id) => !onAdventure.includes(id) && airbendPermitted(state, seat, getObject(state, id)),
+        )
+      : []),
     // CR 702.170d: the plotted cards of the seat in exile.
     ...(kind === 'free'
       ? state.exile.filter(

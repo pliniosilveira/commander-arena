@@ -214,7 +214,7 @@ describe('describeEvent for the answers', () => {
     expect(text(false)).toBe("You don't pay; Lightning Bolt is countered.");
     expect(text(true, 1)).toBe('Opponent pays {3} so Lightning Bolt is not countered.');
     expect(
-      describeEvent({ kind: 'countered', object: 'o2' as never }, before, before, 0),
+      describeEvent({ kind: 'countered', object: 'o2' as never, by: 1 }, before, before, 0),
     ).toBeNull();
   });
 
@@ -224,7 +224,7 @@ describe('describeEvent for the answers', () => {
       { o1: 'SYNTHETIC Soft Counter', o2: 'Lightning Bolt' },
     );
     expect(
-      describeEvent({ kind: 'countered', object: 'o2' as never }, before, before, 0)?.text,
+      describeEvent({ kind: 'countered', object: 'o2' as never, by: 1 }, before, before, 0)?.text,
     ).toBe("You don't pay; Lightning Bolt is countered.");
   });
 

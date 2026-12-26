@@ -731,6 +731,10 @@ export function amountOf(
   if (amount.kind === 'cardsInHandOfAffected') return 0;
   // D-194: "the number of profit votes": the players who voted for that option in the vote of this resolution (CR 701.38a).
   if (amount.kind === 'votesFor') return ctx.votes?.[amount.option] ?? 0;
+  // Wheel of Misfortune: the highest number every player revealed.
+  if (amount.kind === 'highestSecretNumber') {
+    return Math.max(0, ...(ctx.secretNumbers ?? []).map((n) => n.value));
+  }
   // CR 701.38a, 701.38b (Círdan the Shipwright): the votes for the player who is "you" here (each player, in a `forEachPlayer` that runs as each).
   if (amount.kind === 'votesReceived') return ctx.votes?.[seatOption(ctx.controller)] ?? 0;
   // CR 701.38a, 701.38b (Trap the Trespassers): the votes for the permanent `of` names (as it is now).
@@ -1196,11 +1200,20 @@ export function stateAmountOf(
         !every &&
         types === undefined &&
         amount.otherThanThis !== true &&
-        amount.notFromHand !== true
+        amount.notFromHand !== true &&
+        amount.beforeSubject !== true
       ) {
         return getSeat(state, ctx.controller).spellsCastThisTurn;
       }
-      return state.turnLog.castSpells.filter(
+      const spells = state.turnLog.castSpells;
+      const until =
+        amount.beforeSubject === true
+          ? Math.max(
+              spells.findIndex((s) => s.object === ctx.triggerSubject),
+              0,
+            )
+          : spells.length;
+      return spells.slice(0, until).filter(
         (s) =>
           (every || s.seat === ctx.controller) &&
           (types === undefined || s.types.some((t) => types.includes(t))) &&

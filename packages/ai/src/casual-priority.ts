@@ -245,6 +245,8 @@ export interface Play {
   readonly lifeForMana?: true;
   /** True for the cast that pays the mana a permanent names rather than the mana cost (`alternative: 'manaGrant'`, Fist of Suns). */
   readonly manaGrant?: true;
+  /** True for the cast of an airbent card from exile for {2} (`alternative: 'airbend'`, CR 701.65a): the only way it is cast. */
+  readonly airbend?: true;
   /** CR 702.102a (Fuse): the play that casts both halves of a split card as one spell (the engine's option has `fused` and no face). */
   readonly fused?: true;
   /** The named alternative cost the play pays (Overload, Evoke, Dash, Spectacle: `casual-alt-costs.ts`, D-121, D-124). */
@@ -376,13 +378,19 @@ export function spellPlays(
     const life = o.alternative === 'lifeForMana';
     const free = o.alternative === 'free' || life;
     const granted = o.alternative === 'manaGrant';
-    const alt = o.alternative === undefined || free || granted ? undefined : o.alternative;
+    // CR 701.65a: an airbent card is cast for {2} or not at all, so it is weighed as an ordinary cast.
+    const airbend = o.alternative === 'airbend';
+    const alt =
+      o.alternative === undefined || free || granted || o.alternative === 'airbend'
+        ? undefined
+        : o.alternative;
     const play: Play = {
       obj: asFace(base, o.face),
       face: o.face,
       ...(free ? { free: true } : {}),
       ...(life ? { lifeForMana: true as const } : {}),
       ...(granted ? { manaGrant: true as const } : {}),
+      ...(airbend ? { airbend: true as const } : {}),
       ...(alt === undefined ? {} : { alt }),
       ...(o.permanentType === undefined ? {} : { permanentType: o.permanentType }),
       ...(o.fused === true ? { fused: true as const } : {}),
@@ -397,7 +405,8 @@ export function spellPlays(
     // instant or sorcery with an {X} worth nothing; and a paid one is cast only with some X to spend. D-237: the same
     // for a creature that enters with X +1/+1 counters and dies on arrival at X = 0 (issue 131).
     if (needsPaidX(play.obj)) {
-      if (free || granted || alt !== undefined || !xSpellHasRoom(view, play.obj)) continue;
+      if (free || airbend || granted || alt !== undefined || !xSpellHasRoom(view, play.obj))
+        continue;
     }
     // D-110: a Multikicker spell is cast only with mana to kick it at least once.
     if (
@@ -463,11 +472,13 @@ const GRANTED_MANA_SPEND = 5;
 export const spendOf = (p: Play): number =>
   p.free === true
     ? 0
-    : p.manaGrant === true
-      ? GRANTED_MANA_SPEND
-      : p.alt === undefined
-        ? effectiveCost(p.obj)
-        : alternativeSpend(p.obj, p.alt);
+    : p.airbend === true
+      ? 2
+      : p.manaGrant === true
+        ? GRANTED_MANA_SPEND
+        : p.alt === undefined
+          ? effectiveCost(p.obj)
+          : alternativeSpend(p.obj, p.alt);
 
 export function choosePriorityAction(
   view: GameView,
@@ -520,6 +531,7 @@ export function choosePriorityAction(
         ...(chosen.alt === undefined ? {} : { alternative: chosen.alt }),
         ...(chosen.lifeForMana === true ? { alternative: 'lifeForMana' as const } : {}),
         ...(chosen.manaGrant === true ? { alternative: 'manaGrant' as const } : {}),
+        ...(chosen.airbend === true ? { alternative: 'airbend' as const } : {}),
         ...withFace(chosen.face),
         ...withType(chosen),
       };

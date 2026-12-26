@@ -101,6 +101,8 @@ export interface PaymentRequest {
    * A symbol of one of them in the cost (a hybrid one chosen as that color too) is paid like a Phyrexian symbol of the color; generic mana never is. Absent: none.
    */
   readonly lifeForColors?: readonly Color[];
+  /** CR 609.4b (Chromatic Orrery): every mana the player spends, colorless included, pays a colored symbol of any color. Absent: no such permission. */
+  readonly anyColorMana?: true;
   /** The energy counters the plan may pay in all, for the `energyCost` of the sources it taps; absent means none is asked. */
   readonly energyAvailable?: number;
   readonly spell: SpendTarget;

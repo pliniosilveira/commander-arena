@@ -3,6 +3,7 @@
  * 707.2, D-151, D-225): the permanent a replacement effect `entersAsCopy` lets the entering permanent become a copy of, and the copy effect itself. A card
  * asks as it is moved to the battlefield (`zones.ts`); a token that is a copy of such a permanent asks as it is created (`enter-token.ts`), the same question.
  */
+
 import type { Ability, ObjectFilter, Replacement, Zone } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
@@ -10,6 +11,7 @@ import { allocateTimestamp, patchObject, seatsInOrderAll } from '../state/ops';
 import type { CopiableValues, GameObject, GameState } from '../state/types';
 import { copiableValues, valuesToCopy } from './copiable';
 import { alsoOnFlip, withCopyExceptions } from './copy-exceptions';
+import { counterCountOn } from './counter-bonus';
 import { counterBlocked } from './counter-prevention';
 import { derive } from './derive';
 import { layoutParts } from './layouts';
@@ -142,6 +144,14 @@ export function becomeCopyAsItEnters(
         });
   // CR 707.9a, 707.9b, 205.4a: "except her name is ~ and she's a legendary Trill in addition to her other types": the name the card has itself, and the supertypes added.
   const own = rule.keepName === true ? state.objects[entering] : undefined;
+  // CR 707.9a, 707.9b (Sakashima of a Thousand Faces): "except it has ~'s other abilities": the abilities the permanent has itself, but the one that lets it enter as a copy.
+  const self = rule.keepsOwnAbilities === true ? state.objects[entering] : undefined;
+  const kept =
+    self === undefined
+      ? []
+      : copiableValues(state, self).abilities.filter(
+          (a) => !(a.kind === 'replacement' && a.replacement?.kind === 'entersAsCopy'),
+        );
   // CR 707.9b, 110.5c: what the exceptions give is part of the copiable values of both halves of a flip card (`alsoOnFlip`).
   const finish = (excepted: CopiableValues): CopiableValues => {
     const characteristics =
@@ -161,6 +171,7 @@ export function becomeCopyAsItEnters(
       characteristics,
       abilities: [
         ...excepted.abilities,
+        ...kept,
         ...(rule.gains ?? []).map((keyword) => ({ kind: 'keyword' as const, keyword })),
         // CR 707.9b (Moritte of the Frost): "if it's a creature, ... has changeling": only a copy that is a creature has the keywords.
         ...(characteristics.types.includes('creature')
@@ -222,15 +233,19 @@ export function becomeCopyAsItEnters(
   ) {
     const obj = next.objects[entering];
     // D-380 (CR 122.6, 101.2): a planeswalker that can't have loyalty counters enters without them.
-    if (obj !== undefined && !counterBlocked(next, obj, 'loyalty')) {
+    const put =
+      obj === undefined || counterBlocked(next, obj, 'loyalty')
+        ? 0
+        : counterCountOn(next, obj, 'loyalty', copiedLoyalty, controller);
+    if (obj !== undefined && put > 0) {
       next = patchObject(next, entering, {
-        counters: { ...obj.counters, loyalty: (obj.counters.loyalty ?? 0) + copiedLoyalty },
+        counters: { ...obj.counters, loyalty: (obj.counters.loyalty ?? 0) + put },
       });
       counterEvents.push({
         kind: 'counterAdded',
         object: entering,
         counter: 'loyalty',
-        count: copiedLoyalty,
+        count: put,
         by: controller,
       });
     }

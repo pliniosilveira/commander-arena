@@ -12,11 +12,13 @@
  * Removing is not putting, so nothing here is held back by a "can't have counters" effect (CR 122.6 reads counters put on an object). Moving is removing one counter and putting it on the
  * second object (CR 122.5): the move is not possible when the two are the same permanent, the first has no counter of the kind, or the second can't have it, and then nothing happens.
  */
+
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
+import { counterCountOn } from './counter-bonus';
 import { counterRemovalLocked } from './counter-lock';
 import { counterBlocked } from './counter-prevention';
 import { sourceInfo } from './source-info';
@@ -196,16 +198,19 @@ function takeOne(
   if (ins.mode === 'move' && ins.to !== null) {
     const to = next.objects[ins.to];
     if (to === undefined) return done(state);
-    next = patchObject(next, ins.to, {
-      counters: { ...to.counters, [pick.counter]: (to.counters[pick.counter] ?? 0) + 1 },
-    });
-    events.push({
-      kind: 'counterAdded',
-      object: ins.to,
-      counter: pick.counter,
-      count: 1,
-      by: res.controller,
-    });
+    const put = counterCountOn(state, to, pick.counter, 1, res.controller);
+    if (put > 0) {
+      next = patchObject(next, ins.to, {
+        counters: { ...to.counters, [pick.counter]: (to.counters[pick.counter] ?? 0) + put },
+      });
+      events.push({
+        kind: 'counterAdded',
+        object: ins.to,
+        counter: pick.counter,
+        count: put,
+        by: res.controller,
+      });
+    }
   }
   const again: CounterPick = {
     ...ins,

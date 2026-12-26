@@ -198,7 +198,7 @@ describe('a copy of a spell on the stack (CR 707.10)', () => {
     expect(
       g.eventsSince(mark).filter((e) => e.kind === 'zoneChanged' && e.from === copy?.id),
     ).toHaveLength(0);
-    expect(g.eventsSince(mark)).toContainEqual({ kind: 'countered', object: copy?.id });
+    expect(g.eventsSince(mark)).toContainEqual({ kind: 'countered', object: copy?.id, by: 1 });
     expect(g.find({ name: BOLT, zone: 'graveyard' })).toHaveLength(0);
     g.expect.noObject(BOLT, { zone: 'exile' });
     g.expect.stack([BOLT]);

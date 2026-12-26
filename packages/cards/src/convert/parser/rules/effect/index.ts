@@ -39,6 +39,7 @@ import { AHOY_G3_EFFECT_RULES } from './ahoy-g3';
 import { AHOY_G7_EFFECT_RULES } from './ahoy-g7';
 import { AHOY_G8_EFFECT_RULES } from './ahoy-g8';
 import { AHOY_G10_EFFECT_RULES } from './ahoy-g10';
+import { AIRBEND_EFFECT_RULES } from './airbend';
 import { ALEXANDER_EFFECT_RULES } from './alexander';
 import { ALL_CREATURE_TYPES_RULES } from './all-creature-types';
 import { ANGEL_EFFECT_RULES, UNTIL_SOURCE_LEAVES } from './angels';
@@ -104,6 +105,7 @@ import { CHOOSE_PER_OPPONENT_EFFECT_RULES } from './choose-per-opponent';
 import { CHOOSE_PER_OPPONENT_COPY_EFFECT_RULES } from './choose-per-opponent-copy';
 import { CHOOSE_PER_OPPONENT_DAMAGE_EFFECT_RULES } from './choose-per-opponent-damage';
 import { CHOSEN_COLOR_MANA_EFFECT_RULES } from './chosen-color-mana';
+import { CHOSEN_COLOR_SHIELD_EFFECT_RULES } from './chosen-color-shield';
 import { CLASH_DEFENDING_EFFECT_RULES } from './clash-defending';
 import { CLOAK_EFFECT_RULES } from './cloak';
 import { COIN_COUNT_EFFECT_RULES } from './coin-counts';
@@ -312,7 +314,7 @@ import { HAVE_PUMP_OTHERS_EFFECT_RULES } from './have-pump-others';
 import { HEAVENLY_B_EFFECT_RULES } from './heavenly-b';
 import { HELD_BY_COUNTER_EFFECT_RULES } from './held-by-counter';
 import { HEXPROOF_LOSS_EFFECT_RULES } from './hexproof-loss';
-import { HOFRI_EFFECT_RULES } from './hofri';
+import { EFFECT_EXILE_CARD_THEN_COUNTER, HOFRI_EFFECT_RULES } from './hofri';
 import { HYLDA_G1_EFFECT_RULES } from './hylda-g1';
 import { HYLDA_G2_EFFECT_RULES } from './hylda-g2';
 import { HYLDA_G3_EFFECT_RULES } from './hylda-g3';
@@ -455,6 +457,7 @@ import {
 } from './player';
 import { PLAYER_CHOICES_EFFECT_RULES } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker';
+import { PLAYER_HALF_EFFECT_RULES } from './player-half';
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_EFFECT_RULES } from './player-protection-color';
 import { PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES } from './player-puts-graveyard-card';
@@ -594,6 +597,7 @@ import { TOKEN_EFFECT_RULES } from './token';
 import { TOKEN_CONTROL_EFFECT_RULES } from './token-control';
 import { TOKEN_INSTEAD_WITH_TREASURE_EFFECT_RULES } from './token-instead-with-treasure';
 import { TOKEN_YOUR_CHOICE_EFFECT_RULES } from './token-your-choice';
+import { TOP1500_G6_EFFECT_RULES } from './top1500-g6';
 import { TRANSFORM_RULES } from './transform';
 import { TRICKY_TERRAIN_MISC_EFFECT_RULES } from './tricky-terrain-misc';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
@@ -2932,6 +2936,7 @@ export const EFFECT_RULES = [
   ...BOTTOM_GRAVEYARD_EFFECT_RULES,
   // Elven Council deck: "target player shuffles their graveyard into their library", "each player searches their library for a basic land card, puts it onto the battlefield, then shuffles".
   ...ELVEN_COUNCIL_EFFECT_RULES,
+  ...TOP1500_G6_EFFECT_RULES,
   // Hylda deck, group 3 (issue 42): "shuffle ~ and target creature ... into their owners' libraries".
   ...HYLDA_G3_EFFECT_RULES,
   ...PLAYER_PROTECTION_COLOR_EFFECT_RULES,
@@ -2954,6 +2959,7 @@ export const EFFECT_RULES = [
   // Dance of the Elements deck: "You may play target Elemental card from your graveyard without paying its mana cost".
   ...GRAVECAST_EFFECT_RULES,
   ...GRAVEYARD_CAST_EFFECT_RULES,
+  ...AIRBEND_EFFECT_RULES,
   ...CANT_GAIN_LIFE_EFFECT_RULES,
   ...PLOTTED_EFFECT_RULES,
   ...ANIMATE_FOR_GOOD_EFFECT_RULES,
@@ -3101,6 +3107,8 @@ export const EFFECT_RULES = [
   ...PHASE_OUT_SOME_EFFECT_RULES,
   // Before `effect.exile`, which would read "exile all creatures" and leave " and graveyards".
   EFFECT_EXILE_ALL_AND_GRAVEYARDS,
+  // Agatha's Soul Cauldron: two sentences, the first of which `effect.exile` would read alone, so it comes before it.
+  EFFECT_EXILE_CARD_THEN_COUNTER,
   EFFECT_EXILE,
   // Witherbloom Witchcraft, group C (issue 190): "return it to the battlefield face down under its owner's control. It's a Forest land".
   ...WITHERBLOOM_C_EARLY_EFFECT_RULES,
@@ -3251,6 +3259,7 @@ export const EFFECT_RULES = [
   ...HAVE_DAMAGE_EFFECT_RULES,
   // Feather deck, group 1 (issue 27, D-451, D-457): protection for the turn (before `effect.gain-keyword`, which refuses it) and "Until end of turn, double target creature's power and it gains first strike.".
   ...FEATHER_G1_EFFECT_RULES,
+  ...CHOSEN_COLOR_SHIELD_EFFECT_RULES,
   // D-303: "Reveal the top five cards of your library. An opponent separates those cards into two piles. ..." (three sentences kept together).
   ...PILES_EFFECT_RULES,
   ...SEARCH_REPEAT_EFFECT_RULES,
@@ -3291,6 +3300,7 @@ export const EFFECT_RULES = [
   // Overencumbered: "that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat." starts like `effect.player`, and is tried first.
   ...PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES,
   ...MAY_PAY_ELSE_EFFECT_RULES,
+  ...PLAYER_HALF_EFFECT_RULES,
   EFFECT_PLAYER,
   EFFECT_DRAW,
   // CR 701.49: "Venture into the dungeon."

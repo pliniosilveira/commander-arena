@@ -635,9 +635,10 @@ export function checkContinuousEffect(
       }
       if (e.keyword?.kind === 'hexproofFrom') {
         // CR 702.11d (Veil of Summer): hexproof from named colors, for the turn.
-        if (!Array.isArray(e.keyword.colors) || e.keyword.colors.length === 0) {
+        const chosen = e.keyword.chosenColor === true && e.keyword.colors?.length === 0;
+        if (!Array.isArray(e.keyword.colors) || (e.keyword.colors.length === 0 && !chosen)) {
           issue(out, `${path}.keyword.colors`, 'hexproof from needs at least one color');
-        } else {
+        } else if (!chosen) {
           checkEnumList(out, `${path}.keyword.colors`, e.keyword.colors, COLORS, 'color');
         }
         if (e.duration !== 'untilEndOfTurn') {
@@ -656,6 +657,7 @@ export function checkContinuousEffect(
           }
         } else if (
           e.keyword.from !== 'colorOfChoice' &&
+          e.keyword.from !== 'colorlessOrColorOfChoice' &&
           e.keyword.from !== 'cardTypeOfChoice' &&
           e.keyword.from !== 'chosenPlayer'
         ) {

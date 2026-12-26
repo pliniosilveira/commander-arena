@@ -521,6 +521,48 @@ const EACH_EXILES_THEN_COUNTERS: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Exile target card from a graveyard. When a creature card is exiled this way, put a +1/+1 counter on target creature you control." (CR 701.13, 603.12): the exile and the
+ * reflexive ability, with its own target.
+ */
+const EXILE_CARD_THEN_COUNTER: Lowering<IrClause, Effects> = {
+  head: 'exileCardThenCounter',
+  id: 'lower.exile-card-then-counter',
+  needs: ['effect:exile', 'effect:reflexive', 'effect:addCounters'],
+  lower: (clause, ctx) => {
+    const exile = eachObject(clause, ctx, (objects) => ({ kind: 'exile', objects }), 'card', {});
+    if (!exile.ok) return exile;
+    const before = ctx.targets.length;
+    const counters = eachObject(
+      clause,
+      ctx,
+      (objects) => ({ kind: 'addCounters', objects, counter: '+1/+1', count: 1 }),
+      'objects',
+      {},
+    );
+    if (!counters.ok) return counters;
+    const own = ctx.targets.splice(before);
+    const [taken, ...others] = exile.value;
+    const [only, ...more] = counters.value;
+    if (taken === undefined || only === undefined || others.length > 0 || more.length > 0) {
+      return failure(clause);
+    }
+    return {
+      ok: true,
+      value: [
+        taken,
+        {
+          kind: 'reflexive',
+          ifThisWay: 'exiledCreatureCards',
+          ...(own.length > 0 ? { targets: own } : {}),
+          effect: only,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "For each player, you choose from among the permanents that player controls an artifact, a creature, ... Then each player sacrifices all other nonland permanents they
  * control" (CR 608.2d, 701.21a): the engine's `sparePermanents` with the card types in the order of the text.
  */
@@ -843,6 +885,7 @@ export const HOFRI_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SPLIT_COST_EXILED,
   SPARE_PERMANENTS,
   EACH_EXILES_THEN_COUNTERS,
+  EXILE_CARD_THEN_COUNTER,
   CREATE_LINKED_EXILE_TOKEN,
   LOOK_PUT_TOTAL,
   LOOK_PUT_UP_TO,

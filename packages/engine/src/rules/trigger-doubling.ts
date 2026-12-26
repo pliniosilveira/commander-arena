@@ -31,6 +31,8 @@ type DoubleTriggers = Extract<StaticEffect, { kind: 'doubleTriggers' }>;
 /** One `doubleTriggers` ability: whose triggers it names, and the cause that must have triggered them when it has one. */
 interface Doubling {
   readonly subject: StaticSubject;
+  readonly spellsToo?: true;
+  readonly equipmentToo?: true;
   readonly cause: DoubleTriggers['cause'];
 }
 
@@ -50,7 +52,14 @@ function doublingsOf(
     a.static.kind === 'doubleTriggers' &&
     // Issue 81 (Windcrag Siege: "Mardu — ..."): the ability works only while its condition holds, read from the permanent that has it (CR 607.2d).
     (a.condition === undefined || staticConditionHolds(state, a.condition, source))
-      ? [{ subject: a.static.subject, cause: a.static.cause }]
+      ? [
+          {
+            subject: a.static.subject,
+            cause: a.static.cause,
+            ...(a.static.spellsToo === true ? { spellsToo: true as const } : {}),
+            ...(a.static.equipmentToo === true ? { equipmentToo: true as const } : {}),
+          },
+        ]
       : [],
   );
 }
@@ -75,19 +84,78 @@ function names(
   state: GameState,
   source: GameObject,
   doubler: Doubler,
-  subject: StaticSubject,
+  doubling: Doubling,
 ): boolean {
+  const { subject } = doubling;
   if (subject.kind === 'attached') {
     return state.objects[doubler.id]?.attachedTo === source.id;
   }
+  if (subject.kind === 'this') {
+    if (source.id === doubler.id) return true;
+    // CR 301.5, 603.10a: the Equipment attached to it, as it is now or as it was when the permanent left the battlefield.
+    return (
+      doubling.equipmentToo === true &&
+      (state.lki[doubler.id]?.equipment?.some((e) => e.id === source.id) === true ||
+        (source.attachedTo === doubler.id && derive(state, source).subtypes.includes('Equipment')))
+    );
+  }
   if (subject.kind !== 'filter') return false;
   if (subject.other === true && source.id === doubler.id) return false;
+  const zone = doubling.spellsToo === true && source.zone === 'stack' ? 'stack' : 'battlefield';
   return matchesFilter(
     state,
     source,
-    { ...subject.filter, zone: 'battlefield' },
+    { ...subject.filter, zone },
     { controller: doubler.controller, source: doubler.id },
   );
+}
+
+/**
+ * Whether `trigger` triggered because a creature died (CR 700.4: put into a graveyard from the battlefield; a creature by its last-known information, CR 603.10a). The
+ * triggers that can see that: `dies`, `leavesBattlefield`, `destroyedByEffect`, a card put into a graveyard, and the batches, which count when one of the creatures that died
+ * is one they name. A trigger on a sacrifice has another event.
+ */
+function causedByDeath(
+  state: GameState,
+  trigger: PendingTrigger,
+  events: readonly GameEvent[],
+): boolean {
+  if (trigger.ability.kind !== 'triggered') return false;
+  const when = trigger.ability.trigger;
+  const deaths = events.flatMap((e) => {
+    if (e.kind !== 'zoneChanged' || e.fromZone !== 'battlefield' || e.toZone !== 'graveyard') {
+      return [];
+    }
+    const types = state.lki[e.from]?.characteristics.types;
+    return types?.includes('creature') === true ? [{ old: e.from, now: e.to }] : [];
+  });
+  if (deaths.length === 0) return false;
+  switch (when.kind) {
+    case 'dies':
+    case 'leavesBattlefield':
+    case 'destroyedByEffect':
+      return deaths.some((d) => d.old === trigger.subject);
+    case 'putIntoGraveyard':
+      return deaths.some(
+        (d) => d.now === trigger.subject || (trigger.cards?.includes(d.now) ?? false),
+      );
+    case 'diesBatch':
+    case 'leavesBatch':
+      return deaths.some((d) => {
+        const dead = state.lki[d.old]?.object;
+        return (
+          dead !== undefined &&
+          matchesFilter(
+            state,
+            dead,
+            { ...when.what, zone: 'battlefield' },
+            { controller: trigger.controller, source: trigger.source ?? d.old },
+          )
+        );
+      });
+    default:
+      return false;
+  }
 }
 
 /**
@@ -99,7 +167,9 @@ function causedBy(
   trigger: PendingTrigger,
   doubler: Doubler,
   cause: NonNullable<DoubleTriggers['cause']>,
+  events: readonly GameEvent[],
 ): boolean {
+  if (cause.kind === 'creatureDies') return causedByDeath(state, trigger, events);
   if (cause.kind === 'creatureAttacks') {
     // CR 603.2d (issue 81): the event is a creature attacking, whoever controls it. With `byYou` (Wulfgar of Icewind Dale) the attacker is a creature the doubler's controller controls.
     if (trigger.ability.kind !== 'triggered') return false;
@@ -239,9 +309,10 @@ export function withDoubledTriggers(
     const doublers = lookBack ? [...present, ...departed] : present;
     for (const doubler of doublers) {
       const doubles = doubler.doublings.some(
-        ({ subject, cause }) =>
-          names(state, source, doubler, subject) &&
-          (cause === undefined || causedBy(state, trigger, doubler, cause)),
+        (doubling) =>
+          names(state, source, doubler, doubling) &&
+          (doubling.cause === undefined ||
+            causedBy(state, trigger, doubler, doubling.cause, events)),
       );
       if (doubles) out.push(trigger);
     }

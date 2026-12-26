@@ -148,6 +148,8 @@ export interface Scope {
   readonly voteChoices?: 'words' | 'players' | 'objects';
   /** The options of the latest `eachPlayerChooses` earlier in the same sequence: `eachPlayerWhoChose` and `chooseObjects.perChoice` read who chose one of them (CR 101.4). */
   readonly choiceOptions?: readonly string[];
+  /** A `secretNumbers` earlier in the same sequence: `highestSecretNumber` and `eachPlayerByNumber` read its numbers. */
+  readonly secretNumbers?: true;
   /** True in an ability whose trigger is `votingFinished`: it reads the record of the vote that finished (CR 701.38a), whatever the vote was for. */
   readonly voteTrigger?: boolean;
   /** True in the ability "When you cast this spell" (`castSpell` with `self`), the only place `cascade` may stand. */
@@ -2809,6 +2811,28 @@ export function declareTargets(
           checkStateAmount(alt.total, `${p}.divide.ifCastFor.total`, out, 'a division');
         }
       }
+      const atLeast = spec.divide.ifXAtLeast;
+      if (atLeast !== undefined) {
+        if (!Number.isSafeInteger(atLeast.value) || atLeast.value < 1) {
+          issue(out, `${p}.divide.ifXAtLeast.value`, 'the X needed is a whole number of 1 or more');
+        }
+        const total = atLeast.total as { kind?: unknown; factor?: unknown; of?: unknown };
+        if (
+          total?.kind !== 'multiple' ||
+          !Number.isSafeInteger(total.factor) ||
+          (total.factor as number) < 2 ||
+          kindOf(total.of) !== 'x'
+        ) {
+          issue(
+            out,
+            `${p}.divide.ifXAtLeast.total`,
+            'the division of a large X is a multiple of X',
+          );
+        }
+        if (countXAllowed !== true || kindOf(spec.divide.total) !== 'x') {
+          issue(out, `${p}.divide.ifXAtLeast`, 'only a spell that divides the X announced for it');
+        }
+      }
     }
     if (typeof spec.id === 'string' && spec.id !== '' && what !== undefined) {
       if (!declared.has(spec.id)) declared.set(spec.id, what.kind);
@@ -2965,6 +2989,16 @@ export function checkRef(
           out,
           path,
           "'triggerSources' needs a triggered ability of a combatDamageBatch, becomesBlockedBy, dealtDamage (by) or blocks (blocksCreature) trigger",
+        );
+      }
+      break;
+    case 'triggerCards':
+      // Hedge Shredder: the cards a batch `putIntoGraveyard` trigger saw.
+      if (scope.triggerCards !== true) {
+        issue(
+          out,
+          path,
+          "'triggerCards' needs a trigger about a batch of cards (a batch putIntoGraveyard trigger)",
         );
       }
       break;
@@ -3258,6 +3292,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachPlayerWithoutVotes':
     case 'eachOpponentWhoVoted':
     case 'eachPlayerWhoChose':
+    case 'eachPlayerByNumber':
       return true;
     case 'all':
       // "That player or that permanent's controller": a target is a player or an object, never both, so this names at most one.
@@ -3588,6 +3623,15 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
         );
       }
       break;
+    case 'eachPlayerByNumber':
+      if (scope.secretNumbers !== true) {
+        issue(
+          out,
+          path,
+          "'eachPlayerByNumber' needs a secretNumbers effect before it in the same sequence",
+        );
+      }
+      break;
     case 'eachPlayerWhoChose':
       // CR 101.4, 608.2d (Seize the Spotlight): who chose an option of an `eachPlayerChooses` earlier in the same sequence.
       if (typeof sel.option !== 'string' || sel.option.trim() === '') {
@@ -3806,6 +3850,7 @@ export const PLAYER_ONLY = [
   'eachPlayerWithoutVotes',
   'eachOpponentWhoVoted',
   'eachPlayerWhoChose',
+  'eachPlayerByNumber',
 ];
 
 export function checkDamageRecipient(
@@ -3898,6 +3943,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   countersPut: 'an addCounters effect',
   discardedInstantOrSorcery: 'a discard effect',
   discardedMost: 'a discard effect',
+  discardedByAffected: 'a discard effect',
   discardedGreatest: 'a discard effect',
   damageDealt: 'a dealDamage effect',
   objectsDamaged: 'a dealDamage effect',
@@ -3912,6 +3958,8 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   returnedToHand: 'a moveToZone effect to a hand',
   returnedToHandOwnNontoken: 'a moveToZone effect to a hand',
   exiledCreatureCards: 'an exile effect',
+  exiledTopLandCards: 'an exileTop effect',
+  exiledTopNonlandCards: 'an exileTop effect',
   exiledArtifactOrLandCards: 'an exile effect',
   discardedTypeCount: 'a discard effect',
   chosenStillOnBattlefield: 'a controllersMayExile effect',
@@ -3922,6 +3970,15 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
 
 /** Every `thisWay` count, one source of truth for the validator (the conditions and the amounts both read them from `ThisWayCounts`, D-131, D-210, D-358). */
 const THIS_WAY_KINDS = Object.keys(THIS_WAY_SOURCES);
+
+/** A draw's count that is each player's own discard of the resolution, alone or less a whole number of 1 or more. */
+function isDiscardedByAffected(count: unknown): boolean {
+  const c = count as { kind?: unknown; what?: unknown; of?: unknown; by?: unknown };
+  if (c?.kind === 'minus') {
+    return typeof c.by === 'number' && c.by >= 1 && isDiscardedByAffected(c.of);
+  }
+  return c?.kind === 'thisWay' && c.what === 'discardedByAffected';
+}
 
 /** The `thisWay` counts an effect always produces (a `conditional` may not run, so it does not count). */
 function thisWayProduced(e: Effect): ThisWayKind[] {
@@ -3978,6 +4035,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'discardedValue',
       'discardedInstantOrSorcery',
       'discardedMost',
+      'discardedByAffected',
       'discardedGreatest',
       'discardedTypeCount',
       'landCardsToGraveyard',
@@ -4005,7 +4063,9 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'exiledArtifactOrLandCards',
     ];
   // Journey to the Lost City (CR 608.2c): the creature cards `exileTop` exiled from a library are "creature cards among those cards".
-  if (e?.kind === 'exileTop') return ['exiledCreatureCards'];
+  if (e?.kind === 'exileTop') {
+    return ['exiledCreatureCards', 'exiledTopLandCards', 'exiledTopNonlandCards'];
+  }
   // Lorehold group 1: "If you search your library this way, shuffle."
   if (e?.kind === 'search') return ['searched'];
   // Disorienting Choice: "if one or more of the chosen permanents are still on the battlefield".
@@ -4996,7 +5056,8 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           key !== 'ofTypes' &&
           key !== 'otherThanThis' &&
           !(key === 'notFromHand' && a.kind === 'spellsCastThisTurn') &&
-          !(key === 'everySeat' && a.kind === 'spellsCastThisTurn')
+          !(key === 'everySeat' && a.kind === 'spellsCastThisTurn') &&
+          !(key === 'beforeSubject' && a.kind === 'spellsCastThisTurn')
         ) {
           issue(
             out,
@@ -5006,6 +5067,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         }
       }
       // CR 601.2a (Surge of Brilliance): "from anywhere other than your hand" is a flag.
+      if ('beforeSubject' in a && a.beforeSubject !== true) {
+        issue(out, `${path}.beforeSubject`, 'beforeSubject is true or absent');
+      }
       if ('notFromHand' in a && a.notFromHand !== true) {
         issue(out, `${path}.notFromHand`, 'notFromHand is true or absent');
       }
@@ -5326,6 +5390,22 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           out,
           path,
           'destroyedCreaturesOfAffected is the whole amount of a loseLife effect, not part of another amount',
+        );
+      } else if (a.what === 'discardedByAffected') {
+        // Only as the whole count of a `draw`, alone or less a number (checked with the effect), where it is read for each player who draws.
+        issue(
+          out,
+          path,
+          'discardedByAffected is the whole count of a draw effect (alone or less a number), not part of another amount',
+        );
+      }
+      break;
+    case 'highestSecretNumber':
+      if (scope.secretNumbers !== true) {
+        issue(
+          out,
+          path,
+          "'highestSecretNumber' needs a secretNumbers effect before it in the same sequence",
         );
       }
       break;
@@ -7368,6 +7448,7 @@ export function checkCondition(
         issue(out, `${path}.count`, 'the colorless mana spent is a whole number of 1 or more');
       }
       break;
+    case 'manaSpentMoreThanSourcePower': // CR 601.2h (Liberator): no field, as the next.
     case 'manaSpentLessThanManaValue':
       // CR 601.2h, 202.3 (Ancient Cellarspawn): no field; the spell that caused a cast trigger.
       break;
@@ -8135,6 +8216,7 @@ function movesObjects(e: Effect): boolean {
     e?.kind === 'amass' ||
     // Twilight Diviner: the token `copyOneOfTriggerCards` made is "it".
     e?.kind === 'copyOneOfTriggerCards' ||
+    e?.kind === 'copyEachOfTriggerCards' ||
     // D-145: the card found by a `revealUntil` is "it".
     e?.kind === 'revealUntil' ||
     // D-151: the cards `exileTop` exiled are "those cards", and the card Discover found is "the discovered card".
@@ -10051,6 +10133,13 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target on the battlefield or of the attached permanent)",
         );
       }
+      if (c.notSourceCard !== undefined && (c.notSourceCard !== true || ofKind !== 'moved')) {
+        issue(
+          out,
+          `${path}.notSourceCard`,
+          'notSourceCard is true when present, with a moved reference',
+        );
+      }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.
       if (
         c.inZone !== undefined &&
@@ -11237,6 +11326,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           if (child?.kind === 'eachPlayerChooses' && Array.isArray(child.options)) {
             after = { ...after, choiceOptions: child.options };
           }
+          if (child?.kind === 'secretNumbers') after = { ...after, secretNumbers: true };
           // CR 701.38b: after a vote for players or permanents, the votes for each can be read; no option word is named.
           if (child?.kind === 'voteFor') {
             after = {
@@ -11412,6 +11502,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           path,
           'copyOneOfTriggerCards needs a trigger about a batch of permanents (an entersBatch trigger)',
         );
+      }
+      break;
+    case 'copyEachOfTriggerCards':
+      // CR 603.2c, 707.2 (Kambal): a copy of each permanent a batch `entersBatch` trigger saw enter.
+      if (scope.triggerCards !== true) {
+        issue(
+          out,
+          path,
+          'copyEachOfTriggerCards needs a trigger about a batch of permanents (an entersBatch trigger)',
+        );
+      }
+      if (e.tapped !== undefined && e.tapped !== true) {
+        issue(out, `${path}.tapped`, 'tapped must be true when present');
       }
       break;
     case 'preventDividedDamage':
@@ -12201,6 +12304,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             }
           }
         }
+      }
+      if (
+        e.fromOutsideOwnHand !== undefined &&
+        (e.fromOutsideOwnHand !== true || e.spellTypes !== undefined || e.notOfTypes !== undefined)
+      ) {
+        issue(out, `${path}.fromOutsideOwnHand`, 'fromOutsideOwnHand is true, with no card types');
       }
       if (e.spellTypes !== undefined && e.notOfTypes !== undefined) {
         issue(out, `${path}.notOfTypes`, 'spellTypes and notOfTypes are not written together');
@@ -16828,7 +16937,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'draw':
     case 'discard':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      checkAmount(e.count, `${path}.count`, scope, out);
+      // Dark Deal: "that many cards minus one", each player's own discard.
+      if (e.kind === 'draw' && isDiscardedByAffected(e.count)) {
+        if (!(scope.thisWay ?? []).includes('discardedByAffected')) {
+          issue(out, `${path}.count`, 'discardedByAffected needs a discard effect before it');
+        }
+      } else {
+        checkAmount(e.count, `${path}.count`, scope, out);
+      }
       // Galadriel group 3: "Draw a card and reveal it"; Mad Wizard's Lair: "Draw three cards and reveal them": a number of cards, drawn (not "up to"); `moved` names them afterwards.
       if (e.kind === 'draw' && e.reveal !== undefined) {
         if (
@@ -17856,7 +17972,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.ifThisWay !== 'countersPut' &&
           e.ifThisWay !== 'cardsDrawn' &&
           // CR 603.12, 701.21a (Ravenous Rotbelly): "When you sacrifice one or more Zombies this way": made when the sacrifice before it took at least one permanent.
-          e.ifThisWay !== 'sacrificed'
+          e.ifThisWay !== 'sacrificed' &&
+          // CR 603.12 (Agatha's Soul Cauldron): "When a creature card is exiled this way".
+          e.ifThisWay !== 'exiledCreatureCards'
         ) {
           issue(out, `${path}.ifThisWay`, `unknown count ${JSON.stringify(e.ifThisWay)}`);
         } else if (!(scope.thisWay ?? []).includes(e.ifThisWay)) {
@@ -18751,6 +18869,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'putFromGraveyardOnTop':
       checkAmount(e.count, `${path}.count`, scope, out);
       break;
+    case 'exchangeHandWithLibraryTop':
+    case 'secretNumbers':
+      break;
     case 'putFromHandOnBottom':
       if (e.anyNumber !== undefined && e.anyNumber !== true) {
         issue(out, `${path}.anyNumber`, 'anyNumber is true when present');
@@ -18900,6 +19021,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'search':
       checkSearch(e, path, scope, out);
+      if (e.opponentPicks !== undefined) {
+        checkPlayerSelector(e.opponentPicks.chooser, `${path}.opponentPicks.chooser`, scope, out);
+        if (e.player.kind !== 'you' || typeof e.destinations[0]?.count !== 'number' || !e.reveal) {
+          issue(
+            out,
+            `${path}.opponentPicks`,
+            'an opponent picks among the revealed cards you found, for a numbered first destination',
+          );
+        }
+      }
       // From the Ashes (CR 608.2c): each player who controlled a destroyed land may search, once for each. The same for lands sacrificed (`perSacrificedLand`).
       if (e.perDestroyedLand !== undefined || e.perSacrificedLand !== undefined) {
         if (

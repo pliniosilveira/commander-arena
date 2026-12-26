@@ -345,6 +345,30 @@ export function runSearch(
       },
     };
   }
+  // Gifts Ungiven (CR 608.2d): the opponent picks among the cards found and revealed.
+  if (instruction.pickFrom !== undefined && instruction.chosen === null) {
+    const info = instruction.pickSeat;
+    const count = search.destinations[0]?.count;
+    if (info === undefined || typeof count !== 'number') throw new Error('Nobody to pick');
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: {
+        kind: 'chooseCards',
+        seat: info,
+        source: res.object,
+        purpose: 'search',
+        zone: 'library',
+        legal: instruction.pickFrom,
+        min: count,
+        max: count,
+        reveal: true,
+        prompt: `Choose ${count} of the revealed cards to put into their owner's graveyard`,
+        searchPick: true,
+      },
+    };
+  }
   if (instruction.chosen === null) {
     const legal = searchCandidates(
       state,
@@ -394,7 +418,10 @@ export function runSearch(
       // search "simply for a quantity of cards" ("a card", "three cards") must find that many, or
       // as many as the library holds.
       min:
-        hasStatedQuality(search.filter) || total !== undefined || search.anyNumber === true
+        hasStatedQuality(search.filter) ||
+        search.differentNames === true ||
+        total !== undefined ||
+        search.anyNumber === true
           ? 0
           : Math.min(maxFound, legal.length),
       // CR 202.3: "any number of ... with total mana value N or less": as many as the library holds; the answer is checked against the total.
@@ -427,6 +454,17 @@ export function runSearch(
         ? { castFound: true as const }
         : {}),
       ...(exiled ? { foundExiled: exilers } : {}),
+      // CR 201.2b (Gifts Ungiven): no two of the cards found share a name.
+      ...(search.differentNames === true
+        ? {
+            distinctNames: Object.fromEntries(
+              legal.map((id) => {
+                const card = state.objects[id];
+                return [id, card === undefined ? id : derive(state, card).name];
+              }),
+            ),
+          }
+        : {}),
       // D-262: the answer is checked against the land types of the cards offered (`validCardsChoice`).
       ...(search.sharedLandType === true
         ? { shareLandType: Object.fromEntries(legal.map((id) => [id, landTypesOf(state, id)])) }
@@ -440,11 +478,16 @@ export function runSearch(
     };
   }
   if (group !== undefined) return hold(true, instruction.chosen);
-  const found = instruction.chosen;
+  // After the pick, the cards picked come first, so the first destination takes them.
+  const picked = instruction.chosen;
+  const found =
+    instruction.pickFrom === undefined
+      ? picked
+      : [...picked, ...instruction.pickFrom.filter((id) => !picked.includes(id))];
   // CR 701.23a: "found" counts the cards of the library alone for the event of a library search.
   const searched = instruction.unsearched !== true && searchedLibrary(state, search, found);
   // `put` is set once the search and the reveal have been done and the question of `mayPut` came after them: nothing is announced twice.
-  const announced = instruction.put !== undefined;
+  const announced = instruction.put !== undefined || instruction.pickFrom !== undefined;
   const events: GameEvent[] =
     searched && !announced
       ? [
@@ -495,6 +538,16 @@ export function runSearch(
           ? 'hand'
           : 'library',
     });
+  }
+  // CR 608.2d (Gifts Ungiven): with more cards found than the first destination takes, the opponent picks which.
+  const first = search.destinations[0]?.count;
+  if (
+    instruction.pickSeat !== undefined &&
+    instruction.pickFrom === undefined &&
+    typeof first === 'number' &&
+    found.length > first
+  ) {
+    return done(state, events, [{ ...instruction, chosen: null, pickFrom: found }]);
   }
   // CR 608.2c, 608.2d (`mayPut`): "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand." The condition is
   // read after the search and the reveal, which are done first; when it holds the searching player is asked, and a "no" leaves the card to the hand of `destinations`.
@@ -826,16 +879,18 @@ export function runDiscard(
         discardedNonlands,
         controllerOf(next, conniver),
       );
-      next = patchObject(next, conniver.id, {
-        counters: { ...conniver.counters, '+1/+1': (conniver.counters['+1/+1'] ?? 0) + put },
-      });
-      events.push({
-        kind: 'counterAdded',
-        object: conniver.id,
-        counter: '+1/+1',
-        count: put,
-        by: instruction.seat,
-      });
+      if (put > 0) {
+        next = patchObject(next, conniver.id, {
+          counters: { ...conniver.counters, '+1/+1': (conniver.counters['+1/+1'] ?? 0) + put },
+        });
+        events.push({
+          kind: 'counterAdded',
+          object: conniver.id,
+          counter: '+1/+1',
+          count: put,
+          by: instruction.seat,
+        });
+      }
     }
   }
   // CR 701.50f (Connive): the permanent connives once the draw, the discard and the counter are done, even if some or all of them were impossible; its trigger comes after them.
@@ -881,6 +936,7 @@ export function runDiscard(
         : {}),
       // Issue 279: this player's own number; the resolution keeps the greatest of them (`stack.ts`).
       discardedMost: discardedCards,
+      ...(discardedCards > 0 ? { discardedCountBy: { [seat]: discardedCards } } : {}),
       ...(discardedCards > 0 ? { discardedBy: [seat] } : {}),
       // "Discarded their hand" is not a discard of only some cards of it (`cards`).
       ...(instruction.hand === true && instruction.cards === undefined

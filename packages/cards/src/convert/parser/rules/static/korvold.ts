@@ -90,6 +90,93 @@ export const STATIC_OPPONENTS_CANT_CAST = defineRule<IrStatic>({
 });
 
 /**
+ * `static.opponents-cast-at-sorcery-speed`: "Each opponent can cast spells only any time they could cast a sorcery." (Teferi, Time Raveler; CR 101.2, 307.1, 604.1). Not read:
+ * "your opponents", "players", another timing, abilities.
+ */
+export const STATIC_OPPONENTS_CAST_AT_SORCERY_SPEED = defineRule<IrStatic>({
+  id: 'static.opponents-cast-at-sorcery-speed',
+  family: 'static',
+  leading: ['each'],
+  cites: [
+    'CR 101.2 (Golden Rules)',
+    'CR 307.1 (Sorceries)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: ['Each opponent can cast spells only any time they could cast a sorcery.'],
+  rejects: [
+    'Each opponent can cast spells only any time they could cast a sorcery',
+    'Each player can cast spells only any time they could cast a sorcery.',
+    'Each opponent can cast creature spells only any time they could cast a sorcery.',
+    'Each opponent can activate abilities only any time they could cast a sorcery.',
+    'Each opponent can cast spells only during their turn.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.opponents-cast-at-sorcery-speed';
+    const r = pattern(/each opponent can cast spells only any time they could cast a sorcery\./iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        youNoun(id, pos, r.pos),
+        [{ kind: 'opponentsCantCast', sorcerySpeed: true }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `static.spend-mana-as-any-color`: "You may spend mana as though it were mana of any color." (Chromatic Orrery; CR 609.4b, 604.1). Not read: a restriction of what the mana is
+ * spent on ("to cast ...", "to activate ..."), "any type", another player.
+ */
+export const STATIC_SPEND_MANA_AS_ANY_COLOR = defineRule<IrStatic>({
+  id: 'static.spend-mana-as-any-color',
+  family: 'static',
+  leading: ['you'],
+  cites: ['CR 609.4b (Effects)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: [
+    'You may spend mana as though it were mana of any color.',
+    'You may spend mana as though it were mana of any color to activate abilities of creatures you control.',
+  ],
+  rejects: [
+    'You may spend mana as though it were mana of any color',
+    'You may spend mana as though it were mana of any type.',
+    'You may spend mana as though it were mana of any color to cast creature spells.',
+    'You may spend mana as though it were mana of any color to activate abilities of creatures.',
+    'You may spend mana as though it were mana of any color to activate abilities of lands you control.',
+    'Players may spend mana as though it were mana of any color.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.spend-mana-as-any-color';
+    const r = pattern(
+      /you may spend mana as though it were mana of any color( to activate abilities of creatures you control)?\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const creatures = ctx.text.slice(pos, r.pos).toLowerCase().includes('to activate abilities');
+    const abilitiesOf: IrNoun = {
+      ...youNoun(id, pos, r.pos),
+      det: 'each',
+      filter: { types: ['creature'], controller: 'you', raw: 'creatures you control' },
+      plural: true,
+    };
+    const effect = creatures
+      ? ({ kind: 'spendAnyColor', abilitiesOf } as const)
+      : ({ kind: 'spendAnyColor' } as const);
+    return {
+      ok: true,
+      value: staticOf(id, youNoun(id, pos, r.pos), [effect], pos, r.pos),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.opponents-cant-cast-or-activate`: "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments." (Grand Abolisher; CR 101.2,
  * 604.1, 602.5, 605.1a: while the permanent has the ability, no opponent of its controller casts a spell or activates an ability, a mana ability included, of an artifact, a creature or an
  * enchantment in a turn of the controller). The subject is the controller of the permanent. Not read: another list of types or order, "each opponent", another time, "spells" alone
@@ -532,6 +619,8 @@ export const KORVOLD_STATIC_RULES = [
   STATIC_PT_TIMES_ATTACKED,
   STATIC_PT_SHARED_CREATURE_TYPES,
   STATIC_OPPONENTS_CANT_CAST,
+  STATIC_OPPONENTS_CAST_AT_SORCERY_SPEED,
+  STATIC_SPEND_MANA_AS_ANY_COLOR,
   STATIC_OPPONENTS_CANT_CAST_OR_ACTIVATE,
   STATIC_GROUP_ENTERS_UNTAPPED,
   STATIC_GROUP_ENTERS_TAPPED,

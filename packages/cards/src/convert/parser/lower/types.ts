@@ -487,6 +487,8 @@ export interface LowerContext {
    * "discard any number of cards" discarded. The engine's `thisWay` names which.
    */
   thisWay: 'sacrificed' | 'discarded';
+  /** Dark Deal: the several players the last whole-hand discard of the text was of, so that "that many" of a draw by the same players is each one's own; else null. */
+  eachDiscarded: string | null;
   /**
    * The last instruction of the text that a player may be unable to perform, for "each opponent who can't" (CR 609.3): a sacrifice (Plaguecrafter, the engine's
    * `couldntSacrificeThisWay`) or a discard (Entropic Battlecruiser, `couldntDiscardThisWay`). Null before either.
@@ -871,6 +873,7 @@ export function newContext(
     exiledLookedAt: false,
     mayPlayLasts: null,
     thisWay: 'sacrificed',
+    eachDiscarded: null,
     couldntAfter: null,
     discardedCardValue: false,
     discards: 'none',

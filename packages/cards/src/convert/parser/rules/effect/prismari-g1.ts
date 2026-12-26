@@ -152,6 +152,8 @@ export const EFFECT_END_STEP_MADE_TOKENS = defineRule<Clauses>({
     'Exile that token at the beginning of the next end step',
     // Loki, the Deceiver: the one token the instruction before made.
     'sacrifice that token at the beginning of the next end step',
+    // Sneak Attack: "the creature" the instruction before put onto the battlefield.
+    'Sacrifice the creature at the beginning of the next end step',
   ],
   rejects: [
     'exile it at the beginning of the next end step',
@@ -175,7 +177,7 @@ export const EFFECT_END_STEP_MADE_TOKENS = defineRule<Clauses>({
     const r = spanned(
       pattern(
         new RegExp(
-          `(sacrifice (?:it|them|those tokens|that token)|exile (?:them|those tokens|the tokens|that token)) at the beginning of the next end step${BOUNDARY}`,
+          `(sacrifice (?:it|them|those tokens|that token|the creature)|exile (?:them|those tokens|the tokens|that token)) at the beginning of the next end step${BOUNDARY}`,
           'iu',
         ),
       ),

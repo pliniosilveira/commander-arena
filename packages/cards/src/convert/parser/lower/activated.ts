@@ -464,7 +464,11 @@ function lowerManaAbility(
   // "Add X mana of any one color, where X is this creature's power." (CR 107.3c): the one definition of X a mana ability of one sentence may have, read by that production.
   const defines =
     spec?.kind === 'manaSpec' &&
-    (spec.what.kind === 'anyOneColorX' || spec.what.kind === 'anyCombinationX');
+    (spec.what.kind === 'anyOneColorX' ||
+      spec.what.kind === 'anyCombinationX' ||
+      // Vivi Ornitier: "X mana in any combination of {U} and/or {R}, where X is ~'s power".
+      (spec.what.kind === 'anyCombinationRemoved' &&
+        ability.body.sentences[0]?.where !== undefined));
   // Issue 345 (Redshift): the sentence of the mana is the first, and later sentences ("Spend this mana only to activate abilities.") define nothing.
   const whereOf = ability.body.sentences[0]?.where;
   const laterWhere = ability.body.sentences.slice(1).some((s) => s.where !== undefined);
@@ -495,8 +499,14 @@ function lowerManaAbility(
       spec.what.kind === 'anyOneColorX') &&
     whereOf === undefined;
   if (removesX && !xFromRemoved) return failure(ability);
-  // Molten Slagheap: "X mana in any combination of {B} and/or {R}" counts the X of the cost "Remove X ... counters from ~" and nothing else.
-  if (spec?.kind === 'manaSpec' && spec.what.kind === 'anyCombinationRemoved' && !xFromRemoved) {
+  // Molten Slagheap: "X mana in any combination of {B} and/or {R}" counts the X of the cost "Remove X ... counters from ~", or (Vivi Ornitier) the X that ", where X is" defines,
+  // for two colors.
+  if (
+    spec?.kind === 'manaSpec' &&
+    spec.what.kind === 'anyCombinationRemoved' &&
+    !xFromRemoved &&
+    !(whereOf !== undefined && spec.what.colors.length === 2)
+  ) {
     return failure(ability);
   }
   // CR 107.3, 605.3b (Springjack Pasture): "Sacrifice X Goats: Add X mana of any one color. You gain X life.": X is what the cost sacrifices, so no ", where X is" defines it.
@@ -612,7 +622,8 @@ function lowerManaAbility(
   } else if (
     spec.what.kind === 'thatColor' ||
     spec.what.kind === 'anyOneColorX' ||
-    spec.what.kind === 'anyCombinationX'
+    spec.what.kind === 'anyCombinationX' ||
+    spec.what.kind === 'anyCombinationRemoved'
   ) {
     const counted = spec.what.kind === 'thatColor' ? add.args.times : whereOf;
     if (counted === undefined || counted.kind === 'flag') return failure(ability);
@@ -639,7 +650,9 @@ function lowerManaAbility(
     production =
       spec.what.kind === 'anyCombinationX'
         ? { kind: 'anyCombinationAmount', amount: amount.value }
-        : { kind: 'anyColorAmount', amount: amount.value };
+        : spec.what.kind === 'anyCombinationRemoved'
+          ? { kind: 'anyCombinationAmount', amount: amount.value, colors: spec.what.colors }
+          : { kind: 'anyColorAmount', amount: amount.value };
   } else if (spec.what.kind === 'colorsAmongCards') {
     // "Add one mana of any color among legendary creature cards in your graveyard." (CR 106.1b, 105.2, 605.3b): the colors the cards have between them, read as the ability is
     // activated. Cards of a zone outside the library (hidden information), or the permanents of the battlefield (Plaza of Heroes: "among legendary permanents you control").
@@ -1304,7 +1317,11 @@ function restrictionsOf(
       if (!allowOnce || oncePerTurn || restriction.perTurn !== 1) return failure(restriction);
       // Licia (CR 602.5b): "Activate only during your turn and only once each turn." carries the turn test too, on an ordinary activation only.
       if (restriction.condition !== undefined) {
-        if (!allowTiming || activateOnlyIf !== undefined) return failure(restriction);
+        // A mana ability (`allowInstant`) reads only the turn test (Vivi Ornitier): "Activate only during your turn and only once each turn."
+        const turnTest = allowInstant && restriction.condition.test.kind === 'yourTurn';
+        if ((!allowTiming && !turnTest) || activateOnlyIf !== undefined) {
+          return failure(restriction);
+        }
         const testBlocked = gate(restriction, ['ability:activateOnlyIf']);
         if (testBlocked !== null) return testBlocked;
         const condition = lowerCondition(restriction.condition);

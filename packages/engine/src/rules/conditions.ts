@@ -533,10 +533,16 @@ export function evaluateCondition(
         condition.filter.controller === 'chosenPlayer'
           ? secretChoiceOf(state, ctx.source)
           : undefined;
+      // "Another Desert was returned" (CR 400.7): the card that moved is not the source's own, which is a new object in the hand.
+      const ownCard =
+        condition.notSourceCard === true && ctx.source !== null
+          ? (objectOrLki(state, ctx.source)?.card ?? null)
+          : null;
       return candidates.some((id) => {
         const named = objectOrLki(state, id);
         return (
           named !== null &&
+          (ownCard === null || named.card !== ownCard) &&
           // D-412: "If you put a Town card into your hand this way": the card is in the hand it was put into.
           (condition.inZone === undefined || named.zone === condition.inZone) &&
           matchesFilter(
@@ -900,6 +906,19 @@ export function evaluateCondition(
         [],
       );
       return manaSpentOf(spell) < value;
+    }
+    case 'manaSpentMoreThanSourcePower': {
+      // CR 601.2h, 603.4, 608.2h: the spell that caused the cast trigger against the power of the ability's source.
+      const spell =
+        ctx.triggerSubject === undefined ? null : objectOrLki(state, ctx.triggerSubject);
+      if (spell === null) return false;
+      const power = amountOf(
+        state,
+        { kind: 'powerOf', of: { kind: 'this' } },
+        { controller: ctx.controller, source: ctx.source },
+        [],
+      );
+      return manaSpentOf(spell) > power;
     }
     case 'manaSpentFromSubtype': {
       // CR 601.2h, 205.3i: the spell that caused the cast trigger, as it is on the stack or as it last was; a copy was not cast and has no mana spent on it (CR 707.10).

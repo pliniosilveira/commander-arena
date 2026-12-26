@@ -13,6 +13,7 @@ import { spellPhrase } from '../noun/phrases';
 import { defineRule, family } from '../registry';
 import { OTHER_PERMANENTS_ENTER_UNIT } from './archelos';
 import { SELF_BECOMES_UNIT } from './dragons';
+import { EQUIPMENT_TRIGGERS_AGAIN_UNIT } from './edhrec';
 import { FOR_EACH_ASSIGN_AS_UNBLOCKED_UNIT } from './for-each-unblocked';
 import { endsInQuote, predicate, type StaticUnit, unit } from './grants';
 import { DAMAGE_NO_LIFE_LOSS_UNIT } from './hashaton-group-2';
@@ -311,6 +312,8 @@ const ANY_UNIT: Parser<StaticUnit> = choice(
   SELF_BECOMES_UNIT,
   // Stage P68 (D-229): "~ isn't a creature".
   SELF_ISNT_CREATURE_UNIT,
+  // Cloud, Midgar Mercenary (CR 603.2d): its own and its Equipment's triggered abilities trigger again.
+  EQUIPMENT_TRIGGERS_AGAIN_UNIT,
   SELF_UNIT,
   GROUP_UNIT,
   EACH_UNIT,
@@ -891,8 +894,13 @@ export const STATIC_CONDITIONAL_SUFFIX = defineRule<IrStatic>({
     // Tromokratis (CR 506.4, 611.3a): "unless" is "as long as" negated.
     "~ has hexproof unless it's attacking or blocking.",
     '~ has double strike as long as two or more Equipment are attached to it.',
+    // Razorkin Needlehead: a keyword during the controller's turn.
+    '~ has first strike during your turn.',
   ],
   rejects: [
+    '~ has first strike during your turn',
+    "~ has first strike during an opponent's turn.",
+    '~ gets +1/+1 during your turn.',
     '~ gets +3/+3 if you control a banana.',
     '~ gets +3/+3 if you have 30 or more life and you control a Zombie.',
     '~ gets +3/+3 if you have 30 or more life',
@@ -913,6 +921,18 @@ export const STATIC_CONDITIONAL_SUFFIX = defineRule<IrStatic>({
     const unit = choice(ANY_UNIT, CAST_FROM_GRAVEYARD_UNIT)(ctx, pos);
     if (!unit.ok) return unit;
     const part = unit.value;
+    // Razorkin Needlehead (CR 611.3a): "~ has first strike during your turn.": the keyword only while its controller's turn goes on. Read only for keywords.
+    const myTurn = sequence(literal(' during your turn'), PERIOD)(ctx, unit.pos);
+    if (myTurn.ok && part.effects.every((e) => e.kind === 'grantKeyword')) {
+      const yourTurn: IrCondition = {
+        kind: 'condition',
+        test: { kind: 'yourTurn' },
+        span: { start: unit.pos, end: myTurn.pos - 1 },
+        rule: 'static.conditional-suffix',
+      };
+      const value = build('static.conditional-suffix', pos, myTurn.pos, yourTurn, [part]);
+      return value === null ? fail(ctx, pos) : { ok: true, value, pos: myTurn.pos };
+    }
     // Federation Fleet deck, group E (Geordi La Forge): "~ can't be blocked if you control a Spacecraft." says the same as "as long as" (CR 611.3a).
     // Tromokratis (CR 611.3a): "unless X" is "as long as X is not so".
     const joined = choice(

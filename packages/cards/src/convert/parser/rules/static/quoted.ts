@@ -118,6 +118,20 @@ export const QUOTED_ABILITY: Parser<readonly IrStaticEffect[]> = (ctx, pos) => {
 };
 
 /**
+ * "... and \"Prevent all damage that would be dealt to this creature.\"" (Caduceus, Staff of Hermes; CR 613.1f, 615.1): the permanent given the ability has a static ability of its own
+ * that prevents the damage, so it is gone if that creature loses all abilities. Only that prevention, with no condition, is read as a granted static ability.
+ */
+export const QUOTED_PREVENTION: Parser<readonly IrStaticEffect[]> = (ctx, pos) => {
+  const read = readQuotedAbility(ctx, pos, { mana: false, statics: true });
+  if (!read.ok) return read;
+  const inner = read.value.ability;
+  if (inner.kind !== 'static' || inner.statement.condition !== undefined) return fail(ctx, pos);
+  const [effect, ...more] = inner.statement.effects;
+  if (effect?.kind !== 'preventDamageToThis' || more.length > 0) return fail(ctx, pos);
+  return { ok: true, value: [{ kind: 'grantAbility', ability: read.value }], pos: read.pos };
+};
+
+/**
  * An ability in quotes that a token has (stage P35, D-176, CR 111.4): an activated, a mana or a triggered ability, the quote inside a quote
  * included. Read for the description of a token ("with \"...\"") and for the sentence after it ("It has \"...\"").
  */

@@ -78,7 +78,8 @@ const KINDS_ID = 'effect.add-counters-counted-kinds';
 /**
  * `effect.add-counters-counted-kinds`: "Put two +1/+1 counters and a trample counter on that creature" (Experimental Lab; CR 122.6, 122.1b, 608.2c): counters of two or more kinds on the same
  * object, each kind with its own count, put in the order written, each its own instruction (the lists of articles only, "a reach counter and a deathtouch counter", are
- * `effect.add-counters-kinds`). The object is "~", "it" or "that creature". Not read: a target, a count that is X or "that many", "for each", a counter kind that is not a word of letters
+ * `effect.add-counters-kinds`). The object is "~", "it", "that creature" or one target creature ("put two +1/+1 counters and a flying counter on target attacking creature", Guide of Souls:
+ * the later instructions say "it", the same target). Not read: "up to one target", several targets, a count that is X or "that many", "for each", a counter kind that is not a word of letters
  * or a power and toughness, a number with the singular noun, and a trailing clause.
  */
 export const EFFECT_ADD_COUNTERS_COUNTED_KINDS = defineRule<Clauses>({
@@ -95,10 +96,12 @@ export const EFFECT_ADD_COUNTERS_COUNTED_KINDS = defineRule<Clauses>({
     'put two +1/+1 counters and a trample counter on it',
     'put a +1/+1 counter and two charge counters on ~',
     'put three +1/+1 counters, a flying counter, and a lifelink counter on that creature',
+    'put two +1/+1 counters and a flying counter on target attacking creature',
   ],
   rejects: [
     'put a +1/+1 counter and a trample counter on that creature',
-    'put two +1/+1 counters and a trample counter on target creature',
+    'put two +1/+1 counters and a trample counter on up to one target creature',
+    'put two +1/+1 counters and a trample counter on two target creatures',
     'put two +1/+1 counters and a trample counter',
     'put two +1/+1 counter and a trample counter on that creature',
     'put X +1/+1 counters and a trample counter on that creature',
@@ -111,7 +114,7 @@ export const EFFECT_ADD_COUNTERS_COUNTED_KINDS = defineRule<Clauses>({
       literal('put '),
       separatedBy1(counterItem(KINDS_ID), LIST_SEPARATOR),
       literal(' on '),
-      operands(['noun.self', ...ANAPHORA], KINDS_ID),
+      operands(['noun.self', 'noun.target-permanent', ...ANAPHORA], KINDS_ID),
     )(ctx, pos);
     if (!r.ok) return r;
     const [, items, , objects] = r.value;
@@ -119,14 +122,29 @@ export const EFFECT_ADD_COUNTERS_COUNTED_KINDS = defineRule<Clauses>({
     if (objects.kind !== 'noun' || items.length < 2 || !items.some((item) => item.counted)) {
       return fail(ctx, pos);
     }
+    const targeted = objects.det === 'target';
+    if (targeted && (objects.upTo || objects.plural || objects.count !== undefined)) {
+      return fail(ctx, pos);
+    }
+    // The target is chosen once: the later instructions are about the same object, "it".
+    const again: IrNoun = {
+      ...objects,
+      det: 'anaphor',
+      filter: { raw: 'it' },
+      rule: 'noun.it',
+    };
     const span = { start: pos, end: r.pos };
     return {
       ok: true,
-      value: items.map((item) =>
+      value: items.map((item, i) =>
         makeClause(
           KINDS_ID,
           'addCounters',
-          { count: item.count, counter: item.counter, objects },
+          {
+            count: item.count,
+            counter: item.counter,
+            objects: targeted && i > 0 ? again : objects,
+          },
           span,
         ),
       ),

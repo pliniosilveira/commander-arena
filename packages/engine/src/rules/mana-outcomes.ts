@@ -26,7 +26,7 @@ import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { colorSetAmongForSource } from './derive-count';
-import { doubledOutcome, manaDoublings } from './mana-double';
+import { manaMultiplier, multipliedOutcome } from './mana-double';
 import { putOwnCounters } from './mana-put-counter';
 import { matchesFilter } from './select';
 
@@ -297,6 +297,8 @@ function plainOutcomes(
       // CR 106.1b, 605.3b: "Add X mana in any combination of colors, where X is ...": every multiset of X of the five colors, X read for the controller with the permanent as "this"
       // (a mana ability resolves at once). An amount of 0 or less is an empty outcome: nothing to pick.
       const n = Math.max(0, amountOf(state, p.amount, { controller: seat, source: obj.id }, []));
+      // Two listed colors have only n + 1 combinations, so all are listed.
+      if (p.colors !== undefined) return colorMultisets(n, false, p.colors);
       // Issue 632: too many combinations to list (`MAX_LISTED_COMBINATIONS`): a few of them, the others accepted when named (`acceptedCombination`).
       return isTooManyCombinations(n) ? representativeCombinations(n) : colorMultisets(n, false);
     }
@@ -401,7 +403,8 @@ function plainTypes(
       { controller: controllerOf(state, obj), source: obj.id },
       [],
     );
-    return new Set(n > 0 ? COLORS : []);
+    const listed = p.colors;
+    return new Set(n > 0 ? COLORS.filter((c) => listed === undefined || listed.includes(c)) : []);
   }
   // Hazel of the Rootbloom: any of the five colors, as many mana as permanents the player taps.
   if (p.kind === 'anyCombinationRemoved' && p.colors !== undefined) {
@@ -578,8 +581,8 @@ export function productionOutcomes(
 ): ManaColor[][] {
   const outcomes = ownOutcomes(state, obj, ability);
   // CR 106.12, 614.1a, 614.5 (Mana Reflection): tapping the permanent for mana makes twice as much of that mana, once for each effect.
-  const doublings = manaDoublings(state, obj, ability);
-  return doublings === 0 ? outcomes : outcomes.map((o) => doubledOutcome(o, doublings));
+  const times = manaMultiplier(state, obj, ability);
+  return times === 1 ? outcomes : outcomes.map((o) => multipliedOutcome(o, times));
 }
 
 function ownOutcomes(state: GameState, obj: GameObject, ability: ManaAbility): ManaColor[][] {
@@ -604,9 +607,9 @@ export function unlistedCombinationSize(
   ability: ManaAbility,
 ): number | null {
   const p = effectiveManaAbility(state, obj, ability).production;
-  if (p.kind !== 'anyCombinationAmount') return null;
+  if (p.kind !== 'anyCombinationAmount' || p.colors !== undefined) return null;
   // CR 614.1a (Mana Reflection): the combination named would be made twice as much, so only the few combinations that are listed (and doubled) are offered.
-  if (manaDoublings(state, obj, ability) > 0) return null;
+  if (manaMultiplier(state, obj, ability) > 1) return null;
   let at = state;
   let source = obj;
   // CR 605.3b (Empowered Autogenerator): the ability puts its counters first, so an amount counts after them.

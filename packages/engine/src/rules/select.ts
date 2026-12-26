@@ -36,6 +36,7 @@ import type {
   CoinTally,
   GameObject,
   GameState,
+  SecretNumber,
   ThisWayCounts,
 } from '../state/types';
 import { chosenOf, sameCreatureType } from './chosen';
@@ -166,6 +167,8 @@ export interface SelectContext {
   readonly votes?: Readonly<Record<string, number>>;
   /** Who voted for what in the latest vote of this resolution, or in the vote that triggered the ability (CR 701.38a): what `votesReceived`, `votedObjects`, `eachOpponentWhoVoted` and `perVote` read. */
   readonly voteCast?: readonly VoteCast[];
+  /** The numbers revealed by the `secretNumbers` of this resolution (Wheel of Misfortune). */
+  readonly secretNumbers?: readonly SecretNumber[];
   /** The natural result of the latest die the resolution rolled, for the amount `dieResult` (CR 706.2, Galadriel group 3). Absent where none was rolled: the amount is 0. */
   readonly dieResult?: number;
   /** The results of the dice the resolution rolled together, for the amount `diceResultCount` (CR 706.1). Absent where none were rolled: the amount is 0. */
@@ -326,7 +329,11 @@ export function matchesFilter(
       (ctx.spellTargetsMayHold === true && unchosen) ||
       targetsRead(obj.stack?.chosenTargets, ctx.spellTargetsAssumed).some((t) => {
         if (t.kind !== 'object') return false;
-        const target = objectOrLki(state, t.id);
+        // Rebuff the Wicked (CR 608.2b): "a permanent you control" is one that is still on the battlefield, not what it last was once it has left.
+        const target =
+          targetsObject.zone === 'battlefield'
+            ? (state.objects[t.id] ?? null)
+            : objectOrLki(state, t.id);
         return target !== null && matchesFilter(state, target, targetsObject, ctx);
       });
     return aimed && matchesFilter(state, obj, rest, ctx);
@@ -1746,6 +1753,9 @@ export function resolveObjects(
     case 'triggerSources':
       // CR 400.7, 603.2c: the creatures that dealt the damage, only while each is still the permanent that did.
       return (ctx.triggerCards ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
+    case 'triggerCards':
+      // CR 400.7, 603.2c (Hedge Shredder): the cards of the batch that are still where they went.
+      return (ctx.triggerCards ?? []).filter((id) => state.objects[id]?.zone === 'graveyard');
     case 'triggerHost':
       // CR 603.6a, 608.2h (Infinite Reflection): the creature the source entered attached to, by its id then; a reader uses its last-known information once it left.
       return (ctx.triggerCards ?? []).slice(0, 1);
@@ -2178,6 +2188,21 @@ export function resolvePlayers(
         ),
       );
     }
+    case 'eachPlayerByNumber': {
+      // CR 101.4 (Wheel of Misfortune): the players still in the game with the highest number, or with any number but the lowest.
+      const numbers = ctx.secretNumbers ?? [];
+      const values = numbers.map((n) => n.value);
+      const wanted =
+        selector.number === 'highest'
+          ? (v: number) => v === Math.max(...values)
+          : (v: number) => v !== Math.min(...values);
+      return apnapOrder(
+        state,
+        numbers
+          .filter((n) => wanted(n.value) && !getSeat(state, n.seat).hasLost)
+          .map((n) => n.seat),
+      );
+    }
     case 'eachPlayerWhoChose': {
       // CR 101.4, 608.2d (Seize the Spotlight): the players still in the game who chose the option in the latest `eachPlayerChooses` of this resolution.
       const cast = ctx.voteCast ?? [];
@@ -2433,6 +2458,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'lifeBelowHalfStarting' ||
     sel.kind === 'combatDamagedThisTurn' ||
     sel.kind === 'giftRecipient' ||
-    sel.kind === 'eachPlayerWhoChose'
+    sel.kind === 'eachPlayerWhoChose' ||
+    sel.kind === 'eachPlayerByNumber'
   );
 }

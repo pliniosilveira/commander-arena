@@ -344,7 +344,12 @@ function occurrences(
   trigger: Trigger,
   event: GameEvent,
   lore: { readonly before: number; readonly after: number } | null,
-  batch: { readonly events: readonly GameEvent[]; readonly index: number } = {
+  batch: {
+    readonly events: readonly GameEvent[];
+    readonly index: number;
+    /** The controller of the permanent whose ability is asked about (`entryDoesNotTrigger`); absent for an ability that is not of a permanent. */
+    readonly abilityOf?: SeatId;
+  } = {
     events: [event],
     index: 0,
   },
@@ -359,7 +364,7 @@ function occurrences(
     const entering = event.kind === 'zoneChanged' ? event.to : event.object;
     if (
       (event.kind === 'tokenCreated' || event.toZone === 'battlefield') &&
-      entryDoesNotTrigger(state, entering, batch.events, batch.index)
+      entryDoesNotTrigger(state, entering, batch.events, batch.index, batch.abilityOf)
     ) {
       return [];
     }
@@ -1321,6 +1326,14 @@ function occurrences(
             },
           ]
         : [];
+    case 'countersSpell': {
+      // CR 701.6a: the spell countered has left the stack by now; what it was is its last-known information.
+      if (event.kind !== 'countered') return [];
+      const countered = objectOrLki(state, event.object);
+      return countered?.stack?.kind === 'spell'
+        ? [{ subject: event.object, seat: event.by, player: event.by }]
+        : [];
+    }
     case 'ringTempted':
       // CR 701.54d (D-196): each time the Ring tempts a player, whatever they could choose.
       // Galadriel group 1: the creature chosen is the subject, for "if you chose a creature other than ~ as your Ring-bearer" (`ringBearerChosen`); no other ability reads it.
@@ -2190,6 +2203,9 @@ function matches(
     case 'exerted':
       // CR 607.2h: the ability is linked to the exert ability of the creature itself: only that creature's exert triggers it.
       return subject !== null && subject.id === candidate.id;
+    case 'countersSpell':
+      // CR 603.2: "a spell or ability you control".
+      return occ.seat === candidate.controller;
     case 'ringTempted':
       // CR 701.54d: "Whenever the Ring tempts you": the player the Ring tempted controls the ability.
       return occ.seat === candidate.controller;
@@ -2219,6 +2235,8 @@ function matches(
         (trigger.fromLinkedExile !== true || occ.viaLinkedExile === candidate.id) &&
         // CR 305.1 (Burgeoning): "plays a land" is a land play, never a spell.
         (trigger.landsOnly !== true || occ.landPlay === true) &&
+        // "another land": not the permanent with the ability (City of Traitors itself being played).
+        (trigger.other !== true || subject.id !== candidate.id) &&
         // Urianger Augurelt (CR 305.1, 601.2a): "a land from exile or a spell from exile".
         (trigger.fromExile !== true || occ.fromZone === 'exile') &&
         // Shanid, Sleepers' Scourge (CR 205.4a): a legendary land or a legendary spell.
@@ -2560,6 +2578,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'exploited': // CR 702.110b
     case 'commanderMovedToCommandZone': // CR 903.9 (Myth Unbound): "whenever your commander is put into the command zone from anywhere"
     case 'turnedFaceUp': // CR 701.40b, 708.8
+    case 'countered': // CR 701.6a: "counters a spell"
     case 'ringTempted':
     case 'dungeonCompleted': // CR 309.7, 701.49c
     case 'classLevelReached':
@@ -2953,6 +2972,10 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
         for (const occ of occurrences(state, ability.trigger, event, lore, {
           events,
           index: eventIndex,
+          // Only an ability of a permanent: a card in a graveyard or a spell on the stack is none.
+          ...(objectOrLki(state, id)?.zone === 'battlefield'
+            ? { abilityOf: candidate.controller }
+            : {}),
         })) {
           if (!matches(state, ability.trigger, occ, candidate)) continue;
           // CR 603.2, 613.1b (Khârn the Betrayer): "When you lose control of this": the ability is the one of the player who lost control, not of the one who controls the permanent now.

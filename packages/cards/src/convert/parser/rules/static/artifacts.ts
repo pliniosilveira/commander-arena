@@ -53,6 +53,11 @@ function subjectNoun(det: IrNoun['det'], raw: string, span: Span, rule: string):
  */
 function spellEachPhrase(): Parser<IrFilter> {
   const item: Parser<IrFilter> = choice(
+    // CR 105.2c (Liberator, Urza's Battlethopter): "colorless spells and artifact spells".
+    map(
+      pattern(new RegExp(`colorless spells${BOUNDARY}`, 'u')),
+      (): IrFilter => ({ colorless: true, raw: 'colorless' }),
+    ),
     map(
       pattern(new RegExp(`(${CARD_TYPES}) spells${BOUNDARY}`, 'u')),
       (m): IrFilter => ({ types: [m[1] ?? ''], raw: m[1] ?? '' }),
@@ -122,6 +127,7 @@ export const STATIC_CAST_AS_THOUGH_FLASH = defineRule<IrStatic>({
     'You may cast sorcery spells and Dragon spells as though they had flash.',
     'You may cast Aura and Equipment spells as though they had flash.',
     'You may cast artifact and enchantment spells as though they had flash.',
+    'You may cast colorless spells and artifact spells as though they had flash.',
     'Any player may cast Sliver spells as though they had flash.',
     'Any player may cast spells as though they had flash.',
   ],

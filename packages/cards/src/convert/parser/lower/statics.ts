@@ -44,7 +44,7 @@ import { isAngelStatic, lowerAngelStatic } from './angels';
 import { isAnimateStatic, lowerAnimateStatic } from './animate';
 import { attachedTaxNeeds, isAttachedTax, lowerAttachedTax } from './attached-taxes';
 import { withoutZone } from './attachments';
-import { lowerGrantedNoMaximumHandSize } from './bard-misc';
+import { lowerGrantedNoMaximumHandSize, lowerGrantedPrevention } from './bard-misc';
 import {
   isBlitzCostReductionStatic,
   isSpellBlitzStatic,
@@ -281,7 +281,7 @@ function lowerGrantedAbilities(
   // is not the card for a group, so a card that names itself inside a quotation is not read for one.
   // Stage P49 (D-206): the equipped or enchanted permanent too, for a triggered ability ("Equipped creature has \"Whenever this creature attacks, you gain 1 life.\"": `~` in the quotation is
   // the creature that has the ability, the same as for a group).
-  // D-286 (CR 702.95b): the pair, for a triggered ability ("each of those creatures has a quoted ability"): `~` in the quotation is the creature that has it.
+  // D-286 (CR 702.95b): the pair, for a triggered or activated ability ("each of those creatures has a quoted ability", Deadeye Navigator): `~` in the quotation is the creature that has it.
   // D-603: a typed attached permanent can receive an activated ability; Underworld Connections grants one to an enchanted land.
   // Issue 160 (D-628): and an enchanted creature ("Enchanted creature has \"{T}: Create a 1/1 green Elf Warrior creature token.\"": the creature that has the ability).
   // In Too Deep (CR 613.1d, 613.1f): an untyped attached permanent that the same statement made a permanent of certain card types (`ctx.attachedBecomes`) too.
@@ -310,7 +310,7 @@ function lowerGrantedAbilities(
         // D-641 (CR 113.6g, 602.2, 613.1f): an activated ability for a creature an Aura or Equipment is attached to is read since D-628 (`attachedLandActivated`, which takes the
         // creature or land the subject names): the creature has it as its own, so its controller activates it (`scenario-xx-granted-activated.test.ts`).
         (subject.kind === 'attached' && inner.kind === 'triggered') ||
-        (subject.kind === 'pair' && inner.kind === 'triggered') ||
+        (subject.kind === 'pair' && (inner.kind === 'triggered' || inner.kind === 'activated')) ||
         attachedLandActivated ||
         attachedAnyActivated
       )) ||
@@ -554,6 +554,13 @@ function effectOf(
             ? ok({ kind: 'grantAbility', subject, ability: noMaximum.value })
             : noMaximum;
         }
+        // Caduceus, Staff of Hermes (CR 615.1): the equipped creature has "Prevent all damage that would be dealt to this creature."
+        const prevention = lowerGrantedPrevention(quoted, subject, at);
+        if (prevention !== null) {
+          return prevention.ok
+            ? ok({ kind: 'grantAbility', subject, ability: prevention.value })
+            : prevention;
+        }
         if (subject.kind !== 'filter' || ctx.namedInQuotes) return failure(at);
         const tax = lowerGrantedCostIncrease(quoted, at);
         return tax.ok ? ok({ kind: 'grantAbility', subject, ability: tax.value }) : tax;
@@ -586,6 +593,7 @@ function effectOf(
         ...(effect.youOwn === true ? { youOwn: true as const } : {}),
         ...(effect.oncePerTurnEach === true ? { oncePerTurnEach: true as const } : {}),
         ...(effect.onBattlefield === true ? { onBattlefield: true as const } : {}),
+        ...(effect.differentName === true ? { differentName: true as const } : {}),
         ...(effect.triggered === true ? { triggered: true as const } : {}),
       });
     }
@@ -1290,6 +1298,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'damageAsThoughWither':
       return ['static:damageAsThoughWither'];
     case 'creaturesEnteringDontTrigger':
+    case 'permanentsEnteringDontTriggerOpponents':
       return ['static:entersDontTrigger'];
     case 'damageNoLifeLoss':
       return ['static:damageNoLifeLoss'];
@@ -1305,6 +1314,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:instantSpeedLoyalty'];
     case 'instantSpeedEquip':
       return ['static:instantSpeedEquip'];
+    case 'firstEquipCostReplacement':
+      return ['static:firstEquipCostReplacement'];
     case 'opponentSearchTopOnly':
       return ['static:opponentSearchTopOnly'];
     case 'cantSearchLibraries':
@@ -1398,8 +1409,12 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['replacement:groupEntersAsCreature'];
     case 'groupEntersTapped':
       return ['replacement:groupEntersUntapped'];
+    case 'spendAnyColor':
+      return ['static:spendManaAsAnyColor'];
     case 'opponentsCantCast':
-      return ['static:opponentsCantCastOnYourTurn'];
+      return effect.sorcerySpeed === true
+        ? ['static:opponentsCastAtSorcerySpeed']
+        : ['static:opponentsCantCastOnYourTurn'];
     case 'spellsCantBeCountered':
       return ['static:spellsCantBeCountered'];
     case 'keepsDamage':
@@ -1968,6 +1983,8 @@ function lowerPart(
       effect.ability.ability.kind === 'static' &&
       // Nerd Rage (CR 402.2, 613.1f): "You have no maximum hand size" is not a "+N/+N" or a keyword of a group; `effectOf` reads it.
       effect.ability.ability.statement.effects[0]?.kind !== 'noMaxHandSize' &&
+      // Caduceus: the granted prevention is read by `effectOf` too.
+      effect.ability.ability.statement.effects[0]?.kind !== 'preventDamageToThis' &&
       (subject.value.kind === 'attached' || subject.value.kind === 'this')
     ) {
       const each = lowerGrantedGroupStatics(
@@ -2336,6 +2353,31 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
         rule: ability.rule,
       };
     }
+    // Valgavoth (CR 118.9): "During your turn ... pay life equal to its mana value rather than pay its mana cost."
+    if (first.lifeForMana === true) {
+      if (
+        more.length > 0 ||
+        statement.condition?.test.kind !== 'yourTurn' ||
+        statement.also !== undefined
+      ) {
+        return failure(ability);
+      }
+      const lowered = lowerCondition(statement.condition, false, ctx);
+      if (!lowered.ok) return lowered;
+      const missing = missingFeatures(['ability:static', 'static:playFromLinkedExile']);
+      if (missing.length > 0) return failure(ability, missing);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'static',
+            static: { kind: 'playFromLinkedExile', lifeForMana: true },
+            condition: lowered.value,
+          },
+        ],
+        rule: ability.rule,
+      };
+    }
     // Hedonist's Trove (CR 305.1, 601.2a): "You may play lands from among cards exiled with ~." and "You may cast spells from among cards exiled with ~. You can't cast more than one spell
     // this way each turn.": the permission for the lands or for the spells, with no condition.
     if (first.what !== undefined) {
@@ -2615,7 +2657,12 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   ];
   // Stage P67 (D-220, CR 603.2d): "If a triggered ability of a Shaman or another Wizard you control triggers, that ability triggers an additional time."
   if (first.kind === 'doubleTriggers') {
-    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+    // Cloud: the one doubling with a condition ("As long as ~ is equipped, ...") is that of its own abilities and its Equipment's.
+    if (
+      more.length > 0 ||
+      (statement.condition !== undefined && first.equipmentToo !== true) ||
+      statement.also !== undefined
+    ) {
       return failure(ability);
     }
     const blocked = missingFeatures([
@@ -2626,8 +2673,42 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     if (blocked.length > 0) return failure(ability, blocked);
     const subject = subjectOf(statement.subject, ctx);
     if (!subject.ok) return subject;
+    if (first.equipmentToo === true) {
+      if (subject.value.kind !== 'this') return failure(ability);
+      if (statement.condition === undefined) return failure(ability);
+      const lowered = lowerCondition(statement.condition, false, ctx);
+      if (!lowered.ok) return lowered;
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'static',
+            static: { kind: 'doubleTriggers', subject: subject.value, equipmentToo: true },
+            condition: lowered.value,
+          },
+        ],
+        rule: ability.rule,
+      };
+    }
     if (subject.value.kind !== 'filter' && subject.value.kind !== 'attached')
       return failure(ability);
+    if (first.causeDies === true || first.spellsToo === true) {
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'static',
+            static: {
+              kind: 'doubleTriggers',
+              subject: subject.value,
+              ...(first.causeDies === true ? { cause: { kind: 'creatureDies' as const } } : {}),
+              ...(first.spellsToo === true ? { spellsToo: true as const } : {}),
+            },
+          },
+        ],
+        rule: ability.rule,
+      };
+    }
     // Stage P71 (D-339, CR 603.2d): "If you casting or copying an instant or sorcery spell causes a triggered ability of a permanent you control to trigger,
     // that ability triggers an additional time." The spell the cast or copy must name.
     // Issue 81 (Windcrag Siege, "• Mardu — ..."): linked to the option the permanent chose as it entered (CR 607.2d).

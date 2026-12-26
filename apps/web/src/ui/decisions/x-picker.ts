@@ -75,8 +75,12 @@ export function isCount(d: Partial<Pick<ChooseXDecision, 'purpose'>>): boolean {
 
 /** "Expel the Interlopers: choose a number between 0 and 10." (CR 608.2d). */
 export function chooseNumberPrompt(
-  d: Pick<ChooseXDecision, 'sourceName' | 'min' | 'max' | 'manaColor'>,
+  d: Pick<ChooseXDecision, 'sourceName' | 'min' | 'max' | 'manaColor' | 'secret'>,
 ): string {
+  // Wheel of Misfortune: "secretly chooses a number 0 or greater"; the top is only where the question stops.
+  if (d.secret === true) {
+    return `${d.sourceName}: secretly choose a number, ${d.min} or greater.`;
+  }
   // CR 106.1b (Plasm Capture): "Add X mana in any combination of colors": how many of this color, the rest asked for the colors after it.
   if (d.manaColor !== undefined) {
     const names: Readonly<Record<string, string>> = {

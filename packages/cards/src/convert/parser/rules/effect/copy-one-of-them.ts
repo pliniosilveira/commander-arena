@@ -51,4 +51,44 @@ export const EFFECT_COPY_ONE_OF_THEM = defineRule<Clauses>({
   ),
 });
 
-export const COPY_ONE_OF_THEM_EFFECT_RULES = [EFFECT_COPY_ONE_OF_THEM].map(quietly);
+/**
+ * `effect.copy-each-entered`: "for each of them, create a tapped token that's a copy of it" (Kambal, Profiteering Mayor; CR 707.2, 111.4): one token for each permanent of the batch,
+ * created tapped. Not read: untapped copies, another number of copies, an exception, more words after.
+ */
+export const EFFECT_COPY_EACH_ENTERED = defineRule<Clauses>({
+  id: 'effect.copy-each-entered',
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 603.2c (Handling Triggered Abilities)',
+    'CR 707.2 (Copying Objects)',
+    'CR 111.4 (Tokens)',
+    'CR 110.5b (Permanent Status)',
+  ],
+  examples: [
+    "for each of them, create a tapped token that's a copy of it",
+    'For each of them, create a tapped token that’s a copy of it',
+  ],
+  rejects: [
+    "for each of them, create a token that's a copy of it",
+    'for each of them, create two tapped tokens that are copies of it',
+    "for each of them, create a tapped token that's a copy of it, except it has haste",
+    "for each of them, create a tapped token that's a copy of it and draw a card",
+    "for each creature, create a tapped token that's a copy of it",
+  ],
+  parse: single(
+    'effect.copy-each-entered',
+    pattern(
+      new RegExp(
+        `for each of them, create a tapped token that['’]s a copy of it${BOUNDARY}(?!\\s*,)(?!\\s+(?:and|then|except)${BOUNDARY})`,
+        'iu',
+      ),
+    ),
+    () => ({ verb: 'copyEachEntered', args: {} }),
+  ),
+});
+
+export const COPY_ONE_OF_THEM_EFFECT_RULES = [
+  EFFECT_COPY_ONE_OF_THEM,
+  EFFECT_COPY_EACH_ENTERED,
+].map(quietly);

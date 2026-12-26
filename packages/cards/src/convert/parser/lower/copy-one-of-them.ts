@@ -17,6 +17,22 @@ export const COPY_ONE_OF_THEM: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "For each of them, create a tapped token that's a copy of it." (Kambal, CR 707.2): the engine's `copyEachOfTriggerCards`. */
+const COPY_EACH_ENTERED: Lowering<IrClause, Effects> = {
+  head: 'copyEachEntered',
+  id: 'lower.copy-each-entered',
+  needs: ['effect:copyEachOfTriggerCards'],
+  lower(clause, ctx) {
+    if (!ctx.entersBatchTrigger || clause.optional) return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'copyEachOfTriggerCards', tapped: true }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const COPY_ONE_OF_THEM_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   COPY_ONE_OF_THEM,
+  COPY_EACH_ENTERED,
 ];

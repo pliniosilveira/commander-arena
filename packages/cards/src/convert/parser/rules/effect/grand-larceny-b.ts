@@ -24,6 +24,9 @@ const SUBJECT = choice<IrNoun>(
   ),
 );
 
+/** "defending player" (CR 508.5), for the top cards of their library only. */
+const DEFENDING = family<IrNoun>('noun', { only: ['noun.defending-player'] });
+
 /** "each player", for the top cards of every library (not "each opponent"). */
 const EACH_PLAYER = satisfy(
   family<IrNoun>('noun', { only: ['noun.player'] }),
@@ -41,7 +44,7 @@ const TOP_ID = 'effect.player-exiles-top-of-their-library';
 export const EFFECT_PLAYER_EXILES_TOP = defineRule<Clauses>({
   id: TOP_ID,
   family: 'effect',
-  leading: ['that', 'target', 'each'],
+  leading: ['that', 'target', 'each', 'defending'],
   cites: ['CR 701.13 (Exile)', 'CR 401.1 (Library)', 'CR 603.2 (Handling Triggered Abilities)'],
   examples: [
     'each opponent who has three or more poison counters exiles the top card of their library face down',
@@ -54,6 +57,8 @@ export const EFFECT_PLAYER_EXILES_TOP = defineRule<Clauses>({
     'target opponent exiles the top X cards of their library face down',
     // Jeleva, Nephalia's Scourge (CR 701.13, 101.4): every player, their own library.
     'each player exiles the top X cards of their library',
+    // Ulamog, the Ceaseless Hunger (CR 508.5): the player the creature attacks.
+    'defending player exiles the top twenty cards of their library',
   ],
   rejects: [
     'each opponent exiles the top card of their library',
@@ -68,7 +73,7 @@ export const EFFECT_PLAYER_EXILES_TOP = defineRule<Clauses>({
     'that player exiles top card of their library',
   ],
   parse: (ctx, pos) => {
-    const who = choice<IrNoun>(SUBJECT, EACH_PLAYER)(ctx, pos);
+    const who = choice<IrNoun>(SUBJECT, EACH_PLAYER, DEFENDING)(ctx, pos);
     if (!who.ok) return who;
     const head = literal(' exiles the top ')(ctx, who.pos);
     if (!head.ok) return head;

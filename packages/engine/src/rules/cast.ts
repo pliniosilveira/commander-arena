@@ -53,7 +53,7 @@ import {
   patchSeat,
 } from '../state/ops';
 import type { GameObject, GameState, PendingTrigger } from '../state/types';
-import { abilitiesPayAsAnyColor } from './ability-any-color';
+import { abilitiesPayAsAnyColor, withAbilityAnyMana } from './ability-any-color';
 import {
   afterManaPaid,
   payCosts,
@@ -416,6 +416,8 @@ export function beginCast(
         : {}),
       // CR 118.9: the life paid rather than the mana cost (`nextSpellPayLife`).
       ...(alternative === 'lifeForMana' ? { lifeForMana: true as const } : {}),
+      // CR 701.65a: {2} rather than the mana cost.
+      ...(alternative === 'airbend' ? { airbend: true as const } : {}),
       // CR 118.9, 601.2b (`castOnceEachTurn`): the permanent whose once-a-turn permission gives the alternative cost.
       ...(once === null ? {} : { castOnce: once }),
       // CR 118.9 (Fist of Suns): the mana paid rather than the mana cost (`grantManaAlternative`), kept on the spell.
@@ -2674,6 +2676,7 @@ export function answerPayment(
         hasX(abilityXCost(activation.ability.cost)),
         activation.ability.cost.some((c) => c.kind === 'mana' && c.onlyChosenColor === true),
         activation.ability.cost.some((c) => c.kind === 'mana' && c.blueAsAnyColor === true),
+        seat,
       )
     : // D-351 (CR 609.4b): "mana of any type can be spent to cast that spell".
       spellSpendTarget(state, spellObject, spellObject.stack?.anyManaType === true);
@@ -2761,6 +2764,7 @@ function abilitySpend(
   costHasX = false,
   onlyChosenColor = false,
   blueAsAnyColor = false,
+  seat: SeatId | null = null,
 ) {
   const obj = state.objects[source];
   const x = costHasX ? ({ hasX: true } as const) : {};
@@ -2771,7 +2775,10 @@ function abilitySpend(
   if (obj === undefined) return { ability: true, ...x, ...only, ...blue } as const;
   const d = derive(state, obj);
   // Manascape Refractor (CR 609.4b): the permanent's own permission to spend mana as though it were mana of any color on its abilities.
-  const anyColor = abilitiesPayAsAnyColor(state, obj) ? ({ anyColor: true } as const) : {};
+  const anyColor = {
+    ...(abilitiesPayAsAnyColor(state, obj) ? ({ anyColor: true } as const) : {}),
+    ...(seat === null ? {} : withAbilityAnyMana(state, seat, obj)),
+  };
   return {
     ability: true,
     ...x,

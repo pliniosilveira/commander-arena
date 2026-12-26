@@ -213,6 +213,9 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
       (a?.kind === 'replacement' && a.replacement?.kind === 'asEntersExile') ||
       // Shared Fate (CR 607.2a): "exiles the top card ... face down instead" is remembered as exiled with the permanent.
       (a?.kind === 'replacement' && a.replacement?.kind === 'drawExileFromOpponent') ||
+      // Valgavoth (CR 607.2a): the cards it exiles instead of an opponent's graveyard.
+      (a?.kind === 'replacement' &&
+        a.replacement?.kind === 'exileLinkedInsteadOfOpponentGraveyard') ||
       // The Darkness Crystal (CR 607.2a): the replacement "instead exile it" remembers the card it exiled.
       (a?.kind === 'replacement' &&
         a.replacement?.kind === 'wouldDie' &&
@@ -328,7 +331,11 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         if (
           filterSome(
             s.from,
-            (f) => f.zone !== undefined || f.owner !== undefined || f.controller !== undefined,
+            // Marvin: permanents on the battlefield have a controller, so "creatures you control" may be named there.
+            (f) =>
+              f.zone !== undefined ||
+              f.owner !== undefined ||
+              (f.controller !== undefined && s.onBattlefield !== true),
           )
         ) {
           issue(out, `${path}.from`, 'the cards are read as printed: no zone, owner or controller');
@@ -359,6 +366,14 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           out,
           `${path}.allGraveyards`,
           'allGraveyards names the cards of every graveyard, not those of yourGraveyard or withCounter',
+        );
+      }
+      // Marvin (CR 201.2): another name, among the permanents on the battlefield.
+      if (s.differentName !== undefined && (s.differentName !== true || s.onBattlefield !== true)) {
+        issue(
+          out,
+          `${path}.differentName`,
+          'differentName is true, for the permanents onBattlefield names',
         );
       }
       // Manascape Refractor (CR 613.1f): the permanents on the battlefield, instead of the cards of a graveyard, of the linked exile or with a counter.
@@ -446,6 +461,12 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
       }
       return true;
     }
+    case 'spendManaAsAnyColor':
+      // CR 609.4b: every cost (Chromatic Orrery), or the abilities of the permanents a filter names (Agatha's Soul Cauldron).
+      if (s.abilitiesOf !== undefined) {
+        checkDescribing(s.abilitiesOf, `${path}.abilitiesOf`, out);
+      }
+      return true;
     case 'abilitiesPayAsAnyColor':
       // Manascape Refractor (CR 609.4b): the permanent's own ability, with nothing to say besides its kind.
       return true;

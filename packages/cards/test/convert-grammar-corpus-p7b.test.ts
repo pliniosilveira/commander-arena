@@ -7,7 +7,7 @@
 // says whether it must import as supported, or where and why it stops. The kinds of expectation are
 // those of convert-grammar-corpus.test.ts.
 import { describe, expect, test } from 'vitest';
-import { type Line, NONE, no, OK, runCorpus } from './convert-grammar-corpus-helpers';
+import { type Line, no, OK, runCorpus } from './convert-grammar-corpus-helpers';
 
 const TRANSFORM: readonly Line[] = [
   {
@@ -47,6 +47,7 @@ const TRANSFORM: readonly Line[] = [
     expect: OK,
     note: 'SYNTHETIC; a tap cost',
   },
+  { kind: 'creature', text: 'Warp {2}', expect: OK, note: 'SYNTHETIC; warp is read (CR 702.185)' },
 ];
 
 const UNREAD: readonly Line[] = [
@@ -82,12 +83,6 @@ const UNREAD: readonly Line[] = [
     text: '{2}: Transform ~ if it’s night.',
     expect: no('if it’s night.', 'noun.self'),
     note: 'SYNTHETIC; the same in an activated ability',
-  },
-  {
-    kind: 'creature',
-    text: 'Warp {2}',
-    expect: no('Warp {2}', NONE),
-    note: 'SYNTHETIC; a keyword of a mechanic the engine does not have is not read',
   },
   {
     kind: 'creature',

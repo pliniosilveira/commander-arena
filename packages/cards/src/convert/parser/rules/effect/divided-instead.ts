@@ -13,8 +13,8 @@ import { type Clauses, single } from './operands';
 const ID = 'effect.damage-divided-instead';
 
 /**
- * `effect.damage-divided-instead`: "it deals X damage divided as you choose among those permanents and/or players" (the source "it" or "~"; the amount a number or X). Not read: any
- * other targets than "those permanents and/or players" or "those targets", a missing "divided as you choose", an amount that is a phrase.
+ * `effect.damage-divided-instead`: "it deals X damage divided as you choose among those permanents and/or players" (the source "it" or "~"; the amount a number, X or twice X). Not read: any
+ * other targets than "those permanents and/or players", "those targets" or "them", a missing "divided as you choose", an amount that is a phrase.
  */
 export const EFFECT_DAMAGE_DIVIDED_INSTEAD = defineRule<Clauses>({
   id: ID,
@@ -29,6 +29,8 @@ export const EFFECT_DAMAGE_DIVIDED_INSTEAD = defineRule<Clauses>({
     'it deals X damage divided as you choose among those permanents and/or players',
     '~ deals X damage divided as you choose among those permanents and/or players',
     'it deals 4 damage divided as you choose among those targets',
+    // Shatterskull Smashing: "If X is 6 or more, ~ deals twice X damage divided as you choose among them instead."
+    '~ deals twice X damage divided as you choose among them',
   ],
   rejects: [
     'it deals X damage divided as you choose among those creatures',
@@ -44,9 +46,9 @@ export const EFFECT_DAMAGE_DIVIDED_INSTEAD = defineRule<Clauses>({
     sequence(
       // "it" is the spell itself (CR 113.7a: the source of the damage of the sentence before it); no other object can be named here.
       choice(literal('~ deals '), literal('it deals ')),
-      family<IrAmount>('amount', { only: ['amount.number', 'amount.x'] }),
+      family<IrAmount>('amount', { only: ['amount.number', 'amount.x', 'amount.twice-x'] }),
       literal(' damage divided as you choose among '),
-      choice(literal('those permanents and/or players'), literal('those targets')),
+      choice(literal('those permanents and/or players'), literal('those targets'), literal('them')),
     ),
     ([, amount]) => ({ verb: 'dealDividedDamageInstead', args: { amount } }),
   ),

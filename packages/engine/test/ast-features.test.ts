@@ -245,6 +245,7 @@ describe('the dimensions', () => {
       'playedLandThisTurn',
       'manaSpentAtLeast',
       'manaSpentLessThanManaValue',
+      'manaSpentMoreThanSourcePower',
       'manaSpentFromSubtype',
       'colorlessManaSpentAtLeast',
       'castFromZone',
@@ -435,6 +436,7 @@ describe('the dimensions', () => {
       'grantKeywordsOfCards',
       // Manascape Refractor: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities."
       'abilitiesPayAsAnyColor',
+      'spendManaAsAnyColor',
       // K'rrik, Son of Yawgmoth: "For each {B} in a cost, you may pay 2 life rather than pay that mana."
       'payLifeForColoredMana',
       'castAsThoughFlash',
@@ -475,6 +477,7 @@ describe('the dimensions', () => {
       'instantSpeedLoyalty',
       // Leonin Shikari (CR 602.5d): equip abilities at instant speed.
       'instantSpeedEquip',
+      'firstEquipCostReplacement',
       // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead."
       'opponentsSkipExtraTurns',
       // CR 614.10 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
@@ -544,6 +547,7 @@ describe('the dimensions', () => {
       'boastActivationLimit',
       // D-179: "Your opponents can't cast spells during your turn."
       'opponentsCantCastOnYourTurn',
+      'opponentsCastAtSorcerySpeed',
       // D-282: "Your opponents can't cast spells with mana value 3 or less."
       'opponentsCantAttack',
       'opponentsCantCastSpells',

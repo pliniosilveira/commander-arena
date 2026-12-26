@@ -17,6 +17,8 @@ import { plural } from './lookup';
 export function alternativeLabel(kind: NamedAlternative, card: ObjectView | undefined): string {
   // CR 118.9, 202.3e: "Pay 3 life instead of {2}{U}": the life is the card's mana value; with an {X} it is that much plus the X announced next.
   if (kind === 'lifeForMana') return lifeForManaLabel(card);
+  // CR 701.65a: the cost is always {2}; the card's view lists none.
+  if (kind === 'airbend') return 'Cast for {2} (airbent)';
   const entry = card?.alternativeCosts?.find((c) => c.kind === kind);
   if (entry === undefined) return ALTERNATIVE_NAMES[kind];
   // D-149 (CR 118.9): "Cast for {W}, tapping four creatures with flying".

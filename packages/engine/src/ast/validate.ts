@@ -440,6 +440,23 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
     case 'entersTapped':
       if (r.unless !== undefined) checkCondition(r.unless, `${path}.unless`, out);
       break;
+    case 'asTransformsEmblem':
+      // CR 114.1, 114.4: an emblem has static, triggered and activated abilities.
+      if (!Array.isArray(r.abilities) || r.abilities.length === 0) {
+        issue(out, `${path}.abilities`, 'an emblem has at least one ability');
+      } else {
+        r.abilities.forEach((a, i) => {
+          if (a?.kind !== 'static' && a?.kind !== 'triggered' && a?.kind !== 'activated') {
+            issue(
+              out,
+              `${path}.abilities[${i}]`,
+              'an emblem has static, triggered and activated abilities',
+            );
+          } else checkAbility(a, `${path}.abilities[${i}]`, out);
+        });
+      }
+      if (typeof r.text !== 'string') issue(out, `${path}.text`, 'the emblem needs its text');
+      break;
     case 'asTransforms':
       // CR 701.27, 712.18, 707.9 (Ludevic, Necrogenius): the card types of the cards it may copy, the exceptions of the copy and the counters; the face must be the back of a transforming card.
       if (!Array.isArray(r.cardTypes) || r.cardTypes.length === 0) {
@@ -753,6 +770,8 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
     case 'exileUnlessCastWithMana':
     // Hades, Sorcerer of Eld: no parameters; the cards and tokens of the controller's graveyard.
     case 'exileInsteadOfYourGraveyard':
+    // Valgavoth: no parameters.
+    case 'exileLinkedInsteadOfOpponentGraveyard':
       // Issue 839 (Luminous Phantom): nothing to check, the object it replaces is the one with the ability.
       break;
     case 'exileInsteadOfOpponentGraveyard':
@@ -1792,6 +1811,16 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             'umbra armor is given to the Aura itself or to a group of Auras (a filter subject that names the subtype Aura)',
           );
         }
+      } else if (
+        s.ability?.kind === 'static' &&
+        s.ability.static?.kind === 'preventDamageToThis' &&
+        s.subject?.kind === 'attached'
+      ) {
+        // Caduceus, Staff of Hermes (CR 613.1f, 615.1): the attached permanent is given "Prevent all damage that would be dealt to this creature." of its own.
+        checkAbility(s.ability, `${path}.ability`, out);
+        if (s.ability.condition !== undefined || s.ability.functionsIn !== undefined) {
+          issue(out, `${path}.ability`, 'the granted prevention has no condition and no zone');
+        }
       } else if (s.ability?.kind === 'static' && s.ability.static?.kind === 'costIncrease') {
         // D-149 (CR 604.1, 613.1f): the one static ability a static ability gives; it has no condition and works on the battlefield.
         checkAbility(s.ability, `${path}.ability`, out);
@@ -1931,6 +1960,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'grantActivatedAbilitiesOfLinkedExile':
     case 'grantKeywordsOfCards':
     case 'abilitiesPayAsAnyColor':
+    case 'spendManaAsAnyColor':
     case 'payLifeForColoredMana':
     case 'castAsThoughFlash':
     case 'spellsCantBeCountered':
@@ -2396,6 +2426,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.landsOnly !== undefined && t.landsOnly !== true) {
         issue(out, `${path}.landsOnly`, 'landsOnly must be true when present');
       }
+      if (t.other !== undefined && t.other !== true) {
+        issue(out, `${path}.other`, 'other must be true when present');
+      }
       break;
     case 'dungeonCompleted':
       break;
@@ -2404,6 +2437,8 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (!isCount(t.amount) || t.amount < 1) {
         issue(out, `${path}.amount`, 'amount must be a positive integer');
       }
+      break;
+    case 'countersSpell':
       break;
     case 'ringTempted':
       if (t.bearerChosen !== undefined && t.bearerChosen !== true) {
@@ -3433,6 +3468,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'castSpell':
     case 'becomesTarget':
     case 'choosesTargets':
+    case 'countersSpell':
     case 'crimeCommitted':
     // CR 702.174c: the spell or gift ability that gave the gift.
     case 'givesGift':

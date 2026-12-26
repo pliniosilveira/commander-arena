@@ -145,6 +145,20 @@ function forbiddenByCastLimit(state: GameState, seat: SeatId, spell: GameObject)
 }
 
 /**
+ * CR 101.2, 307.1, 604.1 (Teferi, Time Raveler): "Each opponent can cast spells only any time they could cast a sorcery": whether a permanent that `seat` does not control
+ * says so now. The caller decides whether this is such a time: a main phase of `seat` with an empty stack, and never while an effect resolves (CR 608.2g).
+ */
+export function castHeldToSorceryTiming(state: GameState, seat: SeatId): boolean {
+  return permanentsThatMayHaveStatic(state, 'opponentsCastAtSorcerySpeed').some(
+    (obj) =>
+      controllerOf(state, obj) !== seat &&
+      derive(state, obj).abilities.some(
+        (a) => a.kind === 'static' && a.static.kind === 'opponentsCastAtSorcerySpeed',
+      ),
+  );
+}
+
+/**
  * The least X (CR 107.3a) with which `seat` may cast `spell` as far as the restrictions on who may cast what go (D-282: "Your opponents can't cast spells with mana
  * value 3 or less" is read with the mana value the announced X gives the spell, CR 202.3e), or null when no X does. 0 for a spell with no {X} in its mana cost
  * and no restriction, which is all of them but those a static ability describes. `hasX` says whether the cost has an {X}; only then is more than 0 tried.
@@ -225,7 +239,14 @@ export function castForbiddenByOpponentsPermanent(
   x = 0,
 ): boolean {
   // CR 101.2, 611.2a: "You can't cast additional spells this turn": an effect that lasts until end of turn, for every way of casting.
-  if (castIsLocked(state, seat, spell === undefined ? undefined : derive(state, spell).types)) {
+  if (
+    castIsLocked(
+      state,
+      seat,
+      spell === undefined ? undefined : derive(state, spell).types,
+      spell !== undefined && !castFromOwnHand(state, seat, spell),
+    )
+  ) {
     return true;
   }
   // CR 101.2, 604.1 (D-282): "Your opponents can't cast spells with mana value 3 or less": a spell that a permanent of an opponent of the caster describes.

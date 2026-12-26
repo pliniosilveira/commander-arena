@@ -68,6 +68,11 @@ export type SpendTarget =
        * colored symbol of the cost. Colorless mana is no color, so it still pays generic mana only. Read by the payment planner.
        */
       readonly anyColor?: true;
+      /**
+       * "You may spend mana as though it were mana of any color to activate abilities of creatures you control" (Agatha's Soul Cauldron, CR 609.4b): every mana, colorless
+       * included, pays a colored symbol of the cost. Read by the payment planner.
+       */
+      readonly anyMana?: true;
       readonly source?: {
         readonly types: readonly string[];
         readonly subtypes: readonly string[];

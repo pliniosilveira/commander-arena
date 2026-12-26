@@ -146,8 +146,14 @@ const asChapter = permanent((e) => `${e} — You gain 1 life.`);
 const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
+  'effect.copy-each-entered': permanent(
+    (e) => `Whenever one or more tokens your opponents control enter, ${e}.`,
+  ),
+  'effect.lead-gains-keywords-and-quoted': spell((e) => `${e}`),
   'effect.exile-one-of-each': permanent((e) => `III — You may ${e}. If you do, draw a card.`),
   'trigger.cast-or-activate-self': whenever,
+  'replacement.enters-as-copy-keeps-own-abilities': asIs,
+  'trigger.opponents-tokens-enter': whenever,
   'static.draw-from-bottom': asIs,
   'static.first-spell-from-elsewhere-has-demonstrate': asIs,
   // The Sagas and Missy group.
@@ -228,6 +234,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.as-turned-face-up-counters': asIs,
   'replacement.as-turned-face-up-attach': asIs,
   'replacement.as-transforms-copy-linked': asIs,
+  'replacement.as-transforms-emblem': asIs,
   // Danitha deck, group 4 (D-417): the keyword line of an Aura.
   'replacement.umbra-armor': asIs,
   // Gisa deck, group 5 (D-482).
@@ -280,6 +287,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.evoke': asIs,
   'keyword.evoke-exile': asIs,
   'keyword.dash': asIs,
+  'keyword.warp': asIs,
   'keyword.bestow': asIs,
   'keyword.mutate': asIs,
   // Eldrazi Incursion deck, group F (Elder Deep-Fiend).
@@ -357,6 +365,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-it-not-legendary': spell((e) => `Create ${e}.`),
   // Irenicus's Vile Duplication (CR 707.9b): a token copy that has keywords and isn't legendary.
   'token.copy-token-has-and-not-legendary': spell((e) => `Create ${e}.`),
+  // Kiki-Jiki, Adagia (CR 707.9b): a token copy with haste, or that is legendary.
+  'token.copy-except-has-haste': spell((e) => `Create ${e}.`),
+  'token.copy-except-legendary': spell((e) => `Create ${e}.`),
   // Littjara Mirrorlake (CR 707.9b, 614.1c): a token copy that enters with an additional +1/+1 counter.
   'token.copy-enters-counter': spell((e) => `Create ${e}.`),
   'token.copy-that-creature': permanent((e) => `Whenever another creature enters, create ${e}.`),
@@ -629,6 +640,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.not-during-combat': permanent((e) => `{1}: Draw a card. ${cap(e)}`),
   // Ancestral Communion: "copy ~" is the spell of its own cast trigger.
   'effect.copy-spell': permanent((e) => `When you cast this spell, ${e}.`),
+  'effect.copy-spell-per-earlier-spell': permanent(
+    (e) => `Whenever you cast an instant or sorcery spell, ${e}.`,
+  ),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.any-player': permanent((e) => `{1}: Draw a card. ${e}`),
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
@@ -1189,6 +1203,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cast-from-graveyard': asIs,
   'replacement.would-die': asIs,
   'replacement.exile-instead-of-opponent-graveyard': asIs,
+  'replacement.exile-linked-instead-of-opponent-graveyard': asIs,
   'replacement.exile-instead-of-own-graveyard': asIs,
   'replacement.life-loss-double': asIs,
   'replacement.shuffle-into-library-instead-of-own-graveyard': asIs,
@@ -1379,6 +1394,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.counters-double': asIs,
   'replacement.counters-double-each-kind': asIs,
   'replacement.counters-double-you-put': asIs,
+  'replacement.counters-halve': asIs,
+  'replacement.counters-plus-you-put': asIs,
   // Springheart Nantuko: the offer is a landfall trigger's "you may".
   'effect.may-pay-if-attached-copy-else-token': permanent(
     (e) => `Whenever a land you control enters, you may ${e}.`,
@@ -1430,6 +1447,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.damage-cant-be-prevented': asIs,
   'static.all-damage-as-though-wither': asIs,
   'static.creatures-entering-dont-trigger': asIs,
+  'static.permanents-entering-dont-trigger-opponents': asIs,
   // Phyrexian Revoker: the line stands alone.
   'static.activated-abilities-of-chosen-name': asIs,
   'static.players-cant-activate-loyalty-abilities': asIs,
@@ -1517,6 +1535,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.player-attacks-one-or-more-opponents': whenever,
   'trigger.unblocked-opponent-attackers': whenever,
   'trigger.player-chooses-targets': whenever,
+  'trigger.you-counter-a-spell': whenever,
   'trigger.creature-blocks-self': whenever,
   'trigger.creature-deals-damage-to-self': whenever,
   'trigger.becomes-blocked-by': whenever,
@@ -1984,6 +2003,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.put-this-way': spell(
     (e) => `You may put a land card from your hand onto the battlefield. If ${e}, you gain 4 life.`,
   ),
+  'condition.another-returned-this-way': spell(
+    (e) => `Return a land you control to its owner's hand. If ${e}, you gain 4 life.`,
+  ),
   'condition.exiled-this-way': spell(
     (e) => `Exile target card from a graveyard. If ${e}, draw a card.`,
   ),
@@ -2033,6 +2055,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-color': permanent((e) => `Equipped creature gets +1/+1 ${e}.`),
   'static.opponents-cant-cast': asIs,
   'static.opponents-cant-cast-or-activate': asIs,
+  'static.opponents-cast-at-sorcery-speed': asIs,
+  'static.spend-mana-as-any-color': asIs,
+  'static.first-equip-free': asIs,
+  'static.self-differently-named-creature-abilities': asIs,
   'static.opponents-cant-cast-spells': asIs,
   'static.opponents-parity-cant-block': asIs,
   'static.players-cant-cast-more-than-one-noncreature-spell': asIs,
@@ -2475,6 +2501,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.triggers-additional-time-damaged': asIs,
   'static.triggers-additional-time-combat-damage': asIs,
   'static.triggers-additional-time-entering': asIs,
+  'static.triggers-additional-time-dying': asIs,
+  'static.triggers-additional-time-colorless': asIs,
   'static.pt-unspent-mana': asIs,
   'static.unspent-mana-colorless': asIs,
   'keyword.equip-quality': asIs,
@@ -2713,6 +2741,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile-lands': asIs,
   'static.play-linked-exile-spells': asIs,
   'static.play-linked-exile': asIs,
+  'static.play-linked-exile-for-life': asIs,
   'static.play-linked-exile-lands-and-spells': asIs,
   'static.play-linked-exile-each-turn': asIs,
   'static.cast-linked-exile-creatures-removing-counters': asIs,
@@ -2815,6 +2844,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `Whenever a player attacks one or more of your opponents, that attacking player may discard a card. If ${e}, they draw a card.`,
   ),
   'condition.player-declines': permanent(
+    (e) => `When ~ enters, target opponent may have you draw a card. If ${e}, you gain 1 life.`,
+  ),
+  'condition.that-player-declines': permanent(
     (e) => `When ~ enters, target opponent may have you draw a card. If ${e}, you gain 1 life.`,
   ),
   // Meren deck, Braids: the sentence for the opponents who declined starts with the words instead of an "if".
@@ -3196,6 +3228,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Gisa deck, group 3 (D-486, D-488, D-490): the subject "any number of target players each", the cost "Sacrifice X creatures" and "Partner with [name]".
   'noun.any-number-target-players': spell((e) => `${cap(e)} lose 2 life.`),
+  'noun.two-target-players': spell((e) => `${cap(e)} draw a card.`),
   'noun.x-permanents': permanent((e) => `{T}, Sacrifice ${e}: Draw X cards.`),
   // Issue 258 (D-585): the sentence after "Choose a color." in an ability that sacrifices one or more artifacts.
   'effect.player-adds-chosen-color-mana': permanent(

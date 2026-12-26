@@ -9,12 +9,14 @@
  * - CR 118.3: with exactly one candidate the engine chooses (and says so); otherwise the player chooses and `cancel` rewinds the activation (CR 733).
  * - CR 701.68d: an ability that triggers whenever a player blights is not run yet (`docs/ROADMAP.md`).
  */
+
 import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { ActivationContext, CastingContext, GameState } from '../state/types';
 import { activationCosts } from './activate-costs';
 import { BLIGHT_COUNTER, blightCandidates } from './blight-candidates';
+import { counterCountOn } from './counter-bonus';
 import { fail, ok, type Result } from './result';
 import { setPending } from './set-pending';
 import { collectTriggers } from './triggers';
@@ -85,17 +87,20 @@ function chosen(
     purpose: 'blight',
     automatic,
   });
+  // CR 614.1a, 122.6: the counters of a cost, which the effects said of the player who puts them reach; the cost is paid even when none are put.
+  const put = counterCountOn(state, creature, BLIGHT_COUNTER, count, casting.seat, true);
+  if (put === 0) return next(state, events);
   events.push({
     kind: 'counterAdded',
     object: id,
     counter: BLIGHT_COUNTER,
-    count,
+    count: put,
     by: casting.seat,
   });
   const blighted = patchObject(state, id, {
     counters: {
       ...creature.counters,
-      [BLIGHT_COUNTER]: (creature.counters[BLIGHT_COUNTER] ?? 0) + count,
+      [BLIGHT_COUNTER]: (creature.counters[BLIGHT_COUNTER] ?? 0) + put,
     },
   });
   return next(blighted, events);

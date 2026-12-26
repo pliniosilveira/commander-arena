@@ -5,9 +5,13 @@
  *      this spell was cast in response to): 100 for each;
  *   2. the colors of the permanents the opponents control, a creature counting more than another permanent (it can block or attack the protected one): 3 and 1.
  * The color with the most points wins, ties to the option listed first (W, U, B, R, G), so the answer is deterministic and uses no randomness. With nothing to count it
- * takes the first option.
+ * takes the first option. When colorless is offered (Giver of Runes), colorless sources count for it the same way.
  */
 import type { Action, ChooseOptionDecision, GameView } from '@commander-arena/engine';
+
+/** The colors of an object, and `colorless` for one with none: the sixth option of "from colorless or from the color of your choice". */
+const colorsOf = (o: { readonly colors: readonly string[] }): readonly string[] =>
+  o.colors.length === 0 ? ['colorless'] : o.colors;
 
 export function chooseProtectionColor(view: GameView, d: ChooseOptionDecision): Action {
   const protects = new Set(d.protects ?? []);
@@ -17,11 +21,12 @@ export function chooseProtectionColor(view: GameView, d: ChooseOptionDecision): 
   };
   for (const o of view.stack) {
     if (o.controller === view.viewer) continue;
-    if (o.targets.some((t) => t.kind === 'object' && protects.has(t.id))) add(o.colors, 100);
+    if (o.targets.some((t) => t.kind === 'object' && protects.has(t.id))) add(colorsOf(o), 100);
   }
   for (const o of view.battlefield) {
     if (o.controller === view.viewer) continue;
-    add(o.colors, o.types.includes('creature') ? 3 : 1);
+    // A land does nothing to a creature, so it does not count towards colorless.
+    if (!o.types.includes('land')) add(colorsOf(o), o.types.includes('creature') ? 3 : 1);
   }
   let best: string | undefined;
   let bestPoints = -1;

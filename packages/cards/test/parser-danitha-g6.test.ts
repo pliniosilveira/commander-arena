@@ -174,9 +174,19 @@ describe('Gift of the Viper: "Put a +1/+1 counter, a reach counter, and a deatht
     );
   });
 
+  test('a count other than one is read in a list too (SYNTHETIC)', () => {
+    expect(
+      readAll('Put two reach counters and a deathtouch counter on target creature.').spell?.effect,
+    ).toMatchObject({
+      kind: 'sequence',
+      effects: [
+        { counter: 'reach', count: 2 },
+        { counter: 'deathtouch', count: 1 },
+      ],
+    });
+  });
+
   test.each([
-    // a count other than one
-    'Put two reach counters and a deathtouch counter on target creature.',
     // a card or a word that is not a counter
     'Put a reach counter and a card on target creature.',
     'Put a reach counter and deathtouch on target creature.',

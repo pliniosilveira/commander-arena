@@ -78,6 +78,7 @@ export type AngelStaticEffect = Extract<
       | 'damageCantBePrevented'
       | 'damageAsThoughWither'
       | 'creaturesEnteringDontTrigger'
+      | 'permanentsEnteringDontTriggerOpponents'
       | 'damageNoLifeLoss'
       | 'roomAbilitiesTriggerAgain'
       | 'cantActivateChosenName'
@@ -86,6 +87,7 @@ export type AngelStaticEffect = Extract<
       | 'zeroLoyaltyKept'
       | 'instantSpeedLoyalty'
       | 'instantSpeedEquip'
+      | 'firstEquipCostReplacement'
       | 'opponentSearchTopOnly'
       | 'cantSearchLibraries'
       | 'controlOpponentsSearching'
@@ -116,6 +118,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'damageCantBePrevented' ||
     effect.kind === 'damageAsThoughWither' ||
     effect.kind === 'creaturesEnteringDontTrigger' ||
+    effect.kind === 'permanentsEnteringDontTriggerOpponents' ||
     effect.kind === 'damageNoLifeLoss' ||
     effect.kind === 'roomAbilitiesTriggerAgain' ||
     effect.kind === 'cantActivateChosenName' ||
@@ -124,6 +127,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'zeroLoyaltyKept' ||
     effect.kind === 'instantSpeedLoyalty' ||
     effect.kind === 'instantSpeedEquip' ||
+    effect.kind === 'firstEquipCostReplacement' ||
     effect.kind === 'opponentSearchTopOnly' ||
     effect.kind === 'cantSearchLibraries' ||
     effect.kind === 'controlOpponentsSearching' ||
@@ -473,6 +477,17 @@ export function lowerAngelStatic(
         });
         break;
       }
+      case 'permanentsEnteringDontTriggerOpponents': {
+        // CR 603.6a (Elesh Norn, Mother of Machines): the abilities of the opponents' permanents, whatever permanent enters; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:entersDontTrigger']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: { kind: 'entersDontTrigger', filter: {}, abilitiesOfOpponents: true },
+        });
+        break;
+      }
       case 'loyaltyCostIncrease': {
         // CR 606.4, 606.5 (Carth the Lion): a rule of the loyalty abilities the controller activates; the line is its own statement.
         if (effects.length !== 1) return failure(ability);
@@ -521,7 +536,21 @@ export function lowerAngelStatic(
         if (effects.length !== 1) return failure(ability);
         const blocked = missingFeatures(['ability:static', 'static:instantSpeedEquip']);
         if (blocked.length > 0) return failure(ability, blocked);
-        abilities.push({ kind: 'static', static: { kind: 'instantSpeedEquip' } });
+        abilities.push({
+          kind: 'static',
+          static: { kind: 'instantSpeedEquip' },
+          ...(effect.yourTurn === true ? { condition: { kind: 'yourTurn' as const } } : {}),
+        });
+        break;
+      }
+      case 'firstEquipCostReplacement': {
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:firstEquipCostReplacement']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: { kind: 'firstEquipCostReplacement', cost: ['0'] },
+        });
         break;
       }
       case 'preventDamageToThis': {
@@ -843,6 +872,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:zeroLoyaltyKept',
   'static:instantSpeedLoyalty',
   'static:instantSpeedEquip',
+  'static:firstEquipCostReplacement',
   'static:opponentSearchTopOnly',
   'static:cantSearchLibraries',
   'static:controlOpponentsSearching',
