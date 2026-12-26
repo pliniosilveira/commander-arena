@@ -4,7 +4,7 @@
  * (`rules/flashback-grant.ts`); what can be lowered is the lowering's business (`lower/jeskai-flashback.ts`).
  */
 import { fail, literal, type Parser, pattern, satisfy, sequence, optional } from '../../combinators';
-import type { IrAmount, IrFilter, IrNoun } from '../../ir/types';
+import type { IrCost, IrAmount, IrFilter, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { BOUNDARY, CARD_TYPES, typeChoice } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
@@ -102,6 +102,7 @@ export const EFFECT_GAIN_FLASHBACK_FROM_MANA_COST = defineRule<Clauses>({
 });
 
 const JUMP_START_RULE = 'effect.gain-jump-start';
+const MANA = family<IrCost>('cost', { only: ['cost.mana'] });
 
 /**
  * `effect.gain-jump-start`: "target instant or sorcery card in your graveyard gains jump-start until end of turn" (Filigree Racer; CR 702.133a: jump-start, cast from the graveyard by
@@ -186,6 +187,50 @@ export const EFFECT_GAIN_FLASHBACK_TO_TARGET = defineRule<Clauses>({
       ),
     ),
     ([cards]) => ({ verb: 'gainFlashbackToTarget', args: { objects: cards } }),
+  ),
+});
+
+const FLASHBACK_NAMED_RULE = 'effect.gain-flashback-named-cost';
+
+/**
+ * `effect.gain-flashback-named-cost`: "target instant or sorcery card in your graveyard gains flashback {2}{R}{G} until end of turn" (The Fugitive Doctor; CR 702.34a, 611.2a):
+ * the flashback cost is the one named. Not read: "gains flashback until end of turn" (the mana cost, `effect.gain-flashback-to-target`), another graveyard, several cards, an {X}.
+ */
+export const EFFECT_GAIN_FLASHBACK_NAMED_COST = defineRule<Clauses>({
+  id: FLASHBACK_NAMED_RULE,
+  family: 'effect',
+  leading: ['target'],
+  cites: ['CR 702.34a (Flashback)', 'CR 611.2a (Continuous Effects)', 'CR 115.1 (Targets)'],
+  examples: [
+    'target instant or sorcery card in your graveyard gains flashback {2}{R}{G} until end of turn',
+    'target instant card in your graveyard gains flashback {1}{U} until end of turn',
+  ],
+  rejects: [
+    'target instant or sorcery card in your graveyard gains flashback {2}{R}{G}',
+    'target instant or sorcery card in a graveyard gains flashback {2}{R}{G} until end of turn',
+    'two target instant cards in your graveyard gain flashback {2}{R}{G} until end of turn',
+    'target instant or sorcery card in your graveyard gains flashback until end of turn',
+    'target instant or sorcery card in your graveyard gains flashback {X}{R} until end of turn',
+    'target instant or sorcery card in your graveyard gains flashback {2}{R}{G} until your next turn',
+  ],
+  parse: single(
+    FLASHBACK_NAMED_RULE,
+    sequence(
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.target-cards-in-your-graveyard'] }),
+        (n) => !n.plural && !n.upTo,
+      ),
+      literal(' gains flashback '),
+      spanned(MANA),
+      pattern(new RegExp(` until end of turn${BOUNDARY}`, 'iu')),
+    ),
+    ([cards, , cost]) => ({
+      verb: 'gainFlashbackToTarget',
+      args: {
+        objects: cards,
+        cost: { kind: 'costList', costs: [cost.value], span: cost.span, rule: FLASHBACK_NAMED_RULE },
+      },
+    }),
   ),
 });
 
@@ -349,6 +394,7 @@ export const JESKAI_FLASHBACK_EFFECT_RULES = [
   quietly(EFFECT_GAIN_FLASHBACK_FROM_MANA_COST),
   EFFECT_GAIN_JUMP_START,
   EFFECT_GAIN_FLASHBACK_TO_TARGET,
+  EFFECT_GAIN_FLASHBACK_NAMED_COST,
   quietly(EFFECT_GAIN_ESCAPE_FROM_MANA_COST),
   quietly(EFFECT_GAIN_UNEARTH_GRAVEYARD_CARDS),
 ];

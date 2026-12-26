@@ -4,7 +4,7 @@
  * in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (the effect `gainFlashbackFromManaCost`, which leaves a continuous effect
  * that names the cards, CR 611.2c). A card cast for it is cast as a printed flashback is (`CastAlternative` `flashback`): from its owner's graveyard, exiled when it leaves the stack.
  */
-import type { Effect } from '../ast/types';
+import type { Cost, Effect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { allocateTimestamp, getSeat } from '../state/ops';
 import type {
@@ -109,9 +109,40 @@ export function runGainFlashbackToTarget(
     timestamp,
     objects: cards,
     until: 'endOfTurn',
-    change: { kind: 'flashbackFromManaCost' },
+    change: {
+      kind: 'flashbackFromManaCost',
+      ...(effect.cost === undefined ? {} : { cost: effect.cost }),
+    },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
+}
+
+/**
+ * The flashback cost an effect named for the card (in the graveyard) or the spell it was cast as (`StackData.flashbackGrant`), or null when none did: a printed flashback cost is
+ * not looked at here, and a card the effect gave no cost to has its mana cost.
+ */
+export function namedFlashbackCost(state: GameState, obj: GameObject): readonly Cost[] | null {
+  if (obj.stack?.flashbackGrant !== undefined) return obj.stack.flashbackGrant;
+  if (obj.zone !== 'graveyard') return null;
+  for (const e of state.continuousEffects) {
+    if (
+      e.change.kind === 'flashbackFromManaCost' &&
+      e.change.cost !== undefined &&
+      named(e.objects, obj.id)
+    ) {
+      return e.change.cost;
+    }
+  }
+  return null;
+}
+
+/** The `StackData.flashbackGrant` of a card cast for a flashback cost an effect named: nothing for a card with no such grant. */
+export function flashbackGrantData(
+  state: GameState,
+  obj: GameObject,
+): Record<string, never> | { readonly flashbackGrant: readonly Cost[] } {
+  const granted = namedFlashbackCost(state, obj);
+  return granted === null ? {} : { flashbackGrant: granted };
 }
 
 /**

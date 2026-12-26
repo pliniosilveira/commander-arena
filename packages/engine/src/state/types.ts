@@ -801,6 +801,11 @@ export interface StackData {
    */
   readonly escapeGrant?: { readonly cost: readonly Cost[]; readonly exile: number };
   /**
+   * The flashback cost a card was cast for when an effect named one (`gainFlashbackToTarget` with `cost`, CR 702.34a), kept on the spell because the card is a new object on the
+   * stack (CR 400.7). Absent for every other spell.
+   */
+  readonly flashbackGrant?: readonly Cost[];
+  /**
    * The miracle cost a card was cast for when a permanent gave it miracle (`grantKeywordFromManaCost`, CR 702.94a): the generic mana its mana cost is reduced by, kept on the spell
    * because the card is a new object on the stack (CR 400.7). Absent for a card with a printed miracle cost and for every other spell.
    */
@@ -4135,7 +4140,8 @@ export type ContinuousChange =
    * each card the effect's `objects` names, in its owner's graveyard, has flashback with the cost equal to its mana cost until the effect ends. No layer: read where casting is
    * decided (`rules/flashback-grant.ts`).
    */
-  | { readonly kind: 'flashbackFromManaCost' }
+  // `cost`: the flashback cost an effect named (The Fugitive Doctor), in place of the card's mana cost.
+  | { readonly kind: 'flashbackFromManaCost'; readonly cost?: readonly Cost[] }
   /** "Each artifact creature card in your graveyard gains unearth {3} until end of turn" (`gainUnearth`, CR 702.84a, 611.2c): each card the effect's `objects` names has an Unearth ability with this cost until the effect ends. Read where the abilities of a graveyard card are derived (`rules/derive-statics.ts`). */
   | { readonly kind: 'grantUnearth'; readonly cost: readonly Cost[] }
   /**

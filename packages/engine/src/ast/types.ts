@@ -5572,6 +5572,11 @@ export type Effect =
   | {
       readonly kind: 'gainFlashbackToTarget';
       readonly objects: ObjectSelector;
+      /**
+       * "Target instant or sorcery card in your graveyard gains flashback {2}{R}{G} until end of turn" (The Fugitive Doctor; CR 702.34a, 118.9): the flashback cost the effect names,
+       * mana only with no {X}, so an {X} of the card is 0. Left out, the cost is the card's mana cost.
+       */
+      readonly cost?: readonly Cost[];
       readonly duration: 'untilEndOfTurn';
     }
   /**

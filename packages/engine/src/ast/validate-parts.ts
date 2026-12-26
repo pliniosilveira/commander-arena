@@ -17948,6 +17948,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'the flashback is gained until end of turn');
       }
+      if (
+        e.cost !== undefined &&
+        (!Array.isArray(e.cost) ||
+          e.cost.length === 0 ||
+          e.cost.some((c) => c.kind !== 'mana' || c.symbols.includes('X')))
+      ) {
+        issue(out, `${path}.cost`, 'a named flashback cost is mana with no {X}');
+      }
       break;
     case 'gainJumpStart':
       // CR 702.133a, 611.2a (Filigree Racer): "target instant or sorcery card in your graveyard gains jump-start until end of turn": a target card, for the rest of the turn.

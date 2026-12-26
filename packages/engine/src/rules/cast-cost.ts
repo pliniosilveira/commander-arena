@@ -86,6 +86,7 @@ import { linkedExileCounterCost } from './linked-exile-play';
 import { grantedMiracleCost } from './mana-cost-keyword-grant';
 import { applyPaymentPlan, planFor } from './mana-engine';
 import type { PlanOptions } from './mana-sources';
+import { namedFlashbackCost } from './flashback-grant';
 import { nextSpellReduction } from './next-spell';
 import { offeringCostOf, offeringOf, reduceByManaCost } from './offering';
 import { instantSpeedManaOf } from './own-flash';
@@ -636,7 +637,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   const face = faceOfSpell(state, spell);
   // CR 702.34a: the printed flashback cost, or (the card was given flashback with the cost equal to its mana cost) its mana cost.
   const flashback =
-    alternative === 'flashback' ? (flashbackCostOf(face) ?? manaCostAsFlashbackCost(face)) : null;
+    alternative === 'flashback'
+      ? (flashbackCostOf(face) ??
+        namedFlashbackCost(state, spell) ??
+        manaCostAsFlashbackCost(face))
+      : null;
   // D-121: a named alternative cost (overload, ...) is paid instead of the mana cost.
   // CR 702.138a: an escape cost the card has, or the one an effect gave it (`rules/escape-grant.ts`).
   const escapeCost = alternative === 'escape' ? escapeOf(state, spell, face) : null;
@@ -679,6 +684,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     // A printed escape cost has no X to announce; one something gave the card may be the mana cost.
     alternativeOf(face, 'escape') === null ? (escapeCost?.cost ?? null) : null,
     miracleGrant?.cost !== undefined,
+    alternative === 'flashback' && namedFlashbackCost(state, spell) !== null,
   );
   const x = hasX(perX) ? (request.x ?? 0) : 0;
   // CR 118.9 (D-656): "You may cast this card from your graveyard by paying {2}{W} rather than paying its mana cost": the alternative cost of the card's own ability.
@@ -1236,6 +1242,7 @@ export function spellXCostOf(
     alternative === 'miracle' &&
       namedAlternativeCostOf(face, 'miracle') === null &&
       (spell.stack?.miracleGrant ?? spell.miracleGrant)?.cost !== undefined,
+    alternative === 'flashback' && namedFlashbackCost(state, spell) !== null,
   );
 }
 
