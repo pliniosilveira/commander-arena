@@ -15628,6 +15628,37 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // The Face of Boe (CR 118.9, 702.62a): "pay its suspend cost rather than its mana cost", for one card of the hand.
+      if (e.suspendCost !== undefined) {
+        const chosen = objects as ChooseSelector;
+        const others = [
+          e.play,
+          e.max,
+          e.perOwner,
+          e.player,
+          e.remember,
+          e.paying,
+          e.fromHand,
+          e.payInstead,
+          e.energyForMana,
+          e.lifeForMana,
+          e.creatureGains,
+          e.atRandom,
+        ];
+        if (
+          e.suspendCost !== true ||
+          kindOf(objects) !== 'choose' ||
+          chosen.filter?.zone !== 'hand' ||
+          chosen.alsoGraveyard !== undefined ||
+          others.some((o) => o !== undefined)
+        ) {
+          issue(
+            out,
+            `${path}.suspendCost`,
+            'suspendCost is true, on a card chosen from the hand, with no other rider',
+          );
+        }
+      }
       // The Infamous Cruelclaw (CR 118.9, 701.9a): "by discarding a card rather than paying its mana cost": one discard of one card, for the card an effect before moved.
       if (e.payInstead !== undefined) {
         const only = e.payInstead;

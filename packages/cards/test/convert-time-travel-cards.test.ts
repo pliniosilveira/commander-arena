@@ -384,3 +384,30 @@ describe('Rory Williams', () => {
     g.expect.invariants();
   });
 });
+
+const BOE = real('The Face of Boe');
+
+describe('The Face of Boe', () => {
+  test('casts a spell with suspend from the hand for its suspend cost', () => {
+    const g = table(BOE)
+      .define(BEAUTY)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(BEAUTY.name, BEARS)
+      .battlefield(BOE.name, { label: 'boe' })
+      .battlefield('Mountain')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).activate('boe', { ability: 0 });
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseCards') throw new Error(`expected chooseCards, got ${d?.kind}`);
+    // Only the card with suspend is offered, not the Bears.
+    expect(d.legal).toHaveLength(1);
+    g.choose({ kind: 'chooseCards', objects: [...d.legal] });
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.zone(BEAUTY.name, 'graveyard');
+    g.expect.invariants();
+  });
+});

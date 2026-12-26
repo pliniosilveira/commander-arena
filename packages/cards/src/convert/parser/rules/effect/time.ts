@@ -545,6 +545,38 @@ export const EFFECT_EXILE_IT_TIME_SUSPEND = defineRule<Clauses>({
   ),
 });
 
+const BOE_ID = 'effect.cast-suspend-card-paying-suspend-cost';
+
+/**
+ * `effect.cast-suspend-card-paying-suspend-cost`: "you may cast a spell with suspend from your hand. If you do, pay its suspend cost rather than its mana cost." (The Face of Boe; CR 118.9,
+ * 702.62a, 608.2g).
+ */
+export const EFFECT_CAST_SUSPEND_FOR_SUSPEND_COST = defineRule<Clauses>({
+  id: BOE_ID,
+  family: 'effect',
+  leading: ['you', 'cast'],
+  cites: ['CR 118.9 (Costs)', 'CR 702.62a (Suspend)', 'CR 608.2g (Resolving Spells and Abilities)'],
+  examples: [
+    'cast a spell with suspend from your hand. if you do, pay its suspend cost rather than its mana cost',
+  ],
+  rejects: [
+    'cast a spell with suspend from your hand',
+    'cast a spell with flashback from your hand. if you do, pay its suspend cost rather than its mana cost',
+  ],
+  parse: single(
+    BOE_ID,
+    spanned(
+      pattern(
+        new RegExp(
+          `(?:you may )?cast a spell with suspend from your hand\\. if you do, pay its suspend cost rather than its mana cost${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    () => ({ verb: 'castSuspendCard', args: {} }),
+  ),
+});
+
 export const TIME_EFFECT_RULES = [
   EFFECT_TIME_TRAVEL,
   EFFECT_ADD_MANA_TIME_COUNTERS,
@@ -560,4 +592,5 @@ export const TIME_EFFECT_RULES = [
   EFFECT_EXILE_TOP_PLAY_TIME_ON_SUSPEND,
   EFFECT_REMOVE_THAT_MANY_TIME_FROM_SUSPENDED,
   EFFECT_EXILE_IT_TIME_SUSPEND,
+  EFFECT_CAST_SUSPEND_FOR_SUSPEND_COST,
 ];

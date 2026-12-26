@@ -9780,6 +9780,12 @@ export type Effect =
        * `filter`, `payInstead`, `energyForMana` or `lifeForMana`.
        */
       readonly atRandom?: true;
+      /**
+       * "You may cast a spell with suspend from your hand. If you do, pay its suspend cost rather than its mana cost." (The Face of Boe, CR 118.9, 702.62a, 608.2g): only the cards of the
+       * hand with a printed suspend ability (not one with "suspend X") are offered, and the one cast is paid for with its suspend cost, an alternative cost. Only with a `choose` selector
+       * of the hand, and with no other rider.
+       */
+      readonly suspendCost?: true;
     }
   /**
    * "You may cast target instant or sorcery card from a graveyard, and mana of any type can be spent to cast that spell. If that spell would be put into a graveyard, exile it

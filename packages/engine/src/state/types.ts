@@ -3608,6 +3608,8 @@ export type Instruction =
       readonly fromHand?: true;
       /** `castFree.energyForMana` (Amped Raptor, CR 118.9): each card is cast paying energy equal to its mana value rather than its mana cost (`payInsteadFor`, `rules/cast-free.ts`). */
       readonly energyForMana?: true;
+      /** `castFree.suspendCost` (The Face of Boe, CR 702.62a): each card is cast paying its suspend cost rather than its mana cost. */
+      readonly suspendCost?: true;
       /** `castFree.lifeForMana` (Bismuth Mindrender, CR 118.9, 119.4): each card is cast paying life equal to its mana value rather than its mana cost (`payInsteadFor`). */
       readonly lifeForMana?: true;
       readonly chosen: readonly ObjectId[] | null;

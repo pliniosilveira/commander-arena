@@ -7556,6 +7556,7 @@ function runEffect(
             ...(effect.payInstead === undefined ? {} : { payInstead: effect.payInstead }),
             ...(effect.energyForMana === true ? { energyForMana: true as const } : {}),
             ...(effect.lifeForMana === true ? { lifeForMana: true as const } : {}),
+            ...(effect.suspendCost === true ? { suspendCost: true as const } : {}),
             chosen: null,
           },
         ],

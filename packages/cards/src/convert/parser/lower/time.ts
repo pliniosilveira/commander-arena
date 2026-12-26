@@ -268,6 +268,26 @@ const EXILE_SELF_SPELL_TIME_SUSPEND: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "You may cast a spell with suspend from your hand. If you do, pay its suspend cost rather than its mana cost." (The Face of Boe): the choice and the cost are the engine's. */
+const CAST_SUSPEND_CARD: Lowering<IrClause, Effects> = {
+  head: 'castSuspendCard',
+  id: 'lower.cast-suspend-card',
+  needs: ['effect:castFree', 'ability:castSuspendCost'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'castFree',
+          objects: { kind: 'choose', filter: { zone: 'hand', notTypes: ['land'] } },
+          suspendCost: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TIME_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   TIME_TRAVEL,
   TIME_COUNTER_FOR_SUSPENDED_AND_TIMED,
@@ -279,4 +299,5 @@ export const TIME_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_TOP_PLAY_TIME_ON_SUSPEND,
   REMOVE_THAT_MANY_TIME_FROM_SUSPENDED,
   EXILE_SELF_SPELL_TIME_SUSPEND,
+  CAST_SUSPEND_CARD,
 ];

@@ -353,6 +353,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFreeCreatureGains',
     // The Infamous Cruelclaw (CR 118.9, 701.9a): "You may cast that card by discarding a card rather than paying its mana cost" (`castFree.payInstead`).
     'castFreeDiscardInstead',
+    // The Face of Boe (CR 702.62a): `castFree.suspendCost`.
+    'castSuspendCost',
     // Amped Raptor (CR 118.9, 107.14): "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost" (`castFree.energyForMana`).
     'castFreeEnergyForMana',
     // Eldrazi Incursion deck (Bismuth Mindrender, CR 118.9, 119.4): "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (`castFree.lifeForMana`).
@@ -4083,6 +4085,8 @@ export const ABILITY_FEATURES = [
   'castFreeCreatureGains',
   /** "You may cast that card by discarding a card rather than paying its mana cost" (The Infamous Cruelclaw, CR 118.9): the engine's `castFree` with `payInstead` one discard. */
   'castFreeDiscardInstead',
+  /** "You may cast a spell with suspend from your hand. If you do, pay its suspend cost rather than its mana cost." (CR 118.9, 702.62a): the engine's `castFree.suspendCost`. */
+  'castSuspendCost',
   /** "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost" (Amped Raptor, CR 118.9, 107.14): the engine's `castFree.energyForMana`. */
   'castFreeEnergyForMana',
   /** "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (Bismuth Mindrender, CR 118.9, 119.4): the engine's `castFree.lifeForMana`. */
@@ -6305,6 +6309,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   castFreeDiscardInstead: true,
   castFreeEnergyForMana: true,
   castFreeLifeForMana: true,
+  castSuspendCost: true,
   castFreeTotalManaValue: true,
   castFreeFromHand: true,
   lookRevealCastFree: true,
