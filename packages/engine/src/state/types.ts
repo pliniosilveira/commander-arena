@@ -59,6 +59,11 @@ export interface CardInstance {
   /** Index into GameState.definitions. */
   readonly definition: number;
   readonly isCommander: boolean;
+  /**
+   * The color its owner chose for it before the game began ("If ~ is your commander, choose a color before the game begins", CR 607.2p, 903.4b). Public, fixed for the whole game, and kept
+   * by the card, not by an object, so it holds in every zone. Absent for every other card.
+   */
+  readonly chosenColor?: Color;
 }
 
 /**

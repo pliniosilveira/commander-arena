@@ -1374,6 +1374,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       break;
     case 'allColors':
+    case 'chosenCommanderColor':
       // CR 604.3: a characteristic-defining ability of the card itself; it has no parameter.
       break;
     case 'creatureOffBattlefield':

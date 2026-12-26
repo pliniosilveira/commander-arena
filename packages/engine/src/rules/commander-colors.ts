@@ -13,6 +13,9 @@ export function commanderIdentity(state: GameState, seat: SeatId): Color[] {
   const colors = new Set<Color>();
   for (const card of getSeat(state, seat).commanders) {
     for (const c of definitionOf(state, card).colorIdentity) colors.add(c);
+    // CR 903.4b: the color chosen for the commander before the game began is in its color identity.
+    const chosen = state.cards[card]?.chosenColor;
+    if (chosen !== undefined) colors.add(chosen);
   }
   return COLORS.filter((c) => colors.has(c));
 }

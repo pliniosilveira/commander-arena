@@ -5,7 +5,7 @@
 import type { CastAlternativeKind } from '../ast/features';
 import type { DungeonRoom, Zone } from '../ast/types';
 import type { CardDefinition } from '../cards/definition';
-import type { CardType, PartyType } from '../characteristics';
+import type { CardType, Color, PartyType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import type { ManaColor } from '../mana/types';
 import type { Action } from '../state/actions';
@@ -104,6 +104,8 @@ export interface PlaceOptions {
   readonly commander?: boolean;
   /** For a commander: how many times it was already cast from the command zone (CR 903.8). */
   readonly casts?: number;
+  /** For a commander with "choose a color before the game begins": the color its owner chose (CR 903.4b). Left out, no choice was made. */
+  readonly chosenColor?: Color;
   /** Counters, for example { '+1/+1': 2 }: on a permanent, or on a card in exile. */
   readonly counters?: Readonly<Record<string, number>>;
 }

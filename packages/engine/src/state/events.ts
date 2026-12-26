@@ -1024,6 +1024,8 @@ export type GameEvent =
         | 'dungeonRoom'
         | 'dungeon'
         | 'drawRevealKind'
+        // CR 903.4b: the color of a commander chosen before the game began (`source` is the commander in the command zone).
+        | 'commanderColor'
         | 'number';
       readonly option: string;
     }

@@ -16,6 +16,7 @@ import type { Ability, StaticEffect } from '../ast/types';
 import type { CardType, Color, Subtype, Supertype } from '../characteristics';
 import { definitionOf } from '../state/ops';
 import type { ContinuousEffect, GameObject, GameState } from '../state/types';
+import { chosenCommanderColorOf } from './commander-chosen-color';
 import { isCopying } from './copiable';
 import {
   bestowTypeEffects,
@@ -120,7 +121,7 @@ export function typeLayersOf(
   },
   effects: readonly ContinuousEffect[],
 ): TypeLayers & { readonly supertypes: readonly Supertype[]; readonly name?: string } {
-  const first = applyTypeAndColorLayers(obj, base, effects);
+  const first = applyTypeAndColorLayers(state, obj, base, effects);
   const group = groupTypeEffects(state, obj, {
     types: first.types,
     supertypes: base.supertypes,
@@ -140,7 +141,7 @@ export function typeLayersOf(
   const name = nameSetBy(all);
   // CR 205.4a, 613.1d (On Serra's Wings): "Enchanted creature is legendary": the supertypes a static ability adds come with its other layer 4 effects.
   return {
-    ...applyTypeAndColorLayers(obj, base, all),
+    ...applyTypeAndColorLayers(state, obj, base, all),
     supertypes: applySupertypes(base.supertypes, all),
     ...(name === undefined ? {} : { name }),
   };
@@ -159,6 +160,7 @@ export interface TypeLayers {
  * affect is matched against their result (a lord of Frogs affects a creature that became a Frog).
  */
 export function applyTypeAndColorLayers(
+  state: GameState,
   obj: GameObject,
   base: TypeLayers & { readonly abilities: readonly Ability[] },
   effects: readonly ContinuousEffect[],
@@ -169,11 +171,13 @@ export function applyTypeAndColorLayers(
   const allColors = base.abilities.some(
     (a) => a.kind === 'static' && a.static.kind === 'allColors',
   );
+  // CR 604.3, 607.2p, 613.3: "~ is the chosen color", the color chosen for the commander before the game began.
+  const chosen = chosenCommanderColorOf(state, obj, base.abilities);
   const line = applyTypeLayer(base, withStaticTypes(obj, base.abilities, effects), changeling);
   return {
     types: line.types,
     subtypes: line.subtypes,
-    colors: applyColorLayer(base.colors, effects, devoid, allColors),
+    colors: applyColorLayer(chosen === null ? base.colors : [chosen], effects, devoid, allColors),
   };
 }
 

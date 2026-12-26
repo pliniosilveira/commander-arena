@@ -441,6 +441,8 @@ describe('the dimensions', () => {
       'creatureOffBattlefield',
       // Painbow deck, group 1: "~ is all colors."
       'allColors',
+      // "If ~ is your commander, choose a color before the game begins. ~ is the chosen color."
+      'chosenCommanderColor',
       // D-145: "can't attack or block unless ...", "loses all abilities", "is a green ..." (colors).
       'restrictionUnless',
       'loseAllAbilities',

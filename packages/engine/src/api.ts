@@ -82,6 +82,7 @@ import {
   answerEnlist,
   answerExert,
 } from './rules/combat-flow';
+import { answerCommanderColor } from './rules/commander-color-choice';
 import { bringCompanion } from './rules/companion';
 import { controllerOf } from './rules/control';
 import { answerCopyTargets } from './rules/copy-spell-answer';
@@ -759,6 +760,11 @@ function answerChooseOption(
     const activator = controllerOf(state, getObject(state, d.source));
     const granted = grantPriority(added.state, activator, added.events);
     return ok(granted.state, [...added.events, ...granted.events]);
+  }
+  if (d.purpose === 'commanderColor') {
+    // CR 903.4b: the color of a commander, chosen before the opening hands are drawn.
+    const r = answerCommanderColor(state, d, option);
+    return r === null ? fail('That is not one of the options') : ok(r.state, r.events);
   }
   if (d.purpose === 'meldOrder') return answerMeldOrder(state, d, option);
   // CR 702.140c: over or under the creature a mutating creature spell merges with.
