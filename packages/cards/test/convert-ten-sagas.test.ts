@@ -136,3 +136,41 @@ describe('Romana II', () => {
     expect(tokens.filter((o) => o?.tapped)).toHaveLength(1);
   });
 });
+
+describe('Reverse the Polarity', () => {
+  const POLARITY = real('Reverse the Polarity');
+  const game = () => {
+    let s = scenario({ seats: 3 }).define(POLARITY);
+    for (const seat of [1, 2] as const) {
+      s = s.seat(seat).library(...LIBRARY).hand('Lightning Bolt').battlefield('Mountain');
+    }
+    return s
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(POLARITY.name)
+      .battlefield('Island', 'Island', 'Island', 'Wall of Stone')
+      .build();
+  };
+
+  test('mode one counters every other spell on the stack, whoever controls it, not itself', () => {
+    const g = game();
+    g.pass();
+    g.act(1).cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
+    g.pass();
+    g.act(2).cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
+    g.pass();
+    g.act(0).cast(POLARITY.name, { modes: [0], pay: true });
+    g.passAll();
+    expect(g.state.seats[0]?.life).toBe(40);
+    g.expect.zone(POLARITY.name, 'graveyard', { seat: 0 });
+    expect(g.state.stack).toHaveLength(0);
+  });
+
+  test('mode two switches every creature’s power and toughness', () => {
+    const g = game();
+    g.act(0).cast(POLARITY.name, { modes: [1], pay: true });
+    g.passAll();
+    // A 0/8 becomes an 8/0 and dies (CR 613.4d, 704.5f).
+    g.expect.zone('Wall of Stone', 'graveyard', { seat: 0 });
+  });
+});

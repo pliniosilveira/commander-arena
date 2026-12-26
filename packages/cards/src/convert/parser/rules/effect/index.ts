@@ -2254,6 +2254,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
     'counter target instant spell, sorcery spell, activated ability, or triggered ability',
     // Summary Dismissal (CR 701.6a): every activated and triggered ability on the stack.
     'counter all abilities',
+    // Reverse the Polarity (CR 701.6a): every other spell.
+    'counter all other spells',
   ],
   rejects: [
     'counter all other abilities',
@@ -2279,6 +2281,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.target-loyalty-ability',
           // Summary Dismissal (CR 701.6a): "counter all abilities".
           'noun.all-abilities',
+          // Reverse the Polarity: "counter all other spells".
+          'noun.all-other-spells',
           // Issue 105 (Disallow).
           'noun.target-spell-activated-or-triggered-ability',
           // Sister of Silence.
