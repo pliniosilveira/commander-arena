@@ -4,6 +4,7 @@ import type { CardType } from '../characteristics';
 import type { SeatId } from '../ids';
 import { allocateTimestamp } from '../state/ops';
 import type { ChosenTarget, ContinuousEffect, GameState } from '../state/types';
+import { hasCantLose } from './player-cant-lose';
 import { secretChoiceOf } from './secret-choice';
 import { resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
@@ -21,47 +22,12 @@ export function lifeTotalIsLocked(state: GameState, seat: SeatId): boolean {
   );
 }
 
-/** Whether an effect of this turn says this player can't lose life, can't lose the game or can't win it (`playerCantLose`, CR 101.2). */
-export function hasCantLose(
-  state: GameState,
-  seat: SeatId,
-  what: 'life' | 'game' | 'win',
-): boolean {
-  return state.continuousEffects.some(
-    (effect) =>
-      effect.change.kind === 'playerCantLose' &&
-      effect.change.what.includes(what) &&
-      (effect.players ?? []).includes(seat),
-  );
-}
-
 /**
  * Whether this player can't lose or pay life: their life total can't change, or they can't lose life (CR 119.8: an effect that would have them lose life does nothing, and a
  * cost that requires paying life can't be paid). Gaining life is asked with `lifeTotalIsLocked`, which "can't lose life" does not stop.
  */
 export function lifeLossIsLocked(state: GameState, seat: SeatId): boolean {
   return lifeTotalIsLocked(state, seat) || hasCantLose(state, seat, 'life');
-}
-
-/** "Players can't lose life this turn" and its siblings (Everybody Lives!): the players named are restricted until the end of the turn (CR 611.2a, 514.2). */
-export function runPlayerCantLose(
-  state: GameState,
-  node: Extract<Effect, { kind: 'playerCantLose' }>,
-  ctx: SelectContext,
-  targets: readonly ChosenTarget[],
-): StepOutcome {
-  const players = resolvePlayers(state, node.player, ctx, targets);
-  if (players.length === 0) return done(state);
-  const [timestamp, stamped] = allocateTimestamp(state);
-  const made: ContinuousEffect = {
-    id: `ce${timestamp}`,
-    timestamp,
-    objects: [],
-    players: [...players],
-    until: 'endOfTurn',
-    change: { kind: 'playerCantLose', what: node.what },
-  };
-  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
 }
 
 /** Whether an ongoing effect says this player can't cast spells (`playerCantCastSpells`, CR 101.2). */
@@ -245,4 +211,25 @@ export function runPlayerLock(
     });
   }
   return done({ ...next, continuousEffects: [...next.continuousEffects, ...made] });
+}
+
+/** "Players can't lose life this turn" and its siblings (Everybody Lives!): the players named are restricted until the end of the turn (CR 611.2a, 514.2). */
+export function runPlayerCantLose(
+  state: GameState,
+  node: Extract<Effect, { kind: 'playerCantLose' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const players = resolvePlayers(state, node.player, ctx, targets);
+  if (players.length === 0) return done(state);
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const made: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: [],
+    players: [...players],
+    until: 'endOfTurn',
+    change: { kind: 'playerCantLose', what: node.what },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
 }

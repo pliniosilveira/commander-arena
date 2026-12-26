@@ -19,7 +19,7 @@ import { getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { hasCantLose } from './player-lock';
+import { hasCantLose } from './player-cant-lose';
 import { mayHaveStatic } from './printed-statics';
 import { sourceBelongsTo, sourceColors, sourceTypes } from './protection';
 import { staticConditionHolds } from './static-conditions';
