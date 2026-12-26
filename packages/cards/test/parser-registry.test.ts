@@ -2033,6 +2033,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-color': permanent((e) => `Equipped creature gets +1/+1 ${e}.`),
   'static.opponents-cant-cast': asIs,
   'static.opponents-cant-cast-or-activate': asIs,
+  'static.opponents-cast-at-sorcery-speed': asIs,
+  'static.spend-mana-as-any-color': asIs,
   'static.opponents-cant-cast-spells': asIs,
   'static.opponents-parity-cant-block': asIs,
   'static.players-cant-cast-more-than-one-noncreature-spell': asIs,

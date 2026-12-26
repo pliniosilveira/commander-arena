@@ -2922,6 +2922,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playedLandThisTurn',
     'manaSpentAtLeast',
     'manaSpentLessThanManaValue',
+    'manaSpentMoreThanSourcePower',
     'manaSpentFromSubtype',
     'colorlessManaSpentAtLeast',
     'castFromZone',
@@ -5417,6 +5418,8 @@ export const CONDITION_KINDS = [
   'manaSpentAtLeast',
   /** "If the amount of mana spent to cast it was less than its mana value" (Ancient Cellarspawn, CR 601.2h, 603.4): the engine's `manaSpentLessThanManaValue`. */
   'manaSpentLessThanManaValue',
+  /** "If the amount of mana spent to cast that spell is greater than ~'s power" (CR 601.2h, 603.4): the engine's `manaSpentMoreThanSourcePower`. */
+  'manaSpentMoreThanSourcePower',
   /** "If mana from a Treasure was spent to cast it" (Smaug, Wicked Worm, CR 601.2h): the engine's `manaSpentFromSubtype`. */
   'manaSpentFromSubtype',
   /** "If at least three colorless mana was spent to cast this spell" (Desecrate Reality, CR 601.2h): the engine's `colorlessManaSpentAtLeast`. */

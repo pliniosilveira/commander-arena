@@ -14276,6 +14276,11 @@ export type Condition =
    */
   | { readonly kind: 'manaSpentLessThanManaValue' }
   /**
+   * "If the amount of mana spent to cast that spell is greater than ~'s power" (Liberator, Urza's Battlethopter; CR 601.2h, 603.4, 608.2h): the mana spent on the spell that
+   * caused the cast trigger against the power of the ability's permanent, as each is when read (last-known once it has left).
+   */
+  | { readonly kind: 'manaSpentMoreThanSourcePower' }
+  /**
    * "If mana from a Treasure was spent to cast it" (Smaug, Wicked Worm, CR 601.2h, 603.4, 205.3i): the spell that caused a cast trigger (its `triggerSubject`) was paid, in part, with
    * mana that a source with the subtype `subtype` made (`StackData.manaSpent.fromSubtypes`, as the filter `manaSpentFromSubtype` reads it). A copy of a spell was not cast and has none
    * (CR 707.10). Only in the intervening "if" of a `castSpell` trigger, or "if" of its effect, like `manaSpentAtLeast`.

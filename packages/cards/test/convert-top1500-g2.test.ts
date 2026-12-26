@@ -336,7 +336,7 @@ describe('Chromatic Orrery', () => {
     scenario({ seats: 3 })
       .define(card)
       .seat(0)
-      .battlefield(card.name, 'Mountain', 'Mountain')
+      .battlefield(card.name, 'Forest', 'Forest')
       .hand('Lightning Bolt', 'Counterspell', 'Grizzly Bears')
       .library('Island', 'Island', 'Island', 'Island')
       .seat(1)
@@ -363,7 +363,8 @@ describe('Chromatic Orrery', () => {
     const k = game();
     k.advanceTo('upkeep');
     k.advanceTo('precombatMain');
-    expect(k.act(1).try.cast('Llanowar Elves', { pay: true }).ok).toBe(false);
+    k.act(1).tapForMana('Mountain');
+    expect(k.act(1).try.cast('Llanowar Elves').ok).toBe(false);
   });
 
   test('draws a card for each color among permanents its controller has', () => {
@@ -378,5 +379,54 @@ describe('Chromatic Orrery', () => {
     g.passAll();
     // Green is the only color among them.
     g.expect.handSize(0, 1);
+  });
+});
+
+describe("Liberator, Urza's Battlethopter", () => {
+  const card = real("Liberator, Urza's Battlethopter");
+  const game = () =>
+    scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, 'Island', 'Island', 'Island', 'Island', 'Island', 'Mountain')
+      .hand('Sol Ring', 'Lightning Bolt', 'Grizzly Bears')
+      .library('Island')
+      .seat(1)
+      .library('Island')
+      .seat(2)
+      .library('Island')
+      .at('upkeep', { active: 1, turn: 4 })
+      .build();
+
+  test('artifact spells may be cast at any time, others may not', () => {
+    const g = game();
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).tapForMana('Island[0]').tapForMana('Island[1]');
+    expect(g.act(0).try.cast('Grizzly Bears').ok).toBe(false);
+    g.act(0).cast('Sol Ring', { pay: true });
+    g.passAll();
+    g.expect.zone('Sol Ring', 'battlefield');
+  });
+
+  test('grows when more mana is spent on a spell than its power', () => {
+    const g = game();
+    g.act(1).pass();
+    g.act(2).pass();
+    // One mana is not greater than 1 power.
+    g.act(0).cast('Sol Ring', { pay: true });
+    g.passAll();
+    g.expect.counters(card.name, { '+1/+1': 0 });
+    const h = scenario()
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, 'Forest', 'Forest')
+      .hand('Grizzly Bears')
+      .library('Island')
+      .at('precombatMain', { active: 0, turn: 4 })
+      .build();
+    h.act(0).cast('Grizzly Bears', { pay: true });
+    h.passAll();
+    h.expect.counters(card.name, { '+1/+1': 1 });
   });
 });

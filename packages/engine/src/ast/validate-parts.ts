@@ -7368,6 +7368,7 @@ export function checkCondition(
         issue(out, `${path}.count`, 'the colorless mana spent is a whole number of 1 or more');
       }
       break;
+    case 'manaSpentMoreThanSourcePower': // CR 601.2h (Liberator): no field, as the next.
     case 'manaSpentLessThanManaValue':
       // CR 601.2h, 202.3 (Ancient Cellarspawn): no field; the spell that caused a cast trigger.
       break;
