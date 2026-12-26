@@ -1,5 +1,5 @@
 // What the view of a decision shows about a player who has left the game (CR 800.4a): shared by the
-// N-seat probe (`multiplayer-probe.ts`) and the 3 and 4 seat soak (`table-soak.test.ts`, issue 585).
+// N-seat probe (`multiplayer-probe.ts`) and the 3 and 4 seat soak (`table-soak.ts`, issue 585).
 // An agent wrapper counts decisions, not games; the wrapper plays exactly like the agent inside it.
 import type { Agent, AgentFactory } from '@commander-arena/ai';
 

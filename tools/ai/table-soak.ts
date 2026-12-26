@@ -1,5 +1,7 @@
 // The soak for 3 and 4 seats on the real precons (issue 585). It protects what only a table of three
 // or four players uses: leaving the game (CR 800.4a), several defenders, the host of each AI seat.
+// Each table size is a test file of its own (`table-soak-three.test.ts`, `table-soak-four.test.ts`): vitest runs files at the same time but the
+// games of one file one by one, and both sizes in one file held a nightly shard past its limit.
 // Each seat keeps its own precon (`tableSets`); the agents rotate. The default logical clock keeps the
 // result independent of the machine. Skipped in the pull request tier like the two-seat soak.
 import { AGENT_FACTORIES, playTable } from '@commander-arena/ai';
@@ -7,16 +9,18 @@ import { describe, expect, test } from 'vitest';
 import { newLostSeatCounters, watchedFactory } from './lost-seat-counters.ts';
 import { loadPreconDecks, tableSets } from './precons.ts';
 
-const TIMEOUT_MS = 1_800_000;
+// The 4 seat games took 26 minutes on a 4 core machine: heuristic agents at a full table are slow.
+const TIMEOUT_MS = 2_700_000;
 const soakDescribe = process.env.TEST_TIER === 'pr' ? describe.skip : describe;
 // The limits of the measurement of #527; the 100 turns of the probe cut games the agents finish.
-const CASES = [
-  { seats: 3, games: 6, limits: { maxTurns: 300, maxActions: 30_000 } },
-  { seats: 4, games: 4, limits: { maxTurns: 400, maxActions: 40_000 } },
-] as const;
+const CASES = {
+  3: { games: 6, limits: { maxTurns: 300, maxActions: 30_000 } },
+  4: { games: 4, limits: { maxTurns: 400, maxActions: 40_000 } },
+} as const;
 
-soakDescribe('the 3 and 4 seat precon soak', () => {
-  for (const { seats, games, limits } of CASES) {
+export function soakTable(seats: keyof typeof CASES): void {
+  const { games, limits } = CASES[seats];
+  soakDescribe(`the ${seats} seat precon soak`, () => {
     test(
       `${seats} seats: every game finishes with no fallback, no rejected action and nothing left under a seat that left`,
       async () => {
@@ -51,5 +55,5 @@ soakDescribe('the 3 and 4 seat precon soak', () => {
       },
       TIMEOUT_MS,
     );
-  }
-});
+  });
+}

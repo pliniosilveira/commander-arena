@@ -1,6 +1,6 @@
 // The soak for 6 seats on the real precons (issue 753, step 5): the largest table the engine takes (SPEC section 2). It protects what
 // only a full table uses: five defending players, leaving the game (CR 800.4a) several times in one game, APNAP around six seats.
-// Each of the two seeds is a test file of its own (`table-soak-six-1.test.ts`, `-2`), apart from the 3 and 4 seat soak (`table-soak.test.ts`):
+// Each of the two seeds is a test file of its own (`table-soak-six-1.test.ts`, `-2`), apart from the 3 and 4 seat soak (`table-soak.ts`):
 // vitest runs files at the same time but the games of one file one by one, and both seeds in one file held a nightly shard past its limit. Each seat
 // keeps its own precon (`tableSets`); casual agents with two different seeds alternate (two kinds, so the six rotations of a seed are six different
 // games; the heuristic agent takes about two minutes a six-seat game on a laptop, too slow for a nightly shard). The default logical

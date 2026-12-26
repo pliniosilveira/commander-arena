@@ -81,7 +81,8 @@ jobs:
     if: ${{ needs.gate.outputs.run == 'true' }}
     name: test (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The slowest of the six took 36 minutes, mostly the AI soaks, whose games change as precons are added.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
