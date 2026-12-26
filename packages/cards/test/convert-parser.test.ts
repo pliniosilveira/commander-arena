@@ -1554,6 +1554,7 @@ describe('unmatched abilities', () => {
       'effect.lead-pump-gain-keyword-and-ability',
       'effect.gains-triggered-ability-until-end-of-turn',
       'effect.gain-ability-all-until-end-of-turn',
+      'effect.lead-gains-keywords-and-quoted',
       'effect.gain-life-and-draw-equal',
       'effect.draw-and-lose-life-equal',
       'effect.greatest-discarders-lose-life',

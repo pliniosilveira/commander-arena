@@ -1,4 +1,4 @@
-// Top 1500, group 3: Kiki-Jiki, Sneak Attack and Adagia. REAL cards of the golden corpus read through the grammar only, played through applyAction on three and four seats.
+// Top 1500, group 3: Kiki-Jiki, Sneak Attack, Adagia and Herd Heirloom. REAL cards of the golden corpus read through the grammar only, played through applyAction on three and four seats.
 import { readFileSync } from 'node:fs';
 import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -18,6 +18,7 @@ function real(name: string) {
 const KIKI = real('Kiki-Jiki, Mirror Breaker');
 const SNEAK = real('Sneak Attack');
 const ADAGIA = real('Adagia, Windswept Bastion');
+const HEIRLOOM = real('Herd Heirloom');
 
 const BEAR = parsed('SYNTHETIC Quiet Bear', 'Creature — Bear', '', { power: '2', toughness: '2' });
 const HERO = parsed('SYNTHETIC Quiet Hero', 'Legendary Creature — Human', '', {
@@ -36,7 +37,7 @@ const abilityIndex = (g: ReturnType<typeof table>) => {
 };
 
 describe('supported', () => {
-  test.each([KIKI, SNEAK, ADAGIA])('$definition.name', (card) => {
+  test.each([KIKI, SNEAK, ADAGIA, HEIRLOOM])('$definition.name', (card) => {
     expect(card.support.status).toBe('supported');
     expect(card.support.unparsed).toEqual([]);
     expect(validateCard(card.definition)).toEqual([]);
@@ -142,5 +143,48 @@ describe('Adagia, Windswept Bastion (CR 707.9b, 205.4a, 721)', () => {
     expect(copy).toBeDefined();
     // The copy is legendary while the original is not: both stay (CR 704.5j).
     g.expect.zone(IDOL.name, 'battlefield');
+  });
+});
+
+const GIANT = parsed('SYNTHETIC Quiet Giant', 'Creature — Giant', '', {
+  power: '4',
+  toughness: '4',
+});
+
+describe('Herd Heirloom (CR 611.2a, 613.1f, 514.2, 702.19)', () => {
+  function heirloom(seats: 3 | 4) {
+    let b = scenario({ seats }).define(HEIRLOOM.definition).define(GIANT).define(BEAR);
+    b = b
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(HEIRLOOM.definition.name, GIANT.name, BEAR.name);
+    b = b
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER);
+    if (seats === 4) b = b.seat(3).library(...FILLER);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  }
+
+  test.each([3, 4] as const)('%i seats: trample and a draw on combat damage', (seats) => {
+    const g = heirloom(seats);
+    g.act(0).activate(HEIRLOOM.definition.name, { ability: 1, targets: [GIANT.name] });
+    g.passAll();
+    g.expect.derived(GIANT.name, { keywords: ['trample'] });
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: GIANT.name, target: { player: 2 } }]);
+    g.advanceTo('postcombatMain');
+    g.expect.life(2, 36);
+    g.expect.handSize(0, 1);
+    g.advanceTo('upkeep');
+    g.expect.derived(GIANT.name, { keywords: [] });
+  });
+
+  test('a creature with power less than 4 is no target', () => {
+    const g = heirloom(3);
+    expect(() =>
+      g.act(0).activate(HEIRLOOM.definition.name, { ability: 1, targets: [BEAR.name] }),
+    ).toThrow();
   });
 });

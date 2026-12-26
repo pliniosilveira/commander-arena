@@ -146,6 +146,7 @@ const asChapter = permanent((e) => `${e} — You gain 1 life.`);
 const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
+  'effect.lead-gains-keywords-and-quoted': spell((e) => `${e}`),
   'effect.exile-one-of-each': permanent((e) => `III — You may ${e}. If you do, draw a card.`),
   'trigger.cast-or-activate-self': whenever,
   'static.draw-from-bottom': asIs,

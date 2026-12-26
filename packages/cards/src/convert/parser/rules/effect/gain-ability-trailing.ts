@@ -1,9 +1,10 @@
 /**
  * Effect rules of the family of Undying Malice: a creature or a group is given a triggered ability for the turn, with the duration at the end of the sentence.
  */
-import { fail, literal, type Parser, satisfy } from '../../combinators';
-import type { IrDuration, IrNoun } from '../../ir/types';
-import { defineRule, family } from '../registry';
+import { fail, literal, type Parser, satisfy, sequence } from '../../combinators';
+import type { IrArg, IrDuration, IrNoun } from '../../ir/types';
+import { KEYWORD_WORD, keywordWordsOf } from '../keyword/list';
+import { defineRule, family, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
 import { type Clauses, makeClause } from './operands';
 
@@ -122,7 +123,68 @@ export const EFFECT_GAIN_ABILITY_ALL_UNTIL_END_OF_TURN = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.lead-gains-keywords-and-quoted`: "Until end of turn, target creature you control with power 4 or greater gains trample and \"Whenever this creature deals combat damage to a
+ * player, draw a card.\"" (Herd Heirloom; CR 611.2a, 613.1f, 514.2): the keywords and the triggered ability in one grant, the duration said first. The trailing form is read by the
+ * sentence rules already. Not read: another duration or subject, an activated or a mana ability, a pump.
+ */
+export const EFFECT_LEAD_GAINS_KEYWORDS_AND_QUOTED = defineRule<Clauses>({
+  id: 'effect.lead-gains-keywords-and-quoted',
+  family: 'effect',
+  leading: ['until'],
+  cites: CITES,
+  examples: [
+    'Until end of turn, target creature gains trample and "Whenever ~ deals combat damage to a player, draw a card."',
+    'Until end of turn, target creature you control with power 4 or greater gains flying and haste and "When ~ dies, draw a card."',
+  ],
+  rejects: [
+    'Until your next turn, target creature gains trample and "When ~ dies, draw a card."',
+    'Until end of turn, target creatures gain trample and "When ~ dies, draw a card."',
+    'Until end of turn, target creature gains trample and "{T}: Draw a card."',
+    'Until end of turn, target creature gains "When ~ dies, draw a card."',
+    'Until end of turn, target creature gains trample',
+    'Until end of turn, target creature gets +1/+1 and "When ~ dies, draw a card."',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.lead-gains-keywords-and-quoted';
+    const duration = family<IrDuration>('duration')(ctx, pos);
+    if (!duration.ok) return duration;
+    if (duration.value.scope !== 'untilEndOfTurn') return fail(ctx, pos);
+    const head = sequence(
+      literal(', '),
+      ONE_TARGET_CREATURE,
+      literal(' gains '),
+    )(ctx, duration.pos);
+    if (!head.ok) return head;
+    const words = spanned(keywordWordsOf(KEYWORD_WORD))(ctx, head.pos);
+    if (!words.ok) return words;
+    const and = literal(' and ')(ctx, words.pos);
+    if (!and.ok) return and;
+    const quoted = readQuotedAbility(ctx, and.pos, { mana: false, unpunctuated: true });
+    if (!quoted.ok) return quoted;
+    if (quoted.value.ability.kind !== 'triggered') return fail(ctx, and.pos);
+    const objects = head.value[1];
+    const span = words.value.span;
+    const keywords = words.value.value.map((name): Clauses[number] => ({
+      ...makeClause(
+        id,
+        'grantKeyword',
+        { objects, keyword: { kind: 'keywordName', name, span, rule: id } satisfies IrArg },
+        span,
+      ),
+      duration: duration.value,
+      connector: 'and',
+    }));
+    const granted: Clauses[number] = {
+      ...makeClause(id, 'grantAbility', { objects, ability: quoted.value }, quoted.value.span),
+      duration: duration.value,
+    };
+    return { ok: true, value: [...keywords, granted], pos: quoted.pos };
+  },
+});
+
 export const GAIN_ABILITY_TRAILING_EFFECT_RULES = [
   EFFECT_GAINS_TRIGGERED_ABILITY_UNTIL_END_OF_TURN,
   EFFECT_GAIN_ABILITY_ALL_UNTIL_END_OF_TURN,
+  EFFECT_LEAD_GAINS_KEYWORDS_AND_QUOTED,
 ];
