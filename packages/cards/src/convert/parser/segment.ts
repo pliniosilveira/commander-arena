@@ -1856,6 +1856,12 @@ const THAT_PLAYER_GUESSES_MANA_VALUE =
   /^that player guesses whether the card['’]s mana value is greater than 4\.$/i;
 const IF_GUESSED_WRONG_CAST_FREE =
   /^if the player guessed wrong, you may cast the card without paying its mana cost\.$/i;
+/** The Seventh Doctor: the guess, the free cast and the Clue, kept together for `effect.guess-hand-card`. */
+const DEFENDING_PLAYER_GUESSES_ARTIFACTS =
+  /^defending player guesses whether that card['’]s mana value is greater than the number of artifacts you control\.$/i;
+const IF_THEY_GUESSED_WRONG_CAST_FREE =
+  /^if they guessed wrong, you may cast it without paying its mana cost\.$/i;
+const IF_NO_SPELL_CAST_INVESTIGATE = /^if you don['’]t cast a spell this way, investigate\.$/i;
 /** Psychic Battle: the reveal, the player with the greatest mana value, the tie and the exclusion, kept together for `effect.reveal-top-highest-changes-targets`. */
 const EACH_PLAYER_REVEALS_TOP_CARD =
   /(?:^|, )each player reveals the top card of their library\.$/i;
@@ -2577,6 +2583,19 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
+      continue;
+    }
+    // The Seventh Doctor: the choice, the guess, the free cast when it was wrong and the Clue.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, CHOOSE_CARD_IN_YOUR_HAND) &&
+      said(b, DEFENDING_PLAYER_GUESSES_ARTIFACTS) &&
+      said(c, IF_THEY_GUESSED_WRONG_CAST_FREE) &&
+      said(d, IF_NO_SPELL_CAST_INVESTIGATE)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
       continue;
     }
     // Planeswalker's Mischief: the random reveal, the exile, the free cast while exiled and the return.

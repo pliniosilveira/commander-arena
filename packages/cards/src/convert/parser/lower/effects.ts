@@ -3,6 +3,7 @@
  * understands more than the engine runs; `needs` is what turns the difference into a precise
  * "recognised, not runnable" diagnostic (D-063, D-068).
  */
+import { GUESS_ARTIFACTS_CAST } from './guess-hand-card';
 import type {
   Ability,
   Amount,
@@ -5039,6 +5040,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GOAD_COUNTERED,
   PLAYERS_WHO_DID_CANT_ATTACK_YOU,
   THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS,
+  GUESS_ARTIFACTS_CAST,
   HELD_BY_COUNTER,
   REMOVE_FROM_COMBAT,
   ATTACK_RANDOM_OPPONENT,

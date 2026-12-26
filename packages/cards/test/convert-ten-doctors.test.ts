@@ -38,6 +38,7 @@ const NYSSA = real('Nyssa of Traken');
 const DINOS = real('Displaced Dinosaurs');
 const EIGHTH = real('The Eighth Doctor');
 const FOURTH = real('The Fourth Doctor');
+const SEVENTH = real('The Seventh Doctor');
 const SECOND = real('The Second Doctor');
 
 const synthetic = (name: string, typeLine: string, oracleText = ''): CardDefinition =>
@@ -513,5 +514,42 @@ describe('The Second Doctor', () => {
     g.advanceTo('declareAttackers', { block: false });
     expect(g.state.turn.activeSeat).toBe(1);
     expect(() => g.act(1).attack('one', { player: 0 })).toThrow();
+  });
+});
+
+describe('The Seventh Doctor', () => {
+  const attack = () => {
+    const s = table(SEVENTH);
+    s.seat(0).battlefield('The Seventh Doctor').hand(BEARS);
+    const g = s.at('precombatMain').build();
+    g.advanceTo('declareAttackers', { block: false });
+    g.act(0).attack('The Seventh Doctor', { player: 1 });
+    g.passAll();
+    if (g.state.pending?.kind === 'chooseCards') g.act(0).chooseCards(BEARS);
+    return g;
+  };
+  const clues = (g: G) => names(g).filter((n) => n === 'Clue').length;
+
+  test('a wrong guess lets the card be cast free, and no Clue is made', () => {
+    const g = attack();
+    expect(g.state.pending?.seat).toBe(1);
+    g.act(1).chooseOption('Not greater');
+    g.act(0).chooseCards(BEARS);
+    g.passAll();
+    expect(names(g)).toContain(BEARS);
+    expect(clues(g)).toBe(0);
+  });
+
+  test('declining the free cast, or a right guess, investigates', () => {
+    const declined = attack();
+    declined.act(1).chooseOption('Not greater');
+    declined.act(0).chooseCards();
+    declined.passAll();
+    expect(clues(declined)).toBe(1);
+    const right = attack();
+    right.act(1).chooseOption('Greater than your artifacts');
+    right.passAll();
+    expect(clues(right)).toBe(1);
+    expect(names(right)).not.toContain(BEARS);
   });
 });

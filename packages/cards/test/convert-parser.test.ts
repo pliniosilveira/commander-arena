@@ -1660,6 +1660,7 @@ describe('unmatched abilities', () => {
       'effect.goad-countered',
       'effect.players-who-did-cant-attack-you',
       'effect.they-did-cant-attack-you-or-permanents',
+      'effect.guess-artifacts-cast',
       'effect.held-by-counter',
       'effect.ability-while-counter',
       'effect.returned-is-named-land',

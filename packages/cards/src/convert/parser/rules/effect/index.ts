@@ -32,6 +32,7 @@ import { ADD_MANA_POWER_EFFECT_RULES } from './add-mana-power';
 import { ADD_MANA_SACRIFICED_VALUE_EFFECT_RULES } from './add-mana-sacrificed-value';
 import { ADDITIONAL_LAND_EFFECT_RULES } from './additional-land';
 import { ADVOKIST_EFFECT_RULES } from './advokist';
+import { GUESS_HAND_CARD_EFFECT_RULES } from './guess-hand-card';
 import { AHOY_G1B_EFFECT_RULES } from './ahoy-g1b';
 import { AHOY_G2_EFFECT_RULES } from './ahoy-g2';
 import { AHOY_G3_EFFECT_RULES } from './ahoy-g3';
@@ -2776,6 +2777,7 @@ export const EFFECT_RULES = [
   ...GOAD_DRACONIC_EFFECT_RULES,
   // Blame Game deck (Orzhov Advokist): the rider of the counters each player may put on a creature they control.
   ...ADVOKIST_EFFECT_RULES,
+  ...GUESS_HAND_CARD_EFFECT_RULES,
   // Blame Game deck (Immortal Obligation): what a creature is held to for as long as it has a counter.
   ...HELD_BY_COUNTER_EFFECT_RULES,
   ...RETURNED_LAND_EFFECT_RULES,
