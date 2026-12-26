@@ -13,6 +13,7 @@ const THIEF = real('Schema Thief');
 const EXCISE = real('Excise the Imperfect');
 const VECTOR = real('Filigree Vector');
 const RISE = real('Rise and Shine');
+const PHOENIX = real('Everquill Phoenix');
 const RASHMI = real('Rashmi and Ragavan');
 const AID = real('Aid from the Cowl');
 const REPLICATION = real('Masterful Replication');
@@ -65,6 +66,7 @@ const DEFINED = [
   REPLICATION,
   AID,
   RASHMI,
+  PHOENIX,
 ];
 
 type Game = ReturnType<ReturnType<typeof table>['build']>;
@@ -432,5 +434,32 @@ describe('Rashmi and Ragavan', () => {
     g.act(0).cast(g.find({ name: RELIC.name, zone: 'exile' })[0]?.id as never, { pay: true });
     g.passAll();
     g.expect.zone(RELIC.name, 'battlefield');
+  });
+});
+
+describe('Everquill Phoenix', () => {
+  test('mutating makes a Feather whose ability returns a Phoenix card to the battlefield tapped', () => {
+    const g = table()
+      .seat(0)
+      .hand(PHOENIX.name)
+      .graveyard(PHOENIX.name)
+      .battlefield(BEAR.name, ...Array<string>(5).fill('Mountain'))
+      .at('precombatMain', { active: 0 })
+      .build();
+    const inHand = g.find({ name: PHOENIX.name, zone: 'hand' })[0]?.id as never;
+    g.act(0).cast(inHand, { alternative: 'mutate', targets: [BEAR.name], pay: true });
+    g.passAll();
+    g.act(0).chooseOption('over');
+    g.passAll();
+    const [feather] = tokens(g, 0);
+    expect(feather).toBeDefined();
+    const dead = g.find({ name: PHOENIX.name, zone: 'graveyard' })[0]?.id as never;
+    g.act(0).activate(feather?.id as never, 0, { pay: true });
+    g.act(0).chooseTargets(dead);
+    g.act(0).payAuto();
+    g.passAll();
+    const back = g.find({ name: PHOENIX.name, zone: 'battlefield' });
+    expect(back.some((o) => g.state.objects[o.id]?.tapped === true)).toBe(true);
+    expect(tokens(g, 0)).toHaveLength(0);
   });
 });
