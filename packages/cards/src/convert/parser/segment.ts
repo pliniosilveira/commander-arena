@@ -4460,6 +4460,8 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
         text,
       ) &&
       !/^if you would lose unspent mana, that mana becomes colorless instead\.$/iu.test(text) &&
+      // The Eighth Doctor: a permission to play from the graveyard whose rider gives the permanent the replacement (`static.graveyard-play-once-each-turn`).
+      !/^once during each of your turns, you may play a historic land /iu.test(text) &&
       // Illusionary Mask: an activated ability whose text goes on to describe the replacement on the creature it casts.
       !/^\{x\}: you may choose a creature card in your hand whose mana cost could be paid by /iu.test(
         text,

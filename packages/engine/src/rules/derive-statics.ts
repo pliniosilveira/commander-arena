@@ -313,7 +313,9 @@ export interface GraveyardPlaySource {
   readonly land: boolean;
   readonly entersTapped: boolean;
   readonly gains: Ability | undefined;
-  /** `playLandsFromGraveyard`: the land cards that may be played (any land when absent); the permission is not used up by a use. */
+  /** The permanent the card becomes is exiled if it would leave the battlefield (The Eighth Doctor). */
+  readonly exileIfLeaves?: true;
+  /** `playLandsFromGraveyard` and a `lands` of `playFromGraveyardOnceEachTurn`: the land cards that may be played (any land when absent). */
   readonly lands?: ObjectFilter;
   readonly unlimited?: true;
   /** `playFromGraveyardOnceEachTurn` with `unlimited` (the emblem of Jaya Ballard): the permission works in any turn, not only the controller's own. */
@@ -826,6 +828,8 @@ function graveyardPlaysOf(
         land: a.static.land === true,
         entersTapped: a.static.entersTapped === true,
         gains: a.static.gains,
+        ...(a.static.lands === undefined ? {} : { lands: a.static.lands }),
+        ...(a.static.exileIfLeaves === true ? { exileIfLeaves: true as const } : {}),
         ...(a.static.exileOthers === undefined ? {} : { exileOthers: a.static.exileOthers }),
         ...(a.static.sacrifice === undefined ? {} : { sacrifice: a.static.sacrifice }),
         ...(a.static.putElsewhereThisTurn === true ? { putElsewhereThisTurn: true as const } : {}),

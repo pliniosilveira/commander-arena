@@ -36,6 +36,7 @@ const SIXTH = real('The Sixth Doctor');
 const BAT = real("Ace's Baseball Bat");
 const NYSSA = real('Nyssa of Traken');
 const DINOS = real('Displaced Dinosaurs');
+const EIGHTH = real('The Eighth Doctor');
 
 const synthetic = (name: string, typeLine: string, oracleText = ''): CardDefinition =>
   importCard(
@@ -423,5 +424,37 @@ describe('Displaced Dinosaurs', () => {
     g.expect.pt('Treasure', 7, 7);
     // Its bonus counts noncreature tokens, and the Treasure is a creature now.
     g.expect.pt('The Third Doctor', 7, 7);
+  });
+});
+
+describe('The Eighth Doctor', () => {
+  const hero = synthetic('SYNTHETIC Hero', 'Legendary Creature — Human', '');
+  const ruins = synthetic('SYNTHETIC Ruins', 'Legendary Land', '');
+  const kill = synthetic('SYNTHETIC Kill', 'Instant', 'Destroy target creature.');
+
+  const start = () => {
+    const s = table(EIGHTH, hero, ruins, kill);
+    s.seat(0)
+      .hand('SYNTHETIC Kill')
+      .battlefield('The Eighth Doctor', 'Plains', 'Plains')
+      .graveyard('SYNTHETIC Hero', 'SYNTHETIC Ruins', BEARS);
+    return s.at('precombatMain').build();
+  };
+
+  test('once a turn: a historic permanent spell, which is exiled if it would leave', () => {
+    const g = start();
+    expect(() => g.act(0).cast(BEARS, { pay: true })).toThrow();
+    g.act(0).cast('SYNTHETIC Hero', { pay: true });
+    g.passAll();
+    expect(() => g.act(0).playLand('SYNTHETIC Ruins')).toThrow();
+    g.act(0).cast('SYNTHETIC Kill').targets(['SYNTHETIC Hero']).pay();
+    g.passAll();
+    expect(g.state.exile).toHaveLength(1);
+  });
+
+  test('or a historic land', () => {
+    const g = start();
+    g.act(0).playLand('SYNTHETIC Ruins');
+    expect(() => g.act(0).cast('SYNTHETIC Hero', { pay: true })).toThrow();
   });
 });

@@ -17122,6 +17122,13 @@ export type StaticEffect =
       readonly kind: 'playFromGraveyardOnceEachTurn';
       readonly cast?: ObjectFilter;
       readonly land?: true;
+      /** "you may play a historic land" (The Eighth Doctor, CR 700.6): only a land card this matches. Only with `land`. */
+      readonly lands?: ObjectFilter;
+      /**
+       * "If you do, it gains "If this permanent would leave the battlefield, exile it instead of putting it anywhere else."" (The Eighth Doctor; CR 614.1a, 614.6): the permanent the land or the
+       * spell becomes is marked `GameObject.exileIfLeaves`, as `exileIfLeaves` marks one.
+       */
+      readonly exileIfLeaves?: true;
       readonly entersTapped?: true;
       readonly gains?: Ability;
       /**

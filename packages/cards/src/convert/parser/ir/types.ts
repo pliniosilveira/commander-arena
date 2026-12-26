@@ -4169,6 +4169,10 @@ export type IrStaticEffect =
    */
   | {
       readonly kind: 'graveyardPlay';
+      /** "a historic land" (The Eighth Doctor): the lands that may be played. */
+      readonly lands?: IrFilter;
+      /** The permanent gains "exile it instead" of leaving the battlefield (The Eighth Doctor). */
+      readonly exileIfLeaves?: true;
       readonly cast?: IrFilter;
       readonly land: boolean;
       readonly entersTapped: boolean;

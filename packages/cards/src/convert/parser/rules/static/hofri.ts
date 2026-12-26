@@ -199,6 +199,47 @@ const ANY_SPELL: Parser<IrFilter> = (ctx, pos) => {
   return { ok: true, value: { raw: ANY_SPELL_WORDS }, pos: r.pos };
 };
 
+/** The rest of The Eighth Doctor's permission, after "it gains ": the ability that exiles the permanent if it would leave the battlefield. */
+function historicPlay(ctx: Parameters<Parser<IrStatic>>[0], pos: number, at: number) {
+  const id = 'static.graveyard-play-once-each-turn';
+  const quoted = pattern(
+    /["“]If (?:this permanent|~) would leave the battlefield, exile it instead of putting it anywhere else\.["”]\.?/iu,
+  )(ctx, at);
+  if (!quoted.ok) return quoted;
+  const subject: IrNoun = {
+    kind: 'noun',
+    det: 'you',
+    filter: { raw: 'You' },
+    upTo: false,
+    plural: false,
+    other: false,
+    span: { start: pos, end: pos },
+    rule: id,
+  };
+  const permanents = ['artifact', 'creature', 'enchantment', 'planeswalker', 'battle'];
+  const value: IrStatic = {
+    kind: 'static',
+    subject,
+    effects: [
+      {
+        kind: 'graveyardPlay',
+        cast: {
+          anyOf: permanents.map((t): IrFilter => ({ types: [t], raw: t })),
+          historic: true,
+          raw: 'a historic permanent spell',
+        },
+        land: true,
+        lands: { types: ['land'], historic: true, raw: 'a historic land' },
+        entersTapped: false,
+        exileIfLeaves: true,
+      },
+    ],
+    span: { start: pos, end: quoted.pos },
+    rule: id,
+  };
+  return { ok: true as const, value, pos: quoted.pos };
+}
+
 /**
  * `static.graveyard-play-once-each-turn`: "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from
  * your graveyard. If you do, it gains "When this permanent is put into a graveyard from the battlefield, exile it and you gain 2 life."" (Serra Paragon) and "Once during each
@@ -223,6 +264,7 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     'Once during each of your turns, you may cast an artifact spell from your graveyard. If you cast a spell this way, that artifact enters tapped.',
     'Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard. If you do, it gains "When ~ is put into a graveyard from the battlefield, exile it and you gain 2 life."',
     'Once during each of your turns, you may cast a creature spell from your graveyard.',
+    'Once during each of your turns, you may play a historic land or cast a historic permanent spell from your graveyard. If you do, it gains "If this permanent would leave the battlefield, exile it instead of putting it anywhere else."',
     // Grave Danger (issue 159, Gisa and Geralf): a creature type before "creature".
     'Once during each of your turns, you may cast a Zombie creature spell from your graveyard.',
     'Once during each of your turns, you may play a land from your graveyard.',
@@ -298,6 +340,11 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     const id = 'static.graveyard-play-once-each-turn';
     const head = literal('once during each of your turns, you may ')(ctx, pos);
     if (!head.ok) return head;
+    // The Eighth Doctor (CR 700.6): "play a historic land or cast a historic permanent spell from your graveyard. If you do, it gains ...".
+    const historic = literal(
+      'play a historic land or cast a historic permanent spell from your graveyard. If you do, it gains ',
+    )(ctx, head.pos);
+    if (historic.ok) return historicPlay(ctx, pos, historic.pos);
     const land = literal('play a land from your graveyard')(ctx, head.pos);
     let at = head.pos;
     let hasLand = false;

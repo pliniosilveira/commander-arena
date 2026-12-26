@@ -664,6 +664,25 @@ export function lowerGraveyardPlayStatic(
     if (!lowered.ok) return lowered;
     cast = lowered.value;
   }
+  // The Eighth Doctor (CR 700.6): "a historic land".
+  let lands: ObjectFilter | undefined;
+  if (effect.lands !== undefined) {
+    const { zone, stackKind, ...described } = effect.lands;
+    void zone;
+    void stackKind;
+    const lowered = lowerFilter({
+      kind: 'noun',
+      det: 'a',
+      filter: described,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: ability.span,
+      rule: ability.rule,
+    });
+    if (!lowered.ok) return lowered;
+    lands = lowered.value;
+  }
   // Exploration Broodship (CR 601.2b, 118.8): the permanent a spell cast this way sacrifices as an additional cost.
   let sacrifice: ObjectFilter | undefined;
   if (effect.sacrifice !== undefined) {
@@ -705,6 +724,8 @@ export function lowerGraveyardPlayStatic(
           kind: 'playFromGraveyardOnceEachTurn',
           ...(cast === undefined ? {} : { cast }),
           ...(effect.land ? { land: true as const } : {}),
+          ...(lands === undefined ? {} : { lands }),
+          ...(effect.exileIfLeaves === true ? { exileIfLeaves: true as const } : {}),
           ...(effect.entersTapped ? { entersTapped: true as const } : {}),
           ...(gains === undefined ? {} : { gains }),
           ...(effect.exileOthers === undefined ? {} : { exileOthers: effect.exileOthers }),

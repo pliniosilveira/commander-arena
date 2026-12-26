@@ -1663,6 +1663,14 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       if (s.cast === undefined && s.land !== true) {
         issue(out, path, 'the permission names the spells to cast, a land to play, or both');
       }
+      // The Eighth Doctor (CR 700.6): "a historic land".
+      if (s.lands !== undefined) {
+        if (s.land !== true) issue(out, `${path}.lands`, 'lands is only with land');
+        else checkFilter(s.lands, `${path}.lands`, out);
+      }
+      if (s.exileIfLeaves !== undefined && s.exileIfLeaves !== true) {
+        issue(out, `${path}.exileIfLeaves`, 'exileIfLeaves must be true when present');
+      }
       // Issue 102 (Kotis): "by exiling three other cards from your graveyard": an additional cost of the spell cast this way.
       if (
         s.exileOthers !== undefined &&

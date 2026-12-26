@@ -907,6 +907,8 @@ export interface StackData {
     readonly source: ObjectId;
     readonly entersTapped?: true;
     readonly gains?: Ability;
+    /** The permanent is exiled if it would leave the battlefield (The Eighth Doctor). */
+    readonly exileIfLeaves?: true;
     /** The permanent type this use of a `playFromGraveyardEachType` permission was counted as. */
     readonly slot?: CardType | 'spell';
     /** Issue 102 (Kotis): the other cards of the graveyard exiled as an additional cost of this spell. */
