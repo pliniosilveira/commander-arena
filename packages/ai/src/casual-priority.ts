@@ -50,7 +50,7 @@ import {
 import { exchangesSpell, exchangeWorthCasting } from './casual-exchange';
 import { chooseTurnFaceUp } from './casual-face-down';
 import { fightWorthCasting } from './casual-fight';
-import { isHelpfulSpell } from './casual-helpful';
+import { creaturesToHelp, isHelpfulSpell } from './casual-helpful';
 import { chooseSpecialAction } from './casual-later';
 import { lifeForManaWorthIt } from './casual-life-for-mana';
 import { hasWorthwhileMode, isModalText } from './casual-modes';
@@ -172,7 +172,7 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
   }
   // A pump or a keyword gain needs a creature of our own to help, not one of the opponent's.
   if (isHelpfulSpell(spell) && TARGETS_CREATURE.test(spell.oracleText)) {
-    return ownCreatureCount(view) > 0;
+    return ownCreatureCount(view) >= creaturesToHelp(spell.oracleText);
   }
   // A protection spell for "target permanent you control" needs a permanent of ours, not one of the opponent's.
   if (isHelpfulSpell(spell) && TARGETS_PERMANENT.test(spell.oracleText)) {

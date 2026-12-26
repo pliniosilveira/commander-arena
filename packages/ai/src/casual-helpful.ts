@@ -58,22 +58,32 @@ export function helpfulSpellBeingCast(view: GameView, d: TargetsDecision): Objec
   return source !== undefined && isHelpfulSpell(source) ? source : undefined;
 }
 
+/** "Choose two target creatures", "Two target creatures each get": the spell needs two targets ("one or two" and "up to two" do not). */
+const TWO_CREATURES = /(?<!\bor )(?<!\bup to )\btwo target creatures/i;
+
+/** How many creatures of its own the agent needs for a helpful spell to help nobody else. */
+export const creaturesToHelp = (oracleText: string): number =>
+  TWO_CREATURES.test(oracleText) ? 2 : 1;
+
 /**
- * The creature to help: the agent's own with the most power, else the first legal creature, else the
- * first legal target (the cast cannot be undone once it has started).
+ * The creatures to help: the agent's own with the most power, as many as the slot needs (CR 601.2c: one, or its minimum when that is more). When the agent has too few,
+ * the slot is filled with the first other legal targets (the cast cannot be undone once it has started).
  */
 export function chooseCreatureToHelp(view: GameView, d: TargetsDecision): ChosenTarget[] {
   // Every slot of the spell is filled the same way (D-437: a pump with two targets, one of them "a creature with flying"): the same creature may be the target of two of them (CR 115.3).
   const out: ChosenTarget[] = [];
   for (const slot of d.specs) {
-    let best: { target: ChosenTarget; power: number } | undefined;
-    for (const target of slot.legal) {
-      const o = target.kind === 'object' ? findObject(view, target.id) : undefined;
-      if (o === undefined || o.controller !== view.viewer || !isCreature(o)) continue;
-      if (best === undefined || powerOf(o) > best.power) best = { target, power: powerOf(o) };
-    }
-    const chosen = best?.target ?? slot.legal[0];
-    if (chosen !== undefined) out.push(chosen);
+    const own = slot.legal
+      .flatMap((target) => {
+        const o = target.kind === 'object' ? findObject(view, target.id) : undefined;
+        return o !== undefined && o.controller === view.viewer && isCreature(o)
+          ? [{ target, power: powerOf(o) }]
+          : [];
+      })
+      .sort((x, y) => y.power - x.power)
+      .map((c) => c.target);
+    const others = slot.legal.filter((target) => !own.includes(target));
+    out.push(...[...own, ...others].slice(0, Math.max(slot.min, 1)));
   }
   return out;
 }
