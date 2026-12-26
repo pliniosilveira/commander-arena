@@ -233,3 +233,99 @@ describe('Forensic Gadgeteer', () => {
     g.expect.zone('Clue', 'battlefield');
   });
 });
+
+describe('Teferi, Time Raveler', () => {
+  const card = real('Teferi, Time Raveler');
+  const BOLT = 'Lightning Bolt';
+  const game = (active: 0 | 1) =>
+    scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, 'Mountain')
+      .hand('Divination')
+      .library('Island', 'Island', 'Island', 'Island')
+      .seat(1)
+      .battlefield('Mountain')
+      .hand(BOLT)
+      .library('Island', 'Island', 'Island')
+      .seat(2)
+      .battlefield('Mountain')
+      .hand(BOLT)
+      .library('Island', 'Island', 'Island')
+      .at('precombatMain', { active, turn: 4 })
+      .build();
+
+  test('each opponent casts only when a sorcery could be cast; its controller is free', () => {
+    const g = game(0);
+    g.act(0).pass();
+    expect(g.act(1).try.cast(BOLT + '[0]').ok).toBe(false);
+    const h = game(1);
+    h.act(1).cast(BOLT + '[0]', { targets: [{ player: 0 }], pay: true });
+    h.expect.stack([BOLT]);
+    // Not with something on the stack, even in their own main phase.
+    h.act(1).pass();
+    expect(h.act(2).try.cast(BOLT + '[0]').ok).toBe(false);
+  });
+
+  test('an opponent’s cascade casts nothing, as no card can be cast while it resolves', () => {
+    const face = card.faces[0] as CardDefinition['faces'][number];
+    const elf: CardDefinition = {
+      ...card,
+      name: 'SYNTHETIC Cascader',
+      oracleId: 'synthetic-cascader',
+      faces: [
+        {
+          ...face,
+          name: 'SYNTHETIC Cascader',
+          manaCost: ['3'],
+          supertypes: [],
+          types: ['sorcery'],
+          subtypes: [],
+          loyalty: null,
+          oracleText: 'Cascade',
+          abilities: [{ kind: 'keyword', keyword: { kind: 'cascade' } }],
+        },
+      ],
+    };
+    const g = scenario({ seats: 3 })
+      .define(card)
+      .define(elf)
+      .seat(0)
+      .battlefield(card.name)
+      .library('Island', 'Island')
+      .seat(1)
+      .battlefield('Mountain', 'Mountain', 'Mountain')
+      .hand(elf.name)
+      .library('Lightning Bolt', 'Island')
+      .seat(2)
+      .library('Island')
+      .at('precombatMain', { active: 1, turn: 4 })
+      .build();
+    g.act(1).cast(elf.name, { pay: true });
+    g.passAll();
+    // No "you may cast it" is asked.
+    g.expect.pending('priority');
+    g.expect.noEvent({ kind: 'spellCast', seat: 1, card: 'Lightning Bolt' });
+    g.expect.life(0, 40);
+  });
+
+  test('+1 lets sorceries be cast as though they had flash, until the next turn', () => {
+    const g = scenario({ seats: 2 })
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, 'Island', 'Island', 'Island')
+      .hand('Divination')
+      .library('Island', 'Island', 'Island', 'Island')
+      .seat(1)
+      .library('Island', 'Island', 'Island')
+      .at('precombatMain', { active: 0, turn: 4 })
+      .build();
+    g.act(0).activate(card.name, { ability: 1 });
+    g.passAll();
+    g.advanceTo('upkeep');
+    g.act(1).pass();
+    g.act(0).cast('Divination', { pay: true });
+    g.passAll();
+    g.expect.handSize(0, 2);
+  });
+});

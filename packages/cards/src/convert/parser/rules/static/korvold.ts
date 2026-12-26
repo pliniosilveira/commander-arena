@@ -90,6 +90,48 @@ export const STATIC_OPPONENTS_CANT_CAST = defineRule<IrStatic>({
 });
 
 /**
+ * `static.opponents-cast-at-sorcery-speed`: "Each opponent can cast spells only any time they could cast a sorcery." (Teferi, Time Raveler; CR 101.2, 307.1, 604.1). Not read:
+ * "your opponents", "players", another timing, abilities.
+ */
+export const STATIC_OPPONENTS_CAST_AT_SORCERY_SPEED = defineRule<IrStatic>({
+  id: 'static.opponents-cast-at-sorcery-speed',
+  family: 'static',
+  leading: ['each'],
+  cites: [
+    'CR 101.2 (Golden Rules)',
+    'CR 307.1 (Sorceries)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: ['Each opponent can cast spells only any time they could cast a sorcery.'],
+  rejects: [
+    'Each opponent can cast spells only any time they could cast a sorcery',
+    'Each player can cast spells only any time they could cast a sorcery.',
+    'Each opponent can cast creature spells only any time they could cast a sorcery.',
+    'Each opponent can activate abilities only any time they could cast a sorcery.',
+    'Each opponent can cast spells only during their turn.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.opponents-cast-at-sorcery-speed';
+    const r = pattern(/each opponent can cast spells only any time they could cast a sorcery\./iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        youNoun(id, pos, r.pos),
+        [{ kind: 'opponentsCantCast', sorcerySpeed: true }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.opponents-cant-cast-or-activate`: "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments." (Grand Abolisher; CR 101.2,
  * 604.1, 602.5, 605.1a: while the permanent has the ability, no opponent of its controller casts a spell or activates an ability, a mana ability included, of an artifact, a creature or an
  * enchantment in a turn of the controller). The subject is the controller of the permanent. Not read: another list of types or order, "each opponent", another time, "spells" alone
@@ -532,6 +574,7 @@ export const KORVOLD_STATIC_RULES = [
   STATIC_PT_TIMES_ATTACKED,
   STATIC_PT_SHARED_CREATURE_TYPES,
   STATIC_OPPONENTS_CANT_CAST,
+  STATIC_OPPONENTS_CAST_AT_SORCERY_SPEED,
   STATIC_OPPONENTS_CANT_CAST_OR_ACTIVATE,
   STATIC_GROUP_ENTERS_UNTAPPED,
   STATIC_GROUP_ENTERS_TAPPED,

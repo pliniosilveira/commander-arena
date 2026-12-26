@@ -1146,6 +1146,8 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'cantCastThis':
       // The condition (checked with the ability) says when; without one the card could never be cast.
       return true;
+    case 'opponentsCastAtSorcerySpeed':
+      return true;
     case 'opponentsCantCastOnYourTurn': {
       // D-179: an optional condition is read when a spell is cast. Grand Abolisher: the card types whose abilities the opponents can't activate either.
       const types = (s as { activateAbilitiesOf?: unknown }).activateAbilitiesOf;

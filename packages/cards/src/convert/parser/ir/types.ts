@@ -4314,7 +4314,12 @@ export type IrStaticEffect =
    * spell in a turn of that controller. The subject is `you`; a condition ("As long as ~ is attached to a creature") may go with it.
    */
   // Grand Abolisher (CR 101.2, 602.5, 605.1a): `activateAbilitiesOf` lists the card types whose abilities the opponents can't activate either ("or activate abilities of artifacts, creatures, or enchantments").
-  | { readonly kind: 'opponentsCantCast'; readonly activateAbilitiesOf?: readonly string[] }
+  // Teferi, Time Raveler: `sorcerySpeed` is "each opponent can cast spells only any time they could cast a sorcery".
+  | {
+      readonly kind: 'opponentsCantCast';
+      readonly activateAbilitiesOf?: readonly string[];
+      readonly sorcerySpeed?: true;
+    }
   /**
    * "Creature spells you control can't be countered." (stage P40, D-186, CR 101.2, 604.1): the spells of the controller that the subject describes
    * ("Creature spells you control", "Spells you control") are not countered while the permanent has the ability. The subject is the group of spells.

@@ -3336,6 +3336,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'boastActivationLimit',
     // D-179: "Your opponents can't cast spells during your turn."
     'opponentsCantCastOnYourTurn',
+    // "Each opponent can cast spells only any time they could cast a sorcery." (CR 307.1, 101.2)
+    'opponentsCastAtSorcerySpeed',
     // D-282: "Your opponents can't cast spells with mana value 3 or less."
     'opponentsCantAttack',
     'opponentsCantCastSpells',
@@ -5827,6 +5829,8 @@ export const STATIC_KINDS = [
   'cantCastThis',
   /** "Your opponents can't cast spells during your turn" (CR 101.2, D-179): the engine's `opponentsCantCastOnYourTurn`. */
   'opponentsCantCastOnYourTurn',
+  /** "Each opponent can cast spells only any time they could cast a sorcery" (CR 101.2, 307.1): the engine's `opponentsCastAtSorcerySpeed`. */
+  'opponentsCastAtSorcerySpeed',
   /** "Your opponents can't cast spells with mana value 3 or less" (CR 101.2, D-282): the engine's `opponentsCantCastSpells`. */
   'opponentsCantCastSpells',
   /** "Each opponent who cast a spell this turn can't attack with creatures" (CR 101.2, 508.1c, Angelic Arbiter): the engine's `opponentsCantAttack`. */

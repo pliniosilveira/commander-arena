@@ -17794,6 +17794,12 @@ export type StaticEffect =
       readonly instantSpeedMana?: readonly Cost[];
     }
   /**
+   * "Each opponent can cast spells only any time they could cast a sorcery." (Teferi, Time Raveler; CR 101.2, 307.1, 601.3, 604.1): while the permanent has the ability, an
+   * opponent of its controller casts a spell only in their own main phase with an empty stack, whatever permission would let them cast it sooner, and never as an effect
+   * resolves (CR 608.2g). Abilities, lands and special actions are not stopped (`rules/cast-restrictions.ts`).
+   */
+  | { readonly kind: 'opponentsCastAtSorcerySpeed' }
+  /**
    * "Your opponents can't cast spells during your turn." (CR 101.2, 601.2, 604.1, D-179): while the permanent has the ability (and its `condition`
    * holds, read for the permanent with `staticConditionHolds`), no opponent of its controller can cast a spell during a turn of that controller, by any
    * means (from the hand, with an alternative cost, for free as an effect resolves: "can't" beats "can", CR 101.2). Activated abilities, lands and

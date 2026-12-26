@@ -33,6 +33,7 @@ import {
 import { onceCastGrant } from './cast-once';
 import {
   castForbiddenByOpponentsPermanent,
+  castHeldToSorceryTiming,
   castForbiddenByOwnAbility,
   leastAllowedX,
   withAnnouncedX,
@@ -1231,6 +1232,8 @@ export function canCast(
   if (types.includes('land')) return false;
   // CR 101.2 (D-149): "You can't cast ~ during your first, second, or third turns of the game".
   if (castForbiddenByOwnAbility(state, seat, spell)) return false;
+  // CR 101.2, 307.1 (Teferi, Time Raveler): flash and every other permission to cast sooner lose to "only any time they could cast a sorcery".
+  if (!hasSorceryTiming(state, seat) && castHeldToSorceryTiming(state, seat)) return false;
   // CR 101.2 (D-179): "Your opponents can't cast spells during your turn"; (D-282) "... with mana value 3 or less", read with the least X the spell can be cast with.
   // CR 107.3b: a spell cast with a `castOnceEachTurn` permission has X 0, as one cast without paying its mana cost.
   const withX = hasX(spellXCostOf(state, spell, once === null ? alternative : 'free'));
@@ -1474,6 +1477,8 @@ export function canCastDuringResolution(
   if (derive(state, spell).types.includes('land')) return false;
   if (castForbiddenByOwnAbility(state, seat, spell)) return false; // CR 101.2 (D-149)
   if (castForbiddenByOpponentsPermanent(state, seat, spell)) return false; // CR 101.2 (D-179, D-282: a free cast has X 0, CR 107.3b)
+  // CR 608.2g, 307.1: no time while an effect resolves is one they could cast a sorcery (Teferi, Time Raveler).
+  if (castHeldToSorceryTiming(state, seat)) return false;
   const kickedWays = hasKickedTargets(faceOf(state, spell)) ? [false, true] : [false];
   const from = obj.zone;
   const payments = modePayments(state, seat, spell);

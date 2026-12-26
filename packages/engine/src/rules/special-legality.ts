@@ -19,7 +19,7 @@ import { getObject, getSeat, zoneList } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { manaSymbolsOf, namedAlternativeCostOf } from './alt-costs';
 import { castAs, reduceGeneric } from './cast-cost';
-import { castForbiddenByOpponentsPermanent } from './cast-restrictions';
+import { castForbiddenByOpponentsPermanent, castHeldToSorceryTiming } from './cast-restrictions';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { foretellBoostSources, foretellFreeSources, plotReductionSources } from './derive-statics';
@@ -66,6 +66,8 @@ function couldBeginToCast(state: GameState, seat: SeatId, obj: GameObject): bool
   if (derive(state, spell).types.includes('land')) return false;
   // CR 101.2, 702.62a (Silence ruling: a player who can't cast a spell can't suspend a card): "can't" beats "can".
   if (castForbiddenByOpponentsPermanent(state, seat, spell)) return false;
+  // CR 702.62a, 307.1: with "only any time they could cast a sorcery", a card that could be cast now only as an instant can't be suspended now.
+  if (!hasSorceryTiming(state, seat) && castHeldToSorceryTiming(state, seat)) return false;
   return timingAllows(state, seat, spell);
 }
 

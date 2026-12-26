@@ -1399,7 +1399,9 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'groupEntersTapped':
       return ['replacement:groupEntersUntapped'];
     case 'opponentsCantCast':
-      return ['static:opponentsCantCastOnYourTurn'];
+      return effect.sorcerySpeed === true
+        ? ['static:opponentsCastAtSorcerySpeed']
+        : ['static:opponentsCantCastOnYourTurn'];
     case 'spellsCantBeCountered':
       return ['static:spellsCantBeCountered'];
     case 'keepsDamage':

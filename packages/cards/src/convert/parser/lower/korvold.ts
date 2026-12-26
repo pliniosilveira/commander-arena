@@ -108,6 +108,16 @@ export function lowerKorvoldStatic(
   }
   if (effect.kind === 'opponentsCantCast') {
     if (statement.subject.det !== 'you') return staticFailure(ability);
+    if (effect.sorcerySpeed === true) {
+      if (statement.condition !== undefined) return staticFailure(ability);
+      const blocked = missingFeatures(['ability:static', 'static:opponentsCastAtSorcerySpeed']);
+      if (blocked.length > 0) return staticFailure(ability, blocked);
+      return {
+        ok: true,
+        value: [{ kind: 'static', static: { kind: 'opponentsCastAtSorcerySpeed' } }],
+        rule: ability.rule,
+      };
+    }
     const needs: FeatureRef[] = ['ability:static', 'static:opponentsCantCastOnYourTurn'];
     if (statement.condition !== undefined) needs.push('ability:staticCondition');
     const blocked = missingFeatures(needs);
@@ -290,6 +300,7 @@ export const KORVOLD_NEEDS: readonly FeatureRef[] = [
   'ability:staticCondition',
   'ability:replacement',
   'static:opponentsCantCastOnYourTurn',
+  'static:opponentsCastAtSorcerySpeed',
   'static:spellsCantBeCountered',
   'replacement:groupEntersUntapped',
   'replacement:groupEntersTapped',
