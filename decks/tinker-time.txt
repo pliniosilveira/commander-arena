@@ -1,0 +1,83 @@
+Commander
+1x Gimbal, Gremlin Prodigy (moc) 3
+
+Mainboard
+1x Academy Manufactor (moc) 346
+1x Aid from the Cowl (moc) 290
+1x Arcane Signet (moc) 348
+1x Bloodforged Battle-Axe (moc) 349
+1x Brass's Bounty (moc) 272
+1x Chaos Warp (moc) 273
+1x Cinder Glade (moc) 395
+1x Combine Chrysalis (moc) 319
+1x Command Tower (moc) 396
+1x Crack Open (moc) 294
+1x Curse of Opulence (moc) 274
+1x Cutthroat Negotiator (moc) 40
+1x Dance with Calamity (moc) 29
+1x Echo Storm (moc) 221
+1x Everquill Phoenix (moc) 275
+1x Evolving Wilds (moc) 397
+1x Exotic Orchard (moc) 398
+1x Feldon of the Third Path (moc) 277
+1x Fiery Confluence (moc) 278
+1x Fractured Powerstone (moc) 357
+1x Frontier Bivouac (moc) 402
+1x Frostboil Snarl (moc) 403
+1x Game Trail (moc) 405
+1x Ghirapur Aether Grid (moc) 281
+1x Gilded Goose (moc) 299
+1x Gruul Signet (moc) 358
+1x Hedron Detonator (moc) 31
+1x Hellkite Igniter (moc) 284
+1x Ichor Elixir (moc) 46
+1x Imprisoned in the Moon (moc) 224
+1x Inspiring Statuary (moc) 361
+1x Izzet Signet (moc) 362
+1x Junk Winder (moc) 225
+1x Master of Etherium (moc) 226
+1x Masterful Replication (moc) 227
+1x Myriad Landscape (moc) 416
+1x Pain Distributor (moc) 33
+1x Path of Ancestry (moc) 418
+1x Path of the Animist (moc) 38
+1x Perplexing Test (moc) 229
+1x Pia and Kiran Nalaar (moc) 288
+1x Rashmi and Ragavan (moc) 8
+1x Reality Shift (moc) 231
+1x Replicating Ring (moc) 372
+1x Reverse Engineer (moc) 232
+1x Rise and Shine (moc) 233
+1x Root Out (moc) 311
+1x Saheeli's Artistry (moc) 234
+1x Saheeli, Sublime Artificer (moc) 338
+1x Sandsteppe War Riders (moc) 39
+1x Schema Thief (moc) 24
+1x Sharding Sphinx (moc) 235
+1x Shimmer Dragon (moc) 236
+1x Simic Growth Chamber (moc) 424
+1x Simic Signet (moc) 378
+1x Skyclave Relic (moc) 380
+1x Sol Ring (ltc) 284
+1x Spell Swindle (moc) 237
+1x Spine of Ish Sah (moc) 383
+1x Stroke of Genius (moc) 238
+1x Struggle // Survive (moc) 339
+1x Temple of Abandon (moc) 430
+1x Temple of Epiphany (moc) 433
+1x Temple of Mystery (moc) 434
+1x Terramorphic Expanse (moc) 439
+1x Thopter Assembly (moc) 386
+1x Thopter Spy Network (moc) 241
+1x Thoughtcast (moc) 242
+1x Tireless Provisioner (moc) 313
+1x Tireless Tracker (moc) 314
+1x Vampires' Vengeance (moc) 289
+1x Vedalken Humiliator (moc) 243
+1x Vineglimmer Snarl (moc) 444
+1x Weirding Wood (moc) 315
+1x Whirler Rogue (moc) 244
+1x Workshop Elders (moc) 245
+7x Forest (mom) 281
+8x Island (mom) 278
+8x Mountain (mom) 280

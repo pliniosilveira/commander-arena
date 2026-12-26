@@ -154,6 +154,8 @@ Unbuilt designs: decision log D-117.
 - **The Seventh Doctor**: the guess is asked even with an empty hand.
 - **"After this step, there is an additional upkeep step"**: outside an upkeep it is added after the phase.
 - **Masterful Replication, Rashmi and Ragavan, Aid from the Cowl**: read only in their exact wordings.
+- **Clara Oswald**: the color is asked after the shuffle, before any hand is seen; the deck list shows the commander colorless.
+- **The Fugitive Doctor**: a card with printed flashback uses only its printed cost.
 - **The War Doctor**: phasing out and exile trigger separately.
 - **The Pandorica**: two delayed abilities; countering one leaves the other.
 - **The Caves of Androzani, The Curse of Fenric**: counters (by kind) and Mutants (by player) are made one after another, not at once.
