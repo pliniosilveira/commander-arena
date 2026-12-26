@@ -245,3 +245,76 @@ describe('Guide of Souls (CR 122.1b, 603.12, 107.14)', () => {
     poor.expect.counters(GIANT.name, {});
   });
 });
+
+const ANIM = real('Anim Pakal, Thousandth Moon');
+const GNOME = parsed('SYNTHETIC Quiet Gnome', 'Creature — Gnome', '', {
+  power: '1',
+  toughness: '1',
+});
+const BOLT = parsed('SYNTHETIC Quiet Bolt', 'Instant', 'Destroy target creature.', {
+  manaCost: '{0}',
+});
+
+describe('Anim Pakal (CR 508.4, 603.2c, 608.2h)', () => {
+  function anim(seats: 3 | 4, mine: string[], counters: Record<string, number> = {}) {
+    let b = scenario({ seats }).define(ANIM.definition).define(GNOME).define(BEAR).define(BOLT);
+    b = b
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(mine[0] as string, { counters })
+      .battlefield(...mine.slice(1));
+    b = b
+      .seat(1)
+      .library(...FILLER)
+      .hand(BOLT.name)
+      .seat(2)
+      .library(...FILLER);
+    if (seats === 4) b = b.seat(3).library(...FILLER);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  }
+  const gnomes = (g: ReturnType<typeof anim>) =>
+    Object.values(g.state.objects).filter((o) => o.card === null && o.zone === 'battlefield');
+
+  test('read', () => {
+    expect(ANIM.support.status).toBe('supported');
+    expect(validateCard(ANIM.definition)).toEqual([]);
+  });
+
+  test.each([3, 4] as const)('%i seats: a counter, then that many attacking Gnomes', (seats) => {
+    const g = anim(seats, [ANIM.definition.name, BEAR.name]);
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: BEAR.name, target: { player: 1 } }]);
+    g.pass(0);
+    for (let i = 1; i < seats; i += 1) g.pass(i as 1 | 2 | 3);
+    g.expect.counters(ANIM.definition.name, { '+1/+1': 1 });
+    // The controller chooses what each Gnome attacks.
+    g.expect.pending('chooseOption', 0);
+    const pending = g.state.pending as { options: string[] };
+    g.act(0).chooseOption(pending.options.at(-1) as string);
+    expect(gnomes(g)).toHaveLength(1);
+  });
+
+  test('if it left the battlefield, its last counters make the Gnomes (CR 608.2h)', () => {
+    const g = anim(3, [ANIM.definition.name, BEAR.name], { '+1/+1': 2 });
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: BEAR.name, target: { player: 1 } }]);
+    g.act(0).pass();
+    g.act(1).cast(BOLT.name, { targets: [ANIM.definition.name], pay: true });
+    g.passAll();
+    for (let i = 0; i < 4 && g.state.pending?.kind === 'chooseOption'; i += 1) {
+      g.act(0).chooseOption((g.state.pending as { options: string[] }).options[0] as string);
+    }
+    g.passAll();
+    g.expect.zone(ANIM.definition.name, 'graveyard');
+    expect(gnomes(g)).toHaveLength(2);
+  });
+
+  test('attacking with Gnomes only does not trigger', () => {
+    const g = anim(3, [ANIM.definition.name, GNOME.name]);
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: GNOME.name, target: { player: 1 } }]);
+    g.passAll();
+    g.expect.counters(ANIM.definition.name, {});
+    expect(gnomes(g)).toHaveLength(0);
+  });
+});

@@ -165,6 +165,7 @@ export const TRIGGER_YOU_ATTACK_WITH_ONE_OR_MORE = defineRule<IrTrigger>({
   examples: [
     'you attack with one or more Birds',
     'you attack with one or more legendary creatures',
+    'you attack with one or more non-Gnome creatures',
   ],
   rejects: [
     'you attack with one or more noncreature permanents',
@@ -189,7 +190,10 @@ export const TRIGGER_YOU_ATTACK_WITH_ONE_OR_MORE = defineRule<IrTrigger>({
       phrase.value.notTypes?.includes('creature') ||
       phrase.value.subtypes?.some((type) => !CREATURE_TYPES.includes(type)) ||
       // A group named by a creature type, or by "legendary creatures" (CR 205.4: a supertype); "legendary permanents" is not a group of creatures.
+      // "non-Gnome creatures" (Anim Pakal): creatures that lack a creature type (CR 205.3m).
+      phrase.value.notSubtypes?.some((type) => !CREATURE_TYPES.includes(type)) ||
       ((phrase.value.subtypes?.length ?? 0) === 0 &&
+        !(phrase.value.types?.length === 1 && (phrase.value.notSubtypes?.length ?? 0) > 0) &&
         !(
           phrase.value.types?.length === 1 &&
           phrase.value.types[0] === 'creature' &&
