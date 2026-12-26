@@ -495,7 +495,7 @@ export interface GameObject {
    * permanent that leaves the battlefield is a new object and is not prepared (CR 400.7).
    */
   readonly prepared?: true;
-  /** CR 722.3c (D-214): on a prepared permanent, the copy of its prepare spell that waits in exile for as long as it stays on the battlefield and prepared. */
+  /** CR 722.3c (D-214): on a prepared permanent, the copy of its prepare spell that waits in exile for as long as it stays on the battlefield and prepared. Absent while it is phased out. */
   readonly prepareCopy?: ObjectId;
   /**
    * CR 722.3c (D-214): on the copy of a prepare spell in exile, the prepared permanent it was made for. Its controller may cast it (and the permanent loses the

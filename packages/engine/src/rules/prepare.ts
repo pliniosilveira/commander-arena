@@ -3,7 +3,7 @@
  * of the prepare spell in exile, which they may cast for as long as the permanent stays on the battlefield and prepared. The permanent loses the designation as the
  * spell is cast. The copy is an object of the exile zone that is not a card (`card` is null, `copyOf` is the card whose second face it is, as a copy of a spell is): it
  * is the "copy" of CR 722.3c, and it is not removed by the state-based action of CR 704.5e, which this engine applies only as such a copy leaves the stack. It goes
- * when its permanent leaves the battlefield or stops being prepared.
+ * when its permanent leaves the battlefield, phases out or stops being prepared; a permanent that phases in prepared gets a new one (`rules/phasing.ts`).
  */
 import type { CardId, ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
@@ -53,6 +53,19 @@ export function becomePrepared(
   ) {
     return { state, events: [] };
   }
+  const made = createPrepareCopy(state, obj, prepareCard);
+  return {
+    state: patchObject(made.state, id, { prepared: true }),
+    events: [{ kind: 'prepared', object: id, copy: made.copy }],
+  };
+}
+
+/** CR 722.3c: the controller of `obj` creates the copy of its prepare spell in exile; the two name each other. */
+function createPrepareCopy(
+  state: GameState,
+  obj: GameObject,
+  prepareCard: CardId,
+): { state: GameState; copy: ObjectId } {
   const [copyId, s1] = allocateObjectId(state);
   const [timestamp, s2] = allocateTimestamp(s1);
   const controller = controllerOf(state, obj);
@@ -75,11 +88,34 @@ export function becomePrepared(
     attachedTo: null,
     protector: null,
     stack: null,
-    prepareOf: id,
+    prepareOf: obj.id,
   };
-  let next = addToZone(setObject(s2, copy), 'exile', null, copyId);
-  next = patchObject(next, id, { prepared: true, prepareCopy: copyId });
-  return { state: next, events: [{ kind: 'prepared', object: id, copy: copyId }] };
+  const next = addToZone(setObject(s2, copy), 'exile', null, copyId);
+  return { state: patchObject(next, obj.id, { prepareCopy: copyId }), copy: copyId };
+}
+
+/**
+ * CR 722.3c, 702.26b: the copy stays in exile only while the permanent is on the battlefield, so it is gone as the permanent phases out. The permanent is still prepared
+ * (CR 702.26d: it stays as it was).
+ */
+export function losePrepareCopy(state: GameState, id: ObjectId): GameState {
+  const obj = state.objects[id];
+  if (obj?.prepareCopy === undefined) return state;
+  const next = dropPrepareCopy(state, obj.prepareCopy);
+  const { prepareCopy: _c, ...rest } = next.objects[id] ?? obj;
+  return setObject(next, rest);
+}
+
+/** CR 722.3c: each of `ids` that phased in prepared gets a new copy of its prepare spell. It was prepared already, so no `prepared` event says it becomes so. */
+export function renewPrepareCopies(state: GameState, ids: readonly ObjectId[]): GameState {
+  let next = state;
+  for (const id of ids) {
+    const obj = next.objects[id];
+    if (obj?.prepared !== true || obj.prepareCopy !== undefined) continue;
+    const prepareCard = prepareCardOf(next, obj);
+    if (prepareCard !== null) next = createPrepareCopy(next, obj, prepareCard).state;
+  }
+  return next;
 }
 
 /** CR 722.3b: the permanent is no longer prepared and the copy of its prepare spell that waits in exile is gone. */
