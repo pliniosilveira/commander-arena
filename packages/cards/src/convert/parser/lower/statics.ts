@@ -636,6 +636,7 @@ function effectOf(
             ...(effect.discard === undefined ? {} : { discard: effect.discard }),
             ...(effect.exileCreatureCard === true ? { exileCreatureCard: true as const } : {}),
             ...(effect.orExile === true ? { orExile: true as const } : {}),
+            ...(effect.onlyFromGraveyard === true ? { onlyFromGraveyard: true as const } : {}),
           })
         : failure(at);
     case 'chosenType':

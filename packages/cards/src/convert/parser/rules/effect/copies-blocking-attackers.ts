@@ -74,4 +74,62 @@ export const EFFECT_COPIES_BLOCKING_ATTACKERS = defineRule<Clauses>({
   },
 });
 
-export const COPIES_BLOCKING_ATTACKERS_EFFECT_RULES = [EFFECT_COPIES_BLOCKING_ATTACKERS];
+const ATTACKING_ID = 'effect.copies-attacking-each';
+
+/**
+ * `effect.copies-attacking-each`: "for each attacking modified creature you control, create a tapped and attacking token that's a copy of that creature" (Mirror-Style Master; CR 508.4, 700.9, 707.2). Not read: another group, a group that is not attacking, another end of the tokens.
+ */
+export const EFFECT_COPIES_ATTACKING_EACH = defineRule<Clauses>({
+  id: ATTACKING_ID,
+  family: 'effect',
+  leading: ['for'],
+  cites: ['CR 508.4 (Declare Attackers Step)', 'CR 700.9 (General)', 'CR 707.2 (Copying Objects)'],
+  examples: [
+    "for each attacking modified creature you control, create a tapped and attacking token that's a copy of that creature",
+    "for each attacking creature you control, create a tapped and attacking token that's a copy of that creature",
+  ],
+  rejects: [
+    "for each modified creature you control, create a tapped and attacking token that's a copy of that creature",
+    "for each attacking creature you control, create a token that's a copy of that creature",
+    "for each attacking creature an opponent controls, create a tapped and attacking token that's a copy of that creature",
+    'for each attacking creature you control, create two tapped and attacking tokens that are copies of that creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /for each attacking (modified )?creature you control, create a tapped and attacking token that['’]s a copy of that creature(?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (!/^(?:\.|$)/u.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    const { value: words, span } = r.value;
+    const group = words[0].slice(0, words[0].indexOf(','));
+    const objects: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: {
+        zone: 'battlefield',
+        types: ['creature'],
+        controller: 'you',
+        attacking: true,
+        ...(words[1] === undefined ? {} : { modified: true }),
+        raw: group,
+      },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: span.start, end: span.start + group.length },
+      rule: ATTACKING_ID,
+    };
+    return {
+      ok: true,
+      value: [makeClause(ATTACKING_ID, 'createCopiesAttackingEach', { objects }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
+export const COPIES_BLOCKING_ATTACKERS_EFFECT_RULES = [
+  EFFECT_COPIES_BLOCKING_ATTACKERS,
+  EFFECT_COPIES_ATTACKING_EACH,
+];

@@ -682,6 +682,19 @@ export function libraryXAllowed(
  * (CR 702.138a, D-124) it is the owner's graveyard too, for a card whose front face lists an escape cost, of any
  * card type but a land; the other named alternatives are cast from the hand and the command zone only.
  */
+/** CR 113.6b, 101.2 (Haakon, Stromgald Scourge): the card says it is cast from the graveyard "but not from anywhere else", read from the face being cast. */
+function onlyCastFromGraveyard(state: GameState, obj: GameObject, faceIndex: number): boolean {
+  if (obj.zone === 'graveyard' || obj.card === null) return false;
+  return (
+    definitionOf(state, obj.card).faces[faceIndex]?.abilities.some(
+      (a) =>
+        a.kind === 'static' &&
+        a.static.kind === 'castFromGraveyard' &&
+        a.static.onlyFromGraveyard === true,
+    ) ?? false
+  );
+}
+
 export function castZone(
   state: GameState,
   seat: SeatId,
@@ -698,6 +711,7 @@ export function castZone(
       ? 'exile'
       : null;
   }
+  if (onlyCastFromGraveyard(state, obj, faceIndex)) return null;
   // CR 601.2, 305.1 (D-187): a card in exile that another player owns may be cast by a player an effect let ("You may look at and play those cards"),
   // and an Adventure the player cast from a card they do not own is theirs to cast from exile (CR 715.3d: its controller exiles it, and that player may
   // play it).
@@ -1383,6 +1397,7 @@ export function canCastDuringResolution(
 ): boolean {
   // D-654 (CR 707.12): the copy of a card an effect made in exile is cast as the effect resolves, like the card itself.
   if (obj.card === null && obj.cardCopy !== true) return false;
+  if (onlyCastFromGraveyard(state, obj, face)) return false;
   if (alternative === 'normal' || alternative === 'freeGraveyard') {
     // D-350 (CR 608.2g, 601.2): "you may cast target instant or sorcery card from a graveyard", paying its mana cost: the card is in a graveyard, whoever's it is (the
     // effect names it); the spell is cast from there and its owner stays the card's owner. Summon: Esper Valigarmanda (`castFree.paying`): or a card in exile, as the effect names it.

@@ -2421,6 +2421,24 @@ function foldHadCounters(trigger: Trigger, counter: string | undefined): Trigger
 }
 
 /**
+ * "Whenever ~ or another creature you control dies, if it had a +1/+1 counter on it, ..." (Slurrk, All-Ingesting; CR 603.10a, 603.4): the two events, this permanent's death and another
+ * creature's, are one death of a creature its controller controls that had the counter, this one included. Null for any other pair of events.
+ */
+function foldSelfOrAnotherHadCounters(
+  triggers: readonly Trigger[],
+  counter: string | undefined,
+): Trigger | null {
+  const [self, group] = triggers;
+  if (triggers.length !== 2 || self?.kind !== 'dies' || group?.kind !== 'dies') return null;
+  if (!('kind' in self.what) || self.what.kind !== 'this' || 'kind' in group.what) return null;
+  const { other, ...filter } = group.what;
+  if (other !== true || filter.types?.join() !== 'creature' || filter.controller !== 'you') {
+    return null;
+  }
+  return foldHadCounters({ ...group, what: filter }, counter);
+}
+
+/**
  * "..., if that spell's mana cost or that ability's activation cost contains {X}, ..." (Unbound Flourishing, CR 107.3, 603.4): the events must be exactly a spell being cast (not itself) and
  * an ability being activated; the spell gets `xInManaCost` and the activation `xCost`. Null for any other events.
  */
@@ -2684,9 +2702,9 @@ function lowerTriggeredAbility(
     const folded =
       events.length === 1 && only !== undefined && ability.trigger.subject?.det === 'a'
         ? foldHadCounters(only, ifWritten.test.counter)
-        : null;
+        : foldSelfOrAnotherHadCounters(triggers, ifWritten.test.counter);
     if (folded !== null) {
-      triggers[0] = folded;
+      triggers.splice(0, triggers.length, folded);
       foldedCounters = true;
       // Resourceful Defense: "those counters" of the body are every counter the permanent had, which only an unnamed kind of counter makes of the text.
       ctx.hadCountersTrigger = ifWritten.test.counter === undefined;

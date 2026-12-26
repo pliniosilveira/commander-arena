@@ -3346,6 +3346,10 @@ const LOOK_TAKE: Lowering<IrClause, Effects> = {
     const take = arg(clause, 'take');
     const toGraveyard = arg(clause, 'toGraveyard');
     if (take?.kind !== 'noun' || toGraveyard?.kind !== 'flag') return failure(clause);
+    // Conjurer's Mantle: "that creature" is the trigger's creature only where the ability has no targets for it to name instead.
+    if (take.filter.sharesCreatureTypeWithIt === true && ctx.targets.length > 0) {
+      return failure(clause);
+    }
     const filter = lowerFilter(take);
     if (!filter.ok) return filter;
     // Stage P32 (D-147, CR 401.2, 701.20a): the card taken may go onto the battlefield ("and put it onto the battlefield"), and may

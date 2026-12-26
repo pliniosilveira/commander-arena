@@ -1137,6 +1137,7 @@ export function lowerCondition(
         kind: 'playerHasDesignation',
         player: player.value,
         designation: test.designation,
+        ...(test.asTurnBegan === true ? { asTurnBegan: true as const } : {}),
       });
     }
     case 'hasRadCounter': {

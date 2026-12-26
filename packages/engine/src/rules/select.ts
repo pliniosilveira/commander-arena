@@ -512,7 +512,9 @@ export function matchesFilter(
     ctx.source !== null
       ? { sourcePower: powerOfObject(state, ctx.source) }
       : {}),
-    ...(filter.manaValueX === true || filter.powerX === true ? xFilterContext(state, ctx) : {}),
+    ...(filter.manaValueX === true || filter.powerX === true || filter.powerAtMostX === true
+      ? xFilterContext(state, ctx)
+      : {}),
     ...(filter.controller === 'defendingPlayer'
       ? (() => {
           const seat = defendingPlayerOfAbility(state, ctx);
@@ -655,6 +657,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.sharesColorWithTriggerMana === true ||
     f.manaValueX === true ||
     f.powerX === true ||
+    f.powerAtMostX === true ||
     f.controllerDealtDamageBySource === true ||
     f.controllerDealtCombatDamageByAtLeast !== undefined ||
     f.putFromBattlefieldThisTurn === true ||
@@ -747,7 +750,7 @@ function colorsOfMatching(
 }
 
 /** The subtypes of the object a trigger is about, as it is or as it last was; none known when there is no such object. */
-function subjectSubtypesOf(
+export function subjectSubtypesOf(
   state: GameState,
   subject: ObjectId | undefined,
 ): { subjectSubtypes?: readonly Subtype[]; subjectTypes?: readonly CardType[] } {

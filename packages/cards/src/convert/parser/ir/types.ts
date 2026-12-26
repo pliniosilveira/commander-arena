@@ -475,6 +475,8 @@ export interface IrFilter {
   readonly manaValueX?: true;
   /** "with mana value X or less" (stage P68, D-230, CR 202.3): at most the X the sentence defines ("..., where X is this creature's power"). Only a target reads it. */
   readonly manaValueAtMostX?: true;
+  /** "with power X or less" of a target (Aryel, CR 107.3a): the X the ability announced; only a target keeps it. */
+  readonly powerAtMostX?: true;
   /** "each creature your opponents control with toughness X or less" (Scourge of Fleets, CR 208.1, 107.3c): at most the X the sentence defines ("..., where X is the number of Islands you control"). Only the group of an effect reads it. */
   readonly toughnessAtMostX?: true;
   /** "with mana value equal to the result" (Bag of Tricks, CR 706.2, 202.3): exactly the result of the die the text rolled before. Only the cards a reveal looks for read it. */
@@ -1701,6 +1703,8 @@ export interface IrCondition extends IrNode {
         readonly kind: 'designation';
         readonly who: IrNoun;
         readonly designation: 'monarch' | 'citysBlessing' | 'initiative' | 'enduringStory';
+        /** "as the turn began" (Knights of the Black Rose). */
+        readonly asTurnBegan?: true;
       }
     // Sarevok's Tome (CR 309.7, 701.49c): "you've completed a dungeon"
     | { readonly kind: 'completedDungeon'; readonly who: IrNoun }
@@ -1933,6 +1937,8 @@ export type IrCost = IrNode &
         readonly x: boolean;
         readonly what: IrNoun | null;
         readonly fromOne: boolean;
+        /** "Remove a +1/+1 counter or a charge counter from a permanent you control": only these kinds may come off. */
+        readonly kinds?: readonly string[];
       }
     | { readonly kind: 'payLife'; readonly amount: IrAmount; readonly definesX?: true }
     // Blight 1 (Danitha deck, D-407, CR 701.68a): `count` -1/-1 counters on a creature the player controls
@@ -3523,6 +3529,8 @@ export type IrStaticEffect =
       readonly exileCreatureCard?: true;
       /** "... from your graveyard or from exile" (Squee, the Immortal): the permission works in exile too. */
       readonly orExile?: true;
+      /** "..., but not from anywhere else" (Haakon, Stromgald Scourge). */
+      readonly onlyFromGraveyard?: true;
     }
   /** "can't be blocked by Walls", "can't be blocked by creatures with power 2 or less" (stage P31, CR 509.1b): the blockers excluded. */
   | { readonly kind: 'cantBeBlockedBy'; readonly blockers: IrFilter }

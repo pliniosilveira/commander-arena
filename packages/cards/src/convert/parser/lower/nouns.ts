@@ -937,6 +937,8 @@ function lowerFilterAt(
   // "with mana value X or less" (stage P68, D-230): only a target reads it, and `declareTarget` takes the flag off once it has the amount (a filter that still has it is
   // not lowered: an `each` selector or a member would drop the limit).
   if (filter.manaValueAtMostX === true) return bad([]);
+  // "with power X or less": only a target reads it, which takes the flag off and adds the engine's own.
+  if (filter.powerAtMostX === true) return bad([]);
   // "with toughness X or less" (Scourge of Fleets): only the group of an effect reads it, which writes the amount (`selectorOf`); anywhere else the limit would be dropped.
   if (filter.toughnessAtMostX === true) return bad([]);
   // "historic" (stage P68, D-230, CR 700.6): an artifact, a legendary permanent or a Saga.
@@ -1843,8 +1845,24 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         void _limitMana;
         subject = { ...subject, filter: rest };
       }
-      const lowered = lowerFilter(subject, ctx.thatPlayer?.selector.kind);
-      if (!lowered.ok) return lowered;
+      // "Destroy target creature with power X or less" (Aryel, CR 107.3a, 602.2b): the X the ability announces (its cost taps X permanents), read as the target is chosen; only in an activated ability, whose
+      // values of X the engine narrows to those that leave a target; not a spell or a trigger, or a sentence that defines X itself.
+      let powerAtMostX = false;
+      if (subject.filter.powerAtMostX === true) {
+        const blockedPower = missingFeatures(['selector:powerAtMostX']);
+        if (blockedPower.length > 0) return failure(noun, blockedPower);
+        if (!ctx.activatedBody || ctx.xIs !== null) return failure(noun, []);
+        ctx.usesX = true;
+        const { powerAtMostX: _p, ...rest } = subject.filter;
+        void _p;
+        subject = { ...subject, filter: rest };
+        powerAtMostX = true;
+      }
+      const loweredFilter = lowerFilter(subject, ctx.thatPlayer?.selector.kind);
+      if (!loweredFilter.ok) return loweredFilter;
+      const lowered = powerAtMostX
+        ? { ...loweredFilter, value: { ...loweredFilter.value, powerAtMostX: true as const } }
+        : loweredFilter;
       const withExcept = exceptDying
         ? { ...lowered, value: { ...lowered.value, notTriggerCard: true as const } }
         : lowered;

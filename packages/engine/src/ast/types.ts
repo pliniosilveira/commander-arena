@@ -2161,6 +2161,11 @@ export interface ObjectFilter {
    */
   readonly powerX?: true;
   /**
+   * "Destroy target creature with power X or less" (Aryel, Knight of Windgrace; CR 107.3a, 208.1, 602.2b, 608.2b): the object's power as it is now is at most the X announced for the
+   * ability, read as the target is chosen and again as the ability resolves. Read only in the filter of a target slot of an ability or spell that announces an X.
+   */
+  readonly powerAtMostX?: true;
+  /**
    * "Return target creature card and all other cards with the same name as that card from your graveyard to your hand" (Echoing Return, CR 201.2, 608.2c): the object has the same
    * name as the object this reference names (the target card included, which has its own name), read as the effect resolves. Read only in the filter of an `each` selector of an effect,
    * which knows the targets (as `powerGreaterThan` is). A reference that names nothing matches nothing.
@@ -3634,6 +3639,11 @@ export type Cost =
        * The same limits as `among` hold (an ordinary activated ability, one such cost).
        */
       readonly anyKind?: true;
+      /**
+       * "Remove a +1/+1 counter or a charge counter from a permanent you control" (Ion Storm; CR 118.3, 122.1, 602.2b): only counters of these kinds (at least two) may come off, the player
+       * picking the permanent and the kind together. With `among`, `fromOne`, `count` 1 and no `counter`; `validateCard` checks it.
+       */
+      readonly kinds?: readonly string[];
     }
   /**
    * The loyalty symbol of a loyalty ability (CR 606.2, 606.4, 606.5, D-200): `change` is the number of loyalty counters the permanent
@@ -13497,6 +13507,11 @@ export type Condition =
       readonly kind: 'playerHasDesignation';
       readonly player: PlayerSelector;
       readonly designation: Designation;
+      /**
+       * "If you were the monarch as the turn began" (Knights of the Black Rose): the holder is read as it was when the current turn started (`TurnLog.monarchAsTurnBegan`), not
+       * as it is now. Only with `designation: 'monarch'`.
+       */
+      readonly asTurnBegan?: true;
     }
   /**
    * "Max speed -- [ability]", "if you have max speed" (CR 702.178a, 702.179e): one of the players `player` names has max speed (speed 4, `SeatState.speed`). A player with no speed
@@ -15931,6 +15946,11 @@ export type StaticEffect =
        * (a card of exile, whoever it is exiled by), at the timing its type allows and paying its ordinary mana cost, as from the graveyard. Not with `using` or `cost`.
        */
       readonly orExile?: true;
+      /**
+       * "You may cast this card from your graveyard, but not from anywhere else." (Haakon, Stromgald Scourge; CR 113.6b, 601.2a, 101.2): no zone but its owner's graveyard: not the hand, the command zone,
+       * exile or the library, by any cost or permission, free casts included. Not with `using`, `cost` or `orExile`.
+       */
+      readonly onlyFromGraveyard?: true;
     }
   /**
    * "+N/+N" to the subject, in layer 7c (CR 613.4c). Negative numbers are allowed. The amounts may

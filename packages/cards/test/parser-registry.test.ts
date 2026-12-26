@@ -2978,6 +2978,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.graveyard-play-once-each-turn': asIs,
   'static.graveyard-play-unlimited': asIs,
   'static.graveyard-play-cycling-cards': asIs,
+  'static.graveyard-cast-subtype-spells': asIs,
   // Group 4 (D-208): the rider of the mana a land adds follows the "Add" sentence of its mana ability.
   'effect.mana-rider-scry': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
   // Group 3-c (D-354): the cast of a card of a graveyard is read in the body of a trigger (a second rider sentence is joined to the first).
@@ -3241,6 +3242,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.remove-counters-among': permanent((e) => `{2}, ${e}: Draw a card.`),
   // Counter Intelligence deck, group 2: counters of any kind, from ~, from among permanents, or from one.
   'cost.remove-any-counters': permanent((e) => `{2}, ${e}: Draw a card.`),
+  'cost.remove-counter-of-kinds': permanent((e) => `{2}, ${e}: Draw a card.`),
   'condition.it-has-greater-power': permanent(
     (e) => `Whenever another creature you control enters, if ${e}, put a +1/+1 counter on ~.`,
   ),

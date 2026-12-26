@@ -318,7 +318,7 @@ function targetOf(
   // target slot already stands for every object chosen for it).
   const eachOf: Parser<Bare> = map(
     // "each of up to X target creatures you control" (Silkguard, CR 107.3a, 601.2c): the X of the spell is the number of targets.
-    sequence(literal('each of '), choice(...(allowX ? [xTargets] : []), upTo, counted)),
+    sequence(literal('each of '), choice(...(allowX ? [xTargets] : []), upTo, upToOther, counted)),
     ([, noun]) => noun,
   );
   return node<Bare, IrNoun>(
@@ -1440,6 +1440,8 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     'target creature you control other than ~',
     'target creature other than ~',
     'each of up to two target creatures',
+    // Alharu, Solemn Ritualist (CR 115.3): none to two targets, none of them the source.
+    'each of up to two other target creatures',
     'each of two target creatures',
     'target Dragon',
     // Hosts of Mordor deck (Corsairs of Umbar): one permanent of one of three creature types.

@@ -36,3 +36,9 @@ export function speedOf(state: GameState, seat: SeatId): number {
 export function hasMaxSpeed(state: GameState, seat: SeatId): boolean {
   return speedOf(state, seat) >= MAX_SPEED;
 }
+
+/** CR 725.1: who held the monarch as the current turn began, or no one. */
+export function monarchAsTurnBegan(state: GameState): readonly SeatId[] {
+  const seat = state.turnLog.monarchAsTurnBegan;
+  return seat === undefined ? [] : [seat];
+}

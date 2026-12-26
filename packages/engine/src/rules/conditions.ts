@@ -33,7 +33,7 @@ import {
 import { controlledSince, controllerOf } from './control';
 import { defendingPlayerOfAbility } from './defending';
 import { derive } from './derive';
-import { designationHolders, hasMaxSpeed } from './designations';
+import { designationHolders, hasMaxSpeed, monarchAsTurnBegan } from './designations';
 import { destroyedThisTurnHolds } from './destroy-log';
 import { opponentHandSizeHolds } from './hand-size';
 import { kickedWith } from './kicks';
@@ -728,7 +728,10 @@ export function evaluateCondition(
       // D-131, CR 725: whether the holder of the designation is one of the players the selector names. Nobody has
       // it until an effect gives it (CR 725.1).
       // The city's blessing (CR 702.131c, D-264) can be had by several players, so it is any of them.
-      const holders = designationHolders(state, condition.designation);
+      const holders =
+        condition.asTurnBegan === true
+          ? monarchAsTurnBegan(state)
+          : designationHolders(state, condition.designation);
       if (holders.length === 0) return false;
       // (The validator lets a condition name only players that need neither a target nor the trigger subject.)
       const named = resolvePlayers(

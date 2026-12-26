@@ -15,7 +15,7 @@ import {
 } from '../../combinators';
 import type { IrAmount, IrFilter, IrNoun, IrQuotedAbility, IrStatic } from '../../ir/types';
 import { NUMBER_OF_COUNTERS } from '../amount/value';
-import { CREATURE_TYPES } from '../noun/creature-types';
+import { CREATURE_TYPES, readCreatureType } from '../noun/creature-types';
 import {
   CARD_TYPES,
   comparisonSuffix,
@@ -524,6 +524,71 @@ export const STATIC_GRAVEYARD_PLAY_UNLIMITED = defineRule<IrStatic>({
 });
 
 /**
+ * `static.graveyard-cast-subtype-spells`: "As long as ~ is on the battlefield, you may cast Knight spells from your graveyard." (Haakon, Stromgald Scourge; CR 601.2a, 404.1, 604.1): the
+ * permanent's controller may cast the Knight cards of their own graveyard, in any turn, any number of times. A static ability of a permanent works only while it is on the battlefield, so
+ * the words "as long as ~ is on the battlefield" add nothing. The engine's `playFromGraveyardOnceEachTurn` with `unlimited` and the subtype. Not read: another condition, a list of types.
+ */
+export const STATIC_GRAVEYARD_CAST_SUBTYPE = defineRule<IrStatic>({
+  id: 'static.graveyard-cast-subtype-spells',
+  family: 'static',
+  leading: ['as', 'you'],
+  cites: [
+    'CR 601.2a (Casting Spells)',
+    'CR 404.1 (Graveyard)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'As long as ~ is on the battlefield, you may cast Knight spells from your graveyard.',
+    'You may cast Zombie spells from your graveyard.',
+  ],
+  rejects: [
+    'As long as ~ is on the battlefield, you may cast Knight spells from your graveyard',
+    'As long as ~ is in your graveyard, you may cast Knight spells from your graveyard.',
+    'As long as ~ is on the battlefield, you may cast creature spells from your graveyard.',
+    'You may cast Knight spells from your hand.',
+    'You may play Knight spells from your graveyard.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.graveyard-cast-subtype-spells';
+    const r = pattern(
+      /(?:[Aa]s long as ~ is on the battlefield, y|[Yy])ou may cast ([A-Z][\p{L}'’-]*) spells from your graveyard\./u,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const reading = readCreatureType(r.value[1] ?? '');
+    if (reading === undefined || reading.plural === true) return fail(ctx, pos);
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'you',
+      filter: { raw: 'You' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'graveyardPlay',
+            cast: { subtypes: [reading.type], raw: `${reading.type} spells` },
+            land: false,
+            entersTapped: false,
+            unlimited: true,
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.graveyard-play-cycling-cards`: "You may cast spells that have a cycling ability from your graveyard." (Abandoned Sarcophagus; CR 601.2a, 702.29a, 404.1): the controller may cast
  * the cards of their own graveyard that have a cycling or typecycling ability, in any turn, any number of times, with no rider (what happens to the card afterwards is another ability).
  * The engine's `playFromGraveyardOnceEachTurn` with `unlimited` and a `hasCycling` filter. Not read: another keyword, "or" a land, the singular, another zone or player's graveyard.
@@ -585,4 +650,5 @@ export const HOFRI_STATIC_RULES = [
   STATIC_GRAVEYARD_PLAY,
   STATIC_GRAVEYARD_PLAY_UNLIMITED,
   STATIC_GRAVEYARD_PLAY_CYCLING,
+  STATIC_GRAVEYARD_CAST_SUBTYPE,
 ].map(quietly);

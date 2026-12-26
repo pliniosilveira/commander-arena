@@ -430,6 +430,30 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
   if (!r.ok) return r;
   // Squee, the Immortal (CR 113.6b): "... from your graveyard or from exile": the permission works in exile too, at the ordinary cost only.
   const orExile = r.value[1] !== undefined;
+  // Haakon, Stromgald Scourge (CR 113.6b, 601.2a): "but not from anywhere else": the card is cast from the graveyard only; no other rider goes with it.
+  const only = orExile
+    ? null
+    : pattern(/, but not from anywhere else(?![\p{L}\p{N}])/iu)(ctx, r.pos);
+  if (only?.ok) {
+    const at = { start: pos, end: pos + 'you may cast this card'.length };
+    return {
+      ok: true,
+      value: {
+        noun: {
+          kind: 'noun',
+          det: 'self',
+          filter: { raw: 'this card' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: at,
+          rule: 'static.cast-from-graveyard',
+        },
+        effects: [{ kind: 'castFromGraveyard', onlyFromGraveyard: true as const }],
+      },
+      pos: only.pos,
+    };
+  }
   // D-656 (Raffine's Guidance, CR 118.9): "... by paying {2}{W} rather than paying its mana cost": an alternative cost of the ability, mana only.
   const paying = pattern(
     /\s+by paying ((?:\{[^{}\s]+\})+) rather than paying its mana cost(?![\p{L}\p{N}])/iu,

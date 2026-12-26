@@ -852,18 +852,25 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
             noun.count === undefined,
         ),
         literal(' '),
-        family<IrArg>('amount', {
-          only: [
-            'amount.number-of',
-            'amount.milled-value-this-way',
-            // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
-            'amount.cards-revealed-this-way',
-            // Refuse (CR 202.3, 608.2h): "equal to that spell's mana value", the target spell whose controller is dealt the damage.
-            'amount.mana-value-of',
-            // Price of Knowledge (CR 402.1): the hand of "that player" the damage is dealt to.
-            'amount.cards-in-hand-of-that-player',
-          ],
-        }),
+        choice(
+          // Falkenrath Exterminator (CR 122.1, 608.2h): "equal to the number of +1/+1 counters on ~": the counters of that kind on this permanent, and nothing else `equal to` reads.
+          satisfy(
+            family<IrArg>('amount', { only: ['amount.equal-to'] }),
+            (a) => a.kind === 'countersOn' && a.of.det === 'self' && a.counter !== undefined,
+          ),
+          family<IrArg>('amount', {
+            only: [
+              'amount.number-of',
+              'amount.milled-value-this-way',
+              // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
+              'amount.cards-revealed-this-way',
+              // Refuse (CR 202.3, 608.2h): "equal to that spell's mana value", the target spell whose controller is dealt the damage.
+              'amount.mana-value-of',
+              // Price of Knowledge (CR 402.1): the hand of "that player" the damage is dealt to.
+              'amount.cards-in-hand-of-that-player',
+            ],
+          }),
+        ),
       ),
       ([, to, , amount]) =>
         (amount.kind !== 'cardsInHandOfAffected' || to.rule === 'noun.that-player') &&

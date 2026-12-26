@@ -1225,6 +1225,16 @@ export function checkFilter(
   // D-139: "mana value X" and "whose controller was dealt combat damage by this creature this turn" are flags read in an
   // effect's `each` selector (the one place with an X and a source ability).
   // Issue 114 (Localized Destruction): "with power equal to the amount of {E} paid this way" reads the X the same way.
+  if (f.powerAtMostX !== undefined) {
+    if (f.powerAtMostX !== true) issue(out, `${path}.powerAtMostX`, 'powerAtMostX must be true');
+    else if (ownerScope !== undefined || where.xTarget !== true) {
+      issue(
+        out,
+        `${path}.powerAtMostX`,
+        'powerAtMostX is only read in the filter of a target of a spell or ability that announces an X',
+      );
+    }
+  }
   for (const key of ['manaValueX', 'powerX', 'controllerDealtDamageBySource'] as const) {
     if (f[key] === undefined) continue;
     if (f[key] !== true) issue(out, `${path}.${key}`, `${key} must be true`);
@@ -1311,7 +1321,7 @@ export function checkFilter(
       issue(
         out,
         `${path}.sharesCreatureTypeWith`,
-        'sharesCreatureTypeWith is read in the filter of a revealUntil in the effect of a "dies" trigger, where the creature that died is what the trigger is about',
+        'sharesCreatureTypeWith is read in the filter of a revealUntil in the effect of a "dies" trigger or of a lookAtTop in a trigger about a permanent, where that permanent is what the trigger is about',
       );
     }
   }
@@ -1589,6 +1599,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.manaValueX !== undefined ||
   f.manaValueTriggerAmount !== undefined ||
   f.powerX !== undefined ||
+  f.powerAtMostX !== undefined ||
   f.controllerDealtDamageBySource !== undefined ||
   f.controllerDealtCombatDamageByAtLeast !== undefined ||
   f.putFromBattlefieldThisTurn !== undefined ||
@@ -6743,6 +6754,32 @@ export function checkCost(
           issue(out, `${path}.fromOne`, 'fromOne must be true, with among naming the permanents');
         }
       }
+      if (cost.kind === 'removeCounters' && cost.kinds !== undefined) {
+        // Ion Storm: one counter of one of the kinds, off one permanent.
+        const kinds: unknown = cost.kinds;
+        if (
+          !Array.isArray(kinds) ||
+          kinds.length < 2 ||
+          kinds.some((k) => typeof k !== 'string' || k === '') ||
+          new Set(kinds).size !== kinds.length
+        ) {
+          issue(out, `${path}.kinds`, 'kinds must be two or more different counter names');
+        }
+        if (cost.counter !== undefined || cost.count !== 1 || cost.countX !== undefined) {
+          issue(
+            out,
+            `${path}.kinds`,
+            'a cost that names kinds removes one counter and no kind of its own',
+          );
+        }
+        if (cost.among === undefined || cost.fromOne !== true) {
+          issue(
+            out,
+            `${path}.kinds`,
+            'a cost that names kinds takes the counter from one permanent among',
+          );
+        }
+      }
       if (cost.kind === 'removeCounters' && cost.among !== undefined) {
         // Federation Fleet group D (CR 118.3, 122.1): "Remove two +1/+1 counters from among creatures you control": permanents the player controls, on the battlefield.
         checkFilter(cost.among, `${path}.among`, out);
@@ -7928,6 +7965,9 @@ export function checkCondition(
       // monarch" is `eachOpponent`). A condition has no targets and reads no trigger subject.
       if (!isOneOf(c.designation, DESIGNATIONS)) {
         issue(out, `${path}.designation`, `unknown designation ${JSON.stringify(c.designation)}`);
+      }
+      if (c.asTurnBegan !== undefined && (c.asTurnBegan !== true || c.designation !== 'monarch')) {
+        issue(out, `${path}.asTurnBegan`, 'asTurnBegan is true and of the monarch');
       }
       checkConditionPlayers(c.player, `${path}.player`, out);
       break;
@@ -14933,7 +14973,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'lookAtTop': {
       // D-139: look at the top N cards of the controller's library and take some that match.
       checkAmount(e.count, `${path}.count`, scope, out);
-      checkFilter(e.take?.filter, `${path}.take.filter`, out);
+      // Conjurer's Mantle: a card that shares a creature type with the permanent the trigger is about.
+      checkFilter(
+        e.take?.filter,
+        `${path}.take.filter`,
+        out,
+        undefined,
+        scope.triggerSubject === 'permanent',
+      );
       if (
         filterSome(
           e.take?.filter,
@@ -16835,6 +16882,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               f.stackKind !== undefined ||
               f.manaValueX !== undefined ||
               f.powerX !== undefined ||
+              f.powerAtMostX !== undefined ||
               f.enteredThisTurn !== undefined ||
               f.notEnteredThisTurn !== undefined ||
               f.dealtDamageThisTurn !== undefined,

@@ -382,6 +382,11 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
         : `${amount} is ${comparisonWords(condition.compare, negate)}`;
     }
     case 'playerHasDesignation':
+      if (condition.asTurnBegan === true) {
+        return condition.player.kind === 'you'
+          ? `you were ${negate ? 'not ' : ''}the monarch as the turn began`
+          : null;
+      }
       return designationWords(condition.player, condition.designation, negate);
     case 'maxSpeed': {
       // CR 702.179e: "you have max speed", "an opponent has max speed".

@@ -31,6 +31,8 @@ export const REPLACEMENT_COUNTERS_PLUS = defineRule<IrAbility>({
   examples: [
     'If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead.',
     'If one or more +1/+1 counters would be put on another creature you control, that many plus one +1/+1 counters are put on it instead.',
+    // Conclave Mentor.
+    'If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on that creature instead.',
     'If one or more +1/+1 counters would be put on a permanent you control, that many plus one +1/+1 counters are put on that permanent instead.',
     'If one or more +1/+1 counters would be put on an artifact or creature you control, that many plus one +1/+1 counters are put on it instead.',
     'If one or more +1/+1 counters would be put on a creature you control, that many plus two +1/+1 counters are put on it instead.',
@@ -64,7 +66,7 @@ export const REPLACEMENT_COUNTERS_PLUS = defineRule<IrAbility>({
       literal(' '),
       pattern(COUNTER_KIND),
       literal(' counters are put on '),
-      pattern(/(?:it|that permanent)(?![\p{L}\p{N}])/iu),
+      pattern(/(?:it|that (?:permanent|creature))(?![\p{L}\p{N}])/iu),
       pattern(/ instead(?![\p{L}\p{N}])/iu),
       literal('.'),
     )(ctx, pos);

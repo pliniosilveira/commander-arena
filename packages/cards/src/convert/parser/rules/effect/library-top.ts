@@ -5,7 +5,7 @@
  * land card, you may put it onto the battlefield tapped. If you don't put the card onto the battlefield, put it into your hand" (Risen Reef). All three are the engine's `lookAtTop`;
  * the sentences are kept together by `splitSentences` (`segment.ts`).
  */
-import { choice, literal, map, pattern, satisfy, sequence } from '../../combinators';
+import { choice, literal, map, optional, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrArg } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
@@ -268,6 +268,7 @@ export const EFFECT_LOOK_TOP_X_MAY_PUT_BATTLEFIELD_REST_BOTTOM = defineRule<Clau
   ],
   examples: [
     'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. You may put an artifact card from among them onto the battlefield. Put the rest on the bottom of your library in any order',
+    'look at the top X cards of your library, where X is its power. You may put a permanent card with mana value X or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
     'look at the top X cards of your library, where X is the number of creatures you control. you may put a creature card from among them onto the battlefield. put the rest on the bottom of your library in any order',
     "look at the top X cards of your library, where X is that creature's mana value. you may put a creature card from among them onto the battlefield. put the rest on the bottom of your library in a random order",
   ],
@@ -287,6 +288,8 @@ export const EFFECT_LOOK_TOP_X_MAY_PUT_BATTLEFIELD_REST_BOTTOM = defineRule<Clau
       family<IrAmount>('amount', { only: ['amount.where-x'] }),
       literal('. you may put '),
       TAKEN_CARD,
+      // Emergent Woodwurm (CR 202.3): "with mana value X or less", the limit being the same X as the number of cards.
+      optional(spanned(map(pattern(/ with mana value x or less/iu), () => true)), null),
       pattern(
         / from among them onto the battlefield\. put the rest on the bottom of your library in /iu,
       ),
@@ -298,11 +301,21 @@ export const EFFECT_LOOK_TOP_X_MAY_PUT_BATTLEFIELD_REST_BOTTOM = defineRule<Clau
         ),
       ),
     ),
-    ([, count, , take, , order]) => ({
+    ([, count, , take, limit, , order]) => ({
       verb: 'lookTopXMayPutBattlefield',
       args: {
         count,
         take,
+        ...(limit === null
+          ? {}
+          : {
+              atMostCount: {
+                kind: 'flag' as const,
+                value: true,
+                span: limit.span,
+                rule: 'effect.look-top-x-may-put-battlefield-rest-bottom',
+              },
+            }),
         ...(order.value === 'random'
           ? {
               randomOrder: {

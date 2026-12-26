@@ -359,7 +359,9 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
       return `${subject.text} can't have ${effect.counter} counters put on ${subject.many ? 'them' : 'it'}`;
     }
     case 'castFromGraveyard':
-      return 'You may cast this card from your graveyard';
+      return effect.onlyFromGraveyard === true
+        ? 'You may cast this card from your graveyard, but not from anywhere else'
+        : 'You may cast this card from your graveyard';
     case 'setPt': {
       // D-139 (CR 613.4b): "Other creatures you control have base power and toughness 5/3".
       const subject = subjectWords(effect.subject, ctx);

@@ -70,6 +70,7 @@ const COUNTABLE: ReadonlySet<string> = new Set([
   // D-139: said by `withText`.
   'colorCount',
   'manaValueX',
+  'powerAtMostX',
   'controllerDealtDamageBySource',
   // D-431: said by `withText`.
   'powerAboveBase',
