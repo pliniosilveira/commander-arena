@@ -172,6 +172,7 @@ import { VELOCI_B_CONDITION_RULES } from './veloci-b';
 import { VIRTUE_AURA_CONDITION_RULES } from './virtue-auras';
 import { VOTE_RESULT_CONDITION_RULES } from './vote-results';
 import { VRASKA_CONDITION_RULES } from './vraska';
+import { WAS_ALONE_CONDITION_RULES } from './was-alone';
 import { WAS_ATTACHED_CONDITION_RULES } from './was-attached';
 import { CONDITION_X_AT_LEAST } from './x-at-least';
 import { CONDITION_X_EXACTLY } from './x-exactly';
@@ -790,6 +791,8 @@ export const CONDITION_CONTROL_COMMANDER = defineRule<IrCondition>({
 });
 
 export const CONDITION_RULES = [
+  // Before `condition.it-was-attacking`, whose words are a prefix of this one's.
+  ...WAS_ALONE_CONDITION_RULES,
   // Quandrix Unlimited deck, group G: two conditions joined by "and", and "you control a prime number of lands", before the single conditions they start with ("that player has no
   // cards in hand and ~ has two or more quest counters on it" starts with one of the hand rules below).
   ...QUANDRIX_G_CONDITION_RULES,

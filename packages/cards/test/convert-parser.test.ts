@@ -1040,6 +1040,7 @@ describe('unmatched abilities', () => {
       'condition.this-enchanted-equipped-counter',
       'condition.it-attacking-opponents',
       'condition.it-was-attacking',
+      'condition.it-was-alone',
       'condition.it-was-attached',
       'condition.player-attacked-you-last-turn',
       'condition.creature-attacking-you',

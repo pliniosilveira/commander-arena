@@ -5,6 +5,7 @@
  * leave it (`typeViewOf`), so a static ability may read it while `derive` is working (CR 613.8). Nothing here imports `derive`.
  */
 import type { Condition } from '../ast/types';
+import type { ObjectId } from '../ids';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { typeViewOf } from './derive-view';
@@ -24,6 +25,19 @@ export function attackingAloneHolds(
   if (subjectId === null || state.objects[subjectId]?.zone !== 'battlefield') return false;
   const inCombat = attackers.filter((a) => state.objects[a.object]?.zone === 'battlefield');
   return inCombat.length === 1 && inCombat[0]?.object === subjectId;
+}
+
+/** CR 506.5: whether the permanent `id` is attacking and no other creature is, or blocking and no other creature is, in the combat in progress. */
+export function isAloneInCombat(state: GameState, id: ObjectId): boolean {
+  const combat = state.combat;
+  if (combat === null || combat === undefined) return false;
+  const present = (ids: readonly ObjectId[]): boolean => {
+    const unique = [...new Set(ids.filter((i) => state.objects[i]?.zone === 'battlefield'))];
+    return unique.length === 1 && unique[0] === id;
+  };
+  return (
+    present(combat.attackers.map((a) => a.object)) || present(combat.blocks.map((b) => b.blocker))
+  );
 }
 
 export function blockingOrBlockedByHolds(

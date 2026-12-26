@@ -1528,6 +1528,13 @@ export function lowerCondition(
       if (!itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'wasCast' });
     }
+    case 'wasAloneInCombat': {
+      // Thijarian Witness (CR 506.5, 603.4, 603.10a): the intervening "if" of a trigger about a permanent reads how it was in combat as it left.
+      const blocked = missingFeatures(['condition:subjectWasAloneInCombat']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      return ok({ kind: 'subjectWasAloneInCombat' });
+    }
     case 'notCast': {
       // CR 601.2a, 603.4 (Rapid Augmenter): "if it wasn't cast", the intervening "if" of a trigger about another permanent that enters: the permanent did not come from a cast spell
       // (the engine's `subjectMatches` with `notCast`). "It" is the permanent of the event, never the source.
@@ -2272,6 +2279,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   // CR 506.4, 509.1g (Sting, the Glinting Dagger): "as long as it's blocking or blocked by a Goblin or Orc".
   'condition:blockingOrBlockedBy',
   'condition:attackingAlone',
+  'condition:subjectWasAloneInCombat',
   'condition:attachedControlledByAnother',
   // D-427 (Danitha group 3): "as long as ~ entered this turn".
   'condition:thisEnteredThisTurn',

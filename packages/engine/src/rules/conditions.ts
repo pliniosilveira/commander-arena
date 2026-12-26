@@ -1360,6 +1360,11 @@ export function evaluateCondition(
         )
       );
     }
+    case 'subjectWasAloneInCombat':
+      // CR 506.5, 603.10a: how it was in combat as it last existed on the battlefield.
+      return (
+        ctx.triggerSubject !== undefined && state.lki[ctx.triggerSubject]?.aloneInCombat === true
+      );
     case 'subjectStat': {
       // CR 603.10a, 113.7a, 208.1: "if its toughness was less than 1": the power or toughness the permanent has now, or had as it left the battlefield.
       if (ctx.triggerSubject === undefined) return false;

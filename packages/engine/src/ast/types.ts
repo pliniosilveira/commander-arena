@@ -13414,6 +13414,11 @@ export type Condition =
    */
   | { readonly kind: 'subjectMatches'; readonly filter: ObjectFilter }
   /**
+   * "If it was attacking or blocking alone" (Thijarian Witness; CR 506.5, 603.4, 603.10a): the permanent the event is about was the only attacking creature or the only blocking
+   * creature as it left the battlefield, read from its last-known information.
+   */
+  | { readonly kind: 'subjectWasAloneInCombat' }
+  /**
    * "If its power is greater than each other creature's power" (Selvala, Heart of the Wilds; CR 603.10a, 113.7a, 208.1, 608.2c): the `stat` of the permanent whose event caused the trigger (as it
    * is now, or as it last was once it has left) is greater than that of every other battlefield permanent the `filter` matches, whoever controls it. The permanent itself is left
    * out; one with no such stat (a noncreature has no power) is left out too. With no other such permanent it holds. False where the trigger has no permanent. Where it may stand is as for

@@ -1492,6 +1492,8 @@ export interface LastKnownInfo {
   readonly baseToughness?: number | null;
   /** It was modified as it left the battlefield (CR 700.9, 113.7a: a counter, an Equipment, or an Aura its controller controlled); absent when it was not. */
   readonly modified?: true;
+  /** It was attacking alone or blocking alone as it left the battlefield (CR 506.5, 603.10a): "if it was attacking or blocking alone". Absent when it was not. */
+  readonly aloneInCombat?: true;
   /**
    * The Auras attached to it as it left the battlefield, with the player who controlled each (CR 113.7a, 303.4e, D-654): "for each Aura you controlled that was attached to it"
    * (`aurasAttachedToTriggerSubject`). Absent when none was.

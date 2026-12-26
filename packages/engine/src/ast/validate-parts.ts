@@ -7454,6 +7454,7 @@ export function checkCondition(
     case 'subjectControlledByYou':
     case 'subjectHadToAttack':
     case 'subjectEnlisted':
+    case 'subjectWasAloneInCombat':
       // Where it may stand (the intervening "if" of a trigger about a permanent, or a conditional effect of one) is checked with the trigger (validate.ts, `checkEffectCondition`).
       break;
     case 'subjectStat':
@@ -10057,6 +10058,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
     case 'subjectControlledByYou':
     case 'subjectHadToAttack':
     case 'subjectEnlisted':
+    case 'subjectWasAloneInCombat':
     case 'subjectMatches':
     case 'subjectStat':
     case 'subjectPowerLessThanThis':

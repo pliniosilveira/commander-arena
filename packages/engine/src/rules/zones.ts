@@ -19,6 +19,7 @@
  *   enters, whatever put it there (a resolving spell, an effect, a land played from the hand); the
  *   caller asks and calls again with `entersChosen` set, and the answer is stored on the new object.
  */
+
 import type { Ability, EntryCounter, Zone } from '../ast/types';
 import { TOKEN_PRESETS } from '../cards/tokens';
 import type { CardId, ObjectId, SeatId } from '../ids';
@@ -58,6 +59,7 @@ import type {
 import { amountOf, historyCount } from './amounts';
 import { attachEntered, auraTargetSpec } from './attach';
 import { protectorChoices, protectorOption } from './battle-protector';
+import { isAloneInCombat } from './blocked-by';
 import { optionsFor } from './chosen';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
@@ -387,6 +389,7 @@ function recordLki(
     ...(attachments.length === 0 ? {} : { attachments }),
     // CR 700.9, 113.7a (One with the Kami: "another modified creature you control dies"): whether it was modified, read while its counters and attachments are still there.
     ...(isModified(state, obj) ? { modified: true as const } : {}),
+    ...(isAloneInCombat(state, obj.id) ? { aloneInCombat: true as const } : {}),
     // CR 113.7a: what it was just before it left, including who controlled it then (a control-changing effect, CR 613.1b, is not kept).
     object: { ...obj, controller: controllerOf(state, obj) },
     characteristics: {

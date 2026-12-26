@@ -1853,6 +1853,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.it-was-attacking': permanent(
     (e) => `Whenever a creature you control dies, you gain 1 life if ${e}.`,
   ),
+  'condition.it-was-alone': permanent(
+    (e) => `Whenever another creature dies, if ${e}, you gain 1 life.`,
+  ),
   'condition.it-was-attached': permanent(
     (e) => `Whenever another creature you control dies, if ${e}, you gain 1 life.`,
   ),

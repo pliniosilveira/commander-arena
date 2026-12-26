@@ -2951,6 +2951,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'blockingOrBlockedBy',
     // CR 506.5 (Security Bypass): "as long as enchanted creature is attacking alone".
     'attackingAlone',
+    // CR 506.5 (Thijarian Witness): "if it was attacking or blocking alone".
+    'subjectWasAloneInCombat',
     // CR 303.4e, 613.1b (Dog Umbra): "as long as another player controls enchanted creature".
     'attachedControlledByAnother',
     // CR 702.187b: "Mayhem" ("As long as you discarded this card this turn").
@@ -5400,6 +5402,8 @@ export const CONDITION_KINDS = [
   'blockingOrBlockedBy',
   /** "As long as enchanted creature is attacking alone" (CR 506.5, Security Bypass): the engine's `attackingAlone`. */
   'attackingAlone',
+  /** "If it was attacking or blocking alone" (CR 506.5, Thijarian Witness): the engine's `subjectWasAloneInCombat`. */
+  'subjectWasAloneInCombat',
   /** "As long as another player controls enchanted creature" (CR 303.4e, 613.1b, Dog Umbra): the engine's `attachedControlledByAnother`. */
   'attachedControlledByAnother',
   /** "Mayhem {cost}" (CR 702.187b): "As long as you discarded this card this turn", the engine's `thisDiscardedThisTurn`. */
