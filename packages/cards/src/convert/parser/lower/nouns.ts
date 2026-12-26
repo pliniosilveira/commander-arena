@@ -1231,7 +1231,10 @@ export function lowerFilter(
   if (noun.det === 'target' && typeof bound === 'object') {
     // Strax: "that player" of a reflexive ability after "choose a player at random" is the chosen player (the engine's `triggerPlayer` of that ability).
     const chosenHere = bound.noun.ref === 'chosen' && thatPlayer === 'chosenPlayer';
-    if ((bound.noun.ref !== 'trigActor' && !chosenHere) || bound.orPlaneswalkerController === true) {
+    if (
+      (bound.noun.ref !== 'trigActor' && !chosenHere) ||
+      bound.orPlaneswalkerController === true
+    ) {
       return failure(noun, ['selector:controllerRef']);
     }
     const { controller: _player, ...rest } = noun.filter;

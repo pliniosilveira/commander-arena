@@ -317,7 +317,14 @@ export function runSearch(
         ...done(
           state,
           library
-            ? [{ kind: 'librarySearched', seat, found: 0, ...(seat === libraryOf ? {} : { of: libraryOf }) }]
+            ? [
+                {
+                  kind: 'librarySearched',
+                  seat,
+                  found: 0,
+                  ...(seat === libraryOf ? {} : { of: libraryOf }),
+                },
+              ]
             : [],
           shuffle,
         ),

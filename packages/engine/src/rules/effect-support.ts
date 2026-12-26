@@ -16,12 +16,7 @@ import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
 import { replacementSources } from './die-replacement';
 import { isFirstDrawOfDrawStep } from './draw-replace';
-import {
-  drawSkippedBy,
-  drawsFromBottom,
-  drawWinBy,
-  emptyLibraryReturnBy,
-} from './draw-skip';
+import { drawSkippedBy, drawsFromBottom, drawWinBy, emptyLibraryReturnBy } from './draw-skip';
 import { layoutParts } from './layouts';
 import { gainLife, type LifeGainResult } from './life-gain';
 import { lifeLossAfterReplacements } from './life-loss';

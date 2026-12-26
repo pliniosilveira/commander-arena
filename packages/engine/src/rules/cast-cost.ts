@@ -76,6 +76,7 @@ import { emergeReduction } from './emerge';
 import { lifeOf } from './enters';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, isFaceDown } from './face-down';
+import { namedFlashbackCost } from './flashback-grant';
 import { foretellCostFor } from './foretell-grant';
 import { graveyardPlayPermission } from './graveyard-play';
 import { graveyardPermissionAnyColor } from './graveyard-spell-grants';
@@ -86,7 +87,6 @@ import { linkedExileCounterCost } from './linked-exile-play';
 import { grantedMiracleCost } from './mana-cost-keyword-grant';
 import { applyPaymentPlan, planFor } from './mana-engine';
 import type { PlanOptions } from './mana-sources';
-import { namedFlashbackCost } from './flashback-grant';
 import { nextSpellReduction } from './next-spell';
 import { offeringCostOf, offeringOf, reduceByManaCost } from './offering';
 import { instantSpeedManaOf } from './own-flash';
@@ -638,9 +638,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // CR 702.34a: the printed flashback cost, or (the card was given flashback with the cost equal to its mana cost) its mana cost.
   const flashback =
     alternative === 'flashback'
-      ? (flashbackCostOf(face) ??
-        namedFlashbackCost(state, spell) ??
-        manaCostAsFlashbackCost(face))
+      ? (flashbackCostOf(face) ?? namedFlashbackCost(state, spell) ?? manaCostAsFlashbackCost(face))
       : null;
   // D-121: a named alternative cost (overload, ...) is paid instead of the mana cost.
   // CR 702.138a: an escape cost the card has, or the one an effect gave it (`rules/escape-grant.ts`).

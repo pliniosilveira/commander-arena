@@ -7769,7 +7769,11 @@ export function checkCondition(
       }
       break;
     case 'chosenAtLeast':
-      issue(out, path, 'chosenAtLeast reads a choice earlier in the same resolution: it is only valid in a conditional effect after it');
+      issue(
+        out,
+        path,
+        'chosenAtLeast reads a choice earlier in the same resolution: it is only valid in a conditional effect after it',
+      );
       break;
     case 'coinFlipsAllWon':
     case 'coinFlipsWonAtLeast':
@@ -17625,7 +17629,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // ability's targets named, which is what its `moved` names.
       // Strax (CR 603.12, 701.13): the player a `choosePlayer` at random named is the player of the reflexive ability, so only an ability with targets of its own reads it.
       if (e.chosenAsTriggerPlayer !== undefined && e.chosenAsTriggerPlayer !== true) {
-        issue(out, `${path}.chosenAsTriggerPlayer`, 'chosenAsTriggerPlayer must be true when present');
+        issue(
+          out,
+          `${path}.chosenAsTriggerPlayer`,
+          'chosenAsTriggerPlayer must be true when present',
+        );
       }
       if (e.carriesTarget !== undefined) {
         if (e.carriesTarget !== true) {

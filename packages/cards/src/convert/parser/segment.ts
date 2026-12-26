@@ -3259,7 +3259,10 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       c !== undefined &&
-      said(a, /(?:^|, )exile cards from the top of your library until you exile a nonland card\.$/i) &&
+      said(
+        a,
+        /(?:^|, )exile cards from the top of your library until you exile a nonland card\.$/i,
+      ) &&
       said(b, MAY_CAST_EXILED_BY_POWER) &&
       said(c, PUT_NOT_CAST_BOTTOM)
     ) {

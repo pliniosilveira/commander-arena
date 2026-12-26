@@ -1964,7 +1964,11 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       if (s.keepPt !== true) checkEnumList(out, `${path}.types`, s.types, CARD_TYPES, 'card type');
       if (s.keepPt !== undefined) {
         if (s.keepPt !== true || s.power !== 0 || s.toughness !== 0 || s.types?.length !== 0) {
-          issue(out, `${path}.keepPt`, 'keepPt is true, with no card type and no power or toughness');
+          issue(
+            out,
+            `${path}.keepPt`,
+            'keepPt is true, with no card type and no power or toughness',
+          );
         } else if (s.subtypes === undefined) {
           issue(out, `${path}.subtypes`, 'an animate that keeps power and toughness adds subtypes');
         }

@@ -698,7 +698,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
       };
     }
     // "... an artifact spell or activate an ability of an artifact": the singular of "abilities of artifacts", for one card type.
-    const one = filter.subtypes === undefined && filter.types?.length === 1 ? filter.types[0] : null;
+    const one =
+      filter.subtypes === undefined && filter.types?.length === 1 ? filter.types[0] : null;
     const oneAbility =
       one === null || one === undefined
         ? null

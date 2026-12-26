@@ -35,7 +35,9 @@ export const TRIGGER_CAST_OR_ACTIVATE_SELF = defineRule<IrTrigger>({
       kind: 'trigger',
       event: 'activatesAbility',
       actor: makeNoun('trigger.cast-or-activate-self', span, 'you', { raw: 'you' }),
-      args: { targetsOnlyThis: { kind: 'flag', value: true, span, rule: 'trigger.cast-or-activate-self' } },
+      args: {
+        targetsOnlyThis: { kind: 'flag', value: true, span, rule: 'trigger.cast-or-activate-self' },
+      },
       span,
       rule: 'trigger.cast-or-activate-self',
     };

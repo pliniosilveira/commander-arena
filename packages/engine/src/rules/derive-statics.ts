@@ -1411,8 +1411,7 @@ function givesGroupStatic(a: Ability): boolean {
         : [];
   return given.some(
     (g) =>
-      g.kind === 'static' &&
-      (g.static.kind === 'modifyPt' || g.static.kind === 'grantKeyword'),
+      g.kind === 'static' && (g.static.kind === 'modifyPt' || g.static.kind === 'grantKeyword'),
   );
 }
 

@@ -395,7 +395,11 @@ function checkCountersAddedSubject(
       t.batch !== undefined ||
       t.reaches !== undefined)
   ) {
-    issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn is true and goes with `by: any` alone');
+    issue(
+      out,
+      `${path}.firstTimeEachTurn`,
+      'firstTimeEachTurn is true and goes with `by: any` alone',
+    );
   }
   const what = t.what as unknown;
   if (what === null || typeof what !== 'object') {

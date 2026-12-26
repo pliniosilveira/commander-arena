@@ -17,7 +17,7 @@
  * reported as text the grammar does not read, never half-executed. A hybrid symbol is not read either
  * (`cost.mana` does not read it).
  */
-import { literal, map, pattern, satisfy, sequence, optional } from '../../combinators';
+import { literal, map, optional, pattern, satisfy, sequence } from '../../combinators';
 import type { IrCost, IrKeyword, Span } from '../../ir/types';
 import { defineRule, family, node, spanned } from '../registry';
 

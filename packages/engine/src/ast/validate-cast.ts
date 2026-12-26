@@ -419,7 +419,11 @@ export function checkCastFace(
         f !== undefined &&
         (f.zone !== undefined || f.controller !== undefined || f.owner !== undefined)
       ) {
-        issue(out, `${path}.alternativeCosts`, 'the permanent an escape cost exiles is a filter of card characteristics');
+        issue(
+          out,
+          `${path}.alternativeCosts`,
+          'the permanent an escape cost exiles is a filter of card characteristics',
+        );
       }
     }
   } else if (mentionsEscaped(abilities) || mentionsEscaped(spell)) {

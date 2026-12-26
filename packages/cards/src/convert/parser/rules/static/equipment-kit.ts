@@ -19,7 +19,17 @@ const PLAIN_MANA = /^(\d+|[WUBRGC])$/u;
 export const STATIC_GROUP_IS_EQUIPMENT = defineRule<IrStatic>({
   id: 'static.group-is-equipment',
   family: 'static',
-  leading: ['treasures', 'clues', 'foods', 'artifacts', 'blood', 'treasure', 'clue', 'food', 'noncreature'],
+  leading: [
+    'treasures',
+    'clues',
+    'foods',
+    'artifacts',
+    'blood',
+    'treasure',
+    'clue',
+    'food',
+    'noncreature',
+  ],
   cites: [
     'CR 613.1d (Interaction of Continuous Effects)',
     'CR 613.1f (Interaction of Continuous Effects)',

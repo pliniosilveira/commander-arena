@@ -3576,7 +3576,10 @@ function limitOncePerTurn(
       // CR 603.2: "A or B, once each turn" is one ability, whichever of its events is read.
       const ability =
         t.ability.sharedOnce === true
-          ? abilityKey({ ...t.ability, trigger: { kind: 'entersBattlefield', what: { kind: 'this' } } })
+          ? abilityKey({
+              ...t.ability,
+              trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+            })
           : abilityKey(t.ability);
       if (seen.some((s) => s.object === source && s.ability === ability)) continue;
       seen.push({ object: source, ability });

@@ -542,16 +542,23 @@ export const EFFECT_EXILE_UNTIL_CAST_BY_POWER = defineRule<Clauses>({
       pattern(
         /you may cast the exiled card without paying its mana cost if it['’]s a spell with mana value less than or equal to ~['’]s power\. /iu,
       ),
-      pattern(/put the exiled cards not cast this way on the bottom of your library in a random order/iu),
+      pattern(
+        /put the exiled cards not cast this way on the bottom of your library in a random order/iu,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
     return {
       ok: true,
       value: [
-        makeClause('effect.exile-until-cast-by-power', 'exileUntilCastByPower', {}, {
-          start: pos,
-          end: r.pos,
-        }),
+        makeClause(
+          'effect.exile-until-cast-by-power',
+          'exileUntilCastByPower',
+          {},
+          {
+            start: pos,
+            end: r.pos,
+          },
+        ),
       ],
       pos: r.pos,
     };
@@ -653,7 +660,10 @@ export const EFFECT_ONLY_CHOSEN_ATTACK = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const r = spanned(
       pattern(
-        new RegExp(`only the chosen creatures can attack during that combat phase${BOUNDARY}`, 'iu'),
+        new RegExp(
+          `only the chosen creatures can attack during that combat phase${BOUNDARY}`,
+          'iu',
+        ),
       ),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -692,7 +702,10 @@ export const EFFECT_EXILE_ONE_OF_EACH = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const r = spanned(
       pattern(
-        new RegExp(`exile an? ${ONE_OF_EACH} you control and an? ${ONE_OF_EACH} you control${BOUNDARY}`, 'u'),
+        new RegExp(
+          `exile an? ${ONE_OF_EACH} you control and an? ${ONE_OF_EACH} you control${BOUNDARY}`,
+          'u',
+        ),
       ),
     )(ctx, pos);
     if (!r.ok) return r;

@@ -468,10 +468,9 @@ export const EFFECT_SPEND_ONLY_NONCREATURE = defineRule<Clauses>({
     'spend this mana only to cast a creature spell',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/spend this mana only to cast (?:a noncreature spell|noncreature spells)(?![\p{L}\p{N}])/iu)(
-      ctx,
-      pos,
-    );
+    const r = pattern(
+      /spend this mana only to cast (?:a noncreature spell|noncreature spells)(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
     if (!r.ok) return r;
     const id = 'effect.spend-only-noncreature';
     const span = { start: pos, end: r.pos };

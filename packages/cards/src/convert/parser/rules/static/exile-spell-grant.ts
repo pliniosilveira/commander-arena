@@ -78,8 +78,14 @@ export const STATIC_FIRST_SPELL_FROM_ELSEWHERE_HAS_DEMONSTRATE = defineRule<IrSt
   id: ELSEWHERE_ID,
   family: 'static',
   leading: ['the'],
-  cites: ['CR 702.144a (Demonstrate)', 'CR 601.2i (Casting Spells)', 'CR 604.2 (Handling Static Abilities)'],
-  examples: ['The first spell you cast from anywhere other than your hand each turn has demonstrate.'],
+  cites: [
+    'CR 702.144a (Demonstrate)',
+    'CR 601.2i (Casting Spells)',
+    'CR 604.2 (Handling Static Abilities)',
+  ],
+  examples: [
+    'The first spell you cast from anywhere other than your hand each turn has demonstrate.',
+  ],
   rejects: [
     'The first spell you cast from anywhere other than your hand each turn has cascade.',
     'The first spell you cast from your hand each turn has demonstrate.',
@@ -87,7 +93,9 @@ export const STATIC_FIRST_SPELL_FROM_ELSEWHERE_HAS_DEMONSTRATE = defineRule<IrSt
   ],
   parse: (ctx, pos) => {
     const r = sequence(
-      literal('The first spell you cast from anywhere other than your hand each turn has demonstrate'),
+      literal(
+        'The first spell you cast from anywhere other than your hand each turn has demonstrate',
+      ),
       literal('.'),
     )(ctx, pos);
     if (!r.ok) return r;

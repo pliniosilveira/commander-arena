@@ -8,7 +8,14 @@
  * must be everything it said.
  */
 
-import type { Amount, CardType, Condition, Cost, Effect, PlayerSelector } from '@commander-arena/engine';
+import type {
+  Amount,
+  CardType,
+  Condition,
+  Cost,
+  Effect,
+  PlayerSelector,
+} from '@commander-arena/engine';
 import { ATTACKERS_REF } from '../ir/bind';
 import {
   type IrAmount,
@@ -6487,7 +6494,8 @@ function lowerStep(
     return { last: i };
   }
   // Fugitive of the Judoon: "You may exile a Human you control and an artifact you control. If you do, ...".
-  if (first.verb === 'exileOneOfEach') return lowerExileOneOfEach(sentence, sentences, i, ctx, steps, stop);
+  if (first.verb === 'exileOneOfEach')
+    return lowerExileOneOfEach(sentence, sentences, i, ctx, steps, stop);
   // "Roll a four-sided die." (D-271, CR 706.3b): the result is read by the instructions after the roll in the same sequence, so a roll is a plain sentence of
   // its own: not under a condition, an "otherwise", a delayed trigger, a question to a player or a reflexive ability, where the engine would not keep it for them.
   if (

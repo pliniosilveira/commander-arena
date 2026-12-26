@@ -134,13 +134,13 @@ import { derive } from './derive';
 import { emergeCandidates, emergeOf } from './emerge';
 import { loseEnergy } from './energy';
 import { escapeGrantData } from './escape-grant';
-import { flashbackGrantData } from './flashback-grant';
 import {
   faceDownByAlternative,
   faceDownSpellFields,
   isFaceDown,
   nextFaceDownNumber,
 } from './face-down';
+import { flashbackGrantData } from './flashback-grant';
 import { freeCastSlotToUse } from './free-cast';
 import { graveyardPlayPermission, markGraveyardPlay, riderOf, slotOf } from './graveyard-play';
 import { graveyardPermissionAnyColor, graveyardSpellPermissionUse } from './graveyard-spell-grants';

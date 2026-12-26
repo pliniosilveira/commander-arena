@@ -3,8 +3,16 @@
  * flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 118.9, 611.2a, 611.2c). The engine runs `gainFlashbackFromManaCost`
  * (`rules/flashback-grant.ts`); what can be lowered is the lowering's business (`lower/jeskai-flashback.ts`).
  */
-import { fail, literal, type Parser, pattern, satisfy, sequence, optional } from '../../combinators';
-import type { IrCost, IrAmount, IrFilter, IrNoun } from '../../ir/types';
+import {
+  fail,
+  literal,
+  optional,
+  type Parser,
+  pattern,
+  satisfy,
+  sequence,
+} from '../../combinators';
+import type { IrAmount, IrCost, IrFilter, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { BOUNDARY, CARD_TYPES, typeChoice } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
@@ -228,7 +236,12 @@ export const EFFECT_GAIN_FLASHBACK_NAMED_COST = defineRule<Clauses>({
       verb: 'gainFlashbackToTarget',
       args: {
         objects: cards,
-        cost: { kind: 'costList', costs: [cost.value], span: cost.span, rule: FLASHBACK_NAMED_RULE },
+        cost: {
+          kind: 'costList',
+          costs: [cost.value],
+          span: cost.span,
+          rule: FLASHBACK_NAMED_RULE,
+        },
       },
     }),
   ),
