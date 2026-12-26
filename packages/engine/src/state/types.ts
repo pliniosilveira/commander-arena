@@ -524,7 +524,14 @@ export interface GameObject {
  * it is turned face up for its morph cost). `disguise` (CR 702.168a: cast face down like a morph, with ward {2}). Megamorph is a morph. `mask` (Illusionary Mask): cast face down
  * without paying, and turned face up instead of assigning or dealing damage, being dealt damage or becoming tapped (`rules/masked.ts`).
  */
-export type FaceDownBy = 'manifest' | 'cloak' | 'morph' | 'disguise' | 'forestLand' | 'mask';
+export type FaceDownBy =
+  | 'manifest'
+  | 'cloak'
+  | 'morph'
+  | 'disguise'
+  | 'forestLand'
+  | 'mask'
+  | 'cyberman';
 
 /** A player chosen secretly for a permanent (`GameObject.secretChoice`): who is chosen, who chose, and whether it was revealed since. */
 export interface SecretChoice {

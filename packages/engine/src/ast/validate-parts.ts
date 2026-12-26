@@ -3051,6 +3051,14 @@ export function checkObjectSelector(
   out: Out,
   expect: 'object' | 'any' = 'object',
 ): void {
+  if (kindOf(sel) === 'movedMatching') {
+    const { filter } = sel as Extract<ObjectSelector, { kind: 'movedMatching' }>;
+    if (scope.movedAvailable !== true) {
+      issue(out, path, "'movedMatching' is only valid after an effect that moves objects");
+    }
+    checkFilter(filter, `${path}.filter`, out, scope);
+    return;
+  }
   if (kindOf(sel) === 'each') {
     const each = sel as Extract<ObjectSelector, { kind: 'each' }>;
     checkFilter(each.filter, `${path}.filter`, out, scope, undefined, {
@@ -14124,7 +14132,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'putTopFaceDown':
+      // CR 708.3: a positive whole number of cards, turned face down as Cybermen.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (!Number.isSafeInteger(e.count) || e.count < 1) {
+        issue(out, `${path}.count`, 'count is a whole number of at least 1');
+      }
+      if (e.as !== 'cyberman') issue(out, `${path}.as`, "as is 'cyberman'");
+      break;
     case 'turnFaceDown':
+      if (e.as !== undefined && e.as !== 'cyberman') {
+        issue(out, `${path}.as`, "as is 'cyberman' when present");
+      }
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      break;
     case 'reselectAttack':
     case 'transform':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
@@ -14652,12 +14673,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (
           e.faceDownAs !== 'forestLand' &&
           e.faceDownAs !== 'manifest' &&
-          e.faceDownAs !== 'morph'
+          e.faceDownAs !== 'morph' &&
+          e.faceDownAs !== 'cyberman'
         ) {
           issue(
             out,
             `${path}.faceDownAs`,
-            "faceDownAs must be 'forestLand', 'manifest' or 'morph' when present",
+            "faceDownAs must be 'forestLand', 'manifest', 'morph' or 'cyberman' when present",
           );
         }
         if (e.to !== 'battlefield') {

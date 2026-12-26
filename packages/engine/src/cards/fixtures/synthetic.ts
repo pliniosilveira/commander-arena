@@ -48,6 +48,7 @@ import { SYNTHETIC_CASTING_TARGETS_LIST } from './synthetic-casting-targets';
 import { SYNTHETIC_CATS_DOGS_G3_LIST } from './synthetic-cats-dogs-g3';
 import { SYNTHETIC_CATS_DOGS_G5_LIST } from './synthetic-cats-dogs-g5';
 import { SYNTHETIC_CHOOSE_ONE_LIST } from './synthetic-choose-one';
+import { SYNTHETIC_CYBERMAN_LIST } from './synthetic-cyberman';
 import { SYNTHETIC_VILLAINOUS_LIST } from './synthetic-villainous';
 import { SYNTHETIC_CHOSEN_LIST } from './synthetic-chosen';
 import { SYNTHETIC_CHOSEN_REVEAL_LIST } from './synthetic-chosen-reveal';
@@ -758,6 +759,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_RESELECT_LIST,
   ...SYNTHETIC_CHOOSE_ONE_LIST,
   ...SYNTHETIC_VILLAINOUS_LIST,
+  ...SYNTHETIC_CYBERMAN_LIST,
   ...SYNTHETIC_TAP_CHOICE_LIST,
   ...SYNTHETIC_TURNLOG_LIST,
   ...SYNTHETIC_FETCH_GRANTS_LIST,

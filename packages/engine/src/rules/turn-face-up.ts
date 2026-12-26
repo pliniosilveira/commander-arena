@@ -124,8 +124,9 @@ function turnUp(state: GameState, ids: readonly ObjectId[]): StepOutcome {
     const by = faceDownBy(obj);
     if (by === null || by === 'forestLand') continue;
     const face = definitionOf(next, obj.card).faces[0];
+    // CR 701.40g and, for any other face-down permanent, the same: a card that is an instant or sorcery can't be on the battlefield face up (a Cyberman made from a library).
     if (
-      by === 'manifest' &&
+      (by === 'manifest' || by === 'cyberman') &&
       face !== undefined &&
       (face.types.includes('instant') || face.types.includes('sorcery'))
     ) {

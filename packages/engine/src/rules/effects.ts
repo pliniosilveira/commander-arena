@@ -218,7 +218,7 @@ import { loseTheGame } from './lose-game';
 import { runLoseLifeManaValue } from './lose-life-mana-value';
 import { spendRestrictionOf } from './mana-outcomes';
 import { manaValueOfCost } from './mana-value';
-import { runManifest } from './manifest';
+import { runManifest, runPutTopFaceDown } from './manifest';
 import { unmaskBeforeTap } from './masked';
 import {
   runGainActivatedAbilitiesOf,
@@ -5653,6 +5653,10 @@ function runEffect(
     case 'turnFaceUp':
       // CR 701.40g, 708.8: a face-down permanent is turned face up by the effect, at no cost.
       return runTurnFaceUp(state, effect, ctx, targets);
+
+    case 'putTopFaceDown':
+      // CR 708.3 (rules/manifest.ts).
+      return runPutTopFaceDown(state, effect, ctx, targets);
 
     case 'turnFaceDown':
       // CR 708.2a, 708.2b: a face-up permanent becomes a face-down 2/2 creature.

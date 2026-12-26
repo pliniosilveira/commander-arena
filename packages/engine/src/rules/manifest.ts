@@ -12,7 +12,8 @@ import type { Effect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
-import type { ChosenTarget, GameState } from '../state/types';
+import type { ChosenTarget, GameState, Instruction } from '../state/types';
+import { moving } from './effect-support';
 import { resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 import { moveObject } from './zones';
@@ -53,6 +54,34 @@ export function manifestTop(
     manifested: true,
     object: moved.newObject,
   };
+}
+
+/** "Put the top `count` cards of their library onto the battlefield face down under your control" (CR 708.3, 110.2a): they enter together, the controller's. */
+export function runPutTopFaceDown(
+  state: GameState,
+  effect: Extract<Effect, { kind: 'putTopFaceDown' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const tops = resolvePlayers(state, effect.player, ctx, targets).flatMap((seat) =>
+    getSeat(state, seat).library.slice(0, effect.count),
+  );
+  return moving(
+    state,
+    tops.map(
+      (object): Instruction => ({
+        kind: 'move',
+        object,
+        to: 'battlefield',
+        position: 'top',
+        tapped: false,
+        commanderChoice: null,
+        controller: 'you',
+        entersFaceDown: effect.as,
+        ...(tops.length > 1 ? { together: true as const } : {}),
+      }),
+    ),
+  );
 }
 
 /** The effect: each player `player` names manifests the top card of their own library, or of each library `fromLibraryOf` names (CR 701.40a, 101.4: in turn order). */

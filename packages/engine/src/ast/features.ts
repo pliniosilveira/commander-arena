@@ -960,6 +960,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'turnFaceUp',
     // CR 708.2a, 708.2b: "turn ~ face down" (`turnFaceDown`), the effect that turns a face-up permanent into a face-down 2/2 creature.
     'turnFaceDown',
+    'putTopFaceDown',
     // D-128: an effect that creates a delayed triggered ability (CR 603.7): "at the beginning of the next turn's upkeep".
     'delayedTrigger',
     'prepare',
@@ -2356,6 +2357,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moved',
     // CR 608.2h, 113.7a (First Responder): "that creature's power" after the creature was returned to its owner's hand (`ObjectRef` `movedFrom`).
     'movedFrom',
+    // CR 608.2c: "all creature cards milled this way" (`ObjectSelector` `movedMatching`).
+    'movedMatching',
     // CR 603.6a (Infinite Reflection): the creature the source entered attached to (`ObjectRef` `triggerHost`).
     'triggerHost',
     // CR 608.2c: "each creature that had a double strike counter put on it this way" (`ObjectRef` `putCountersOn`).
@@ -4517,6 +4520,8 @@ export const SELECTOR_KINDS = [
   'moved',
   /** "That creature's power" after it was returned to its owner's hand (CR 608.2h, 113.7a): the engine's `movedFrom`. */
   'movedFrom',
+  /** "All creature cards milled this way" (CR 608.2c): the engine's `movedMatching`. */
+  'movedMatching',
   /** "That creature" the source entered attached to (CR 603.6a, 608.2h): `ObjectRef` `triggerHost`. */
   'triggerHost',
   /** "Each creature that had a counter put on it this way" (CR 608.2c): the engine's `putCountersOn`. */
@@ -6447,6 +6452,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   manifest: true,
   turnFaceUp: true,
   turnFaceDown: true,
+  putTopFaceDown: true,
   dealDamage: true,
   destroy: true,
   exile: true,

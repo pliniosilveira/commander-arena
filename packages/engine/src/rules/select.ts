@@ -1511,6 +1511,20 @@ export function resolveObjects(
     case 'moved':
       // CR 400.7j: the new object, found through the effect that moved the old one (CR 400.7).
       return [...(ctx.moved ?? [])];
+    case 'movedMatching':
+      // CR 608.2c, 400.7j: "all creature cards milled this way": of the objects moved, those the filter matches.
+      return (ctx.moved ?? []).filter((id) => {
+        const obj = state.objects[id];
+        return (
+          obj !== undefined &&
+          matchesFilter(
+            state,
+            obj,
+            { ...selector.filter, zone: obj.zone },
+            { controller: ctx.controller, source: ctx.source },
+          )
+        );
+      });
     case 'movedFrom':
       // CR 608.2h, 113.7a: the objects the earlier move effects of this resolution moved, by the ids they had where they were: gone now, so a value of them is read from last-known information.
       return [...(ctx.movedFrom ?? [])];

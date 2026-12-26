@@ -2593,6 +2593,10 @@ export type ObjectRef =
 
 export type ObjectSelector =
   | ObjectRef
+  /**
+   * "All creature cards milled this way" (CR 608.2c, 400.7j): the objects `moved` names that `filter` matches, each as it is where it is now.
+   */
+  | { readonly kind: 'movedMatching'; readonly filter: ObjectFilter }
   | {
       readonly kind: 'each';
       readonly filter: ObjectFilter;
@@ -5055,7 +5059,26 @@ export type Effect =
    * turned face up for its morph cost if the card has one and never otherwise. A permanent that is already face down, a double-faced permanent (CR 712.16) and a token (no card
    * stands behind it) are left alone.
    */
-  | { readonly kind: 'turnFaceDown'; readonly objects: ObjectSelector }
+  /**
+   * "Put the top two cards of that player's library onto the battlefield face down under your control. They're 2/2 Cyberman artifact creatures." (CR 708.2, 708.3, 110.2a):
+   * the top `count` cards of the library of each player `player` names enter face down, together, under the control of the controller of the effect, as `as` says. `moved` names
+   * the permanents after. A library with fewer cards gives all it has.
+   */
+  | {
+      readonly kind: 'putTopFaceDown';
+      readonly player: PlayerSelector;
+      readonly count: number;
+      readonly as: 'cyberman';
+    }
+  | {
+      readonly kind: 'turnFaceDown';
+      readonly objects: ObjectSelector;
+      /**
+       * "Turn target creature face down. It's a 2/2 Cyberman artifact creature." (CR 708.2): the face-down permanent has these characteristics instead of those of a 2/2 creature.
+       * A token can be turned face down only this way.
+       */
+      readonly as?: 'cyberman';
+    }
   /**
    * CR 701.8 (Destroy). `cantBeRegenerated` is "It can't be regenerated" (CR 701.19c, D-120): the
    * regeneration shields of the permanents it destroys are not applied (they stay until they end).
@@ -7437,7 +7460,7 @@ export type Effect =
        * `manifest` also takes the cards `moved` names ("exile ... in a face-down pile, shuffle that pile, then manifest those cards", Ghastly Conscription): each enters one at a time under the
        * control of the player the effect names (`controller`, the controller of the effect by default; the cards stay owned by their owners).
        */
-      readonly faceDownAs?: 'forestLand' | 'manifest' | 'morph';
+      readonly faceDownAs?: 'forestLand' | 'manifest' | 'morph' | 'cyberman';
       /**
        * For battlefield: the permanents enter with `count` counters of the kind on them ("return it to
        * the battlefield with a -1/-1 counter on it", Persist, CR 702.79a), put on as they enter (CR 122.6
