@@ -491,6 +491,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast an artifact spell or activate an ability',
     'spend this mana only to cast artifact spells or to activate an ability',
     'spend this mana only to activate an ability or cast an artifact spell',
+    // Osgood, Operation Double: "an ability of an artifact", as "abilities of artifacts".
+    'spend this mana only to cast an artifact spell or activate an ability of an artifact',
   ],
   rejects: [
     'spend this mana only to cast Vampire, Cleric and/or Demon spells',
@@ -537,7 +539,6 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast outlaw spells or activate abilities of Dragon sources',
     'spend this mana only to cast non-outlaw spells',
     'spend this mana only to cast an artifact spell or activate an ability of a creature source',
-    'spend this mana only to cast an artifact spell or activate an ability of an artifact',
     'spend this mana only to cast an artifact or creature spell or activate an ability of an artifact source',
   ],
   parse: (ctx, pos) => {
@@ -690,6 +691,39 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
             id,
             'spendOnly',
             { spells: noun, alsoAnyAbility: flag(id, { start: phrase.pos, end }) },
+            { start: pos, end },
+          ),
+        ],
+        pos: end,
+      };
+    }
+    // "... an artifact spell or activate an ability of an artifact": the singular of "abilities of artifacts", for one card type.
+    const one = filter.subtypes === undefined && filter.types?.length === 1 ? filter.types[0] : null;
+    const oneAbility =
+      one === null || one === undefined
+        ? null
+        : pattern(
+            new RegExp(` or activate an ability of an? ${one}(?! source)(?![\\p{L}\\p{N}])`, 'iu'),
+          )(ctx, phrase.pos);
+    if (oneAbility?.ok === true) {
+      const end = oneAbility.pos;
+      const noun: IrNoun = {
+        kind: 'noun',
+        det: 'each',
+        filter,
+        upTo: false,
+        plural: true,
+        other: false,
+        span: phrase.value.span,
+        rule: id,
+      };
+      return {
+        ok: true,
+        value: [
+          makeClause(
+            id,
+            'spendOnly',
+            { spells: noun, alsoAbilities: flag(id, { start: phrase.pos, end }) },
             { start: pos, end },
           ),
         ],
