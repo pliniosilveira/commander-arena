@@ -113,7 +113,10 @@ export function lowerTokenAbilities(
   if (more.length > 0) {
     const attached = (a: Ability): boolean =>
       a.kind === 'static' &&
-      (a.static.kind === 'modifyPt' || a.static.kind === 'grantKeyword') &&
+      (a.static.kind === 'modifyPt' ||
+        a.static.kind === 'grantKeyword' ||
+        // CR 701.15a (The Rani): "gets +2/+2 and is goaded".
+        a.static.kind === 'goaded') &&
       a.static.subject.kind === 'attached';
     return attachedStatics && lowered.value.every(attached)
       ? { ok: true, value: lowered.value, rule: quoted.rule }

@@ -422,3 +422,20 @@ describe('The Master, Multiplied', () => {
     expect(masters()).toHaveLength(2);
   });
 });
+
+describe('The Rani', () => {
+  test('marks another creature, which gets +2/+2 and is goaded', () => {
+    const s = table(['The Rani']);
+    s.seat(0)
+      .hand('The Rani')
+      .battlefield('Island', 'Swamp', 'Mountain', 'Mountain', 'Mountain');
+    s.seat(1).battlefield('Grizzly Bears');
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('The Rani', { pay: true });
+    g.passAll();
+    const bears = getView(g.state, 0).battlefield.find((o) => o.name === 'Grizzly Bears');
+    expect(bears?.power).toBe(4);
+    expect(bears?.goadedBy).toEqual([0]);
+    expect(getView(g.state, 0).battlefield.map((o) => o.name)).toContain('Mark of the Rani');
+  });
+});
