@@ -333,3 +333,48 @@ describe('The War Games', () => {
     g.expect.zone(VETERAN.name, 'exile', { seat: 1 });
   });
 });
+
+describe('Missy', () => {
+  const MISSY = real('Missy');
+  const KILL = synthetic('Destroy target creature.', 'SYNTHETIC Doom', 'Sorcery');
+
+  test('a nonartifact creature that dies returns as a tapped Cyberman, and each opponent faces the choice', () => {
+    let s = scenario({ seats: 3 }).define(MISSY).define(KILL);
+    s = s
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Grizzly Bears');
+    s = s.seat(2).library(...LIBRARY);
+    const g = s
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(KILL.name)
+      .battlefield(MISSY.name)
+      .at('precombatMain')
+      .build();
+    g.act(0).cast(KILL.name, { targets: ['Grizzly Bears'], pay: true });
+    g.passAll();
+    const cyberman = Object.values(g.state.objects).find(
+      (o) => o.zone === 'battlefield' && o.faceDown !== undefined,
+    );
+    expect(cyberman?.tapped).toBe(true);
+    expect(cyberman?.controller).toBe(0);
+    g.advanceTo('end');
+    for (let i = 0; i < 4 && g.state.pending?.kind !== 'chooseOption'; i += 1) g.pass();
+    const answer = (seat: number, start: string) => {
+      const d = g.state.pending;
+      if (d?.kind !== 'chooseOption') throw new Error('expected the choice');
+      expect(d.seat).toBe(seat);
+      const option = d.options.find((o) => o.startsWith(start));
+      if (option === undefined) throw new Error(d.options.join(' | '));
+      g.act(d.seat).chooseOption(option);
+    };
+    const hand = g.state.seats[0]?.hand.length ?? 0;
+    answer(1, 'Each artifact');
+    answer(2, 'You draw');
+    g.passAll();
+    expect(g.state.seats[1]?.life).toBe(39);
+    expect(g.state.seats[2]?.life).toBe(40);
+    expect(g.state.seats[0]?.hand.length).toBe(hand + 1);
+  });
+});

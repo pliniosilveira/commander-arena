@@ -11227,8 +11227,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (kindOf(e.to) === 'triggerSubject') {
         checkSubjectRef(e.to as ObjectRef, 'permanent', `${path}.to`, scope, out);
+      } else if (kindOf(e.to) === 'chosenPlayer') {
+        checkPlayerSelector(e.to as PlayerSelector, `${path}.to`, scope, out);
       } else {
-        checkObjectSelector(e.to, `${path}.to`, scope, out);
+        checkObjectSelector(e.to as ObjectSelector, `${path}.to`, scope, out);
       }
       if (e.amount !== 'power' && (!isCount(e.amount) || e.amount < 1)) {
         issue(

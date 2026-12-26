@@ -2539,7 +2539,9 @@ export type IrVillainAct =
   | { readonly kind: 'loseLife'; readonly count: number }
   | { readonly kind: 'shuffleAnotherCreature' }
   | { readonly kind: 'becomesHuman' }
-  | { readonly kind: 'copyToken' };
+  | { readonly kind: 'copyToken' }
+  | { readonly kind: 'artifactCreaturesDamage' }
+  | { readonly kind: 'youDrawChaos' };
 
 /** The two options of "faces a villainous choice — A, or B": the words of each (the label shown) and what it does. */
 export interface IrVillain extends IrNode {

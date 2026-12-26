@@ -37,6 +37,11 @@ const OPTION: Parser<IrVillainAct> = choice<IrVillainAct>(
     kind: 'copyToken',
   })),
   createTokenAct,
+  // Missy: longest first, "you draw a card" is its start.
+  act(/you draw a card and chaos ensues/i, () => ({ kind: 'youDrawChaos' })),
+  act(/each artifact creature you control deals 1 damage to that opponent/i, () => ({
+    kind: 'artifactCreaturesDamage',
+  })),
   act(/you draw a card/i, () => ({ kind: 'youDraw' })),
   act(
     /(?:that player|they) discards? (a|one|two|three|four|five) cards?(?![\p{L}\p{N}])/iu,
@@ -141,6 +146,7 @@ export const EFFECT_VILLAINOUS_CHOICE = defineRule<Clauses>({
   examples: [
     'each opponent faces a villainous choice — That player sacrifices a creature of their choice, or you draw a card',
     'target opponent faces a villainous choice — They lose 5 life, or you draw a card',
+    'each opponent faces a villainous choice — Each artifact creature you control deals 1 damage to that opponent, or you draw a card and chaos ensues',
   ],
   rejects: [
     'each opponent faces a villainous choice — That player sacrifices a creature of their choice',

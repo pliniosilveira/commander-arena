@@ -5085,7 +5085,8 @@ export type Effect =
   | {
       readonly kind: 'dealDamageFromEach';
       readonly sources: ObjectSelector;
-      readonly to: ObjectSelector;
+      /** `chosenPlayer`: "each artifact creature you control deals 1 damage to that opponent" (Missy), in the option of a villainous choice. */
+      readonly to: ObjectSelector | Extract<PlayerSelector, { readonly kind: 'chosenPlayer' }>;
       readonly amount: number | 'power';
     }
   /**
