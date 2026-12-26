@@ -1,6 +1,7 @@
 /** Lowerings of `rules/effect/timey.ts`: the phasing cards of Doctor Who. */
 import type { IrClause } from '../ir/types';
-import { type Effects, eachObject } from './clauses';
+import { amountArg, type Effects, eachObject, failure, operand } from './clauses';
+import { lowerFilter } from './nouns';
 import type { Lowering } from './types';
 
 /** "It phases out until ~ leaves the battlefield" (CR 702.26a, 610.3): `phaseOut` with `until`. */
@@ -99,7 +100,83 @@ const ADDITIONAL_UPKEEP_AFTER_STEP: Lowering<IrClause, Effects> = {
   }),
 };
 
+/** "Exile cards from the top of your library until you exile a legendary card. You may play that card for as long as ~ remains on the battlefield. ..." (CR 611.2b, 401.4). */
+const EXILE_UNTIL_LEGENDARY_PLAY: Lowering<IrClause, Effects> = {
+  head: 'exileUntilLegendaryPlay',
+  id: 'lower.exile-until-legendary-play',
+  needs: ['effect:exileUntilFound', 'effect:mayPlay', 'selector:moved'],
+  lower: (clause, ctx) =>
+    ctx.owner !== 'ability'
+      ? failure(clause)
+      : {
+          ok: true,
+          value: [
+            {
+              kind: 'exileUntilFound',
+              players: { kind: 'you' },
+              filter: { supertypes: ['legendary'] },
+              restToBottom: true,
+            },
+            { kind: 'mayPlay', objects: { kind: 'moved' }, lasts: 'whileSourceRemains' },
+          ],
+          rule: clause.rule,
+        },
+};
+
+/** "Choose up to three Doctors. You may exile all other creatures. If you do, ~ deals 13 damage to you." (CR 608.2c, 608.2d): `chooseObjects`, then a `may`. */
+const CHOOSE_THEN_EXILE_OTHERS: Lowering<IrClause, Effects> = {
+  head: 'chooseThenExileOthers',
+  id: 'lower.choose-then-exile-others',
+  needs: [
+    'effect:chooseObjects',
+    'effect:may',
+    'effect:exile',
+    'effect:conditional',
+    'effect:dealDamage',
+  ],
+  lower: (clause, ctx) => {
+    const chosen = operand(clause, 'chosen');
+    const count = amountArg(clause, 'count', ctx);
+    const damage = amountArg(clause, 'damage', ctx);
+    if (chosen === undefined || chosen.kind !== 'noun' || !count.ok || !damage.ok) {
+      return failure(clause);
+    }
+    if (typeof count.value !== 'number') return failure(clause);
+    const filter = lowerFilter(chosen);
+    if (!filter.ok) return filter;
+    const creature = { types: ['creature'], zone: 'battlefield' } as const;
+    const id = 'chosenNotExiled';
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseObjects',
+          id,
+          filter: { ...filter.value, types: ['creature'], zone: 'battlefield' },
+          count: count.value,
+        },
+        {
+          kind: 'may',
+          effect: {
+            kind: 'exile',
+            objects: { kind: 'each', filter: creature, except: { kind: 'chosen', id } },
+          },
+        },
+        // "If you do" (CR 608.2c): the damage follows the choice to exile.
+        {
+          kind: 'conditional',
+          condition: { kind: 'didPrevious' },
+          effect: { kind: 'dealDamage', amount: damage.value, to: { kind: 'you' } },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TIMEY_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  EXILE_UNTIL_LEGENDARY_PLAY,
+  CHOOSE_THEN_EXILE_OTHERS,
   ADDITIONAL_UPKEEP_AFTER_STEP,
   DELAYED_COMBAT_TIME_TRAVEL,
   PLAYERS_GAIN_HEXPROOF,

@@ -35,6 +35,7 @@ const NINTH = real('The Ninth Doctor');
 const WAR = real('The War Doctor');
 const RING = real('Wedding Ring');
 const IDRIS = real('Idris, Soul of the TARDIS');
+const DAY = real('The Day of the Doctor');
 
 const BEARS = 'Grizzly Bears';
 const LIBRARY = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -589,6 +590,49 @@ describe('Idris, Soul of the TARDIS', () => {
     g.passAll();
     g.passAll();
     expect(idris()?.counters.time).toBe(3);
+    g.expect.invariants();
+  });
+});
+
+describe('The Day of the Doctor', () => {
+  const day = (lore: number) =>
+    table(DAY, NINTH, MOMENT)
+      .seat(0)
+      .battlefield(DAY.name, { label: 'day', counters: { lore } })
+      .battlefield(NINTH.name, { label: 'doctor' })
+      .battlefield(BEARS, { label: 'mine' })
+      .battlefield('Island', { count: 2 })
+      .library(BEARS, MOMENT.name, BEARS, BEARS)
+      .seat(1)
+      .battlefield(BEARS, { label: 'theirs' })
+      .library(...LIBRARY)
+      .seat(2)
+      .battlefield(BEARS, { label: 'third' })
+      .library(...LIBRARY)
+      .at('upkeep', { active: 0, turn: 3 })
+      .build();
+
+  test('chapter I exiles until a legendary card, which may be cast while the Saga remains', () => {
+    const g = day(0);
+    g.advanceTo('precombatMain');
+    g.passAll();
+    expect(g.view(0).exile.map((o) => o.name)).toEqual([MOMENT.name]);
+    g.act(0).cast(MOMENT.name, { pay: true });
+    g.passAll();
+    expect(g.view(0).battlefield.some((o) => o.name === MOMENT.name)).toBe(true);
+    g.expect.invariants();
+  });
+
+  test('chapter IV keeps the chosen Doctor, exiles all others and deals 13 damage to you', () => {
+    const g = day(3);
+    g.advanceTo('precombatMain');
+    g.passAll();
+    g.act(0).choosePermanents('doctor');
+    g.act(0).accept();
+    g.passAll();
+    expect(g.object('doctor').zone).toBe('battlefield');
+    for (const label of ['mine', 'theirs', 'third']) expect(g.object(label).zone).toBe('exile');
+    expect(g.state.seats[0]?.life).toBe(40 - 13);
     g.expect.invariants();
   });
 });

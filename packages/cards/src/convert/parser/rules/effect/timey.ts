@@ -4,7 +4,8 @@
 import { literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrToken } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
-import { type Clauses, operands, single } from './operands';
+import { number } from './dragons';
+import { type Clauses, makeClause, operands, single } from './operands';
 
 /**
  * `effect.phase-out-until-source-leaves`: "it phases out until ~ leaves the battlefield", "those creatures phase out until ~ leaves the battlefield" (The Moment, Out of Time;
@@ -192,7 +193,91 @@ export const EFFECT_ADDITIONAL_UPKEEP_AFTER_STEP = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.exile-until-legendary-play-while-remains`: "exile cards from the top of your library until you exile a legendary card. You may play that card for as long as ~ remains on
+ * the battlefield. Put the rest of those exiled cards on the bottom of your library in a random order" (The Day of the Doctor; CR 701.13, 611.2b, 401.4). Three sentences that
+ * `splitSentences` keeps together. Not read: another kind of card, another duration, another order.
+ */
+export const EFFECT_EXILE_UNTIL_LEGENDARY_PLAY = defineRule<Clauses>({
+  id: 'effect.exile-until-legendary-play-while-remains',
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 701.13 (Exile)', 'CR 611.2b (Continuous Effects)', 'CR 401.4 (Library)'],
+  examples: [
+    'exile cards from the top of your library until you exile a legendary card. You may play that card for as long as ~ remains on the battlefield. Put the rest of those exiled cards on the bottom of your library in a random order',
+  ],
+  rejects: [
+    'exile cards from the top of your library until you exile a legendary card. You may play that card for as long as it remains exiled. Put the rest of those exiled cards on the bottom of your library in a random order',
+    'exile cards from the top of your library until you exile a nonland card. You may play that card for as long as ~ remains on the battlefield. Put the rest of those exiled cards on the bottom of your library in a random order',
+  ],
+  parse: single(
+    'effect.exile-until-legendary-play-while-remains',
+    pattern(
+      /exile cards from the top of your library until you exile a legendary card\. you may play that card for as long as ~ remains on the battlefield\. put the rest of those exiled cards on the bottom of your library in a random order(?![\p{L}\p{N}])/iu,
+    ),
+    () => ({ verb: 'exileUntilLegendaryPlay', args: {} }),
+  ),
+});
+
+/**
+ * `effect.choose-up-to-then-exile-others`: "choose up to three Doctors. You may exile all other creatures. If you do, ~ deals 13 damage to you" (The Day of the Doctor; CR 608.2c,
+ * 608.2d). The creatures not chosen are exiled when the player says yes, even with nothing chosen. Three sentences that `splitSentences` keeps together.
+ */
+export const EFFECT_CHOOSE_THEN_EXILE_OTHERS = defineRule<Clauses>({
+  id: 'effect.choose-up-to-then-exile-others',
+  family: 'effect',
+  leading: ['choose'],
+  cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 608.2d (Choices)'],
+  examples: [
+    'choose up to three Doctors. You may exile all other creatures. If you do, ~ deals 13 damage to you',
+  ],
+  rejects: [
+    'choose up to three Doctors. Exile all other creatures. If you do, ~ deals 13 damage to you',
+    'choose up to three Doctors. You may destroy all other creatures. If you do, ~ deals 13 damage to you',
+    'choose up to three Doctors. You may exile all other creatures',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.choose-up-to-then-exile-others';
+    const r = spanned(
+      pattern(
+        /choose up to (one|two|three|four|five) (\p{Lu}[\p{L}]+)s\. you may exile all other creatures\. if you do, ~ deals (\d+) damage to you(?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const m = r.value.value;
+    const count = ['one', 'two', 'three', 'four', 'five'].indexOf(m[1]?.toLowerCase() ?? '') + 1;
+    const span = r.value.span;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          id,
+          'chooseThenExileOthers',
+          {
+            count: number(count, span),
+            damage: number(Number(m[3]), span),
+            chosen: {
+              kind: 'noun',
+              det: 'each',
+              filter: { subtypes: [m[2] ?? ''], raw: `${m[2]}s` },
+              upTo: true,
+              plural: true,
+              other: false,
+              span,
+              rule: id,
+            },
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TIMEY_EFFECT_RULES = [
+  EFFECT_EXILE_UNTIL_LEGENDARY_PLAY,
+  EFFECT_CHOOSE_THEN_EXILE_OTHERS,
   EFFECT_ADDITIONAL_UPKEEP_AFTER_STEP,
   EFFECT_DELAYED_COMBAT_TIME_TRAVEL,
   EFFECT_PLAYERS_GAIN_HEXPROOF,

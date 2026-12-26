@@ -149,6 +149,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Time Travel themes (Donna Noble, The Eleventh Hour).
   'keyword.vanishing-unnumbered': asIs,
   'static.self-exiled-card-abilities-and-bonus': asIs,
+  'effect.exile-until-legendary-play-while-remains': whenever,
+  'effect.choose-up-to-then-exile-others': whenever,
   'trigger.opponent-with-named-acts': whenever,
   'trigger.phase-out-or-exiled-batch': whenever,
   'trigger.self-becomes-untapped-in-untap-step': whenever,

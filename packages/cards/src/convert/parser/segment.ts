@@ -988,6 +988,16 @@ const TAP_AS_IT_PHASES_IN = /^tap that creature as it phases in this way\.$/i;
 /** "... create a token. If ~'s emerge cost was paid, instead create X of those tokens, ..." (Adipose Offspring): kept together for `effect.create-token-emerge-instead`. */
 const CREATE_TOKEN_SENTENCE = /^(?:when [^,.]*enters, )?create [^.]* token\.$/i;
 const EMERGE_PAID_INSTEAD_SENTENCE = /^if [^.]* emerge cost was paid, instead create [^.]*\.$/i;
+/** The three sentences of The Day of the Doctor's chapters, each kept together for its rule. */
+const EXILE_UNTIL_LEGENDARY_SENTENCE =
+  /^exile cards from the top of your library until you exile a legendary card\.$/i;
+const PLAY_WHILE_REMAINS_SENTENCE =
+  /^you may play that card for as long as ~ remains on the battlefield\.$/i;
+const REST_TO_BOTTOM_SENTENCE =
+  /^put the rest of those exiled cards on the bottom of your library in a random order\.$/i;
+const CHOOSE_UP_TO_SUBTYPE = /^choose up to (?:one|two|three|four|five) \p{L}+s\.$/iu;
+const MAY_EXILE_OTHERS = /^you may exile all other creatures\.$/i;
+const IF_DO_DAMAGE_YOU = /^if you do, ~ deals \d+ damage to you\.$/i;
 const EXILE_CHOSEN_PARITY = /^exile each creature with mana value of the chosen quality\.$/i;
 const CHOSEN_PARITY_CANT_BLOCK =
   /^creatures with mana value of that quality can['’]t block this turn\.$/i;
@@ -2417,6 +2427,19 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: e.end });
       i += 4;
+      continue;
+    }
+    // The Day of the Doctor: its two chapters of three sentences each.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      ((said(a, EXILE_UNTIL_LEGENDARY_SENTENCE) &&
+        said(b, PLAY_WHILE_REMAINS_SENTENCE) &&
+        said(c, REST_TO_BOTTOM_SENTENCE)) ||
+        (said(a, CHOOSE_UP_TO_SUBTYPE) && said(b, MAY_EXILE_OTHERS) && said(c, IF_DO_DAMAGE_YOU)))
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
       continue;
     }
     // Sin Prodder: the reveal, the opponents' choice, the damage and the hand.
