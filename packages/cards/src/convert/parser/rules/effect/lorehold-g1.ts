@@ -78,6 +78,34 @@ export const EFFECT_REPEAT_PROCESS_ANY_NUMBER = defineRule<Clauses>({
 });
 
 /**
+ * `effect.put-batch-onto-battlefield-tapped`: "put them onto the battlefield tapped" (Hedge Shredder; CR 603.2c, 608.2c, 400.7): "them" is the batch of cards that caused the trigger,
+ * not a noun of the text, so the binding pass is not asked (the lowering refuses it anywhere else). Not read: untapped ("put them onto the battlefield", another rule), another
+ * destination, "under your control".
+ */
+export const EFFECT_PUT_BATCH_ONTO_BATTLEFIELD_TAPPED = defineRule<Clauses>({
+  id: 'effect.put-batch-onto-battlefield-tapped',
+  family: 'effect',
+  leading: ['put'],
+  cites: [
+    'CR 603.2c (Handling Triggered Abilities)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 400.7 (General)',
+  ],
+  examples: ['put them onto the battlefield tapped'],
+  rejects: [
+    'put them onto the battlefield',
+    'put it onto the battlefield tapped',
+    'put them onto the battlefield tapped and attacking',
+    'put them into your hand tapped',
+  ],
+  parse: single(
+    'effect.put-batch-onto-battlefield-tapped',
+    pattern(new RegExp(`put them onto the battlefield tapped${NOT_IN_WORD}(?! and)`, 'iu')),
+    () => ({ verb: 'putBatchOntoBattlefield', args: {} }),
+  ),
+});
+
+/**
  * `effect.exile-one-of-them`: "exile one of them from your graveyard" (CR 603.2c, 608.2d, 400.7: of the cards a trigger about one or more cards is about, the controller exiles one that is
  * still in their graveyard; the choice is the offer). "You may" is the sentence's, read before the rule. Only your graveyard, one card, and "them" (the cards of the batch); "exile them", "exile one of them
  * from a graveyard", "exile two of them" are other instructions. The lowering reads it only in the body of a batch trigger.
@@ -359,6 +387,7 @@ export const EFFECT_DEAL_DAMAGE_TO_ITSELF = defineRule<Clauses>({
 export const LOREHOLD_G1_EFFECT_RULES = [
   quietly(EFFECT_REPEAT_PROCESS),
   quietly(EFFECT_REPEAT_PROCESS_ANY_NUMBER),
+  quietly(EFFECT_PUT_BATCH_ONTO_BATTLEFIELD_TAPPED),
   quietly(EFFECT_EXILE_ONE_OF_THEM),
   quietly(EFFECT_PUT_ONE_PER_GRAVEYARD),
   quietly(EFFECT_PLAY_CHOSEN_VOID_CARD),

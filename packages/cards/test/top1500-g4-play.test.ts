@@ -226,3 +226,70 @@ describe('Ad Nauseam', () => {
     expect(g.state.seats[0]?.hasLost).toBe(true);
   });
 });
+
+describe('Hedge Shredder', () => {
+  const game = (library: readonly string[]) => {
+    const card = real('Hedge Shredder');
+    const g = scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, { label: 'shredder' })
+      .battlefield('Grizzly Bears', { label: 'bears' })
+      .library(...library)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    return g;
+  };
+  const attack = (g: ScenarioGame) => {
+    g.act(0).activate('shredder', { tap: ['bears'] });
+    settle(g);
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: 'shredder', target: { player: 1 } }]);
+    g.passAll();
+  };
+  /** The lands on the battlefield, and whether each entered tapped. */
+  const lands = (g: ScenarioGame): boolean[] =>
+    g.state.battlefield.flatMap((id) => {
+      const o = g.state.objects[id];
+      return o?.card === null || o === undefined || o.id === g.object('shredder').id
+        ? []
+        : o.id === g.object('bears').id
+          ? []
+          : [o.tapped];
+    });
+
+  test('mills two when it attacks and puts the lands milled onto the battlefield tapped', () => {
+    const g = game(['Forest', 'Forest', 'Plains', 'Plains']);
+    attack(g);
+    g.act(0).accept();
+    settle(g);
+    expect(size(g, 0, 'library')).toBe(2);
+    expect(size(g, 0, 'graveyard')).toBe(0);
+    expect(lands(g)).toEqual([true, true]);
+  });
+
+  test('a nonland card stays in the graveyard, and declining mills nothing', () => {
+    const g = game(['Lightning Bolt', 'Forest', 'Plains']);
+    attack(g);
+    g.act(0).accept();
+    settle(g);
+    expect(size(g, 0, 'graveyard')).toBe(1);
+    expect(lands(g)).toEqual([true]);
+    const declined = game(['Forest', 'Forest']);
+    attack(declined);
+    declined.act(0).decline();
+    settle(declined);
+    expect(size(declined, 0, 'library')).toBe(2);
+  });
+
+  test('with fewer than two cards in the library it is not offered', () => {
+    const g = game(['Forest']);
+    attack(g);
+    expect(g.state.pending?.kind).toBe('priority');
+    expect(size(g, 0, 'library')).toBe(1);
+  });
+});

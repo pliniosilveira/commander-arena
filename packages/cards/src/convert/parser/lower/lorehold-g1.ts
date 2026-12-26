@@ -41,6 +41,34 @@ const PUT_ONE_OF_THEM: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Put them onto the battlefield tapped." (Hedge Shredder; CR 603.2c, 608.2c, 400.7, 110.2a): the engine's `moveToZone` of `triggerCards` (the cards of the batch still in the
+ * graveyard) onto the battlefield tapped under the controller's control. Only in the body of a trigger about a batch of cards put into a graveyard, mandatory.
+ */
+const PUT_BATCH_ONTO_BATTLEFIELD: Lowering<IrClause, Effects> = {
+  head: 'putBatchOntoBattlefield',
+  id: 'lower.put-batch-onto-battlefield',
+  needs: ['effect:moveToZone', 'selector:triggerCards'],
+  lower(clause, ctx) {
+    if (clause.optional || !ctx.graveyardBatchTrigger || ctx.targets.length > 0) {
+      return failure(clause);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: { kind: 'triggerCards' },
+          to: 'battlefield',
+          controller: 'you',
+          tapped: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "For each player, choose up to one target creature card in that player's graveyard. Put those cards onto the battlefield under your control." (issue 102, Afterlife from the Loam,
  * CR 115.1, 404.1, 110.2a): the engine's `moveToZone` of a slot of targets with different owners (`differentControllers`, one card of each graveyard) onto the battlefield under the
  * controller's control. The cards put there are `moved` for the sentence after it.
@@ -125,6 +153,7 @@ const DEAL_DAMAGE_TO_SELF: Lowering<IrClause, Effects> = {
 export const LOREHOLD_G1_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_ONE_OF_THEM,
   PUT_ONE_OF_THEM,
+  PUT_BATCH_ONTO_BATTLEFIELD,
   PUT_ONE_PER_GRAVEYARD,
   PLAY_VOID_CARD,
   SHUFFLE_INTO_LIBRARY,

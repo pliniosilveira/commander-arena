@@ -1746,6 +1746,9 @@ export function resolveObjects(
     case 'triggerSources':
       // CR 400.7, 603.2c: the creatures that dealt the damage, only while each is still the permanent that did.
       return (ctx.triggerCards ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
+    case 'triggerCards':
+      // CR 400.7, 603.2c (Hedge Shredder): the cards of the batch that are still where they went.
+      return (ctx.triggerCards ?? []).filter((id) => state.objects[id]?.zone === 'graveyard');
     case 'triggerHost':
       // CR 603.6a, 608.2h (Infinite Reflection): the creature the source entered attached to, by its id then; a reader uses its last-known information once it left.
       return (ctx.triggerCards ?? []).slice(0, 1);

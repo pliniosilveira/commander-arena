@@ -2530,6 +2530,12 @@ export type ObjectRef =
    */
   | { readonly kind: 'triggerSources' }
   /**
+   * "Whenever one or more land cards are put into your graveyard from your library, put them onto the battlefield tapped." (Hedge Shredder; CR 603.2c, 608.2c, 400.7): "them" are the
+   * cards of the batch a `putIntoGraveyard` trigger with `batch` saw, those still in the graveyard as this is read (one that left is a new object, CR 400.7, and is skipped). Only in a
+   * triggered ability with such a trigger (`validateCard`).
+   */
+  | { readonly kind: 'triggerCards' }
+  /**
    * "That creature" in the body of a `dealsCombatDamage` trigger with `to: 'creature'` (Phage the Untouchable: "destroy that creature"; CR 510.2, 603.2, 400.7): the creature that
    * combat damage was dealt to, as long as it is still that permanent on the battlefield (one that left is a new object and is not named). Valid only in such a trigger (`validateCard`).
    */

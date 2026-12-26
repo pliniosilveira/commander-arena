@@ -2486,6 +2486,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'triggerCard',
     // Issue 81 (Tamiyo): "those creatures" of a combat damage batch trigger.
     'triggerSources',
+    // Hedge Shredder: "them" of a batch of cards put into a graveyard.
+    'triggerCards',
     // Phage the Untouchable: "that creature" of a trigger about combat damage dealt to a creature.
     'triggerDamagedObject',
     // Champions from Beyond: "those creatures" of an attack batch trigger.
@@ -4967,6 +4969,8 @@ export const SELECTOR_KINDS = [
   'triggerCard',
   /** "Those creatures" of a combat damage batch trigger (CR 603.2c, issue 81): the engine's `triggerSources`. */
   'triggerSources',
+  /** "Them" of a trigger about cards put into a graveyard together (CR 603.2c, Hedge Shredder): the engine's `triggerCards`. */
+  'triggerCards',
   /** "That creature" of a trigger about combat damage dealt to a creature (CR 510.2, 603.2, Phage the Untouchable): the engine's `triggerDamagedObject`. */
   'triggerDamagedObject',
   /** "Those creatures" of an attack batch trigger (CR 508.1, 603.2, Champions from Beyond): the engine's `triggerAttackers`. */

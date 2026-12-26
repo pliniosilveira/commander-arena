@@ -48,6 +48,7 @@ import { faceDownBy, isFaceDown } from './face-down';
 import { isAdventureSpell, isOmenSpell } from './layouts';
 import { faceOf, targetSpecsOf } from './legality';
 import { discardOne } from './madness';
+import { millOfferImpossible } from './mill-offer';
 import { chosenEffect, modalOfObject } from './modes';
 import { mergeOnto, mergeRefusal, mutatePositionDecision } from './mutate';
 import { mutateTargetOf } from './mutate-target';
@@ -242,8 +243,11 @@ export function resolveTop(input: GameState): ResolveOutcome {
     events.push({ kind: 'giftGiven', seat: controllerOf(input, obj), object: id });
   }
   // CR 603.5: "you may": the controller answers when the ability resolves, before anything else.
-  if (ability?.kind === 'triggered' && ability.optional)
-    queue.unshift({ kind: 'confirmOptional', answer: null });
+  if (ability?.kind === 'triggered' && ability.optional) {
+    // CR 701.17b: "you may mill two cards" with fewer in the library can't be chosen, so nothing is asked.
+    if (millOfferImpossible(input, controllerOf(input, obj), ability.effect)) queue.length = 0;
+    else queue.unshift({ kind: 'confirmOptional', answer: null });
+  }
   // CR 603.2h (D-256): "Do this only once each turn": the action is taken as the ability begins, or, with "you may", when it is accepted.
   const begun: GameState = recordResolution(
     ability?.kind === 'triggered' && ability.optional ? input : recordActionTaken(input, id),

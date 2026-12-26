@@ -240,6 +240,7 @@ import {
 import { runMeld } from './meld';
 import { successorsOf } from './melded';
 import { millCards } from './mill';
+import { millOfferImpossible } from './mill-offer';
 import { runMiracleReveal } from './miracle';
 import { becomeMonarch } from './monarch';
 import { cardCandidates, fixedLimit, isCardZoneChoice, runChooseMove } from './move-choice';
@@ -1005,6 +1006,8 @@ export function runInstruction(
     }
     // D-187: "you may sacrifice one or more Treasures" with no Treasure to sacrifice: there is nothing to say yes to (CR 701.21), so nothing is asked.
     const offered = instruction.effect;
+    // CR 701.17b: a mill of more cards than the library holds can't be chosen.
+    if (millOfferImpossible(state, res.controller, offered)) return done(state);
     if (
       offered.kind === 'sacrifice' &&
       offered.objects.kind === 'choose' &&

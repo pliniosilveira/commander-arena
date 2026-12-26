@@ -2990,6 +2990,16 @@ export function checkRef(
         );
       }
       break;
+    case 'triggerCards':
+      // Hedge Shredder: the cards a batch `putIntoGraveyard` trigger saw.
+      if (scope.triggerCards !== true) {
+        issue(
+          out,
+          path,
+          "'triggerCards' needs a trigger about a batch of cards (a batch putIntoGraveyard trigger)",
+        );
+      }
+      break;
     case 'triggerDamagedObject':
       // Phage the Untouchable (CR 510.2): the creature the combat damage of a `dealsCombatDamage` trigger with `to: 'creature'` was dealt to.
       if (scope.triggerDamagedObject !== true) {
