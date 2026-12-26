@@ -13,7 +13,7 @@ import { controllerOf } from './control';
 import { derive } from './derive';
 import { printedFaceOf } from './layouts';
 import { castIsLocked } from './player-lock';
-import { mayHaveStatic } from './printed-statics';
+import { mayHaveStatic, permanentsThatMayHaveStatic } from './printed-statics';
 import { matchesFilter } from './select';
 import { staticConditionHolds } from './static-conditions';
 
@@ -65,12 +65,15 @@ function forbiddenBySpellFilter(
   x: number,
 ): boolean {
   let described: GameObject | undefined;
+  const stopOpponents = permanentsThatMayHaveStatic(state, 'opponentsCantCastSpells');
+  const stopPlayers = permanentsThatMayHaveStatic(state, 'playersCantCastSpells');
+  if (stopOpponents.length === 0 && stopPlayers.length === 0) return false;
   for (const id of state.battlefield) {
     const obj = state.objects[id];
     if (obj === undefined) continue;
     const isCasterOwn = controllerOf(state, obj) === seat;
-    const mayStopOpponents = !isCasterOwn && mayHaveStatic(state, obj, 'opponentsCantCastSpells');
-    const mayStopPlayers = mayHaveStatic(state, obj, 'playersCantCastSpells');
+    const mayStopOpponents = !isCasterOwn && stopOpponents.includes(obj);
+    const mayStopPlayers = stopPlayers.includes(obj);
     if (!mayStopOpponents && !mayStopPlayers) continue;
     for (const a of derive(state, obj).abilities) {
       if (a.kind !== 'static') continue;
@@ -117,9 +120,7 @@ function forbiddenBySpellFilter(
  */
 function forbiddenByCastLimit(state: GameState, seat: SeatId, spell: GameObject): boolean {
   let types: readonly CardType[] | undefined;
-  for (const id of state.battlefield) {
-    const obj = state.objects[id];
-    if (obj === undefined || !mayHaveStatic(state, obj, 'castLimitPerTurn')) continue;
+  for (const obj of permanentsThatMayHaveStatic(state, 'castLimitPerTurn')) {
     for (const a of derive(state, obj).abilities) {
       if (
         a.kind !== 'static' ||

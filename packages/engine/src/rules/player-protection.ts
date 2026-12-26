@@ -20,16 +20,14 @@ import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { hasCantLose } from './player-cant-lose';
-import { mayHaveStatic } from './printed-statics';
+import { mayHaveStatic, permanentsThatMayHaveStatic } from './printed-statics';
 import { sourceBelongsTo, sourceColors, sourceTypes } from './protection';
 import { staticConditionHolds } from './static-conditions';
 
 /** Whether the player has a permanent on the battlefield with a static ability of the kind. */
 function hasStaticOf(state: GameState, seat: SeatId, kind: StaticEffect['kind']): boolean {
-  for (const id of state.battlefield) {
-    const obj = state.objects[id];
-    if (obj === undefined || controllerOf(state, obj) !== seat) continue;
-    if (!mayHaveStatic(state, obj, kind)) continue;
+  for (const obj of permanentsThatMayHaveStatic(state, kind)) {
+    if (controllerOf(state, obj) !== seat) continue;
     if (derive(state, obj).abilities.some((a) => a.kind === 'static' && a.static.kind === kind)) {
       return true;
     }
@@ -43,10 +41,8 @@ function hasStaticOf(state: GameState, seat: SeatId, kind: StaticEffect['kind'])
  */
 export function playerProtectedTypes(state: GameState, seat: SeatId): readonly CardType[] {
   const types: CardType[] = [];
-  for (const id of state.battlefield) {
-    const obj = state.objects[id];
-    if (obj === undefined || controllerOf(state, obj) !== seat) continue;
-    if (!mayHaveStatic(state, obj, 'playerProtection')) continue;
+  for (const obj of permanentsThatMayHaveStatic(state, 'playerProtection')) {
+    if (controllerOf(state, obj) !== seat) continue;
     for (const a of derive(state, obj).abilities) {
       if (a.kind !== 'static' || a.static.kind !== 'playerProtection') continue;
       if (a.static.from === 'cardType') types.push(...a.static.types);
@@ -131,10 +127,8 @@ export function playerCanBeTargetedBy(
 
 /** Whether a permanent controlled by an opponent of `seat` (anyone else: there are no teams) has a static ability of the kind. */
 function opponentHasStaticOf(state: GameState, seat: SeatId, kind: StaticEffect['kind']): boolean {
-  for (const id of state.battlefield) {
-    const obj = state.objects[id];
-    if (obj === undefined || controllerOf(state, obj) === seat) continue;
-    if (!mayHaveStatic(state, obj, kind)) continue;
+  for (const obj of permanentsThatMayHaveStatic(state, kind)) {
+    if (controllerOf(state, obj) === seat) continue;
     if (derive(state, obj).abilities.some((a) => a.kind === 'static' && a.static.kind === kind)) {
       return true;
     }
