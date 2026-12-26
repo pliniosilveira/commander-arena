@@ -1,0 +1,17 @@
+{
+  "name": "All Will Be One",
+  "group": "holdout",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever you put one or more counters on a permanent or player, ~ deals that much damage to target opponent, creature an opponent controls, or planeswalker an opponent controls.",
+      "reason": "unrecognised",
+      "slot": "trigger",
+      "closestRule": "trigger.counters-added"
+    }
+  ],
+  "reasons": [],
+  "ast": "28baf2c7"
+}
