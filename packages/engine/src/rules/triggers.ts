@@ -1338,11 +1338,9 @@ function occurrences(
     case 'chapter':
       // CR 714.2b, 714.2c: once for each chapter number the lore counters newly reached.
       if (event.kind !== 'counterAdded' || lore === null) return [];
-      return chaptersReached(lore, trigger.from, trigger.to).map((chapter) => ({
-        subject: event.object,
-        seat: null,
-        chapter,
-      }));
+      return chaptersReached(lore, trigger.from, trigger.to)
+        .filter((chapter) => trigger.only === undefined || trigger.only.includes(chapter))
+        .map((chapter) => ({ subject: event.object, seat: null, chapter }));
     case 'classLevel':
       return event.kind === 'classLevelReached' && event.level === trigger.level
         ? [{ subject: event.object, seat: null }]

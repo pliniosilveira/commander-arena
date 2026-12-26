@@ -54,6 +54,7 @@ import {
 } from './prevention';
 import { hasProtectionFrom } from './protection';
 import { sourceInfo } from './source-info';
+import { isCommanderCard } from './zones';
 
 /** The stable key of a modifier: the answer to the question asks for it, so it must not change between a question and its replay. */
 export const staticKey = (p: StaticPrevention): string => `static:${p.object}:${p.index}`;
@@ -256,7 +257,14 @@ export interface GainLifeRider {
   readonly count: number;
 }
 
+/** "That creature's owner shuffles it into their library" (CR 615.5, Weeping Angel): right after the prevention, unless the commander's owner sends it to the command zone (CR 903.9b). */
+export interface ShuffleRider {
+  readonly shuffle: ObjectId;
+  readonly commandZone: boolean;
+}
+
 export type Rider =
+  | ShuffleRider
   | GainLifeRider
   | TokenRider
   | CounterRider
@@ -269,6 +277,71 @@ export type Rider =
 /** The opponents of the player who chooses for a static prevention that gives control away (CR 615.5), still in the game, in seat order; empty when it gives none. */
 export const giveControlOptions = (state: GameState, p: StaticPrevention): readonly SeatId[] =>
   p.giveControl === undefined ? [] : opponentsOf(state, p.giveControl.chooser);
+
+/** The rider of a prevention that shuffles the recipient away: a commander goes to the command zone unless its owner said otherwise. */
+function shuffleRider(
+  current: Settling,
+  p: StaticPrevention,
+  commandZone: boolean | undefined,
+): readonly Rider[] {
+  if (p.shuffleRecipient !== true || current.to.kind !== 'object') return [];
+  const obj = current.state.objects[current.to.id];
+  if (obj === undefined) return [];
+  const commander = isCommanderCard(current.state, obj);
+  return [{ shuffle: obj.id, commandZone: commander && commandZone !== false }];
+}
+
+/** The answers of the owner of a commander about to be shuffled into a library (CR 903.9b). */
+const COMMAND_KEY = 'shuffle:command';
+const LIBRARY_KEY = 'shuffle:library';
+
+/** The question of a commander's owner: the command zone instead of the library (CR 903.9b). */
+function commanderQuestion(
+  current: Settling,
+  prevention: StaticPrevention,
+  owner: SeatId,
+): ReplacementDecision {
+  const { source, combat } = current.event;
+  const { to } = current;
+  const info = sourceInfo(current.state, source);
+  const name = to.kind === 'object' ? nameOf(current.state, to.id) : '';
+  const choices: DamageReplacementChoice[] = [
+    [COMMAND_KEY, `Put ${name} into the command zone instead`] as const,
+    [LIBRARY_KEY, `Shuffle ${name} into its owner's library`] as const,
+  ].map(([option, text]) => ({
+    option,
+    kind: 'prevent',
+    text,
+    object: prevention.object,
+    objectName: nameOf(current.state, prevention.object),
+    outcome: {
+      to,
+      ...(to.kind === 'object' ? { toName: name } : {}),
+      amount: 0,
+      prevented: current.amount,
+    },
+  }));
+  return {
+    kind: 'chooseOption',
+    seat: owner,
+    purpose: 'replacement',
+    options: choices.map((c) => c.option),
+    source,
+    sourceName: info?.name ?? '',
+    sourceOracleText: info?.oracleText ?? '',
+    replacement: {
+      event: {
+        source,
+        sourceName: info?.name ?? '',
+        to,
+        ...(to.kind === 'object' ? { toName: name } : {}),
+        amount: current.amount,
+        combat,
+      },
+      choices,
+    },
+  };
+}
 
 /** The rider of a prevention that gives control to `to` (the first opponent when nobody chose): none with no opponent left or no such ability. */
 function giveRider(
@@ -383,6 +456,7 @@ export function applyModifier(
   current: Settling,
   modifier: DamageModifier,
   giveTo?: SeatId,
+  commandZone?: boolean,
 ): Settling {
   const { origin } = modifier;
   if (origin.kind === 'increase') {
@@ -482,6 +556,9 @@ export function applyModifier(
             taken: removal.taken,
           }),
       // CR 615.12a, 615.5: the prevention does not prevent, but its additional effect still happens.
+      ...(origin.kind === 'static' && origin.prevention.shuffleRecipient === true
+        ? { riders: [...current.riders, ...shuffleRider(current, origin.prevention, commandZone)] }
+        : {}),
       ...(origin.kind === 'static' && origin.prevention.giveControl !== undefined
         ? {
             riders: [
@@ -548,6 +625,7 @@ export function applyModifier(
               ...staticRider(current, origin.prevention, current.amount - kept),
               ...(removal?.riders ?? []),
               ...giveRider(current, origin.prevention, giveTo),
+              ...shuffleRider(current, origin.prevention, commandZone),
             ]
           : origin.kind === 'shield'
             ? withRider(
@@ -1020,7 +1098,27 @@ export function settleDamage(
         giveTo = seats.find((seat) => giveControlKey(seat) === answer);
       }
     }
-    current = applyModifier(current, pick, giveTo);
+    // CR 903.9b: the owner of a commander that a prevention would shuffle into a library chooses the command zone or the library.
+    let commandZone: boolean | undefined;
+    if (
+      pick.origin.kind === 'static' &&
+      pick.origin.prevention.shuffleRecipient === true &&
+      current.to.kind === 'object'
+    ) {
+      const obj = current.state.objects[current.to.id];
+      if (obj !== undefined && isCommanderCard(current.state, obj) && flow.ask) {
+        const answer = flow.answers[flow.used];
+        if (answer === undefined) {
+          return {
+            kind: 'asked',
+            decision: commanderQuestion(current, pick.origin.prevention, obj.owner),
+          };
+        }
+        flow.used += 1;
+        commandZone = answer === COMMAND_KEY;
+      }
+    }
+    current = applyModifier(current, pick, giveTo, commandZone);
   }
   return {
     kind: 'settled',

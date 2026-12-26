@@ -222,6 +222,24 @@ function checkSetTypes(
   path: string,
   out: AstIssue[],
 ): void {
+  if (e.removeTypes !== undefined) {
+    if (
+      !Array.isArray(e.removeTypes) ||
+      e.removeTypes.length === 0 ||
+      e.types !== undefined ||
+      e.subtypes !== undefined ||
+      e.additive !== undefined ||
+      e.supertypes !== undefined ||
+      e.name !== undefined ||
+      e.basePt !== undefined ||
+      e.allCreatureTypes !== undefined ||
+      e.loseCreatureTypes !== undefined ||
+      e.whileHasCounter !== undefined
+    ) {
+      issue(out, path, 'removeTypes takes away card types alone: nothing else with it');
+    }
+    return;
+  }
   if (e.loseCreatureTypes !== undefined) {
     // CR 205.3m, 613.1d: "loses all creature types" is its own effect, with nothing else to say.
     if (e.loseCreatureTypes !== true) {

@@ -1243,6 +1243,12 @@ const SHUFFLE_THEN_REVEAL =
 const IF_ITS_CARD_PUT_ONTO = /^if it['’]s an? [^.,]* card, they put it onto the battlefield\.$/i;
 
 /**
+ * "Choose target creature. Its owner shuffles it into their library, then investigates." (Blink): "it" is the creature the first sentence chose, so the two are one instruction
+ * (`effect.owner-shuffles-target`).
+ */
+const ITS_OWNER_SHUFFLES_IT = /^its owner shuffles it into their library, then investigates\.$/i;
+
+/**
  * "Look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand."
  * (stage P34, D-152): two sentences that are one instruction, kept together for `effect.look-top-take`.
  */
@@ -3424,6 +3430,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, LOOK_TOP_X_WHERE) && said(b, IF_YOU_DO_ONE_ON_TOP_REST_BOTTOM)) ||
         (said(a, REVEAL_THAT_MANY) && said(b, PUT_ONE_REVEALED_HAND_REST_GRAVEYARD)) ||
         (said(a, SHUFFLE_THEN_REVEAL) && said(b, IF_ITS_CARD_PUT_ONTO)) ||
+        (said(a, CHOOSE_TARGET_CREATURE) && said(b, ITS_OWNER_SHUFFLES_IT)) ||
         (said(a, CREATE_TOKENS) && said(b, TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_NAMED_TOKEN) && said(b, NAMED_TOKEN_ENTERS_TAPPED_ATTACKING)) ||
         (said(a, CREATE_COPY_TOKEN) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING_THAT_PLAYER)) ||

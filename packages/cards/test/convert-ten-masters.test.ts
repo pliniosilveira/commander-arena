@@ -90,3 +90,87 @@ describe('Time Reaper', () => {
     expect(g.state.exile).toHaveLength(1);
   });
 });
+
+describe('Ominous Cemetery', () => {
+  test('the owner shuffles the creature into their library', () => {
+    const s = table(['Ominous Cemetery']);
+    s.seat(0).battlefield('Ominous Cemetery', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp');
+    s.seat(1).battlefield(BEARS);
+    const g = s.at('precombatMain').build();
+    g.act(0).activate('Ominous Cemetery', { ability: 1, targets: [BEARS], pay: true });
+    g.passAll();
+    expect(g.state.battlefield.map((id) => nameOf(g, id))).not.toContain(BEARS);
+    expect(zoneNames(g, 1, 'library')).toContain(BEARS);
+    expect(g.state.exile.map((id) => nameOf(g, id))).toContain('Ominous Cemetery');
+  });
+});
+
+describe('Weeping Angel', () => {
+  test('the combat damage is prevented and the blocker is shuffled away', () => {
+    const s = table(['Weeping Angel']);
+    s.seat(0).battlefield('Weeping Angel');
+    s.seat(1).battlefield(BEARS);
+    const g = s.at('precombatMain').build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('Weeping Angel', { player: 1 });
+    g.advanceTo('declareBlockers');
+    g.act(1).declareBlockers([{ blocker: BEARS, attacker: 'Weeping Angel' }]);
+    g.advanceTo('postcombatMain');
+    expect(zoneNames(g, 1, 'library')).toContain(BEARS);
+    expect(g.state.battlefield.map((id) => nameOf(g, id))).toContain('Weeping Angel');
+    expect(g.state.objects[g.state.battlefield[0] as ObjectId]?.damage).toBe(0);
+    expect(life(g, 1)).toBe(40);
+  });
+
+  test('the owner of a commander may send it to the command zone instead', () => {
+    for (const toCommand of [true, false]) {
+      const s = table(['Weeping Angel']);
+      s.seat(0).battlefield('Weeping Angel');
+      s.seat(1).battlefield('Isamaru, Hound of Konda', { commander: true });
+      const g = s.at('precombatMain').build();
+      g.advanceTo('declareAttackers');
+      g.act(0).attack('Weeping Angel', { player: 1 });
+      g.advanceTo('declareBlockers');
+      g.act(1).declareBlockers([{ blocker: 'Isamaru, Hound of Konda', attacker: 'Weeping Angel' }]);
+      g.passAll();
+      expect(g.state.pending?.kind).toBe('chooseOption');
+      expect(g.state.pending?.seat).toBe(1);
+      g.act(1).chooseOption(toCommand ? 'shuffle:command' : 'shuffle:library');
+      g.advanceTo('postcombatMain');
+      expect(zoneNames(g, 1, 'library').includes('Isamaru, Hound of Konda')).toBe(!toCommand);
+      expect(g.state.seats[1]?.command.length).toBe(toCommand ? 1 : 0);
+    }
+  });
+
+  test('it stops being a creature while an opponent has cast a creature spell', () => {
+    const s = table(['Weeping Angel']);
+    s.seat(0).battlefield('Weeping Angel');
+    s.seat(1).hand(BEARS).battlefield('Forest', 'Forest');
+    const g = s.at('precombatMain', { active: 1 }).build();
+    g.act(1).cast(BEARS, { pay: true });
+    g.passAll();
+    const angel = getView(g.state, 0).battlefield.find((o) => o.name === 'Weeping Angel');
+    expect(angel?.types).toEqual(['artifact']);
+  });
+});
+
+describe('Blink', () => {
+  test('chapters I and III shuffle and investigate, II and IV make an Angel with the ability', () => {
+    const s = table(['Blink']);
+    s.seat(0)
+      .hand('Blink')
+      .battlefield(...LANDS);
+    s.seat(1).battlefield(BEARS);
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('Blink', { pay: true });
+    g.passAll();
+    expect(zoneNames(g, 1, 'library')).toContain(BEARS);
+    const clues = getView(g.state, 0).battlefield.filter((o) => o.name === 'Clue');
+    expect(clues.map((c) => c.controller)).toEqual([1]);
+    g.advanceTo('upkeep', { turn: 6 });
+    g.advanceTo('precombatMain');
+    g.passAll();
+    const angels = getView(g.state, 0).battlefield.filter((o) => o.name === 'Alien Angel');
+    expect(angels.map((a) => a.types)).toEqual([['artifact', 'creature']]);
+  });
+});

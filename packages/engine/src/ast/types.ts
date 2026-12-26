@@ -8253,6 +8253,10 @@ export type Effect =
        */
       readonly loseCreatureTypes?: true;
       /**
+       * "~ isn't a creature until end of turn" (Weeping Angel, CR 205.1a, 613.1d): card types the objects lose, with the subtypes only they allowed. Alone, as `loseCreatureTypes`.
+       */
+      readonly removeTypes?: readonly CardType[];
+      /**
        * "Each noncreature artifact you control becomes a 4/4 artifact creature until end of turn" (D-217, CR 613.4b, 611.2c): the same permanents also have
        * these base power and toughness (a `setPt` of the objects the selector named as the effect began: the selector is not read again, so "noncreature" does
        * not stop matching once they are creatures). Applies in the same duration.
@@ -11989,7 +11993,13 @@ export type Trigger =
    * N and became at least N (CR 714.2b); a range triggers once for each chapter reached (CR 714.2c).
    * Only a Saga (layout `saga`, subtype Saga) has chapter abilities.
    */
-  | { readonly kind: 'chapter'; readonly from: number; readonly to: number };
+  /** `only`: the chapter numbers of a symbol that skips one ("I, III", CR 714.2a): the ones between `from` and `to` that are listed. Left out, all of them. */
+  | {
+      readonly kind: 'chapter';
+      readonly from: number;
+      readonly to: number;
+      readonly only?: readonly number[];
+    };
 
 // ---- Restrictions and requirements (CR 101.2, 508.1d, 509.1b, 502.3, 701.6)
 
@@ -16955,6 +16965,7 @@ export type StaticEffect =
        */
       readonly events:
         | 'dealtByThis'
+        | 'dealtByThisToCreatures'
         | 'dealtByAttached'
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
@@ -16977,6 +16988,10 @@ export type StaticEffect =
        * matches. Required with `dealtToYourOther` and only there; it names no zone, controller, owner or stackKind (the event says them).
        */
       readonly recipients?: ObjectFilter;
+      /**
+       * "... prevent that damage and that creature's owner shuffles it into their library." (Weeping Angel, CR 615.5, 701.24): only with `events` `dealtByThisToCreatures`.
+       */
+      readonly shuffleRecipient?: true;
       /**
        * "Prevent all but 1 of that damage" (CR 615.1): the damage of an event that is more than `keep` is prevented but for `keep` of it; the damage of 0 or of `keep` or less is not
        * touched. Left out, all of it is prevented. A whole number of 1 or more.

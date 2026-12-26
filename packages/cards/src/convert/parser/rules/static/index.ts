@@ -124,6 +124,7 @@ import { CREATURES_ARE_TYPES_EVERYWHERE_RULES, SLIVER_LORDS_STATIC_RULES } from 
 import { SPELL_KEYWORD_GRANT_STATIC_RULES } from './spell-keyword-grant';
 import { STASH_PLAY_STATIC_RULES } from './stash-play';
 import { STUN_LOCK_STATIC_RULES } from './stun-lock';
+import { TEN_MASTERS_STATIC_RULES } from './ten-masters';
 import { TREASURE_SPELL_GRANT_STATIC_RULES } from './treasure-spell-grant';
 import { TURN_HISTORY_LOCK_STATIC_RULES } from './turn-history-locks';
 import { TURN_UP_DOUBLING_STATIC_RULES } from './turn-up-doubling';
@@ -336,6 +337,7 @@ export const STATIC_RULES = [
   ...UMBRA_ARMOR_GROUP_STATIC_RULES,
   // Mocking Doppelganger: "Other creatures with the same name as ~ are goaded."
   ...SAME_NAME_GOADED_STATIC_RULES,
+  ...TEN_MASTERS_STATIC_RULES,
   // Baeloth Barrityl: "Creatures your opponents control with power less than ~'s power are goaded."
   ...POWER_LESS_GOADED_STATIC_RULES,
   ...OPPONENTS_PARITY_CANT_BLOCK_STATIC_RULES,

@@ -3984,8 +3984,11 @@ export type IrStaticEffect =
   | {
       readonly kind: 'preventDamageAround';
       readonly scope: 'all' | 'combat' | 'noncombat';
+      /** Weeping Angel: the damaged creature's owner shuffles it into their library. */
+      readonly shuffleRecipient?: true;
       readonly events:
         | 'dealtByThis'
+        | 'dealtByThisToCreatures'
         | 'dealtByAttached'
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'

@@ -1,0 +1,64 @@
+/**
+ * Lowerings of the Masters of Evil deck (issues 1282-1290), group "masters".
+ */
+import type { Effect } from '@commander-arena/engine';
+import type { IrClause } from '../ir/types';
+import { arg, type Effects, failure, operand } from './clauses';
+import { objectRefOf } from './nouns';
+import type { Lowering } from './types';
+
+/**
+ * "Target creature's owner shuffles it into their library [, then investigates]." (Ominous Cemetery, Blink; CR 108.3, 701.24, 701.16a): the engine's `moveToZone` to the library,
+ * `shuffle` of the owner and, with "investigates", a Clue the owner makes.
+ */
+const OWNER_SHUFFLES_TARGET: Lowering<IrClause, Effects> = {
+  head: 'ownerShufflesTarget',
+  id: 'lower.owner-shuffles-target',
+  needs: ['effect:moveToZone', 'effect:shuffle', 'selector:target', 'selector:ownerOf'],
+  lower(clause, ctx) {
+    const objects = operand(clause, 'objects');
+    if (objects?.kind !== 'noun' || objects.det !== 'target') return failure(clause);
+    const target = objectRefOf(objects, ctx);
+    if (!target.ok) return target;
+    if (target.value.kind !== 'target') return failure(clause);
+    const owner = { kind: 'ownerOf', of: target.value } as const;
+    const effects: Effect[] = [
+      { kind: 'moveToZone', objects: target.value, to: 'library' },
+      { kind: 'shuffle', player: owner },
+    ];
+    if (arg(clause, 'investigates') !== undefined) {
+      effects.push({
+        kind: 'createToken',
+        token: { kind: 'preset', preset: 'Clue' },
+        count: 1,
+        controller: owner,
+        investigate: true,
+      });
+    }
+    return { ok: true, value: effects, rule: clause.rule };
+  },
+};
+
+/** "~ isn't a creature until end of turn" (Weeping Angel; CR 205.1a, 613.1d): the engine's `setTypes` removing the creature type from the permanent itself. */
+const SELF_ISNT_CREATURE: Lowering<IrClause, Effects> = {
+  head: 'selfIsntCreature',
+  id: 'lower.self-isnt-creature',
+  needs: ['effect:setTypes', 'selector:this'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'setTypes',
+        objects: { kind: 'this' },
+        removeTypes: ['creature'],
+        duration: 'untilEndOfTurn',
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
+export const TEN_MASTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  OWNER_SHUFFLES_TARGET,
+  SELF_ISNT_CREATURE,
+];

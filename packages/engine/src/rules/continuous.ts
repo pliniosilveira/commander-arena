@@ -103,6 +103,7 @@ function changeOf(
         return { kind: 'setTypes', subtypes: CREATURE_TYPES, additive: true };
       }
       if (node.loseCreatureTypes === true) return { kind: 'setTypes', loseCreatureTypes: true };
+      if (node.removeTypes !== undefined) return { kind: 'setTypes', remove: node.removeTypes };
       return {
         kind: 'setTypes',
         ...(node.types === undefined ? {} : { types: node.types }),
