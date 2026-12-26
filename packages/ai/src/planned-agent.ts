@@ -44,6 +44,7 @@ import { bouncesItself } from './casual-priority';
 import { controlledTurn } from './controlled-turn';
 import { isForcedAttack } from './forced-attacks';
 import { payHolding } from './heuristic-protect';
+import { wastedCounter } from './heuristic-sets';
 import {
   defenseTier,
   hasRealChoice,
@@ -1039,7 +1040,9 @@ export class PlannedAgent implements Agent {
       for (const [i, r] of plan.responses.entries()) {
         if (this.usedResponses.has(i) || !responseFires(r, top, view)) continue;
         const action = stepAction(d, { action: r.action, object: r.object, ability: r.ability });
-        if (action === null) continue;
+        // A response held back stays unused: it may still counter a later spell.
+        const card = view.seats.flatMap((s) => s.hand ?? []).find((o) => o.id === r.object);
+        if (action === null || (card !== undefined && wastedCounter(card, top))) continue;
         this.usedResponses.add(i);
         this.active = { targets: r.targets, modes: [], x: null, trigger: top.id, from: r };
         return { action, from: r };
