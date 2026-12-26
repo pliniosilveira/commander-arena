@@ -1169,6 +1169,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putOneOfTriggerCards',
     // Twilight Diviner: "create a token that's a copy of one of them" of the permanents a batch enters trigger saw (CR 603.2c, 707.2).
     'copyOneOfTriggerCards',
+    'copyEachOfTriggerCards',
     // D-145: "you may cast a spell ... from your hand without paying its mana cost", "you may play the exiled card" (CR 608.2g).
     'castFree',
     // D-350: "you may cast target instant or sorcery card from a graveyard, and mana of any type can be spent to cast that spell. If that spell would be put into a graveyard, exile it instead" (CR 608.2g, 609.4b).
@@ -6898,6 +6899,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   mayPlayCounterCard: true,
   putOneOfTriggerCards: true,
   copyOneOfTriggerCards: true,
+  copyEachOfTriggerCards: true,
   fight: true,
   castFree: true,
   castCard: true,

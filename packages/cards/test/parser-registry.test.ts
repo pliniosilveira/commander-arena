@@ -146,9 +146,13 @@ const asChapter = permanent((e) => `${e} — You gain 1 life.`);
 const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
+  'effect.copy-each-entered': permanent(
+    (e) => `Whenever one or more tokens your opponents control enter, ${e}.`,
+  ),
   'effect.lead-gains-keywords-and-quoted': spell((e) => `${e}`),
   'effect.exile-one-of-each': permanent((e) => `III — You may ${e}. If you do, draw a card.`),
   'trigger.cast-or-activate-self': whenever,
+  'trigger.opponents-tokens-enter': whenever,
   'static.draw-from-bottom': asIs,
   'static.first-spell-from-elsewhere-has-demonstrate': asIs,
   // The Sagas and Missy group.

@@ -181,7 +181,13 @@ function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
  * "create five of those tokens instead" makes more of.
  */
 function noteTokensMade(effects: readonly Effect[], ctx: LowerContext): void {
-  const MAKES = ['createToken', 'createCopies', 'populate', 'copyOneOfTriggerCards'];
+  const MAKES = [
+    'createToken',
+    'createCopies',
+    'populate',
+    'copyOneOfTriggerCards',
+    'copyEachOfTriggerCards',
+  ];
   if (effects.some((e) => MAKES.includes(e.kind))) {
     ctx.tokensMade = true;
     const [only, gain, ...rest] = effects;

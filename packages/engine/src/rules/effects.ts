@@ -5066,6 +5066,28 @@ function runEffect(
         ],
       );
 
+    case 'copyEachOfTriggerCards': {
+      // CR 603.2c, 608.2c, 707.2 (Kambal): a copy of each permanent of the batch, read as it is or as it last was (CR 608.2h), all of them one creation (CR 111.2, 616.1).
+      const parts = (res.triggerCards ?? []).flatMap((id) => {
+        const definition = tokenDefinitionOf(
+          state,
+          { kind: 'copyOf', object: { kind: 'moved' } },
+          { ...ctx, moved: [id] },
+          targets,
+        );
+        return definition === null ? [] : [{ definition, count: 1, original: true }];
+      });
+      if (parts.length === 0) return done(state);
+      const made = makeSettled(state, res, res.controller, parts, effect.tapped === true, flow);
+      if (made.kind === 'asked') return asking(state, made);
+      return {
+        ...done(made.state, made.events, made.front),
+        lastMoved: made.created,
+        createdTokens: [...(res.createdTokens ?? []), ...made.created],
+        performed: made.created.length,
+      };
+    }
+
     case 'populate':
       // CR 701.36 (D-627): the choice of the creature token and its copy come up as the instruction runs (rules/populate.ts).
       return done(

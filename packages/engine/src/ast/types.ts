@@ -5874,6 +5874,12 @@ export type Effect =
    */
   | { readonly kind: 'copyOneOfTriggerCards' }
   /**
+   * "For each of them, create a tapped token that's a copy of it." (Kambal, Profiteering Mayor; CR 603.2c, 608.2c, 608.2h, 707.2, 111.4): one token for each permanent of the batch an
+   * `entersBatch` trigger saw enter, a copy of that permanent as it is or as it last was, all created by one instruction at once. The controller of the effect creates them;
+   * `tapped`: they enter tapped. Only in such a trigger.
+   */
+  | { readonly kind: 'copyEachOfTriggerCards'; readonly tapped?: true }
+  /**
    * "For each player, you choose from among the permanents that player controls an artifact, a creature, an enchantment, and a planeswalker. Then each player
    * sacrifices all other nonland permanents they control" (Tragic Arrogance; CR 608.2d, 701.21a, 101.4, D-231): the controller of the effect chooses, for each player
    * (the active player first) and each type of `types` in order, one permanent of that type the player controls (none when there is none; the same permanent may be

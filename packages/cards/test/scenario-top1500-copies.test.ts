@@ -289,7 +289,7 @@ describe('Anim Pakal (CR 508.4, 603.2c, 608.2h)', () => {
     g.expect.counters(ANIM.definition.name, { '+1/+1': 1 });
     // The controller chooses what each Gnome attacks.
     g.expect.pending('chooseOption', 0);
-    const pending = g.state.pending as { options: string[] };
+    const pending = g.state.pending as unknown as { options: string[] };
     g.act(0).chooseOption(pending.options.at(-1) as string);
     expect(gnomes(g)).toHaveLength(1);
   });
@@ -302,7 +302,9 @@ describe('Anim Pakal (CR 508.4, 603.2c, 608.2h)', () => {
     g.act(1).cast(BOLT.name, { targets: [ANIM.definition.name], pay: true });
     g.passAll();
     for (let i = 0; i < 4 && g.state.pending?.kind === 'chooseOption'; i += 1) {
-      g.act(0).chooseOption((g.state.pending as { options: string[] }).options[0] as string);
+      g.act(0).chooseOption(
+        (g.state.pending as unknown as { options: string[] }).options[0] as string,
+      );
     }
     g.passAll();
     g.expect.zone(ANIM.definition.name, 'graveyard');
@@ -402,5 +404,76 @@ describe('Kediss (CR 903.3, 120.3, 510.2)', () => {
     g.advanceTo('postcombatMain');
     g.expect.life(1, 38);
     g.expect.life(2, 40);
+  });
+});
+
+const KAMBAL = real('Kambal, Profiteering Mayor');
+const SWARM = parsed(
+  'SYNTHETIC Quiet Swarm',
+  'Instant',
+  'Create two 1/1 green Saproling creature tokens.',
+  { manaCost: '{0}' },
+);
+const WRATH = parsed('SYNTHETIC Quiet Wrath', 'Instant', 'Destroy all creatures.', {
+  manaCost: '{0}',
+});
+
+describe('Kambal (CR 603.2c, 608.2h, 707.2)', () => {
+  function kambal(seats: 3 | 4) {
+    let b = scenario({ seats }).define(KAMBAL.definition).define(SWARM).define(WRATH);
+    b = b
+      .seat(0)
+      .library(...FILLER)
+      .hand(WRATH.name)
+      .battlefield(KAMBAL.definition.name);
+    b = b
+      .seat(1)
+      .library(...FILLER)
+      .hand(SWARM.name, SWARM.name);
+    b = b.seat(2).library(...FILLER);
+    if (seats === 4) b = b.seat(3).library(...FILLER);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  }
+  const tokensOf = (g: ReturnType<typeof kambal>, seat: number) =>
+    Object.values(g.state.objects).filter(
+      (o) => o.card === null && o.zone === 'battlefield' && o.owner === seat,
+    );
+
+  test('read', () => {
+    expect(KAMBAL.support.status).toBe('supported');
+    expect(validateCard(KAMBAL.definition)).toEqual([]);
+  });
+
+  test.each([3, 4] as const)('%i seats: tapped copies, a drain, and only once a turn', (seats) => {
+    const g = kambal(seats);
+    g.act(0).pass();
+    g.act(1).cast(`${SWARM.name}[0]`, { pay: true });
+    g.passAll();
+    expect(tokensOf(g, 1)).toHaveLength(2);
+    const mine = tokensOf(g, 0);
+    expect(mine).toHaveLength(2);
+    expect(mine.every((o) => o.tapped)).toBe(true);
+    // The two copies entered together: one drain (CR 603.2c).
+    g.expect.life(0, 41);
+    for (let seat = 1; seat < seats; seat += 1) g.expect.life(seat as 1 | 2 | 3, 39);
+    g.act(0).pass();
+    g.act(1).cast(SWARM.name, { pay: true });
+    g.passAll();
+    expect(tokensOf(g, 1)).toHaveLength(4);
+    expect(tokensOf(g, 0)).toHaveLength(2);
+  });
+
+  test('a token that left before the ability resolves is still copied (CR 608.2h)', () => {
+    const g = kambal(3);
+    g.act(0).pass();
+    g.act(1).cast(`${SWARM.name}[0]`, { pay: true });
+    g.pass(1);
+    g.pass(2);
+    g.pass(0);
+    // The tokens are on the battlefield and the ability is on the stack: destroy every creature, Kambal too.
+    g.act(0).cast(WRATH.name, { pay: true });
+    g.passAll();
+    expect(tokensOf(g, 1)).toHaveLength(0);
+    expect(tokensOf(g, 0)).toHaveLength(2);
   });
 });
