@@ -379,6 +379,7 @@ import { QUANDRIX_D2_LOWERINGS } from './quandrix-d2';
 import { QUANDRIX_G_LOWERINGS } from './quandrix-g';
 import { QUICK_DRAW_LOWERINGS } from './quick-draw';
 import { RAMP_LANDS_LOWERINGS } from './ramp-lands';
+import { RANDOM_NUMBER_MILL_CAST_LOWERINGS } from './random-number-mill-cast';
 import { RANDOM_OPPONENT_LOWERINGS } from './random-opponent';
 import { RANDOM_TAKEOVER_LOWERINGS } from './random-takeover';
 import { RECRUIT_LOWERINGS } from './recruit';
@@ -5504,6 +5505,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Quandrix Unlimited deck, group D2: reveal X cards or until X cards of a kind, the cards of the kind onto the battlefield tapped.
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
+  ...RANDOM_NUMBER_MILL_CAST_LOWERINGS,
   CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
   // Whispersteel Dagger: "you may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color".
   MAY_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD,

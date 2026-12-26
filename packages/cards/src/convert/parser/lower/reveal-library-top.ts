@@ -125,7 +125,16 @@ const REVEAL_PUT_ONTO: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Exile the top card of your library. You may put that card into your hand unless ... Repeat this process until ..." (Tainted Pact, CR 701.13, 608.2d): the engine's `exileTopOrTake`. */
+const EXILE_TOP_UNTIL_TAKEN: Lowering<IrClause, Effects> = {
+  head: 'exileTopUntilTaken',
+  id: 'lower.exile-top-until-taken',
+  needs: ['effect:exileTopOrTake'],
+  lower: (clause) => ({ ok: true, value: [{ kind: 'exileTopOrTake' }], rule: clause.rule }),
+};
+
 export const REVEAL_LIBRARY_TOP_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  EXILE_TOP_UNTIL_TAKEN,
   REVEAL_UNTIL_ALL_HAND,
   REVEAL_TOP_PLAY_FREE,
   REVEAL_PUT_ONTO,
@@ -145,4 +154,5 @@ export const REVEAL_LIBRARY_TOP_NEEDS: readonly FeatureRef[] = [
   'effect:exile',
   'effect:lookAtTop',
   'effect:grantAbility',
+  'effect:exileTopOrTake',
 ];

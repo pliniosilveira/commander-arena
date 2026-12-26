@@ -338,6 +338,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'revealUntilGraveyard',
     // Treasure Hunt (CR 701.20a, 608.2c): "Reveal cards ... until you reveal a nonland card, then put all cards revealed this way into your hand" (`revealUntil` with `rest: 'hand'`).
     'revealUntilRestHand',
+    // Demonic Consultation (CR 701.13, 701.20a): "... and exile all other cards revealed this way" (`revealUntil` with `rest: 'exile'`).
+    'revealUntilRestExile',
     // Issue 102 (Consuming Aberration): "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (`revealUntil` with `perPlayer`).
     'revealUntilEachPlayer',
     // CR 401.4, 608.2d: "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (`putFromHandOnBottom` with `anyNumber`).
@@ -985,6 +987,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyCardByIdAndCast',
     // D-660: "each player exiles cards from the top of their library until they exile a nonland card" and "an opponent chooses a nonland card exiled this way".
     'exileUntilFound',
+    // Tainted Pact (CR 701.13): exile the top card, take it or go on (`exileTopOrTake`).
+    'exileTopOrTake',
     'opponentChoosesCard',
     // Grand Larceny deck, group B (Extract Brain, Silent-Blade Oni): "target opponent chooses X cards from their hand" and "look at that player's hand".
     'handCards',
@@ -2382,6 +2386,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyChooseOne',
     // D-489, D-656: "creatures named ~" (`ObjectFilter.named`).
     'named',
+    // Tibalt's Trickery: "a different name than that spell" (`ObjectFilter.differentNameFrom`) and a number picked at random (`chooseNumber.atRandom`).
+    'differentNameFrom',
+    'chooseNumberAtRandom',
     // D-652: "for each opponent, create two 3/3 tokens that attack that opponent this turn if able" (`createToken.forEachOpponent`).
     'tokensPerOpponent',
     // Three Dog, Galaxy News DJ (CR 303.4f): "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" (`createToken.attachToEach`).
@@ -2629,6 +2636,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countKicks',
     // Hylda group 3 (CR 115.1, 601.2c): "any number of target tapped creatures with different controllers" (`TargetSpec.differentControllers`).
     'differentControllers',
+    // Agadeem's Awakening (CR 115.1, 202.3): "that each have a different mana value" (`TargetSpec.differentManaValues`).
+    'differentManaValues',
     // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`).
     'singleGraveyard',
     // Guff Rewrites History (CR 115.1, 601.2c): "for each player, choose target ... that player controls" (`TargetSpec.everyController`).
@@ -4154,6 +4163,8 @@ export const ABILITY_FEATURES = [
   'revealUntilGraveyard',
   /** "Reveal cards from the top of your library until you reveal a nonland card, then put all cards revealed this way into your hand" (Treasure Hunt, CR 701.20a, 608.2c): the engine's `revealUntil` with `put: 'hand'` and `rest: 'hand'`. */
   'revealUntilRestHand',
+  /** "Put that card into your hand and exile all other cards revealed this way" (CR 701.13, 701.20a): the engine's `revealUntil` with `put: 'hand'` and `rest: 'exile'`. */
+  'revealUntilRestExile',
   /** "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (issue 102, CR 701.20, 101.4): the engine's `revealUntil` with `perPlayer` and `rest: 'graveyard'`. */
   'revealUntilEachPlayer',
   /** "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (CR 401.4, 608.2d): the engine's `putFromHandOnBottom` with `anyNumber`, the cards put being `moved`. */
@@ -4802,6 +4813,10 @@ export const SELECTOR_KINDS = [
   'copyChooseOne',
   /** "Creatures named Leitmotif Composer" (CR 201.2, D-489, D-656): the engine's `ObjectFilter.named`, the name of the objects as they are now. */
   'named',
+  /** "A card with a different name than that spell" (CR 201.2, Tibalt's Trickery): the engine's `ObjectFilter.differentNameFrom`. */
+  'differentNameFrom',
+  /** "Choose 1, 2, or 3 at random": the engine's `chooseNumber.atRandom`. */
+  'chooseNumberAtRandom',
   /** "For each opponent, create two 3/3 tokens that attack that opponent this turn if able" (CR 111.2, 508.1d, D-652): the engine's `createToken.forEachOpponent`. */
   'tokensPerOpponent',
   /** "For each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" (CR 303.4f, 111.2; Three Dog, Galaxy News DJ): the engine's `createToken.attachToEach`. */
@@ -5103,6 +5118,8 @@ export const SELECTOR_KINDS = [
   'countKicks',
   /** "Any number of target tapped creatures with different controllers" (CR 115.1, 601.2c, Hylda group 3): the engine's `TargetSpec.differentControllers`. */
   'differentControllers',
+  /** "Any number of target creature cards that each have a different mana value X or less" (CR 115.1, 601.2c, Agadeem's Awakening): the engine's `TargetSpec.differentManaValues`. */
+  'differentManaValues',
   /** "Up to two target cards from a single graveyard" (CR 115.1, 404.1, Waste Management): the engine's `TargetSpec.singleGraveyard`, every target is in the graveyard of one player. */
   'singleGraveyard',
   /** "For each player, choose target nonland permanent that player controls" (CR 115.1, 601.2c, Guff Rewrites History): the engine's `TargetSpec.everyController`, a target for each player who has a legal one. */
@@ -6444,6 +6461,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   putOnTopByPlayer: true,
   revealUntilGraveyard: true,
   revealUntilRestHand: true,
+  revealUntilRestExile: true,
   revealUntilEachPlayer: true,
   putFromHandOnBottomAny: true,
   putFromHandOnBottomCount: true,
@@ -6807,6 +6825,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   copyCardAndCast: true,
   copyCardByIdAndCast: true,
   exileUntilFound: true,
+  exileTopOrTake: true,
   opponentChoosesCard: true,
   handCards: true,
   exilePiles: true,

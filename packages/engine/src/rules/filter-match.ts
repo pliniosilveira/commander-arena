@@ -633,7 +633,13 @@ export function matchesFilterWith(
   // CR 201.2, 201.4, 608.2d (Predict, Conundrum Sphinx): "with the chosen name": the name "you" (the player the filter is read for) chose as this resolved; no name chosen matches nothing.
   if (filter.chosenName === true) {
     const chosen = ctx.chosenCardNames?.find((c) => c.seat === ctx.controller)?.name;
-    if (chosen === undefined || d.name === '' || d.name !== chosen) return false;
+    // CR 201.2, 709.4a: a split card has both of its names, so either half names it.
+    if (
+      chosen === undefined ||
+      d.name === '' ||
+      (d.name !== chosen && d.name?.split(' // ').includes(chosen) !== true)
+    )
+      return false;
   }
   // CR 607.2d, 201.2 (Day of the Moon): a name the source of the ability chose and keeps.
   if (filter.nameChosenBySource === true) {
@@ -1181,6 +1187,12 @@ export function matchesFilterWith(
   if (filter.powerAtMostX === true) {
     if (d.power === null || d.power === undefined) return false;
     if (ctx.x === undefined ? ctx.xUnannounced !== true : d.power > ctx.x) return false;
+  }
+  // CR 201.2, 201.2a, 709.4a (Tibalt's Trickery): the two have no name in common. A reference the caller did not work out fails closed.
+  if (filter.differentNameFrom !== undefined) return false;
+  if (filter.notNamed !== undefined && filter.notNamed !== '') {
+    const theirs = filter.notNamed.split(' // ');
+    if ((d.name ?? '').split(' // ').some((n) => theirs.includes(n))) return false;
   }
   // CR 201.2, 608.2c (Echoing Return): "with the same name as that card": the name of the object the effect names.
   if (filter.sameNameAs !== undefined) {

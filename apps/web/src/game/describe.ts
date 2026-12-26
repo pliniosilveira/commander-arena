@@ -1284,6 +1284,22 @@ export function describeEvent(
           'CR 701.23',
         );
       }
+      // Tainted Pact (CR 608.2d): take the exiled card, or go on to the next.
+      if (
+        asking?.kind === 'confirmOptional' &&
+        asking.purpose === 'takeExiled' &&
+        asking.source === event.source
+      ) {
+        return line(
+          'major',
+          event.accepted
+            ? `${who(event.seat)} ${verb(event.seat, 'take', 'takes')} the exiled card (${asking.sourceName}).`
+            : `${who(event.seat)} ${verb(event.seat, 'exile', 'exiles')} another card (${asking.sourceName}).`,
+          event.seat,
+          [],
+          'CR 608.2d',
+        );
+      }
       // "You may pay ... or it enters tapped" (CR 614.12): the question is about an object that is
       // still in the hand or on the stack, so the line is worded from the answer and the cost the
       // decision carried, never by resolving `event.source`.
@@ -1525,6 +1541,16 @@ export function describeEvent(
         return line(
           'major',
           `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} the number ${event.option} for ${label(event.source)}.`,
+          event.seat,
+          [],
+          'CR 608.2d',
+        );
+      }
+      // Tibalt's Trickery: "Choose 1, 2, or 3 at random": nobody chose it.
+      if (event.purpose === 'randomNumber') {
+        return line(
+          'major',
+          `The number ${event.option} is chosen at random for ${label(event.source)}.`,
           event.seat,
           [],
           'CR 608.2d',

@@ -2028,6 +2028,16 @@ export type Instruction =
       readonly seat?: SeatId;
     }
   /**
+   * `exileTopOrTake` (Tainted Pact, CR 701.13, 608.2d): the names exiled so far, and the card exiled last while the controller is asked whether to take it (a `confirmOptional` decision
+   * of purpose `takeExiled`); `answer` is null until then. A new instruction with a null `card` exiles the next one.
+   */
+  | {
+      readonly kind: 'exileTopOrTake';
+      readonly names: readonly string[];
+      readonly card: ObjectId | null;
+      readonly answer: boolean | null;
+    }
+  /**
    * `chooseCardName` (CR 201.4, 608.2d, 101.4): `seat` chooses a card name, null until then, asked as a `chooseOption` decision of purpose `resolvingCardName`. The answer is added to
    * `ResolutionContext.chosenCardNames` under `seat`. "Each player chooses a card name" is one of these for each player, in the order of CR 101.4.
    */

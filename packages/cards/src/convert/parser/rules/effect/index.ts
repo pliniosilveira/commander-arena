@@ -489,6 +489,7 @@ import { QUANDRIX_E_EFFECT_RULES } from './quandrix-e';
 import { QUANDRIX_G_EFFECT_RULES } from './quandrix-g';
 import { QUICK_DRAW_EFFECT_RULES, QUICK_DRAW_FIRST_EFFECT_RULES } from './quick-draw';
 import { RAMP_LANDS_EFFECT_RULES } from './ramp-lands';
+import { RANDOM_NUMBER_MILL_CAST_EFFECT_RULES } from './random-number-mill-cast';
 import { RANDOM_OPPONENT_DAMAGE_RULE, RANDOM_OPPONENT_EFFECT_RULES } from './random-opponent';
 import { RANDOM_OPPONENT_GRAVEYARD_EFFECT_RULES } from './random-opponent-graveyard';
 import { RANDOM_PILES_EFFECT_RULES } from './random-piles';
@@ -505,6 +506,7 @@ import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-abil
 import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
 import { RETURN_AS_CREATURES_EFFECT_RULES } from './return-as-creatures-if-x';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
+import { RETURN_DIFFERENT_MANA_VALUES_EFFECT_RULES } from './return-different-mana-values';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
 import { RETURN_ONE_OF_THEM_EFFECT_RULES } from './return-one-of-them';
@@ -3013,6 +3015,8 @@ export const EFFECT_RULES = [
   // Kaito, Dancing Shadow: "return one of them to its owner's hand" and the loyalty permission.
   ...RETURN_ONE_OF_THEM_EFFECT_RULES,
   ...TURN_MANA_TRIGGER_EFFECT_RULES,
+  ...RETURN_DIFFERENT_MANA_VALUES_EFFECT_RULES,
+  ...RANDOM_NUMBER_MILL_CAST_EFFECT_RULES,
   // Issue 209: "choose a card name" (Predict), "each player chooses a card name. Then ..." (Conundrum Sphinx), Duskmantle Seer's reveal.
   ...CARD_NAMES_EFFECT_RULES,
   ...ADDITIONAL_LAND_EFFECT_RULES,

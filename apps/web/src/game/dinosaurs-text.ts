@@ -140,6 +140,10 @@ export function fightText(
  * rest on the bottom of your library in a random order." (D-145, CR 701.20). Null when the filter cannot be said.
  */
 export function revealUntilText(effect: Extract<Effect, { kind: 'revealUntil' }>): string | null {
+  // CR 701.13, 201.4 (Demonic Consultation): the card with the chosen name, the rest exiled.
+  if (effect.filter.chosenName === true && effect.rest === 'exile') {
+    return 'Reveal cards from the top of your library until you reveal a card with the chosen name. Put it into your hand and exile the other cards revealed this way';
+  }
   const card = cardNoun(effect.filter);
   if (card === null) return null;
   // D-665 (CR 701.13): the card found is exiled.

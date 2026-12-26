@@ -248,6 +248,8 @@ export interface IrNoun extends IrNode {
   readonly anyNumber?: true;
   /** "any number of target tapped creatures with different controllers" (Hylda group 3, CR 115.1, 601.2c): with `anyNumber` on a target, no two of them have the same controller. */
   readonly differentControllers?: true;
+  /** "any number of target creature cards that each have a different mana value X or less" (Agadeem's Awakening, CR 115.1, 202.3): with `anyNumber` on a target (the engine's `TargetSpec.differentManaValues`). */
+  readonly differentManaValues?: true;
   /** "any number of target creatures with equal toughness" (V.A.T.S., CR 115.1, 601.2c): with `anyNumber` on a target, all of them have the same toughness. */
   readonly equalToughness?: true;
   /** "Two target creatures you control that share a creature type" (Secret Tunnel, CR 115.1, 205.3m): the targets have a creature type in common (the engine's `shareCreatureType`). */

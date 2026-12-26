@@ -179,8 +179,18 @@ export function groupOf(spec: TargetChoiceSpec, target: ChosenTarget): SeatId | 
 }
 
 /**
- * The picks with `target` in place of the target of the same group already chosen in a slot that takes one target for each group
- * (`onePerGroup`); null when no such slot is involved, or no target of that group is chosen yet.
+ * What two targets of one slot may not share: the group of a slot with one target for each player (`onePerGroup`), the mana value of a slot whose targets each have a different one
+ * (`differentManaValues`, CR 202.3); undefined for any other slot.
+ */
+function exclusiveKey(spec: TargetChoiceSpec, target: ChosenTarget): number | undefined {
+  if (spec.onePerGroup === true) return groupOf(spec, target);
+  if (spec.differentManaValues !== true || target.kind !== 'object') return undefined;
+  const found = spec.legal.find((l) => sameTarget(l, target));
+  return found?.kind === 'object' ? found.manaValue : undefined;
+}
+
+/**
+ * The picks with `target` in place of the target with the same `exclusiveKey` already chosen in its slot; null when no such slot is involved, or no target of that group is chosen yet.
  */
 function swapSameGroup(
   specs: readonly TargetChoiceSpec[],
@@ -189,10 +199,10 @@ function swapSameGroup(
   specId: string | undefined,
 ): readonly ChosenTarget[] | null {
   for (const spec of specs) {
-    if (spec.onePerGroup !== true || (specId !== undefined && spec.specId !== specId)) continue;
-    const group = groupOf(spec, target);
+    if (specId !== undefined && spec.specId !== specId) continue;
+    const group = exclusiveKey(spec, target);
     if (group === undefined) continue;
-    const same = picks.find((p) => p.specId === spec.specId && groupOf(spec, p) === group);
+    const same = picks.find((p) => p.specId === spec.specId && exclusiveKey(spec, p) === group);
     if (same === undefined) continue;
     const chosen: ChosenTarget =
       target.kind === 'object'
@@ -277,7 +287,13 @@ export function clickableTargets(
   };
   // A slot that takes one target for each player stays open to a swap (D-149).
   for (const s of slotStatuses(specs, picks)) {
-    if (!s.full || s.spec.onePerGroup === true || swappable(s.spec)) s.spec.legal.forEach(add);
+    if (
+      !s.full ||
+      s.spec.onePerGroup === true ||
+      s.spec.differentManaValues === true ||
+      swappable(s.spec)
+    )
+      s.spec.legal.forEach(add);
   }
   picks.forEach(add);
   return { objects, seats };

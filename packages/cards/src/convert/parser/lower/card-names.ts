@@ -71,8 +71,21 @@ const EACH_PLAYER_REVEALS_LOSES_MANA_VALUE_TO_HAND: Lowering<IrClause, Effects> 
   }),
 };
 
+/** "Reveal cards ... until you reveal a card with the chosen name. Put that card into your hand and exile all other cards revealed this way" (CR 201.4, 701.13, 701.20a). */
+const REVEAL_UNTIL_CHOSEN_NAME: Lowering<IrClause, Effects> = {
+  head: 'revealUntilChosenName',
+  id: 'lower.reveal-until-chosen-name',
+  needs: ['effect:revealUntil', 'ability:revealUntilRestExile', 'selector:chosenName'],
+  lower: (clause) => ({
+    ok: true,
+    value: [{ kind: 'revealUntil', filter: { chosenName: true }, put: 'hand', rest: 'exile' }],
+    rule: clause.rule,
+  }),
+};
+
 export const CARD_NAMES_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CHOOSE_CARD_NAME,
   EACH_PLAYER_NAMES_THEN_REVEALS_TOP,
   EACH_PLAYER_REVEALS_LOSES_MANA_VALUE_TO_HAND,
+  REVEAL_UNTIL_CHOSEN_NAME,
 ];

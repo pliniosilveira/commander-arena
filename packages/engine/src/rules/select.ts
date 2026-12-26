@@ -1221,7 +1221,7 @@ export function legalTargets(
       : withToughness;
   // CR 202.3 (Rampaging Yao Guai): the mana value each object has now, for the total of the targets chosen.
   const withManaValue =
-    spec.totalManaValueAtMost === undefined
+    spec.totalManaValueAtMost === undefined && spec.differentManaValues !== true
       ? withTypes
       : withTypes.map((t) =>
           t.kind === 'object' ? { ...t, manaValue: manaValueOfObject(state, t.id) } : t,

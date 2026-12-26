@@ -179,6 +179,23 @@ function withOwnedTargets(d: TargetsDecision, action: Action): Action {
   return { ...action, targets };
 }
 
+/** "That each have a different mana value" (CR 601.2c, 202.3): of each mana value among the legal targets the card with the most power, at most the slot's maximum. */
+function chooseEachManaValue(
+  view: GameView,
+  spec: TargetsDecision['specs'][number],
+): ChosenTarget[] {
+  const best = new Map<number, { t: ChosenTarget; power: number }>();
+  for (const t of spec.legal) {
+    if (t.kind !== 'object') continue;
+    const card = findObject(view, t.id);
+    const power = card === undefined ? 0 : powerOf(card);
+    const value = t.manaValue ?? 0;
+    const held = best.get(value);
+    if (held === undefined || power > held.power) best.set(value, { t, power });
+  }
+  return [...best.values()].slice(0, spec.max).map((b) => b.t);
+}
+
 /** Fills every slot with the best-scored legal targets: opponent first, any legal one otherwise. */
 export function chooseTargets(view: GameView, d: TargetsDecision): Action {
   const action = withOwnedTargets(d, withOtherTargets(d, chooseTargetsOf(view, d)));
@@ -233,6 +250,11 @@ function chooseTargetsOf(view: GameView, d: TargetsDecision): Action {
   const targets: ChosenTarget[] = [];
   const bite = isBiteSpell(view, d);
   for (const spec of d.specs) {
+    // Agadeem's Awakening (CR 601.2c): its own creature cards come back, the best of each mana value.
+    if (spec.differentManaValues === true) {
+      targets.push(...chooseEachManaValue(view, spec));
+      continue;
+    }
     // D-131: the creature that deals the damage is the agent's strongest one.
     const dealer = bite ? strongestOwnCreature(view, spec.legal) : null;
     if (dealer !== null) {

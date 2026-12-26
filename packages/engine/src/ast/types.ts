@@ -1777,6 +1777,13 @@ export interface ObjectFilter {
    */
   readonly named?: string;
   /**
+   * "A card with a different name than that spell" (Tibalt's Trickery; CR 201.2, 201.2a, 608.2h, 709.4a): the object shares no name with the object the reference names, as it is or
+   * as it last was. Read only in the filter of `exileUntilFound` and of `castFree` of a resolving effect, which work the name out (`notNamed`) as they start.
+   */
+  readonly differentNameFrom?: ObjectRef;
+  /** The object shares no name with this text; '' (a spell with no name) shares none with anything. What `differentNameFrom` becomes while it is read. */
+  readonly notNamed?: string;
+  /**
    * "A card with the chosen name" (Predict), "the card a player revealed has the name they chose" (Conundrum Sphinx) (CR 201.2, 201.4, 608.2d): the object's name (as `named` reads it) is the
    * card name a `chooseCardName` earlier in the same resolution had the player this filter is read for ("you") choose. Matches nothing when that player chose no name. Read only in a
    * resolving effect after such a choice.
@@ -3145,6 +3152,11 @@ export interface TargetSpec {
    * or `upToThatMany` it is refused. The controllers are read as the targets are chosen; a later change of control does not make a target illegal (CR 608.2b reads only the filter).
    */
   readonly differentControllers?: true;
+  /**
+   * "Any number of target creature cards that each have a different mana value X or less" (CR 115.1, 601.2c, 202.3, Agadeem's Awakening): no two targets of this slot have the same
+   * mana value (the limit X or less is the filter's). A rule of the choice: a target that stays legal by itself stays a target. Only with `anyNumber` on an `object` slot.
+   */
+  readonly differentManaValues?: true;
   /**
    * "Exile up to two target cards from a single graveyard" (CR 115.1, 601.2c, 404.1, Waste Management): every target of this slot is a card in the graveyard of one player, the same one
    * for all of them (the opposite of `differentControllers`). `what` is an `object` filter on graveyard cards; with `onePerOpponent`, `differentControllers`, `ownedByTarget`, `divide`,
@@ -4771,7 +4783,13 @@ export type Effect =
    * included (a `chooseX` decision of purpose `chooseNumber`, asked even when only one number could be chosen: the choice is the player's). The number is what
    * `powerAtLeastChosenNumber` of an object filter reads in the instructions after it, in the same resolution.
    */
-  | { readonly kind: 'chooseNumber'; readonly min: number; readonly max: number }
+  | {
+      readonly kind: 'chooseNumber';
+      readonly min: number;
+      readonly max: number;
+      /** "Choose 1, 2, or 3 at random" (Tibalt's Trickery): nobody is asked, the seeded generator picks the number. */
+      readonly atRandom?: true;
+    }
   /**
    * "Add X mana in any combination of {R} and/or {G}, where X is the number of creatures you control." (Xenagos, the Reveler, CR 106.1b, 608.2d, 107.3c): an effect (not a mana ability: it
    * uses the stack) that adds `amount` mana, read as the effect runs, each of the first or the second color: the controller chooses how many of the first (a whole number from 0 to the amount,
@@ -10169,7 +10187,11 @@ export type Effect =
        * `hand` (Treasure Hunt, CR 701.20a, 608.2c: "then put all cards revealed this way into your hand"): every card revealed that was not found goes into the hand too. Only with
        * `put: 'hand'` and the controller's own library (no `from`).
        */
-      readonly rest?: 'stay' | 'bottomChosen' | 'graveyard' | 'hand';
+      /**
+       * `exile` (CR 701.13, 701.20a, Demonic Consultation: "Put that card into your hand and exile all other cards revealed this way"): every card revealed that was not found is exiled face up;
+       * a library with no match is revealed to its end and all of it is exiled. Only with `put: 'hand'` and the controller's own library.
+       */
+      readonly rest?: 'stay' | 'bottomChosen' | 'graveyard' | 'hand' | 'exile';
       /**
        * "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (issue 102, Consuming Aberration; CR 701.20,
        * 101.4): the effect is done for every player `from` names, in the order it names them, each with their own library. Only with `from`, `put` `graveyard` and `rest` `graveyard` (no
@@ -10185,6 +10207,12 @@ export type Effect =
    * players in turn order. A card that left its library since (the one that was assimilated) is a new object and is not one of them. Needs a `revealUntil` before it (`validateCard`).
    */
   | { readonly kind: 'bottomRevealed' }
+  /**
+   * "Exile the top card of your library. You may put that card into your hand unless it has the same name as another card exiled this way. Repeat this process until you put a card into your
+   * hand or you exile two cards with the same name, whichever comes first." (Tainted Pact, CR 701.13, 201.2, 608.2d): the controller exiles their top card; if its name is new they may take
+   * it (ending the effect), else the next is exiled; a repeated name or an empty library ends it (`rules/exile-top-or-take.ts`).
+   */
+  | { readonly kind: 'exileTopOrTake' }
   /**
    * "Assimilate that card" (keyword action of the Star Trek Borg cards; the reminder text is the rule: "To assimilate a card, put it onto the battlefield under your control with a +1/+1 counter. It's a Borg
    * artifact creature and loses all other creature types."; for a permanent: "Gain control of it and put a +1/+1 counter on it. ..."): each object `what` names is assimilated by the controller of the
