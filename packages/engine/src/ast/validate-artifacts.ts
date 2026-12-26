@@ -446,6 +446,7 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
       }
       return true;
     }
+    case 'spendManaAsAnyColor': // Chromatic Orrery (CR 609.4b): nothing to say besides its kind.
     case 'abilitiesPayAsAnyColor':
       // Manascape Refractor (CR 609.4b): the permanent's own ability, with nothing to say besides its kind.
       return true;

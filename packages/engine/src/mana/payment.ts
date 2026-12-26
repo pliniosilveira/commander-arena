@@ -149,6 +149,8 @@ interface Entry {
   readonly anyColor: boolean;
   /** Grell Philosopher (CR 609.4b): only its blue mana pays any colored symbol of the cost. */
   readonly blueAnyColor: boolean;
+  /** `PaymentRequest.anyColorMana` (Chromatic Orrery): the mana, colorless included, pays a colored symbol of any color. */
+  readonly anyMana: boolean;
 }
 
 interface Item {
@@ -386,6 +388,7 @@ function buildItems(
           types: mana.sourceTypes ?? [],
           anyColor: spendsAnyColor(request),
           blueAnyColor: spendsBlueAsAnyColor(request),
+          anyMana: request.anyColorMana === true,
         },
       ],
       maxYield: 1,
@@ -463,6 +466,7 @@ function buildItems(
           types: source.types ?? [],
           anyColor: spendsAnyColor(request),
           blueAnyColor: spendsBlueAsAnyColor(request),
+          anyMana: request.anyColorMana === true,
         };
       };
       const usable = (colors: readonly ManaColor[]): boolean =>
@@ -525,8 +529,15 @@ function unitDims(
 ): number[] {
   // Mana that pays generic mana only (Improvise, Delve, a colorless creature's convoke).
   const dims = entry.genericOnly ? [] : [colorDim(color)];
+  // CR 609.4b (Chromatic Orrery): every mana, colorless included, is spent as though it were mana of any color; {C} still takes colorless mana only.
+  if (entry.anyMana && !entry.genericOnly) {
+    for (const other of COLOR_DIMS) {
+      if (other !== 'C' && other !== color) dims.push(colorDim(other));
+    }
+  }
   // CR 609.4b (issue 144): mana as though it were mana of any color pays a symbol of any color, not {C}; colorless mana is no color.
   if (
+    !entry.anyMana &&
     (entry.anyColor || (entry.blueAnyColor && color === 'U')) &&
     !entry.genericOnly &&
     color !== 'C'
@@ -540,6 +551,11 @@ function unitDims(
   // Mana of a source with no mana cost may instead pay an activation cost (one level only).
   if (entry.payAct) {
     dims.push(ACT_BASE + colorDim(color));
+    if (entry.anyMana) {
+      for (const other of COLOR_DIMS) {
+        if (other !== 'C' && other !== color) dims.push(ACT_BASE + colorDim(other));
+      }
+    }
     if (!entry.notGeneric) dims.push(ACT_GENERIC);
     // A hybrid symbol of a costed ability that this color is one half of (CR 107.4e).
     flex.forEach((colors, k) => {
@@ -708,7 +724,7 @@ function entryGroups(
     if (group === undefined || item.entries[index - 1]?.source !== entry.source) {
       group = {
         from: entry.from,
-        key: `${only}|${JSON.stringify(flex)}|${entry.genericOnly}|${entry.notGeneric}|${entry.snow}|${entry.payAct}|${entry.anyColor}|${entry.blueAnyColor}`,
+        key: `${only}|${JSON.stringify(flex)}|${entry.genericOnly}|${entry.notGeneric}|${entry.snow}|${entry.payAct}|${entry.anyColor}|${entry.blueAnyColor}|${entry.anyMana}`,
         indices: [],
         indexOfOutcome: new Map(),
       };

@@ -329,3 +329,54 @@ describe('Teferi, Time Raveler', () => {
     g.expect.handSize(0, 2);
   });
 });
+
+describe('Chromatic Orrery', () => {
+  const card = real('Chromatic Orrery');
+  const game = () =>
+    scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, 'Mountain', 'Mountain')
+      .hand('Lightning Bolt', 'Counterspell', 'Grizzly Bears')
+      .library('Island', 'Island', 'Island', 'Island')
+      .seat(1)
+      .battlefield('Mountain')
+      .hand('Llanowar Elves')
+      .library('Island')
+      .seat(2)
+      .library('Island')
+      .at('precombatMain', { active: 0, turn: 4 })
+      .build();
+
+  test('its colorless mana and any other mana pay every color, for its controller only', () => {
+    const g = game();
+    g.act(0).cast('Grizzly Bears', { pay: true });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'battlefield');
+    const h = game();
+    h.act(0).tapForMana(card.name);
+    h.expect.pool(0, 'CCCCC');
+    h.act(0).cast('Grizzly Bears', { pay: true });
+    h.passAll();
+    h.expect.zone('Grizzly Bears', 'battlefield');
+    // An opponent has no such permission: a Mountain does not pay green.
+    const k = game();
+    k.advanceTo('upkeep');
+    k.advanceTo('precombatMain');
+    expect(k.act(1).try.cast('Llanowar Elves', { pay: true }).ok).toBe(false);
+  });
+
+  test('draws a card for each color among permanents its controller has', () => {
+    const g = scenario()
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, 'Grizzly Bears', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest')
+      .library('Island', 'Island', 'Island', 'Island')
+      .at('precombatMain', { active: 0, turn: 4 })
+      .build();
+    g.act(0).activate(card.name, { pay: true });
+    g.passAll();
+    // Green is the only color among them.
+    g.expect.handSize(0, 1);
+  });
+});

@@ -17075,6 +17075,11 @@ export type StaticEffect =
    */
   | { readonly kind: 'abilitiesPayAsAnyColor' }
   /**
+   * "You may spend mana as though it were mana of any color." (Chromatic Orrery; CR 609.4b, 604.1): while the permanent has the ability, every mana its controller spends,
+   * colorless mana included, pays a colored symbol of any color of any cost they pay. {C} is still paid only with colorless mana, and what was spent does not change.
+   */
+  | { readonly kind: 'spendManaAsAnyColor' }
+  /**
    * "For each {B} in a cost, you may pay 2 life rather than pay that mana." (K'rrik, Son of Yawgmoth; CR 107.4f, 118.3, 119.4): while the permanent has the ability, its controller may pay 2 life
    * for each {B} symbol of any mana cost they pay (a spell, an ability, a special action, Ward), as for a Phyrexian symbol. It changes how the cost is paid, never the cost (the mana
    * value and the cost increases and reductions are as before); generic mana is never paid this way, and a hybrid symbol such as {B/R} or {2/B} (or a Phyrexian one) only once it was

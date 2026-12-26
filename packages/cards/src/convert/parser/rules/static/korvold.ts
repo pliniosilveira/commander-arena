@@ -132,6 +132,35 @@ export const STATIC_OPPONENTS_CAST_AT_SORCERY_SPEED = defineRule<IrStatic>({
 });
 
 /**
+ * `static.spend-mana-as-any-color`: "You may spend mana as though it were mana of any color." (Chromatic Orrery; CR 609.4b, 604.1). Not read: a restriction of what the mana is
+ * spent on ("to cast ...", "to activate ..."), "any type", another player.
+ */
+export const STATIC_SPEND_MANA_AS_ANY_COLOR = defineRule<IrStatic>({
+  id: 'static.spend-mana-as-any-color',
+  family: 'static',
+  leading: ['you'],
+  cites: ['CR 609.4b (Effects)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: ['You may spend mana as though it were mana of any color.'],
+  rejects: [
+    'You may spend mana as though it were mana of any color',
+    'You may spend mana as though it were mana of any type.',
+    'You may spend mana as though it were mana of any color to cast creature spells.',
+    'You may spend mana as though it were mana of any color to activate abilities of creatures you control.',
+    'Players may spend mana as though it were mana of any color.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.spend-mana-as-any-color';
+    const r = pattern(/you may spend mana as though it were mana of any color\./iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: staticOf(id, youNoun(id, pos, r.pos), [{ kind: 'spendAnyColor' }], pos, r.pos),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.opponents-cant-cast-or-activate`: "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments." (Grand Abolisher; CR 101.2,
  * 604.1, 602.5, 605.1a: while the permanent has the ability, no opponent of its controller casts a spell or activates an ability, a mana ability included, of an artifact, a creature or an
  * enchantment in a turn of the controller). The subject is the controller of the permanent. Not read: another list of types or order, "each opponent", another time, "spells" alone
@@ -575,6 +604,7 @@ export const KORVOLD_STATIC_RULES = [
   STATIC_PT_SHARED_CREATURE_TYPES,
   STATIC_OPPONENTS_CANT_CAST,
   STATIC_OPPONENTS_CAST_AT_SORCERY_SPEED,
+  STATIC_SPEND_MANA_AS_ANY_COLOR,
   STATIC_OPPONENTS_CANT_CAST_OR_ACTIVATE,
   STATIC_GROUP_ENTERS_UNTAPPED,
   STATIC_GROUP_ENTERS_TAPPED,

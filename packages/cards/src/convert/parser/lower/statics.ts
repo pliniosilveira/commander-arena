@@ -1398,6 +1398,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['replacement:groupEntersAsCreature'];
     case 'groupEntersTapped':
       return ['replacement:groupEntersUntapped'];
+    case 'spendAnyColor':
+      return ['static:spendManaAsAnyColor'];
     case 'opponentsCantCast':
       return effect.sorcerySpeed === true
         ? ['static:opponentsCastAtSorcerySpeed']

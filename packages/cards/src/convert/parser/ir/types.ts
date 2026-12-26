@@ -4324,6 +4324,8 @@ export type IrStaticEffect =
    * "Creature spells you control can't be countered." (stage P40, D-186, CR 101.2, 604.1): the spells of the controller that the subject describes
    * ("Creature spells you control", "Spells you control") are not countered while the permanent has the ability. The subject is the group of spells.
    */
+  // Chromatic Orrery (CR 609.4b): "you may spend mana as though it were mana of any color".
+  | { readonly kind: 'spendAnyColor' }
   | { readonly kind: 'spellsCantBeCountered' }
   /**
    * "Damage isn't removed from ~ during cleanup steps." (stage P43, D-193, CR 514.2): the damage marked on the permanent stays through cleanup. The
@@ -4578,6 +4580,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'powerOf',
   'manaValueOf',
   'colorsOf',
+  'colorsAmong',
   'cardTypesAmong',
   'creatureTypesAmong',
   'basicLandTypesAmong',

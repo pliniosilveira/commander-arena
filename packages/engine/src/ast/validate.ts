@@ -1931,6 +1931,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'grantActivatedAbilitiesOfLinkedExile':
     case 'grantKeywordsOfCards':
     case 'abilitiesPayAsAnyColor':
+    case 'spendManaAsAnyColor':
     case 'payLifeForColoredMana':
     case 'castAsThoughFlash':
     case 'spellsCantBeCountered':

@@ -21,6 +21,7 @@ import { manaAbilityCostSymbols } from './activate-adjust';
 import { devotionBonusOf, devotionCostOf, devotionSymbols } from './amounts';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { withAnyColorMana } from './ability-any-color';
 import { withLifeForMana } from './life-for-mana';
 import {
   canPayPhysicalCosts,
@@ -197,6 +198,7 @@ function planWithout(
     sources,
     lifeAvailable: lifeLossIsLocked(state, seat) ? 0 : Math.max(0, getSeat(state, seat).life - 1),
     ...withLifeForMana(state, seat),
+    ...withAnyColorMana(state, seat),
     energyAvailable: getSeat(state, seat).energy ?? 0,
     spell,
     ...(reserve ? { reserve } : {}),

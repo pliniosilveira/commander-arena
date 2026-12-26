@@ -67,6 +67,7 @@ type KorvoldStaticEffect = Extract<
       | 'groupEntersTapped'
       | 'groupEntersAsCreature'
       | 'opponentsCantCast'
+      | 'spendAnyColor'
       | 'spellsCantBeCountered';
   }
 >;
@@ -77,6 +78,7 @@ export function isKorvoldStatic(effect: IrStaticEffect): effect is KorvoldStatic
     effect.kind === 'groupEntersTapped' ||
     effect.kind === 'groupEntersAsCreature' ||
     effect.kind === 'opponentsCantCast' ||
+    effect.kind === 'spendAnyColor' ||
     effect.kind === 'spellsCantBeCountered'
   );
 }
@@ -105,6 +107,18 @@ export function lowerKorvoldStatic(
     statement.also !== undefined
   ) {
     return staticFailure(ability);
+  }
+  if (effect.kind === 'spendAnyColor') {
+    if (statement.subject.det !== 'you' || statement.condition !== undefined) {
+      return staticFailure(ability);
+    }
+    const blocked = missingFeatures(['ability:static', 'static:spendManaAsAnyColor']);
+    if (blocked.length > 0) return staticFailure(ability, blocked);
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'spendManaAsAnyColor' } }],
+      rule: ability.rule,
+    };
   }
   if (effect.kind === 'opponentsCantCast') {
     if (statement.subject.det !== 'you') return staticFailure(ability);
@@ -301,6 +315,7 @@ export const KORVOLD_NEEDS: readonly FeatureRef[] = [
   'ability:replacement',
   'static:opponentsCantCastOnYourTurn',
   'static:opponentsCastAtSorcerySpeed',
+  'static:spendManaAsAnyColor',
   'static:spellsCantBeCountered',
   'replacement:groupEntersUntapped',
   'replacement:groupEntersTapped',
