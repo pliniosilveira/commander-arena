@@ -588,7 +588,10 @@ const COPY_IF_TARGETS =
 const COPY_TARGETS_TOKEN_SENTENCE = /^the copy targets that token\.$/i;
 /** "Round up each time." (Saw in Half, CR 107.1a): the rounding of the halves the copy exception before it says, so it stays with that sentence. */
 const ROUND_UP_SENTENCE = /^round up each time\.$/i;
+const ROUND_DOWN_SENTENCE = /^round down each time\.$/i;
 const HALF_COPY_END = /their toughness is half that creature['’]s toughness\.$/i;
+/** Peer into the Abyss (CR 107.1a): the rounding sentence after "... draws cards equal to half ... and loses half their life." covers both halves. */
+const HALF_PLAYER_END = /and loses half their life\.$/i;
 /**
  * "Whenever you cast a spell from exile, copy it. You may choose new targets for the copy. If it's a permanent spell, the copy gains haste and \"At the beginning of the end step, sacrifice this
  * permanent.\"" (Nalfeshnee, CR 707.10f): the third sentence says what the token a copy of a permanent spell becomes has, so it is read with the copy (`effect.copy-spell`).
@@ -663,7 +666,12 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (COPY_BOTH_GAIN_SENTENCE.test(said)) return COPY_BOTH_GAIN_BEFORE.test(beforeText);
   if (TARGET_COPY_GAINS_SENTENCE.test(said)) return COPY_TARGET_CREATURE_END.test(beforeText);
   if (COPY_GAINS_SENTENCE.test(said)) return COPY_WITH_NEW_TARGETS_END.test(beforeText);
-  if (ROUND_UP_SENTENCE.test(said)) return HALF_COPY_END.test(beforeText);
+  if (ROUND_UP_SENTENCE.test(said) || ROUND_DOWN_SENTENCE.test(said)) {
+    return (
+      HALF_PLAYER_END.test(beforeText) ||
+      (ROUND_UP_SENTENCE.test(said) && HALF_COPY_END.test(beforeText))
+    );
+  }
   if (STILL_A_TYPE_SENTENCE.test(said))
     return (
       BECOMES_CREATURE_WITH_END.test(beforeText) ||

@@ -60,3 +60,28 @@ describe('Dark Deal', () => {
     expect([1, 2, 3].map((s) => size(g, s, 'graveyard'))).toEqual([5, 1, 0]);
   });
 });
+
+describe('Peer into the Abyss', () => {
+  test('rounds the cards drawn and the life lost up', () => {
+    const card = real('Peer into the Abyss');
+    const g = scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .hand(card.name)
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .library(...LIBRARY)
+      .seat(2)
+      .life(7)
+      .library('Plains', 'Plains', 'Plains', 'Plains', 'Plains')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0)
+      .cast(card.name, { targets: [{ player: 2 }] })
+      .pay();
+    settle(g);
+    expect(size(g, 2, 'hand')).toBe(3);
+    expect(size(g, 2, 'library')).toBe(2);
+    g.expect.life(2, 3);
+    g.expect.life(0, 40);
+  });
+});
