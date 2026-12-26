@@ -233,8 +233,9 @@ export function checkDelayedTrigger(
   // permanent the trigger is about (`triggerSubject`), bound as the ability is created (the trigger's own scope checks that the subject exists).
   if (kind === 'addCounters') {
     const add = inner as Extract<Effect, { kind: 'addCounters' }>;
+    // Wicker Warcrawler (CR 603.7c, 122.1): "put a -1/-1 counter on it at end of combat", about the permanent with the ability (`this`), bound as the ability is created.
     if (
-      kindOf(add.objects) !== 'triggerSubject' ||
+      (kindOf(add.objects) !== 'triggerSubject' && kindOf(add.objects) !== 'this') ||
       typeof add.counter !== 'string' ||
       add.counter === '' ||
       !isCount(add.count) ||
@@ -245,7 +246,26 @@ export function checkDelayedTrigger(
       issue(
         out,
         `${path}.effect`,
-        'a delayed counter effect puts a fixed number of counters on the permanent the trigger is about (triggerSubject)',
+        'a delayed counter effect puts a fixed number of counters on the permanent the trigger is about (triggerSubject) or the permanent with the ability (this)',
+      );
+    }
+    return;
+  }
+  // Clockwork Beetle (CR 603.7c, 122.1): "remove a +1/+1 counter from it at end of combat", a fixed number of counters of one kind from the permanent with the ability (`this`), bound as the
+  // ability is created.
+  if (kind === 'removeCounters') {
+    const remove = inner as Extract<Effect, { kind: 'removeCounters' }>;
+    if (
+      kindOf(remove.objects) !== 'this' ||
+      typeof remove.counter !== 'string' ||
+      remove.counter === '' ||
+      !isCount(remove.count) ||
+      remove.counterKind !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.effect`,
+        'a delayed counter removal takes a fixed number of counters of one kind from the permanent with the ability (this)',
       );
     }
     return;
