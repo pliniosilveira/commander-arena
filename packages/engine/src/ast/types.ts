@@ -15413,7 +15413,8 @@ export type Replacement =
    * so two of them make four times as much. A triggered mana ability ("Whenever you tap a permanent for mana, add ...") is not affected. It is the ability of the permanent (lost with
    * "loses all abilities") and applies to the permanents of its controller only.
    */
-  | { readonly kind: 'manaDouble' }
+  /** With `times: 3` ("three times as much of that mana", Nyxbloom Ancient) the mana is made three times; left out, twice. */
+  | { readonly kind: 'manaDouble'; readonly times?: 3 }
   /**
    * "If a creature you control would explore, instead it explores, then it explores again." (Topography Tracker; CR 701.44a, 614.1a, 614.5): a replacement effect of a permanent on
    * the battlefield: each time a creature its controller controls would explore, it explores twice, one explore after the other (each reveals its own card and each is an `explored`

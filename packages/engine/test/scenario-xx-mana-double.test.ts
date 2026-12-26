@@ -164,3 +164,31 @@ describe('the payment planner counts what a source makes now (CR 601.2g)', () =>
     expect(g.act(0).try.cast(BIG_SPELL).ok).toBe(false);
   });
 });
+
+// "... three times as much of that mana instead" (`times: 3`): the same effect, tripled.
+describe('manaDouble with times: 3', () => {
+  const TRIPLE = 'SYNTHETIC Mana Trine';
+  const trine = enchantment(TRIPLE, [
+    { kind: 'replacement', replacement: { kind: 'manaDouble', times: 3 } },
+  ]);
+  const board = (...enchantments: string[]) => {
+    const b = table().define(trine);
+    return b
+      .seat(0)
+      .battlefield('Forest', ...enchantments)
+      .hand(BIG_SPELL);
+  };
+
+  test('a land tapped for mana makes three of it, and pays a four mana spell with a second one', () => {
+    const g = board(TRIPLE, 'Forest').build();
+    g.act(0).cast(BIG_SPELL, { pay: true });
+    g.passAll();
+    g.expect.life(0, 41);
+  });
+
+  test('one that doubles and one that triples make six', () => {
+    const g = board(TRIPLE, REFLECTION).build();
+    g.act(0).tapForMana('Forest');
+    g.expect.pool(0, 'GGGGGG');
+  });
+});

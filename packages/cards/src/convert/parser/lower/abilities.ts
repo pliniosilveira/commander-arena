@@ -1578,13 +1578,15 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'coinFlipTwice' });
   }
-  if (event.verb === 'manaDouble') {
+  if (event.verb === 'manaDouble' || event.verb === 'manaTriple') {
     // CR 106.12, 614.1a, 614.5 (Mana Reflection): the mana a permanent of the controller makes when it is tapped for mana is made twice.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
       return failure(ability);
     const blocked = gate(ability, ['ability:replacement', 'replacement:manaDouble']);
     if (blocked !== null) return blocked;
-    return built({ kind: 'manaDouble' });
+    return built(
+      event.verb === 'manaTriple' ? { kind: 'manaDouble', times: 3 } : { kind: 'manaDouble' },
+    );
   }
   if (event.verb === 'exploreAgain') {
     // CR 701.44a, 614.1a, 614.5 (Topography Tracker): each explore of a creature the controller controls is two.

@@ -57,6 +57,16 @@ test('Mana Reflection is the manaDouble replacement effect (CR 106.12, 614.1a)',
   expect(abilities).toEqual([{ kind: 'replacement', replacement: { kind: 'manaDouble' } }]);
 });
 
+test('"three times as much" is manaDouble with times 3 (CR 106.12, 614.1a)', () => {
+  const { abilities } = readAll(
+    'If you tap a permanent for mana, it produces three times as much of that mana instead.',
+    'creature',
+  );
+  expect(abilities).toEqual([
+    { kind: 'replacement', replacement: { kind: 'manaDouble', times: 3 } },
+  ]);
+});
+
 test("the type line of an Urza's land has the CR's apostrophe", () => {
   expect(parseTypeLine("Land — Urza's Mine").subtypes).toEqual(['Urza’s', 'Mine']);
 });

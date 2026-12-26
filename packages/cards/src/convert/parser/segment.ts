@@ -4605,7 +4605,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
       text,
     ) ||
     // Mana Reflection (CR 106.12, 614.1a): "If you tap a permanent for mana, it produces twice as much of that mana instead."
-    /^if you tap a permanent for mana, it produces twice as much of that mana instead\.$/iu.test(
+    /^if you tap a permanent for mana, it produces (?:twice|three times) as much of that mana instead\.$/iu.test(
       text,
     ) ||
     // Issue 81 (Omnath): "If you would lose unspent mana, that mana becomes colorless instead." is a static ability of the permanent about its controller's pool (`static.unspent-mana-colorless`).
