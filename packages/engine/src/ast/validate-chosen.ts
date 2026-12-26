@@ -38,6 +38,14 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
     return;
   }
   const o = value as Record<string, unknown>;
+  // CR 701.55a: inside a villainous choice "that player" is the player facing it, whom the choice itself sets (`rules/villainous.ts`), not one the permanent chose.
+  if (o.kind === 'villainousChoice') {
+    const facing = JSON.stringify([o.players, o.forEach, o.options], (key, v: unknown) =>
+      key === 'controller' && v === 'chosenPlayer' ? undefined : v,
+    );
+    referencedChoices(JSON.parse(facing) as unknown, found);
+    return;
+  }
   // Stalking Leonin: "if it's controlled by the chosen player" in an `objectMatches`, and the cost "Reveal the player you chose", read the player the permanent chose secretly.
   if (o.kind === 'revealChosenPlayer') found.add('secretPlayer');
   if (

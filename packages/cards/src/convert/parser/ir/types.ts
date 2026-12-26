@@ -2506,7 +2506,39 @@ export type IrArg =
   | IrDestinationList
   | IrCostList
   | IrRestrictionArg
-  | IrChoiceArg;
+  | IrChoiceArg
+  | IrVillain;
+
+/** What one option of a villainous choice does (CR 701.55a): the wordings the rule `effect.villainous-choice` reads. */
+export type IrVillainAct =
+  | { readonly kind: 'sacrificeCreature' }
+  | { readonly kind: 'createToken'; readonly clauses: readonly IrClause[] }
+  | { readonly kind: 'youDraw' }
+  | { readonly kind: 'theyDiscard'; readonly count: number }
+  | { readonly kind: 'discardHandDrawLess' }
+  | { readonly kind: 'damageHandSize' }
+  | { readonly kind: 'castFromHand' }
+  | { readonly kind: 'destroyAllOfType'; readonly subtype: string; readonly drain: boolean }
+  | { readonly kind: 'destroyAllNotOfType'; readonly subtype: string }
+  | { readonly kind: 'exileUntilNonlandMayCast' }
+  | { readonly kind: 'exileTopDamageManaValue'; readonly count: number }
+  | { readonly kind: 'gainControlAttacking' }
+  | { readonly kind: 'loseLife'; readonly count: number }
+  | { readonly kind: 'shuffleAnotherCreature' }
+  | { readonly kind: 'becomesHuman' }
+  | { readonly kind: 'copyToken' };
+
+/** The two options of "faces a villainous choice — A, or B": the words of each (the label shown) and what it does. */
+export interface IrVillain extends IrNode {
+  readonly kind: 'villain';
+  readonly options: readonly { readonly label: string; readonly act: IrVillainAct }[];
+  /** Davros: "each opponent who lost N or more life this turn". */
+  readonly lostAtLeast?: number;
+  /** "For each of them, that creature's controller": once for each target creature. */
+  readonly perTarget?: true;
+  /** "Choose an opponent with the most life among your opponents. That player": the player is chosen first. */
+  readonly chooseMostLife?: true;
+}
 
 /** One instruction: a verb with named arguments, plus the modifiers that apply to any verb. */
 export interface IrClause extends IrNode {
@@ -4064,6 +4096,7 @@ export type IrStaticEffect =
   | { readonly kind: 'surveilLookAdditional'; readonly count: number }
   /** "While voting, you may vote an additional time." (Tivit, Seller of Secrets, CR 701.38d): the controller casts one more vote in each vote. The subject is `you`. */
   | { readonly kind: 'extraVote' }
+  | { readonly kind: 'extraVillainousChoice' }
   /**
    * "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn. If you cast a spell this way, you pay life equal to its mana value rather than paying
    * its mana cost." (Eye of Duskmantle, CR 701.25a, 601.2a, 118.9): the controller plays and casts the cards a surveil of theirs put into the graveyard this turn, paying life for the spells.

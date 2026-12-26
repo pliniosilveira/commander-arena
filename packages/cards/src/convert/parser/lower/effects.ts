@@ -299,6 +299,8 @@ import { LOREHOLD_G2_LOWERINGS } from './lorehold-g2';
 import { MAESTROS_G3_LOWERINGS } from './maestros-g3';
 import { MANA_THAT_PLAYER_LOWERINGS } from './mana-that-player';
 import { MANIFEST_COUNTERS_LOWERINGS } from './manifest-counters';
+import { VILLAINOUS_LOWERINGS } from './villainous';
+import { CYBERMAN_LOWERINGS } from './cyberman';
 import { MANIFEST_DREAD_LOWERINGS } from './manifest-dread';
 import { MARDU_SURGE_LOWERINGS } from './mardu-surge';
 import { MAY_PLAY_THIS_WAY_FREE_LOWERINGS } from './may-play-this-way-free';
@@ -5141,6 +5143,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PREVENT_DAMAGE_COUNTERS,
   ATTACH,
   ...DINOSAUR_LOWERINGS,
+  ...VILLAINOUS_LOWERINGS,
+  ...CYBERMAN_LOWERINGS,
   // Quandrix Unlimited deck, group G: "Distribute X +1/+1 counters among any number of target creatures you control".
   ...QUANDRIX_G_LOWERINGS,
   ...DISTRIBUTE_AMONG_LOWERINGS,

@@ -81,6 +81,7 @@ import { SEIZE_CONTROL_PAIR_JOINS } from './segment-seize-control';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
 import { UNDEAD_UNLEASHED_F_JOINS } from './segment-undead-unleashed-f';
 import { UNTAP_ANIMATE_PAIR_JOINS } from './segment-untap-animate';
+import { VILLAINOUS_PAIR_JOINS } from './segment-villainous';
 
 export type FaceKind = 'spell' | 'permanent';
 
@@ -3501,6 +3502,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNTAP_ANIMATE_PAIR_JOINS,
+          ...VILLAINOUS_PAIR_JOINS,
           SPARE_ONE_DESTROY_REST_JOIN,
           ...FORETELL_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,

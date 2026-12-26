@@ -365,6 +365,8 @@ import { MANA_CHOSEN_PLAYER_EFFECT_RULES } from './mana-chosen-player';
 import { MANA_NOT_GENERIC_EFFECT_RULES } from './mana-not-generic';
 import { MANA_THAT_PLAYER_EFFECT_RULES } from './mana-that-player';
 import { MANIFEST_COUNTERS_EFFECT_RULES } from './manifest-counters';
+import { EFFECT_VILLAINOUS_CHOICE } from './villainous';
+import { CYBERMAN_EFFECT_RULES } from './cyberman';
 import { MANIFEST_DREAD_EFFECT_RULES } from './manifest-dread';
 import { MARDU_SURGE_EFFECT_RULES } from './mardu-surge';
 import { MAY_BECOME_CREATURE_EFFECT_RULES } from './may-become-creature';
@@ -2385,6 +2387,10 @@ export const EFFECT_TAP = tapRule('tap');
 export const EFFECT_UNTAP = tapRule('untap');
 
 export const EFFECT_RULES = [
+  // Before the rules that read the first sentence of a choice on their own ("choose an opponent ... That player faces a villainous choice").
+  EFFECT_VILLAINOUS_CHOICE,
+  // The Cyberman wordings start like the plain turn, put and mill rules, and are tried first.
+  ...CYBERMAN_EFFECT_RULES,
   // Necropotence: "exile the top card of your library face down. Put that card into your hand ..." starts like the plain face-down exile, and is tried first.
   ...DELAYED_INTO_HAND_EFFECT_RULES,
   // Urza, Lord High Artificer: "shuffle your library, then exile the top card" starts like the plain shuffle, and is tried first.

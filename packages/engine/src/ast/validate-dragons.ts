@@ -60,6 +60,7 @@ export function checkDragonsEffect(
           owner !== 'target' &&
           owner !== 'eachPlayer' &&
           owner !== 'triggerPlayer' &&
+          owner !== 'chosenPlayer' &&
           owner !== 'triggerDamagedPlayers' &&
           owner !== 'eachOpponent' &&
           // Ixhel, Scion of Atraxa: "each opponent who has three or more poison counters exiles the top card of their library".
