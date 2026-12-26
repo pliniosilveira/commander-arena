@@ -286,8 +286,8 @@ function checkSetTypes(
     } else {
       checkEnumList(out, `${path}.supertypes`, e.supertypes, SUPERTYPES, 'supertype');
     }
-    // With card types that replace (The Curse of Fenric: "becomes a 6/6 legendary Horror creature"), the supertype is still only added.
-    if (e.additive !== true && e.types === undefined) {
+    // With a name and the card types that replace (The Curse of Fenric: "becomes a 6/6 legendary Horror creature named Fenric") the supertype is still only added.
+    if (e.additive !== true && (e.name === undefined || e.types === undefined)) {
       issue(out, `${path}.supertypes`, 'supertypes are added: the effect is additive (CR 205.4a)');
     }
   }
