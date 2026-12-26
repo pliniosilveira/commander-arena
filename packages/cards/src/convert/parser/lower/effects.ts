@@ -122,6 +122,7 @@ import {
 } from './control';
 import { CONTROLLER_DAMAGE_LOWERINGS } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_LOWERINGS } from './controllers-may-exile';
+import { CONVOKE_LOWERINGS } from './convoke';
 import { lowerCopyToken } from './copies';
 import { COPIES_BLOCKING_ATTACKERS_LOWERINGS } from './copies-blocking-attackers';
 import { COPY_CAST_PAYING_LOWERINGS } from './copy-cast-paying';
@@ -346,6 +347,7 @@ import { peaceOfferingLowerings } from './peace-offering';
 import { lookTopMayRevealCreateLowering } from './peace-offering-fisher';
 import { PHASE_OUT_SOME_LOWERINGS } from './phase-out-some';
 import { PILES_LOWERINGS } from './piles';
+import { PLANECHASE_LOWERINGS } from './planechase';
 import { PLANESWALKER_LOWERINGS } from './planeswalker';
 import { PLAYER_CHOICES_LOWERINGS, perChooserYouAndThatPlayerEachLowering } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_LOWERINGS } from './player-chooses-attacker';
@@ -409,6 +411,7 @@ import { SEARCH_OPPONENT_LIBRARY_LOWERINGS } from './search-opponent-library';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
+import { SECRET_NUMBER_GUESS_LOWERINGS } from './secret-number-guess';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
 import { SEIZE_CONTROL_LOWERINGS } from './seize-control';
@@ -425,6 +428,7 @@ import { SUSPECT_LOWERINGS } from './suspect';
 import { SUSPEND_GRANT_LOWERINGS } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT } from './tap-for-each-opponent';
 import { THE_TOKEN_LOWERINGS } from './the-token';
+import { THEIR_NEXT_SPELL_LOWERINGS } from './their-next-spell';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
 import { TIME_LOWERINGS } from './time';
 import { TOKEN_CONTROL_LOWERINGS } from './token-control';
@@ -5407,6 +5411,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...GAIN_KEYWORD_CHOICE_LOWERINGS,
   ...PARTY_LOWERINGS,
   ...NEXT_SPELL_LOWERINGS,
+  ...PLANECHASE_LOWERINGS,
+  ...CONVOKE_LOWERINGS,
+  ...THEIR_NEXT_SPELL_LOWERINGS,
+  ...SECRET_NUMBER_GUESS_LOWERINGS,
   ...KENRITH_LOWERINGS,
   ...JUDITH_MANA_LOWERINGS,
   ...PUT_MILLED_LOWERINGS,

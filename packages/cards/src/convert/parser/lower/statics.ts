@@ -292,6 +292,17 @@ function lowerGrantedAbilities(
       subject.types?.includes('planeswalker') === true ||
       (ctx.attachedBecomes !== undefined && ctx.attachedBecomes.length > 0)) &&
     inner.kind === 'activated';
+  // Bigger on the Inside (CR 613.1f): "Enchanted permanent has ..." of an ability that says nothing about the permanent that has it (mana for a target player and the next spell
+  // they cast), so its types do not matter.
+  const attachedAnyActivated =
+    subject.kind === 'attached' &&
+    subject.types === undefined &&
+    inner.kind === 'activated' &&
+    inner.body.sentences.every((s) =>
+      s.clauses.every(
+        (c) => c.verb === 'addAnyOneColorToPlayer' || c.verb === 'theirNextSpellCascade',
+      ),
+    );
   if (
     subject.kind !== 'this' &&
     ((subject.kind !== 'filter' &&
@@ -300,7 +311,8 @@ function lowerGrantedAbilities(
         // creature or land the subject names): the creature has it as its own, so its controller activates it (`scenario-xx-granted-activated.test.ts`).
         (subject.kind === 'attached' && inner.kind === 'triggered') ||
         (subject.kind === 'pair' && inner.kind === 'triggered') ||
-        attachedLandActivated
+        attachedLandActivated ||
+        attachedAnyActivated
       )) ||
       ctx.namedInQuotes)
   ) {

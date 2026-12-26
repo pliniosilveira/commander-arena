@@ -416,7 +416,13 @@ function lowerFilterAt(
     const kinds: Keyword['kind'][] = [];
     for (const word of words ?? []) {
       // Runic Repetition (CR 702.34a): "a card with flashback" is a card whose abilities have the keyword (the engine's `keywords` reads every keyword ability).
-      if (word === 'toxic' || word === 'flash' || word === 'cascade' || word === 'flashback') {
+      if (
+        word === 'toxic' ||
+        word === 'flash' ||
+        word === 'cascade' ||
+        word === 'convoke' ||
+        word === 'flashback'
+      ) {
         kinds.push(word);
         continue;
       }
@@ -590,6 +596,7 @@ function lowerFilterAt(
     parts.push('selector:firstManaSpentFromSubtypeThisTurn');
   }
   // Artifact Class: "the first artifact spell you cast each turn" (CR 601.2i), a spell on the stack.
+  if (filter.firstHistoricThisTurn === true) parts.push('selector:firstHistoricThisTurn');
   if (filter.firstOfTypeThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:firstOfTypeThisTurn');
@@ -605,6 +612,7 @@ function lowerFilterAt(
     parts.push('selector:manaValueParity');
   }
   // Group 4 of the Vraska deck: "that entered this turn" (CR 400.7), read where the filter is matched against the game (a target slot, an `each` selector).
+  if (filter.activatedThisTurn === true) parts.push('selector:activatedThisTurn');
   if (filter.enteredThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:enteredThisTurn');
@@ -1094,7 +1102,9 @@ function lowerFilterAt(
       ? { firstManaSpentFromSubtypeThisTurn: true as const }
       : {}),
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
+    ...(filter.firstHistoricThisTurn === true ? { firstHistoricThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
+    ...(filter.activatedThisTurn === true ? { activatedThisTurn: true as const } : {}),
     ...(filter.notEnteredThisTurn === true ? { notEnteredThisTurn: true as const } : {}),
     ...(filter.enteredUnderYourControl === true ? { enteredUnderYourControl: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
@@ -1244,9 +1254,15 @@ export function declareDividedTarget(
   total: Amount,
   /** "Distribute up to that many ...": the controller may give out fewer than the total (CR 601.2d). */
   upTo = false,
+  /** The division is of damage prevented (`preventDividedDamage`). */
+  prevents = false,
 ): LowerResult<string> {
   const id = noun.ref;
-  const divide = { total, ...(upTo ? { upTo: true as const } : {}) };
+  const divide = {
+    total,
+    ...(upTo ? { upTo: true as const } : {}),
+    ...(prevents ? { prevents: true as const } : {}),
+  };
   if (id === undefined || noun.det !== 'target' || noun.filter.player !== undefined) {
     return failure(noun, []);
   }

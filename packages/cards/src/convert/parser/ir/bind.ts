@@ -1242,7 +1242,12 @@ class Binder {
     }
     // CR 608.2d, 102.2 (Sylvan Offering): "Choose an opponent. You and that player each create ...": the player the controller chose is what "that player" of the sentences after the
     // choice means, which the engine names `chosenPlayer`. Each new choice replaces the one before it.
-    if (clause.verb === 'chooseOpponent' || clause.verb === 'choosePlayer') {
+    if (
+      clause.verb === 'chooseOpponent' ||
+      clause.verb === 'choosePlayer' ||
+      // Truth or Consequences: "choose an opponent at random" names "that player" the same way (CR 608.2d).
+      clause.verb === 'chooseOpponentAtRandom'
+    ) {
       this.antecedents.push({
         kind: 'player',
         noun: {

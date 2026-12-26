@@ -440,6 +440,7 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
     case 'manaDouble':
     case 'exploreAgain':
     case 'energyGainDouble':
+    case 'planechaseReplacement':
     case 'rollDiceExtraIgnoreLowest':
     case 'copySpellExtra':
       return true;

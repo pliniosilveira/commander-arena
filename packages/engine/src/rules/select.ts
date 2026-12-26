@@ -613,6 +613,9 @@ export function matchesFilter(
     // CR 205.2a, 701.21a (Braids): "shares a card type with it" after a sacrifice reads the permanent sacrificed first in this resolution, as it last was.
     // CR 205.3m, 113.7a (Titan of Littjara): "shares a creature type with it" of an ability about its own source reads the source, as it is or as it last was.
     // CR 205.3m (Descendants' Path): "shares a creature type with a creature you control" reads the creature types of the controller's creatures on the battlefield.
+    ...(readsConvokerTypes(filter)
+      ? { convokerSubtypes: convokerSubtypesOf(state, ctx.source) }
+      : {}),
     ...(readsControlledType(filter)
       ? { subjectSubtypes: creatureTypesControlled(state, ctx.controller) }
       : readsSharedType(filter)
@@ -681,6 +684,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.powerAtMostMoved === true ||
     f.sharesCreatureTypeWith !== undefined ||
     f.sharesCardTypeWith !== undefined ||
+    f.noTypeSharedWithConvokers === true ||
     f.sharesColorWith !== undefined ||
     f.notTriggerCard === true ||
     f.otherThanTriggerSubject === true ||
@@ -728,6 +732,27 @@ function creatureTypesControlled(state: GameState, seat: SeatId): readonly Subty
     for (const s of d.subtypes) out.add(s);
   }
   return [...out];
+}
+
+/** The creatures that convoked the spell `source` is, or the permanent it became (CR 702.51c, 608.2h): read from the spell's stack data, else from the permanent. */
+function convokersOf(state: GameState, source: ObjectId | null): readonly ObjectId[] {
+  const obj = source === null ? null : objectOrLki(state, source);
+  return obj?.stack?.convokedBy ?? obj?.convokedBy ?? [];
+}
+
+/** The subtypes of the creatures that convoked the resolving spell, each as it is or as it last was (CR 608.2h, 702.73a: a changeling has them all). */
+function convokerSubtypesOf(state: GameState, source: ObjectId | null): readonly Subtype[] {
+  const out = new Set<Subtype>();
+  for (const id of convokersOf(state, source)) {
+    const obj = objectOrLki(state, id);
+    if (obj === null) continue;
+    for (const s of describeObject(state, obj).subtypes) out.add(s);
+  }
+  return [...out];
+}
+
+function readsConvokerTypes(f: ObjectFilter): boolean {
+  return f.noTypeSharedWithConvokers === true || (f.anyOf?.some(readsConvokerTypes) ?? false);
 }
 
 /** Whether the filter, or one of its `anyOf` members, asks for a creature type shared with the source of the ability (Titan of Littjara). */
@@ -1700,8 +1725,8 @@ export function resolveObjects(
     }
     case 'convokers': {
       // CR 702.51a, 400.7: the creatures tapped to cast the resolving spell, only while each is still the creature that was tapped.
-      const spell = ctx.source === null ? undefined : state.objects[ctx.source];
-      return (spell?.stack?.convokedBy ?? []).filter(
+      // CR 603.10a (Venerated Loxodon): for the permanent that came from the spell, the record the permanent kept (as it is or as it last was).
+      return convokersOf(state, ctx.source).filter(
         (id) => state.objects[id]?.zone === 'battlefield',
       );
     }

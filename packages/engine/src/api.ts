@@ -146,6 +146,7 @@ import { fail, ok, type Result } from './rules/result';
 import { answerResolutionReturnUnlessDraw } from './rules/return-unless-draw-answer';
 import { matchesGroups } from './rules/sacrifice-groups';
 import { evaluateGameEnd } from './rules/sba';
+import { answerResolutionSecretNumber } from './rules/secret-number-answer';
 import { assignSector } from './rules/sectors';
 import { setPending } from './rules/set-pending';
 import { sharesLandType } from './rules/share-type';
@@ -775,6 +776,11 @@ function answerChooseOption(
     // CR 800.4g: the player the controller chose to make the choice of a player who has left the game.
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionStandIn(state, option));
+  }
+  if (d.purpose === 'secretNumber' || d.purpose === 'numberGuess') {
+    // The Toymaker's Trap: the number chosen secretly, then the opponent's guess.
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    return finishResolutionAnswer(answerResolutionSecretNumber(state, option));
   }
   if (d.purpose === 'chooseOpponent') {
     // CR 608.2d, 801.5b: the opponent the controller chose for "an opponent separates / chooses / copies ...".

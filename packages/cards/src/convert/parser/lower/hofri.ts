@@ -154,7 +154,7 @@ const BECOMES_IN_ADDITION: Lowering<IrClause, Effects> = {
       {
         kind: 'setTypes',
         objects: moved,
-        subtypes: [...types.subtypes],
+        ...(types.subtypes.length === 0 ? {} : { subtypes: [...types.subtypes] }),
         // A base power and toughness go with the type creature (the engine's rule): "Each of them is a 1/1 Spirit" names a creature type, which only a creature has (CR 205.3d).
         ...(types.cardTypes !== undefined
           ? { types: types.cardTypes as CardType[] }

@@ -252,6 +252,8 @@ export interface TargetChoiceSpec {
   readonly divide?: number;
   /** With `divide`: "up to" that many (CR 601.2d): the shares may add up to less than `divide`, and no target may be chosen. */
   readonly divideUpTo?: true;
+  /** With `divide`: what is divided is damage prevented, not dealt (Angel of Salvation). */
+  readonly dividePrevents?: true;
   /**
    * For a slot of a copy of a spell that divides something (`forCopy`, D-149, CR 707.10, 115.7f): the original division cannot be changed, so the
    * answer holds as many targets as the copy has now (`min` = `max`) and names no share (`divide` is absent). A target left as it is keeps its
@@ -1342,6 +1344,9 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'playerChoice'
     // CR 608.2d, 801.5b: "an opponent separates / chooses / copies ...": the controller of the effect chooses which opponent (`source` is the spell or ability): the options are `seat:<n>`.
     | 'chooseOpponent'
+    // The Toymaker's Trap: the number the controller chooses secretly, and the number an opponent guesses. `options` are the numbers.
+    | 'secretNumber'
+    | 'numberGuess'
     // CR 800.4g: a resolving spell or ability asks a player who has left the game (`standInFor`) a choice that is not about a cost: its controller chooses the player who makes it
     // instead, an opponent still in the game when the player who left was an opponent; the options are `seat:<n>`, and `source` is the spell or ability.
     | 'standIn'

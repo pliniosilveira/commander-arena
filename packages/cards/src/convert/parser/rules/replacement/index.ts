@@ -55,6 +55,7 @@ import { LOSE_GAME_INSTEAD_REPLACEMENT_RULES } from './lose-game-instead';
 import { MANA_DOUBLE_REPLACEMENT_RULES } from './mana-double';
 import { MILL_PLUS_REPLACEMENT_RULES } from './mill-plus';
 import { PAY_LIFE_REPLACEMENT_RULES } from './pay-life';
+import { PLANECHASE_REPLACEMENT_RULES } from './planechase';
 import { REDIRECT_SOURCE_CONTROLLER_REPLACEMENT_RULES } from './redirect-source-controller';
 import { REVEAL_REPLACEMENT_RULES } from './reveal';
 import { ROLL_DICE_REPLACEMENT_RULES } from './roll-dice';
@@ -627,6 +628,7 @@ export const REPLACEMENT_RULES = [
   ...EXILE_PAIR_COPY_REPLACEMENT_RULES,
   // Stage P43 (D-193): "All damage that would be dealt to you and other permanents you control is dealt to ~ instead."
   ...ADAMANTOISE_REPLACEMENT_RULES,
+  ...PLANECHASE_REPLACEMENT_RULES,
   // Tannuk deck (issue 347): "If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."
   ...DAMAGE_BONUS_REPLACEMENT_RULES,
   // Solphim, Fiery Emancipation, Twinflame Tyrant: the damage of "a source you control", doubled, tripled or increased, to any recipient or to the opponents' side.

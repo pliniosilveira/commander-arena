@@ -188,6 +188,8 @@ export interface Scope {
   readonly removedCost?: boolean;
   /** True in the effect of a triggered ability of a `combatDamageBatch` trigger: `triggerSources` names the creatures that dealt the damage. */
   readonly triggerSources?: boolean;
+  /** True in the effect of an "enters" ability: `convokers` reads the creatures that convoked the spell the permanent came from. */
+  readonly convokers?: boolean;
   /** True in the effect of a triggered ability about the cards that left a graveyard (`becomeCopyOfCard`, D-232). */
   readonly triggerCards?: boolean;
   /** True in the effect of an activated ability whose cost exiles cards from the graveyard (`splitCostExiled`, D-232). */
@@ -1324,6 +1326,13 @@ export function checkFilter(
         'sharesCreatureTypeWith is read in the filter of a revealUntil in the effect of a "dies" trigger or of a lookAtTop in a trigger about a permanent, where that permanent is what the trigger is about',
       );
     }
+  }
+  if (f.noTypeSharedWithConvokers !== undefined && ownerScope?.owner === 'ability') {
+    issue(
+      out,
+      `${path}.noTypeSharedWithConvokers`,
+      'noTypeSharedWithConvokers reads the creatures that convoked a spell, in its effect',
+    );
   }
   // CR 205.2a, 603.3d: "that shares a card type with it" names the spell a cast trigger is about.
   if (
@@ -2892,8 +2901,12 @@ export function checkRef(
       break;
     case 'convokers':
       // Lethal Scheme: the creatures that convoked the spell, read in the effect of a spell.
-      if (scope.owner !== 'spell') {
-        issue(out, path, "'convokers' is only valid in the effect of a spell");
+      if (scope.owner !== 'spell' && scope.convokers !== true) {
+        issue(
+          out,
+          path,
+          "'convokers' is only valid in the effect of a spell or of an enters ability",
+        );
       }
       break;
     case 'triggerSources':
@@ -11277,14 +11290,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'preventDividedDamage':
     case 'dealDividedDamage':
       // CR 601.2d (D-145): the slot the effect names divides the damage; `checkDinosaursFace` checks that it has a `divide`.
       if (kindOf(e.to) !== 'target') {
-        issue(
-          out,
-          `${path}.to`,
-          'dealDividedDamage deals the damage to the targets of a slot: a target reference',
-        );
+        issue(out, `${path}.to`, `${e.kind} acts on the targets of a slot: a target reference`);
       } else {
         checkRef(e.to, 'any', `${path}.to`, scope, out);
       }
@@ -13319,6 +13329,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 700.3: at least two piles.
       if (!Number.isInteger(e.piles) || e.piles < 2)
         issue(out, `${path}.piles`, 'at least two piles');
+      break;
+    case 'planechase':
+      if (!['planeswalk', 'chaosEnsues', 'rollPlanarDie'].includes(e.action))
+        issue(out, `${path}.action`, 'unknown Planechase action');
       break;
     case 'becomeMonarch':
       // CR 725.3 (D-127): one player becomes the monarch, so the selector names exactly one.
@@ -17390,6 +17404,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       });
       break;
     }
+    case 'secretNumberGuess':
+      if (!Number.isInteger(e.min) || !Number.isInteger(e.max) || e.min < 0 || e.max <= e.min) {
+        issue(out, path, 'secretNumberGuess needs whole numbers 0 <= min < max');
+      }
+      break;
     case 'vote': {
       // CR 701.38a, 701.38b (D-194): two to eight options, each a word with no rules meaning, distinct; the voting starts with the controller.
       const options = Array.isArray(e.options) ? e.options : [];
@@ -18356,6 +18375,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'ownerPutsOnLibrary':
       // CR 108.3 (issue 81): the permanents named are put into their owners' libraries; they are a selector of permanents.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.nth !== undefined && (!Number.isInteger(e.nth) || e.nth < 2)) {
+        issue(out, `${path}.nth`, 'the place from the top is a whole number of 2 or more');
+      }
       break;
     case 'spellEntersWithCounters':
       // CR 614.1c, 122.6 (Yuna, Grand Summoner): a counter kind and a positive whole number; the effect is only the body of a delayed cast trigger (`isDelayedCastBody`).

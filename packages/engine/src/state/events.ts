@@ -1010,6 +1010,8 @@ export type GameEvent =
         | 'villainousChoice'
         | 'playerChoice'
         | 'chooseOpponent'
+        | 'secretNumber'
+        | 'numberGuess'
         | 'standIn'
         | 'protector'
         | 'sector'

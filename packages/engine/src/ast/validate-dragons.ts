@@ -471,6 +471,9 @@ export function checkDragonsEffect(
       // CR 118.9, 601.2b: no fields: the controller's next spell this turn may be cast by paying life equal to its mana value.
       return true;
     case 'nextSpellModifier': {
+      if (e.player !== undefined && e.player.kind !== 'target') {
+        issue(out, `${path}.player`, 'the next spell of another player is that of a target player');
+      }
       // Issue 121 (CR 601.2f, 702.40a, 702.85a): the next spell the controller casts that the filter describes, in this turn: a spell being cast (no zone), a reduction of generic
       // mana read as the effect resolves, and/or Storm or Cascade, the keywords that work as the spell is cast.
       const { targetsObject, ...spell } = (e.spells ?? {}) as ObjectFilter;
@@ -520,12 +523,13 @@ export function checkDragonsEffect(
         e.grants !== undefined &&
         e.grants !== 'storm' &&
         e.grants !== 'cascade' &&
+        e.grants !== 'convoke' &&
         e.grants !== 'undaunted'
       ) {
         issue(
           out,
           `${path}.grants`,
-          'a spell is given storm, cascade or undaunted only: the keywords that work as it is cast',
+          'a spell is given storm, cascade, convoke or undaunted only: the keywords that work as it is cast',
         );
       }
       // Yidris (CR 702.85a, 702.85c): an effect that is not used up only gives a keyword; a reduction, a flash or a free cast of "every spell" is not a shape of this node.

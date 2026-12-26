@@ -1638,6 +1638,17 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'millPlus', players: 'opponents', extra: amount.value });
   }
+  if (event.verb === 'planechaseReplacement') {
+    // CR 614.1a, 701.31a, 901.3 (Susan Foreman, Ichor Elixir): a replacement of a Planechase event, which never happens in a game with no planar deck.
+    const replaces = event.args.replaces;
+    if (replaces?.kind !== 'keywordName' || event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:planechaseReplacement']);
+    if (blocked !== null) return blocked;
+    return built({
+      kind: 'planechaseReplacement',
+      replaces: replaces.name === 'planeswalk' ? 'planeswalk' : 'planarDiceRoll',
+    });
+  }
   if (event.verb === 'rollDiceExtraIgnoreLowest') {
     // CR 614.1a, 706.6 (Barbarian Class): every roll of dice of the controller has one die more, and the lowest roll is ignored.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)

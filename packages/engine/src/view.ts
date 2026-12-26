@@ -405,6 +405,8 @@ export interface ObjectView {
    * nothing was chosen, and for everything but a permanent.
    */
   readonly secretChoice?: { readonly player: SeatId; readonly revealed: boolean };
+  /** The numbers revealed for this permanent's secretly chosen number (The Toymaker's Trap), public. */
+  readonly numbersChosen?: readonly number[];
   /**
    * For a card in a hand or a command zone with a mana cost: what casting its front face would cost
    * now in mana symbols, after commander tax and cost reductions (CR 601.2f, D-095): the cost the
@@ -1177,6 +1179,7 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
         }),
     ...(obj.chosen === undefined ? {} : { chosen: obj.chosen }),
     // The secret choice is the chooser's own until it is revealed (CR 701.20a).
+    ...(obj.numbersChosen === undefined ? {} : { numbersChosen: obj.numbersChosen }),
     ...(obj.secretChoice === undefined ||
     (obj.secretChoice.revealed !== true && obj.secretChoice.by !== viewer)
       ? {}

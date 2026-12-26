@@ -4051,6 +4051,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         battlefieldTargets: battlefieldTargetIds(a.targets),
         // CR 601.2b: "When you cast this spell, ... half X": the spell is still on the stack with the X announced for it (the face checks its cost has an {X}).
         xAllowed: selfCast,
+        ...(a.trigger.kind === 'entersBattlefield' ? { convokers: true } : {}),
         ...(subject === undefined ? {} : { triggerSubject: subject }),
         // D-232: "from among those cards" is read where the trigger is about the cards that left a graveyard.
         ...(a.trigger.kind === 'leftGraveyard' ||

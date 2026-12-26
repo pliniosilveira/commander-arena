@@ -147,6 +147,8 @@ export function purposeNoun(
     | 'unleash'
     | 'replacement'
     | 'vote'
+    | 'secretNumber'
+    | 'numberGuess'
     | 'meldOrder'
     | 'mutatePosition'
     | 'protectionColor'
@@ -177,6 +179,7 @@ export function purposeNoun(
   if (purpose === 'riot') return 'riot choice';
   if (purpose === 'unleash') return 'unleash choice';
   if (purpose === 'vote') return 'vote';
+  if (purpose === 'secretNumber' || purpose === 'numberGuess') return 'number';
   if (purpose === 'replacement') return 'effect to apply first';
   if (purpose === 'attackTarget') return 'player or permanent to attack';
   if (purpose === 'assignOpponent') return 'opponent to gain control';

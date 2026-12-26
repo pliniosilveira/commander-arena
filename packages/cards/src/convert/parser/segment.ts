@@ -2259,6 +2259,16 @@ const CONTROLLER_REVEALS_UNTIL =
 const THE_PLAYER_PUTS_ANY_ORDER =
   /^the player puts that card onto the battlefield and the rest on the bottom of their library in any order\.$/i;
 /**
+ * "Secretly choose a number between 1 and 5 that hasn't been chosen. If you do, an opponent guesses ... If they guessed wrong, ... If they guessed right, sacrifice ~." (The Toymaker's
+ * Trap): four sentences that are one instruction, kept together for `effect.secret-number-guess`. Only all four in a row.
+ */
+const SECRET_NUMBER_CHOOSE =
+  /(?:^|, )secretly choose a number between 1 and 5 that hasn['’]t been chosen\.$/i;
+const SECRET_NUMBER_GUESSED = /^if you do, an opponent guesses which number you chose, then /i;
+const SECRET_NUMBER_WRONG = /^if they guessed wrong, /i;
+const SECRET_NUMBER_RIGHT = /^if they guessed right, sacrifice ~\.$/i;
+
+/**
  * "Target opponent whose turn it is may cast a spell from their hand without paying its mana cost. If they do, you copy that spell. You may choose new targets for the copy. If they don't,
  * you draw a card." (Federation Fleet deck, group F, Cmdr. Troi; CR 608.2g, 608.2c, 707.10): four sentences that are one instruction, kept together for
  * `effect.opponent-casts-free-you-copy`. Only all four in a row.
@@ -2944,6 +2954,19 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
+      continue;
+    }
+    // The Toymaker's Trap: the four sentences of the secret number.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, SECRET_NUMBER_CHOOSE) &&
+      said(b, SECRET_NUMBER_GUESSED) &&
+      said(c, SECRET_NUMBER_WRONG) &&
+      said(d, SECRET_NUMBER_RIGHT)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
       continue;
     }
     // Cmdr. Troi, Outgoing Empath (Federation Fleet deck, group F): the four sentences of one instruction (three spans: the copy and its new targets are one).

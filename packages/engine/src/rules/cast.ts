@@ -36,6 +36,7 @@
 import type { Ability, Cost, TargetSpec } from '../ast/types';
 import type { CardFace } from '../cards/definition';
 import { CARD_TYPES, type CardType, COLORS } from '../characteristics';
+import { isHistoric } from '../data/historic';
 import { isOutlaw } from '../data/outlaw';
 import type { ObjectId, SeatId } from '../ids';
 import type { ManaColor, ManaRider } from '../mana/types';
@@ -1802,7 +1803,11 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
     events.push(...gained.events);
   }
   // CR 702.51b, 702.126b, 702.66b: Convoke, Improvise and Delve apply after the total cost is determined.
-  return askPayOptions(next, events, payMechanismsOf(next, spell, faceOf(next, spell)));
+  return askPayOptions(
+    next,
+    events,
+    payMechanismsOf(next, spell, faceOf(next, spell), casting.seat),
+  );
 }
 
 /**
@@ -3116,6 +3121,10 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
               : {}),
             // CR 708.4, 601.2i (Kadena, Slinking Sorcerer): "the first face-down creature spell you cast each turn".
             ...(isFaceDown(getObject(next, casting.object)) ? { faceDown: true as const } : {}),
+            // CR 700.6, 601.2i (Peri Brown): "your first historic spell each turn".
+            ...(isHistoric(derive(next, getObject(next, casting.object)))
+              ? { historic: true as const }
+              : {}),
             // CR 700.12 (Discreet Retreat): "your first outlaw spell each turn".
             ...(isOutlaw(derive(next, getObject(next, casting.object)).subtypes)
               ? { outlaw: true as const }

@@ -301,6 +301,7 @@ import {
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
 import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
+import { runSecretNumberGuess } from './secret-number';
 import { runBlockSameSector } from './sector-block';
 import {
   apnapOrder,
@@ -765,6 +766,9 @@ export function runInstruction(
     return runProtectionCardType(state, res, instruction, contextOf(state, res), targets);
   }
   if (instruction.kind === 'vote') return runVote(state, res, instruction);
+  if (instruction.kind === 'secretNumberGuess') {
+    return runSecretNumberGuess(state, res, instruction);
+  }
   if (instruction.kind === 'ringTempts') return runRingTempts(state, res, instruction);
   if (instruction.kind === 'pair') return runPair(state, res, instruction);
   if (instruction.kind === 'empowerJace') return runEmpowerJace(state, res, instruction);
@@ -2020,6 +2024,28 @@ function runEffect(
 
     case 'dealDividedDamage':
       return runDealDividedDamage(state, res, effect, targets, flow);
+
+    case 'preventDividedDamage': {
+      // CR 601.2d, 615.7: one shield for each target still legal, of the share the caster gave it.
+      let next = state;
+      for (const t of targets) {
+        if (t.specId !== effect.to.id || t.share === undefined) continue;
+        const made = runPreventDamage(
+          next,
+          {
+            kind: 'preventDamage',
+            scope: 'all',
+            amount: t.share,
+            to: effect.to,
+            duration: 'untilEndOfTurn',
+          },
+          ctx,
+          [t],
+        );
+        next = made.state;
+      }
+      return done(next);
+    }
 
     case 'dealDamageFromEach':
       // CR 120.3 (Sarkhan the Masterless): each source deals its own damage.
@@ -5129,6 +5155,10 @@ function runEffect(
       return done(next);
     }
 
+    case 'planechase':
+      // CR 701.31a, 901: a player may planeswalk only in a Planechase game, and there is no plane or planar die here, so nothing happens.
+      return done(state);
+
     case 'becomeMonarch': {
       // CR 725.1, 725.3 (D-127): the designation moves to the one player the selector names (nobody when that
       // player is gone, e.g. the controller of a creature that is no longer known); a player already the monarch
@@ -5269,6 +5299,21 @@ function runEffect(
         ),
       );
 
+    case 'secretNumberGuess':
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'secretNumberGuess',
+            min: effect.min,
+            max: effect.max,
+            secret: null,
+            guesser: null,
+            guess: null,
+          },
+        ],
+      );
     case 'vote':
       // CR 701.38a (D-194): each player votes in turn order from the controller (rules/vote.ts).
       return done(
@@ -5433,7 +5478,7 @@ function runEffect(
       return runMayPlay(state, res, effect, ctx);
     case 'nextSpellModifier':
       // Issue 121 (CR 601.2f, 702.40a): "the next instant or sorcery spell you cast this turn costs {X} less / has storm" (rules/next-spell.ts).
-      return runNextSpellModifier(state, res, effect, ctx);
+      return runNextSpellModifier(state, res, effect, ctx, targets);
     case 'playerSpellsCostLess':
       // CR 601.2f, 118.7a, 611.2a: "Until your next turn, ... spells that player casts cost {2} less to cast" (rules/spell-discount.ts).
       return runPlayerSpellsCostLess(state, effect, ctx, targets);
@@ -8322,7 +8367,11 @@ function runEffect(
 
     case 'ownerPutsOnLibrary':
       // CR 108.3, 401.4: the owner of each permanent chooses the top or the bottom of their library (rules/owner-library-choice.ts).
-      return runOwnerLibraryChoice(state, resolveObjects(state, effect.objects, ctx, targets));
+      return runOwnerLibraryChoice(
+        state,
+        resolveObjects(state, effect.objects, ctx, targets),
+        effect.nth,
+      );
 
     case 'explore':
       // CR 701.44 (issue 81): the permanents explore one at a time (rules/explore.ts).

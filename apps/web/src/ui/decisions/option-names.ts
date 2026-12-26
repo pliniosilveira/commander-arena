@@ -148,6 +148,9 @@ export function namedOptionPrompt(
     return `Put ${d.sourceName} over or under the creature it merges with?`;
   if (isMeldOrderChoice(d)) return meldOrderPrompt(d.sourceName, d.meldOrder?.zone);
   if (isVoteChoice(d)) return votePrompt(d.options, d.vote, d.seat);
+  // The Toymaker's Trap: the number chosen secretly, and the guess of it.
+  if (d.purpose === 'secretNumber') return `Secretly choose a number for ${d.sourceName}.`;
+  if (d.purpose === 'numberGuess') return `Guess the number chosen for ${d.sourceName}.`;
   if (isRiotChoice(d)) return riotPrompt(d.sourceName, d.riotSoFar ?? []);
   if (isUnleashChoice(d)) return unleashPrompt(d.sourceName, d.riotSoFar ?? []);
   if (isReplacementChoice(d)) return replacementPrompt(d.replacement);

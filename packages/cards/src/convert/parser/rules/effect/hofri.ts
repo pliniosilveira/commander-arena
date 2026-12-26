@@ -195,6 +195,9 @@ export const EFFECT_BECOMES_IN_ADDITION = defineRule<Clauses>({
 
 const SUBTYPE_ONE =
   /^(?:[Ii]t['’]s|[Ii]t is) an? ([A-Z][a-z]+) in addition to its other types(?![\p{L}\p{N}])/u;
+/** "It's an artifact in addition to its other types" (Path of the Schemer): the card type artifact is added to what was put onto the battlefield. */
+const ARTIFACT_ONE =
+  /^(?:[Ii]t['’]s|[Ii]t is) an artifact in addition to its other types(?![\p{L}\p{N}])/u;
 const SUBTYPE_MANY =
   /^[Tt]hey['’]re ([A-Z][a-z]+)s in addition to their other types(?![\p{L}\p{N}])/u;
 
@@ -216,11 +219,13 @@ export const EFFECT_BECOMES_SUBTYPE_IN_ADDITION = defineRule<Clauses>({
   ],
   examples: [
     "It's a Zombie in addition to its other types",
+    "It's an artifact in addition to its other types",
     "They're Zombies in addition to their other types",
     'They’re Zombies in addition to their other types',
   ],
   rejects: [
     "It's a zombie in addition to its other types",
+    "It's an enchantment in addition to its other types",
     "It's a Zombie in addition to its other types until end of turn",
     "It's a black Zombie in addition to its other types",
     "It's a 2/2 Zombie in addition to its other types",
@@ -232,6 +237,21 @@ export const EFFECT_BECOMES_SUBTYPE_IN_ADDITION = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const id = 'effect.becomes-subtype-in-addition';
     const rest = ctx.text.slice(pos);
+    const artifact = ARTIFACT_ONE.exec(rest);
+    if (artifact !== null) {
+      const span = { start: pos, end: pos + artifact[0].length };
+      const args: Record<string, IrArg> = {
+        types: {
+          kind: 'typeList',
+          subtypes: [],
+          cardTypes: ['artifact'],
+          additive: true,
+          span,
+          rule: id,
+        },
+      };
+      return { ok: true, value: [makeClause(id, 'becomesInAddition', args, span)], pos: span.end };
+    }
     const one = SUBTYPE_ONE.exec(rest);
     const many = one === null ? SUBTYPE_MANY.exec(rest) : null;
     const found = one ?? many;

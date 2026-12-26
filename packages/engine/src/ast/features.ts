@@ -214,6 +214,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'nextSpellFree',
     // Yidris, Maelstrom Wielder: "As you cast spells from your hand this turn, they gain cascade" (`nextSpellModifier.every`, CR 702.85a, 702.85c).
     'nextSpellEvery',
+    // Flockchaser Phantom, Wand of the Worldsoul: the next spell has convoke (CR 702.51a).
     // CR 605.1a, 608.2d: "{T}: A player of your choice adds {C}." (`ManaAbility.toChosenPlayer`).
     'manaToChosenPlayer',
     // Sunken Palace: "When you spend this mana to cast a spell or activate an ability, copy that spell or ability" (`spentRider.orAbility`, CR 707.10).
@@ -936,6 +937,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cumulativeUpkeep',
     // D-127: "you become the monarch" (CR 725).
     'becomeMonarch',
+    // Planeswalk, chaos ensues and the planar die (CR 701.31a, 901): understood, nothing happens in a game with no planar deck.
+    'planechase',
     // "You take the initiative" (CR 726) and "venture into Undercity" (CR 701.49, 309).
     'takeInitiative',
     // Avatar: "earthbend N" (a land becomes a 0/0 haste land creature with counters, returning when it dies or is exiled).
@@ -1069,6 +1072,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'villainousChoice',
     // D-194: "starting with you, each player votes for profit or security" (CR 701.38a).
     'vote',
+    'secretNumberGuess',
     // CR 701.38a, 701.38b: "each player votes for a player", "secretly votes for a creature you don't control" (Círdan the Shipwright, Trap the Trespassers).
     'voteFor',
     // CR 101.4, 608.2d: "each opponent chooses fame or fortune" (Seize the Spotlight).
@@ -1128,6 +1132,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'fight',
     // D-145: "deals X damage divided as you choose among any number of target creatures" (CR 601.2d): with `TargetSpec.divide`.
     'dealDividedDamage',
+    'preventDividedDamage',
     // Quandrix Unlimited deck, group G: "Distribute X +1/+1 counters among any number of target creatures you control" (CR 601.2d): with `TargetSpec.divide`.
     'distributeCounters',
     // Lorehold group 1: "Each creature deals damage to itself equal to its power." (CR 120.3).
@@ -1816,6 +1821,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'millPlus',
     // "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll" (Barbarian Class, CR 706.6).
     'rollDiceExtraIgnoreLowest',
+    // Planechase replacements (CR 701.31a, 901.3): never apply without a planar deck.
+    'planechaseReplacement',
     // CR 707.10, 614.1a (Twinning Staff): "If you would copy a spell one or more times, instead copy it that many times plus an additional time."
     'copySpellExtra',
     // "If you would proliferate, proliferate twice instead" (Tekuthal, CR 614.1a).
@@ -2274,6 +2281,13 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'hostOfSource',
     // D-261: "a creature card that shares a creature type with it" (`ObjectFilter.sharesCreatureTypeWith`).
     'sharesCreatureTypeWith',
+    // Everything Comes to Dust: `noTypeSharedWithConvokers`.
+    'noTypeSharedWithConvokers',
+    // Peri Brown (CR 700.6): `firstHistoricThisTurn`.
+    'firstHistoricThisTurn',
+    'activatedThisTurn',
+    // Joyful Stormsculptor: a battle an opponent protects (`protectedByOpponent`).
+    'protectedByOpponent',
     // CR 205.3m (Titan of Littjara, Descendants' Fury): `sharesCreatureTypeWith` of the source of the ability, or of the creature an earlier sacrifice sacrificed.
     'sharesCreatureTypeWithSource',
     'sharesCreatureTypeWithSacrificed',
@@ -3737,6 +3751,8 @@ export const FILTERABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'flash',
   // CR 702.85a (Cascade): "you cast a spell with cascade" (Aurora Phoenix): cascade is printed or granted by an effect that applies as the spell is cast; a filter reads its presence.
   'cascade',
+  // CR 702.51a: "you cast a spell that has convoke" (Kasla): printed or given to the spell as it is cast; a filter reads its presence.
+  'convoke',
   // CR 702.34a (Runic Repetition): "target exiled card with flashback": flashback is a keyword ability of the card; a filter reads its presence.
   'flashback',
 ];
@@ -4643,6 +4659,14 @@ export const SELECTOR_KINDS = [
   'hostOfSource',
   /** "That shares a creature type with it" (CR 205.3m, 603.10a, D-261): the engine's `ObjectFilter.sharesCreatureTypeWith`. */
   'sharesCreatureTypeWith',
+  /** "Except those that share a creature type with a creature that convoked ~" (CR 702.51c, 205.3m): `noTypeSharedWithConvokers`. */
+  'noTypeSharedWithConvokers',
+  /** "The first historic spell you cast each turn" (CR 700.6, 601.2i): `firstHistoricThisTurn`. */
+  'firstHistoricThisTurn',
+  /** Cut Short: `activatedThisTurn`. */
+  'activatedThisTurn',
+  /** "Each battle they protect" (CR 310.9): `protectedByOpponent`. */
+  'protectedByOpponent',
   /** "Each other creature you control that shares a creature type with it" of an ability about its own source (CR 205.3m, Titan of Littjara): `ObjectFilter.sharesCreatureTypeWith: 'source'`. */
   'sharesCreatureTypeWithSource',
   /** "A creature card that shares a creature type with the sacrificed creature" (CR 205.3m, 701.21a, Descendants' Fury): `ObjectFilter.sharesCreatureTypeWith: 'sacrificed'`. */
@@ -6659,6 +6683,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   encore: true,
   cumulativeUpkeep: true,
   becomeMonarch: true,
+  planechase: true,
   takeInitiative: true,
   earthbend: true,
   venture: true,
@@ -6724,6 +6749,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   lookAtTop: true,
   revealUntil: true,
   dealDividedDamage: true,
+  preventDividedDamage: true,
   distributeCounters: true,
   dealDamageToSelf: true,
   dealDamageFromEach: true,
@@ -6746,6 +6772,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   chooseNumber: true,
   addManaCombination: true,
   vote: true,
+  secretNumberGuess: true,
   voteFor: true,
   eachPlayerChooses: true,
   ringTempts: true,
@@ -7163,6 +7190,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   energyGainBonus: true,
   millPlus: true,
   rollDiceExtraIgnoreLowest: true,
+  planechaseReplacement: true,
   copySpellExtra: true,
   proliferateDouble: true,
   coinFlipTwice: true,

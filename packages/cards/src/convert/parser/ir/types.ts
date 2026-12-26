@@ -674,6 +674,10 @@ export interface IrFilter {
   readonly nthSpellThisTurn?: number;
   /** "the first artifact spell you cast each turn" (Artifact Class, CR 601.2i): the spell is the first of its caster's this turn that has one of `types` (the engine's `firstOfTypeThisTurn`). */
   readonly firstOfTypeThisTurn?: true;
+  /** "The first historic spell you cast each turn" (Peri Brown, CR 700.6, 601.2i): with `historic`, no earlier historic spell this turn (the engine's `firstHistoricThisTurn`). */
+  readonly firstHistoricThisTurn?: true;
+  /** "A planeswalker that was activated this turn" (Cut Short): one of its abilities was activated this turn (the engine's `activatedThisTurn`). */
+  readonly activatedThisTurn?: true;
   /** "target spell with mana value X" (Kozilek, the Great Distortion): X is the mana value of the card the cost of the same ability discards; the lowering of the counter reads it only with that cost. */
   readonly manaValueOfDiscarded?: true;
   /** "with mana cost {0} or {1}" (Urza's Saga, CR 202.1, 107.4a): the card's mana cost is one of these, symbol for symbol, so a card with no mana cost is none of them (the engine's `manaCostOneOf`). */
