@@ -17300,6 +17300,10 @@ export type StaticEffect =
   | {
       readonly kind: 'doubleTriggers';
       readonly subject: StaticSubject;
+      /** Echoes of Eternity: "a colorless spell you control or another colorless permanent you control": the `filter` subject names the spells on the stack too. */
+      readonly spellsToo?: true;
+      /** Cloud: "a triggered ability of ~ or an Equipment attached to it": with the subject `this`, the Equipment attached to the permanent is named too. */
+      readonly equipmentToo?: true;
       readonly cause?:
         | { readonly kind: 'castOrCopySpell'; readonly spell: ObjectFilter }
         // Issue 81 (Windcrag Siege, CR 603.2d, 508.1m): "If a creature attacking causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature attacking (`attacks`, `attackBatch`) counts.
@@ -17314,6 +17318,8 @@ export type StaticEffect =
         | { readonly kind: 'permanentTurnedFaceUp' }
         // Krang, the All-Powerful (CR 603.2d, 121.1): "If a player drawing a card causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a player drawing a card (`drawn`, whoever draws and whichever `who` it names) counts.
         | { readonly kind: 'cardDrawn' }
+        // Teysa Karlov (CR 603.2d, 700.4): "If a creature dying causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature going from the battlefield to a graveyard (`dies`, `leavesBattlefield`, `putIntoGraveyard`, the batches of them), whoever controls it, counts. A sacrifice trigger is not one.
+        | { readonly kind: 'creatureDies' }
         // Wayta, Trainer Prodigy (CR 603.2d, 120.3): "If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature the doubler's controller controls being dealt damage (`dealtDamage`, the creature's own "Whenever this creature is dealt damage" included) counts.
         | { readonly kind: 'creatureDealtDamage' }
         // Yarok, the Desecrated (CR 603.2d, 603.6a): "If a permanent entering causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent entering the battlefield, under any player's control (`entersBattlefield`, `entersBatch`, `landfall`) counts.

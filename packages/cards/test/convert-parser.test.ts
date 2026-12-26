@@ -3353,6 +3353,8 @@ describe('unmatched abilities', () => {
       'static.cant-be-targeted-by-sources',
       'static.cant-activate-typed-abilities',
       'static.stun-counters-cant-be-removed',
+      'static.triggers-additional-time-dying',
+      'static.triggers-additional-time-colorless',
       'static.triggers-additional-time-damaged',
       'static.triggers-additional-time-combat-damage',
       'static.triggers-additional-time-attacking',

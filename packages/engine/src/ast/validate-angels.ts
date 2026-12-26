@@ -1095,8 +1095,17 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       // D-220 (CR 603.2d): the permanents whose triggered abilities trigger again: a group on the battlefield, or the permanent this is attached to.
       if (s.subject?.kind === 'filter') {
         checkEnteringFilter(s.subject.filter, `${path}.subject.filter`, out);
-      } else if (s.subject?.kind !== 'attached') {
+      } else if (
+        s.subject?.kind !== 'attached' &&
+        !(s.subject?.kind === 'this' && s.equipmentToo === true)
+      ) {
         issue(out, `${path}.subject`, 'the permanents are a group or the one this is attached to');
+      }
+      if (s.spellsToo !== undefined && s.subject?.kind !== 'filter') {
+        issue(out, `${path}.spellsToo`, 'spellsToo is for a group subject');
+      }
+      if (s.equipmentToo !== undefined && s.subject?.kind !== 'this') {
+        issue(out, `${path}.equipmentToo`, 'equipmentToo is for the subject this');
       }
       // D-339 (CR 603.2d): the cause is the controller casting or copying a spell the filter names, which is a filter of spells.
       if (s.cause !== undefined) {
@@ -1106,6 +1115,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           kindOf(s.cause) === 'permanentTurnedFaceUp' ||
           kindOf(s.cause) === 'cardDrawn' ||
           kindOf(s.cause) === 'creatureDealtDamage' ||
+          kindOf(s.cause) === 'creatureDies' ||
           kindOf(s.cause) === 'permanentEnters'
         ) {
           // Issue 81 (CR 603.2d): a creature attacking, no parameter. Issue 105: the entering permanent may be limited to card types.
@@ -1127,7 +1137,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           issue(
             out,
             `${path}.cause`,
-            'the cause of an additional trigger is castOrCopySpell, creatureAttacks, creatureDealsCombatDamageToPlayer, creatureDealtDamage, permanentTurnedFaceUp, cardDrawn or permanentEnters',
+            'the cause of an additional trigger is castOrCopySpell, creatureAttacks, creatureDealsCombatDamageToPlayer, creatureDealtDamage, creatureDies, permanentTurnedFaceUp, cardDrawn or permanentEnters',
           );
         } else {
           const spell = (s.cause as Extract<typeof s.cause, { kind: 'castOrCopySpell' }>).spell;

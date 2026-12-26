@@ -3928,6 +3928,12 @@ export type IrStaticEffect =
       readonly causeDrawn?: true;
       /** Yarok, the Desecrated: "If a permanent entering causes a triggered ability ... to trigger". */
       readonly causeEnters?: true;
+      /** Teysa Karlov: "If a creature dying causes a triggered ability ... to trigger". */
+      readonly causeDies?: true;
+      /** Echoes of Eternity: the permanents named and the spells on the stack. */
+      readonly spellsToo?: true;
+      /** Cloud: "~ or an Equipment attached to it". */
+      readonly equipmentToo?: true;
       /** Issue 105 (Panharmonicon): with `causeEnters`, only a permanent that is one of these card types as it enters. */
       readonly causeEntersTypes?: readonly string[];
     }

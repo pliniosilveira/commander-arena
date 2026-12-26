@@ -2476,6 +2476,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.triggers-additional-time-damaged': asIs,
   'static.triggers-additional-time-combat-damage': asIs,
   'static.triggers-additional-time-entering': asIs,
+  'static.triggers-additional-time-dying': asIs,
+  'static.triggers-additional-time-colorless': asIs,
   'static.pt-unspent-mana': asIs,
   'static.unspent-mana-colorless': asIs,
   'keyword.equip-quality': asIs,
