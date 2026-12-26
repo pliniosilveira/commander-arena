@@ -2,7 +2,7 @@
  * Trigger rules of group D of the Death Toll deck: "whenever you play a card with two or more card types" (Rendmaw, Creaking Nest). What the engine can run is the lowering's business
  * (`lower/triggers.ts`).
  */
-import { pattern } from '../../combinators';
+import { fail, pattern } from '../../combinators';
 import type { IrTrigger } from '../../ir/types';
 import { defineRule, quietly } from '../registry';
 import { makeNoun } from './subjects';
@@ -136,20 +136,33 @@ export const TRIGGER_PLAY_LAND = defineRule<IrTrigger>({
   family: 'trigger',
   leading: ['an', 'a', 'you'],
   cites: ['CR 305.1 (Lands)', 'CR 603.2 (Handling Triggered Abilities)'],
-  examples: ['an opponent plays a land', 'you play a land', 'a player plays a land'],
+  examples: [
+    'an opponent plays a land',
+    'you play a land',
+    'a player plays a land',
+    'you play another land',
+  ],
   rejects: [
     'an opponent plays a land from exile',
     'an opponent plays a basic land',
     'an opponent plays a land or casts a spell',
     'you play a land card',
+    'an opponent plays another land',
+    'you play another land card',
     'an opponent plays their second land each turn',
     'an opponent played a land',
     'a land enters under an opponent’s control',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/(an opponent plays|a player plays|you play) a land(?=$|,)/iu)(ctx, pos);
+    // City of Traitors (CR 305.1): "you play another land" does not count the permanent itself.
+    const r = pattern(/(an opponent plays|a player plays|you play) (a|another) land(?=$|,)/iu)(
+      ctx,
+      pos,
+    );
     if (!r.ok) return r;
+    const another = (r.value[2] ?? '').toLowerCase() === 'another';
     const words = (r.value[1] ?? '').toLowerCase();
+    if (another && words !== 'you play') return fail(ctx, pos);
     const who = words.startsWith('an opponent')
       ? 'opponent'
       : words.startsWith('a player')
@@ -168,6 +181,7 @@ export const TRIGGER_PLAY_LAND = defineRule<IrTrigger>({
         event: 'playsCard',
         actor,
         landsOnly: true,
+        ...(another ? { other: true as const } : {}),
         args: {},
         span: { start: pos, end: r.pos },
         rule: 'trigger.play-land',

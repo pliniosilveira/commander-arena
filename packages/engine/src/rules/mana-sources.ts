@@ -4,6 +4,7 @@
  * planner's request for a cost, and the sources a `payMana` decision lists. The planner itself is
  * `mana/payment.ts`.
  */
+
 import { COLORS } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import {
@@ -16,6 +17,8 @@ import {
 import type { ManaColor } from '../mana/types';
 import { getObject, getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
+import { withAnyColorMana } from './ability-any-color';
+import { manaAbilityCostSymbols } from './activate-adjust';
 import { devotionBonusOf, devotionCostOf, devotionSymbols } from './amounts';
 import { controllerOf } from './control';
 import { derive } from './derive';
@@ -104,7 +107,7 @@ function paymentSourcesFresh(state: GameState, seat: SeatId): PaymentSource[] {
         unlisted !== null && additional.length === 1 && additional[0]?.length === 0
           ? { anyCombination: unlisted }
           : {};
-      const symbols = manaCostSymbols(ability);
+      const symbols = manaAbilityCostSymbols(state, seat, obj, manaCostSymbols(ability));
       const lifeLoss = lifeLossOfActivating(ability);
       const energyCost = energyCostOf(ability);
       const exileCost = exileCostOf(ability)?.count ?? 0;
@@ -195,6 +198,7 @@ function planWithout(
     sources,
     lifeAvailable: lifeLossIsLocked(state, seat) ? 0 : Math.max(0, getSeat(state, seat).life - 1),
     ...withLifeForMana(state, seat),
+    ...withAnyColorMana(state, seat),
     energyAvailable: getSeat(state, seat).energy ?? 0,
     spell,
     ...(reserve ? { reserve } : {}),

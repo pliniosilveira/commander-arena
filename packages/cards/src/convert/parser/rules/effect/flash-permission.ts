@@ -4,8 +4,9 @@
  */
 import { PLANESWALKER_TYPES } from '@commander-arena/engine';
 import { fail, pattern } from '../../combinators';
-import type { IrDuration } from '../../ir/types';
-import { defineRule } from '../registry';
+import type { IrDuration, IrNoun } from '../../ir/types';
+import { spellPhrase } from '../noun/phrases';
+import { defineRule, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
 /**
@@ -61,6 +62,69 @@ export const EFFECT_CAST_AS_THOUGH_FLASH = defineRule<Clauses>({
         ),
       ],
       pos: r.pos,
+    };
+  },
+});
+
+const TIMED_FLASH_ID = 'effect.timed-cast-as-though-flash';
+
+/**
+ * `effect.timed-cast-as-though-flash`: "Until your next turn, you may cast sorcery spells as though they had flash." (Teferi, Time Raveler; CR 601.3b, 702.8a, 611.2a): for the
+ * duration, the controller casts the spells the words name at the timing of an instant. The engine's `grantCastAsThoughFlash` of "you" with a spell filter. Not read: all
+ * spells, another player, a trailing instruction.
+ */
+export const EFFECT_TIMED_CAST_AS_THOUGH_FLASH = defineRule<Clauses>({
+  id: TIMED_FLASH_ID,
+  family: 'effect',
+  leading: ['until'],
+  cites: ['CR 601.3b (Casting Spells)', 'CR 702.8a (Flash)', 'CR 611.2a (Continuous Effects)'],
+  examples: [
+    'Until your next turn, you may cast sorcery spells as though they had flash',
+    'Until end of turn, you may cast creature spells as though they had flash',
+  ],
+  rejects: [
+    'Until your next turn, you may cast sorcery spells as though they had haste',
+    'Until your next turn, you may cast sorcery spells as though they had flash and draw a card',
+    'Until your next turn, an opponent may cast sorcery spells as though they had flash',
+    'you may cast sorcery spells as though they had flash',
+  ],
+  parse: (ctx, pos) => {
+    const lead = spanned(pattern(/until (end of|your next) turn, you may cast /iu))(ctx, pos);
+    if (!lead.ok) return lead;
+    const duration: IrDuration = {
+      kind: 'duration',
+      scope: /^until end/iu.test(lead.value.value[0]) ? 'untilEndOfTurn' : 'untilYourNextTurn',
+      span: lead.value.span,
+      rule: TIMED_FLASH_ID,
+    };
+    const spells = spanned(spellPhrase(true))(ctx, lead.pos);
+    if (!spells.ok) return spells;
+    const tail = pattern(/ as though they had flash(?=\.|$)/iu)(ctx, spells.pos);
+    if (!tail.ok) return tail;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: spells.value.value,
+      upTo: false,
+      plural: true,
+      other: false,
+      span: spells.value.span,
+      rule: TIMED_FLASH_ID,
+    };
+    return {
+      ok: true,
+      value: [
+        {
+          ...makeClause(
+            TIMED_FLASH_ID,
+            'castAsThoughFlash',
+            { spells: noun },
+            { start: pos, end: tail.pos },
+          ),
+          duration,
+        },
+      ],
+      pos: tail.pos,
     };
   },
 });
@@ -186,6 +250,7 @@ export const EFFECT_MAY_LOOK_AND_PLAY_TOP_PAY_LIFE = defineRule<Clauses>({
 
 export const FLASH_PERMISSION_EFFECT_RULES = [
   EFFECT_CAST_AS_THOUGH_FLASH,
+  EFFECT_TIMED_CAST_AS_THOUGH_FLASH,
   EFFECT_ACTIVATE_LOYALTY_AT_INSTANT_SPEED,
   EFFECT_MAY_LOOK_AND_PLAY_TOP_PAY_LIFE,
 ];

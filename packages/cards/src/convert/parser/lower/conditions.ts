@@ -1737,6 +1737,12 @@ export function lowerCondition(
             ...(test.fromType === undefined ? {} : { fromType: test.fromType }),
           });
     }
+    case 'manaSpentMoreThanSourcePower': {
+      if (ctx?.castTrigger !== true) return failure(c, []);
+      const blocked = missingFeatures(['condition:manaSpentMoreThanSourcePower']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'manaSpentMoreThanSourcePower' });
+    }
     case 'manaSpentLessThanManaValue': {
       // CR 601.2h, 202.3 (Ancient Cellarspawn): "it" is the spell that caused a cast trigger; in any other text no spell is named, so it is not lowered. "Equal to the difference" after it is the gap.
       if (ctx?.castTrigger !== true) return failure(c, []);
@@ -2280,6 +2286,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:endOfCombatStep',
   'condition:manaSpentAtLeast',
   'condition:manaSpentLessThanManaValue',
+  'condition:manaSpentMoreThanSourcePower',
   'condition:cardLeftYourGraveyard',
   'condition:descendedThisTurn',
   'condition:playedLandThisTurn',

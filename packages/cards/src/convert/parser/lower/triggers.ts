@@ -920,6 +920,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
             ...(t.fromExile === true ? { fromExile: true as const } : {}),
             ...(t.legendary === true ? { legendary: true as const } : {}),
             ...(t.landsOnly === true ? { landsOnly: true as const } : {}),
+            ...(t.landsOnly === true && t.other === true ? { other: true as const } : {}),
             ...(landWho === null || landWho === 'you' ? {} : { who: landWho }),
           });
     }

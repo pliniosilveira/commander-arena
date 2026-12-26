@@ -586,6 +586,7 @@ function effectOf(
         ...(effect.youOwn === true ? { youOwn: true as const } : {}),
         ...(effect.oncePerTurnEach === true ? { oncePerTurnEach: true as const } : {}),
         ...(effect.onBattlefield === true ? { onBattlefield: true as const } : {}),
+        ...(effect.differentName === true ? { differentName: true as const } : {}),
         ...(effect.triggered === true ? { triggered: true as const } : {}),
       });
     }
@@ -1306,6 +1307,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:instantSpeedLoyalty'];
     case 'instantSpeedEquip':
       return ['static:instantSpeedEquip'];
+    case 'firstEquipCostReplacement':
+      return ['static:firstEquipCostReplacement'];
     case 'opponentSearchTopOnly':
       return ['static:opponentSearchTopOnly'];
     case 'cantSearchLibraries':
@@ -1399,8 +1402,12 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['replacement:groupEntersAsCreature'];
     case 'groupEntersTapped':
       return ['replacement:groupEntersUntapped'];
+    case 'spendAnyColor':
+      return ['static:spendManaAsAnyColor'];
     case 'opponentsCantCast':
-      return ['static:opponentsCantCastOnYourTurn'];
+      return effect.sorcerySpeed === true
+        ? ['static:opponentsCastAtSorcerySpeed']
+        : ['static:opponentsCantCastOnYourTurn'];
     case 'spellsCantBeCountered':
       return ['static:spellsCantBeCountered'];
     case 'keepsDamage':

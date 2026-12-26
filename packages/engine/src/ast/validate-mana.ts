@@ -110,7 +110,19 @@ export function checkManaProduction(mp: ManaProduction, path: string, out: Out):
     case 'producedType': // read from the mana ability that was tapped for mana; only a `tappedForMana` effect (validate.ts, validate-parts.ts)
     case 'anyColorDevotion': // the color is chosen as the ability resolves: nothing to check
     case 'anyColorAmount': // the amount is checked with the mana ability (validate-mana-ability.ts)
-    case 'anyCombinationAmount': // so is this one
+    case 'anyCombinationAmount': // so is this one; only its colors are checked here
+      // Two colors keep the listed outcomes few (X + 1 of them), however large X is.
+      if (
+        mp.kind === 'anyCombinationAmount' &&
+        mp.colors !== undefined &&
+        (!Array.isArray(mp.colors) ||
+          mp.colors.length !== 2 ||
+          mp.colors[0] === mp.colors[1] ||
+          !mp.colors.every((c) => isOneOf(c, ['W', 'U', 'B', 'R', 'G'])))
+      ) {
+        issue(out, `${path}.colors`, 'colors is two different colors of the five');
+      }
+      break;
     case 'anyCombinationTapped': // paired with the cost that taps X permanents (validate-mana-ability.ts)
       break;
     case 'perSacrificedManaValue': // paired with the cost that sacrifices a kind of permanent (validate-mana-ability.ts)

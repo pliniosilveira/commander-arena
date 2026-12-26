@@ -1599,6 +1599,7 @@ export const EFFECT_DRAW = defineRule<Clauses>({
     'draw X cards',
     'draw a card for each creature you control',
     'draw a card for each card in your hand',
+    'draw a card for each color among permanents you control',
     'draw a card for each time ~ was kicked',
     'draw a card for each time it was kicked',
     'draw two cards for each time it was kicked',

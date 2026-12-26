@@ -2,7 +2,7 @@
  * Lowerings of stage P35 (D-176): "shuffle your graveyard into your library". The other lowerings of the stage extend the ones they belong with
  * (`createToken` for the tokens, `putFromZone` for the card chosen from a graveyard, `return` for "it", `dealDamage` for the controller).
  */
-import type { Ability, CardType, Effect, Subtype } from '@commander-arena/engine';
+import type { Ability, CardType, Effect, ObjectFilter, Subtype } from '@commander-arena/engine';
 import type { IrAbility, IrClause, IrStaticEffect } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
 import { lowerCondition } from './conditions';
@@ -67,6 +67,7 @@ type KorvoldStaticEffect = Extract<
       | 'groupEntersTapped'
       | 'groupEntersAsCreature'
       | 'opponentsCantCast'
+      | 'spendAnyColor'
       | 'spellsCantBeCountered';
   }
 >;
@@ -77,6 +78,7 @@ export function isKorvoldStatic(effect: IrStaticEffect): effect is KorvoldStatic
     effect.kind === 'groupEntersTapped' ||
     effect.kind === 'groupEntersAsCreature' ||
     effect.kind === 'opponentsCantCast' ||
+    effect.kind === 'spendAnyColor' ||
     effect.kind === 'spellsCantBeCountered'
   );
 }
@@ -106,8 +108,44 @@ export function lowerKorvoldStatic(
   ) {
     return staticFailure(ability);
   }
+  if (effect.kind === 'spendAnyColor') {
+    if (statement.subject.det !== 'you' || statement.condition !== undefined) {
+      return staticFailure(ability);
+    }
+    const blocked = missingFeatures(['ability:static', 'static:spendManaAsAnyColor']);
+    if (blocked.length > 0) return staticFailure(ability, blocked);
+    let abilitiesOf: ObjectFilter | undefined;
+    if (effect.abilitiesOf !== undefined) {
+      const filter = lowerFilter(effect.abilitiesOf);
+      if (!filter.ok) return filter;
+      abilitiesOf = filter.value;
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: {
+            kind: 'spendManaAsAnyColor',
+            ...(abilitiesOf === undefined ? {} : { abilitiesOf }),
+          },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
   if (effect.kind === 'opponentsCantCast') {
     if (statement.subject.det !== 'you') return staticFailure(ability);
+    if (effect.sorcerySpeed === true) {
+      if (statement.condition !== undefined) return staticFailure(ability);
+      const blocked = missingFeatures(['ability:static', 'static:opponentsCastAtSorcerySpeed']);
+      if (blocked.length > 0) return staticFailure(ability, blocked);
+      return {
+        ok: true,
+        value: [{ kind: 'static', static: { kind: 'opponentsCastAtSorcerySpeed' } }],
+        rule: ability.rule,
+      };
+    }
     const needs: FeatureRef[] = ['ability:static', 'static:opponentsCantCastOnYourTurn'];
     if (statement.condition !== undefined) needs.push('ability:staticCondition');
     const blocked = missingFeatures(needs);
@@ -290,6 +328,8 @@ export const KORVOLD_NEEDS: readonly FeatureRef[] = [
   'ability:staticCondition',
   'ability:replacement',
   'static:opponentsCantCastOnYourTurn',
+  'static:opponentsCastAtSorcerySpeed',
+  'static:spendManaAsAnyColor',
   'static:spellsCantBeCountered',
   'replacement:groupEntersUntapped',
   'replacement:groupEntersTapped',

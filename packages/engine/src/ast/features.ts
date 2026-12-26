@@ -2924,6 +2924,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playedLandThisTurn',
     'manaSpentAtLeast',
     'manaSpentLessThanManaValue',
+    'manaSpentMoreThanSourcePower',
     'manaSpentFromSubtype',
     'colorlessManaSpentAtLeast',
     'castFromZone',
@@ -3195,6 +3196,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantKeywordsOfCards',
     // Manascape Refractor: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities."
     'abilitiesPayAsAnyColor',
+    // Chromatic Orrery: "You may spend mana as though it were mana of any color." (CR 609.4b)
+    'spendManaAsAnyColor',
     // K'rrik, Son of Yawgmoth: "For each {B} in a cost, you may pay 2 life rather than pay that mana." (CR 107.4f, 118.3).
     'payLifeForColoredMana',
     'castAsThoughFlash',
@@ -3246,6 +3249,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'instantSpeedLoyalty',
     // CR 702.6a, 602.5d (Leonin Shikari): "You may activate equip abilities any time you could cast an instant."
     'instantSpeedEquip',
+    'firstEquipCostReplacement',
     // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
     'opponentsSkipExtraTurns',
     // CR 614.10, 500.7 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
@@ -3338,6 +3342,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'boastActivationLimit',
     // D-179: "Your opponents can't cast spells during your turn."
     'opponentsCantCastOnYourTurn',
+    // "Each opponent can cast spells only any time they could cast a sorcery." (CR 307.1, 101.2)
+    'opponentsCastAtSorcerySpeed',
     // D-282: "Your opponents can't cast spells with mana value 3 or less."
     'opponentsCantAttack',
     'opponentsCantCastSpells',
@@ -5415,6 +5421,8 @@ export const CONDITION_KINDS = [
   'manaSpentAtLeast',
   /** "If the amount of mana spent to cast it was less than its mana value" (Ancient Cellarspawn, CR 601.2h, 603.4): the engine's `manaSpentLessThanManaValue`. */
   'manaSpentLessThanManaValue',
+  /** "If the amount of mana spent to cast that spell is greater than ~'s power" (CR 601.2h, 603.4): the engine's `manaSpentMoreThanSourcePower`. */
+  'manaSpentMoreThanSourcePower',
   /** "If mana from a Treasure was spent to cast it" (Smaug, Wicked Worm, CR 601.2h): the engine's `manaSpentFromSubtype`. */
   'manaSpentFromSubtype',
   /** "If at least three colorless mana was spent to cast this spell" (Desecrate Reality, CR 601.2h): the engine's `colorlessManaSpentAtLeast`. */
@@ -5734,6 +5742,8 @@ export const STATIC_KINDS = [
   'grantKeywordsOfCards',
   /** "You may spend mana as though it were mana of any color to pay the activation costs of this artifact's abilities" (Manascape Refractor, CR 609.4b): the engine's `abilitiesPayAsAnyColor`. */
   'abilitiesPayAsAnyColor',
+  /** "You may spend mana as though it were mana of any color" (Chromatic Orrery, CR 609.4b): the engine's `spendManaAsAnyColor`. */
+  'spendManaAsAnyColor',
   /** "For each {B} in a cost, you may pay 2 life rather than pay that mana" (K'rrik, Son of Yawgmoth; CR 107.4f, 118.3): the engine's `payLifeForColoredMana`. */
   'payLifeForColoredMana',
   /** "You may cast artifact spells as though they had flash" (CR 601.3b, D-139): the engine's `castAsThoughFlash`. */
@@ -5788,6 +5798,8 @@ export const STATIC_KINDS = [
   'instantSpeedLoyalty',
   /** "You may activate equip abilities any time you could cast an instant" (CR 702.6a, 602.5d): the engine's `instantSpeedEquip`. */
   'instantSpeedEquip',
+  /** "You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns" (CR 118.9): the engine's `firstEquipCostReplacement`. */
+  'firstEquipCostReplacement',
   /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
   'opponentsSkipExtraTurns',
   /** "If a player would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `playersSkipExtraTurns`. */
@@ -5829,6 +5841,8 @@ export const STATIC_KINDS = [
   'cantCastThis',
   /** "Your opponents can't cast spells during your turn" (CR 101.2, D-179): the engine's `opponentsCantCastOnYourTurn`. */
   'opponentsCantCastOnYourTurn',
+  /** "Each opponent can cast spells only any time they could cast a sorcery" (CR 101.2, 307.1): the engine's `opponentsCastAtSorcerySpeed`. */
+  'opponentsCastAtSorcerySpeed',
   /** "Your opponents can't cast spells with mana value 3 or less" (CR 101.2, D-282): the engine's `opponentsCantCastSpells`. */
   'opponentsCantCastSpells',
   /** "Each opponent who cast a spell this turn can't attack with creatures" (CR 101.2, 508.1c, Angelic Arbiter): the engine's `opponentsCantAttack`. */

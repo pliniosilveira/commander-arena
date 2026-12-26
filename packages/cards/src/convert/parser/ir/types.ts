@@ -1848,6 +1848,8 @@ export interface IrCondition extends IrNode {
       }
     // Ancient Cellarspawn (CR 601.2h, 202.3): "the amount of mana spent to cast it was less than its mana value": the spell that caused a cast trigger; lowered in such a trigger only.
     | { readonly kind: 'manaSpentLessThanManaValue' }
+    // Liberator, Urza's Battlethopter (CR 601.2h): the mana spent on "that spell" against ~'s power.
+    | { readonly kind: 'manaSpentMoreThanSourcePower' }
     // Prismari deck, group 2 (D-646, CR 202.3, 608.2h): "that spell's mana value is 5 or greater": the mana value of the spell that caused a cast trigger; lowered in such a trigger only.
     | { readonly kind: 'triggerSpellManaValue'; readonly atLeast: number }
     // Flint deck (issue 685, CR 601.2h): "mana from a Treasure was spent to cast it": the spell of a cast trigger was paid in part with mana a source of this subtype made.
@@ -3008,6 +3010,8 @@ export interface IrTrigger extends IrNode {
   readonly byAnyone?: true;
   /** 'playsCard' (Burgeoning, CR 305.1): "plays a land", only a land play. */
   readonly landsOnly?: true;
+  /** 'playsCard' with `landsOnly` ("you play another land"): the permanent itself does not count. */
+  readonly other?: true;
   /**
    * 'countersAdded': the kind of counter ("+1/+1", "page"), none for "counters" of any kind (stage P33, D-150, CR 122.6); `by` is who put
    * them: `you` ("Whenever you put one or more +1/+1 counters on ~") or `any` ("Whenever one or more +1/+1 counters are put on ~").
@@ -3690,6 +3694,8 @@ export type IrStaticEffect =
       readonly oncePerTurnEach?: true;
       /** Manascape Refractor: "~ has all activated abilities of all lands on the battlefield": the permanents on the battlefield that `from` matches (CR 613.1f). */
       readonly onBattlefield?: true;
+      /** Marvin: "... that don't have the same name as ~" (CR 201.2). */
+      readonly differentName?: true;
     }
   /**
    * "As long as a creature card with flying is in a graveyard, ~ has flying. The same is true for fear, ..." (Cairn Wanderer) and "If a creature card with flying was exiled with ~'s delve
@@ -3989,7 +3995,10 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'instantSpeedLoyalty'; readonly subtype?: string }
   /** "You may activate equip abilities any time you could cast an instant." (Leonin Shikari, CR 702.6a, 602.5d). */
-  | { readonly kind: 'instantSpeedEquip' }
+  // `yourTurn` (Forge Anew): "During your turn, you may activate ...".
+  | { readonly kind: 'instantSpeedEquip'; readonly yourTurn?: true }
+  // Forge Anew (CR 118.9): {0} in place of the equip cost of the first equip ability of each of your turns.
+  | { readonly kind: 'firstEquipCostReplacement' }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /** "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn." (Leonin Arbiter, CR 116.2d): `ignore` is the mana symbols, absent with no such sentence. */
@@ -4320,11 +4329,19 @@ export type IrStaticEffect =
    * spell in a turn of that controller. The subject is `you`; a condition ("As long as ~ is attached to a creature") may go with it.
    */
   // Grand Abolisher (CR 101.2, 602.5, 605.1a): `activateAbilitiesOf` lists the card types whose abilities the opponents can't activate either ("or activate abilities of artifacts, creatures, or enchantments").
-  | { readonly kind: 'opponentsCantCast'; readonly activateAbilitiesOf?: readonly string[] }
+  // Teferi, Time Raveler: `sorcerySpeed` is "each opponent can cast spells only any time they could cast a sorcery".
+  | {
+      readonly kind: 'opponentsCantCast';
+      readonly activateAbilitiesOf?: readonly string[];
+      readonly sorcerySpeed?: true;
+    }
   /**
    * "Creature spells you control can't be countered." (stage P40, D-186, CR 101.2, 604.1): the spells of the controller that the subject describes
    * ("Creature spells you control", "Spells you control") are not countered while the permanent has the ability. The subject is the group of spells.
    */
+  // Chromatic Orrery (CR 609.4b): "you may spend mana as though it were mana of any color".
+  // `abilitiesOf` (Agatha's Soul Cauldron): "... to activate abilities of creatures you control".
+  | { readonly kind: 'spendAnyColor'; readonly abilitiesOf?: IrNoun }
   | { readonly kind: 'spellsCantBeCountered' }
   /**
    * "Damage isn't removed from ~ during cleanup steps." (stage P43, D-193, CR 514.2): the damage marked on the permanent stays through cleanup. The
@@ -4579,6 +4596,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'powerOf',
   'manaValueOf',
   'colorsOf',
+  'colorsAmong',
   'cardTypesAmong',
   'creatureTypesAmong',
   'basicLandTypesAmong',

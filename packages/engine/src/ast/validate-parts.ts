@@ -7372,6 +7372,7 @@ export function checkCondition(
         issue(out, `${path}.count`, 'the colorless mana spent is a whole number of 1 or more');
       }
       break;
+    case 'manaSpentMoreThanSourcePower': // CR 601.2h (Liberator): no field, as the next.
     case 'manaSpentLessThanManaValue':
       // CR 601.2h, 202.3 (Ancient Cellarspawn): no field; the spell that caused a cast trigger.
       break;
@@ -17860,7 +17861,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.ifThisWay !== 'countersPut' &&
           e.ifThisWay !== 'cardsDrawn' &&
           // CR 603.12, 701.21a (Ravenous Rotbelly): "When you sacrifice one or more Zombies this way": made when the sacrifice before it took at least one permanent.
-          e.ifThisWay !== 'sacrificed'
+          e.ifThisWay !== 'sacrificed' &&
+          // CR 603.12 (Agatha's Soul Cauldron): "When a creature card is exiled this way".
+          e.ifThisWay !== 'exiledCreatureCards'
         ) {
           issue(out, `${path}.ifThisWay`, `unknown count ${JSON.stringify(e.ifThisWay)}`);
         } else if (!(scope.thisWay ?? []).includes(e.ifThisWay)) {

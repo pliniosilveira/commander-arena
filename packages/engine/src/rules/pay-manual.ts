@@ -11,6 +11,7 @@ import type { ManaColor, ManaRider } from '../mana/types';
 import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
+import { withAnyColorMana } from './ability-any-color';
 import { withLifeForMana } from './life-for-mana';
 import { onlyAsInstant } from './mana-abilities';
 import { activateManaAbility, applyPaymentPlan } from './mana-engine';
@@ -95,6 +96,7 @@ export function payByTapping(
       ? 0
       : Math.max(0, getSeat(working, seat).life - 1),
     ...withLifeForMana(working, seat),
+    ...withAnyColorMana(working, seat),
     spell: use,
   });
   if (plan === null) return { error: 'The mana you tapped does not pay that cost' };

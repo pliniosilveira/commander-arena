@@ -312,7 +312,7 @@ import { HAVE_PUMP_OTHERS_EFFECT_RULES } from './have-pump-others';
 import { HEAVENLY_B_EFFECT_RULES } from './heavenly-b';
 import { HELD_BY_COUNTER_EFFECT_RULES } from './held-by-counter';
 import { HEXPROOF_LOSS_EFFECT_RULES } from './hexproof-loss';
-import { HOFRI_EFFECT_RULES } from './hofri';
+import { EFFECT_EXILE_CARD_THEN_COUNTER, HOFRI_EFFECT_RULES } from './hofri';
 import { HYLDA_G1_EFFECT_RULES } from './hylda-g1';
 import { HYLDA_G2_EFFECT_RULES } from './hylda-g2';
 import { HYLDA_G3_EFFECT_RULES } from './hylda-g3';
@@ -3101,6 +3101,8 @@ export const EFFECT_RULES = [
   ...PHASE_OUT_SOME_EFFECT_RULES,
   // Before `effect.exile`, which would read "exile all creatures" and leave " and graveyards".
   EFFECT_EXILE_ALL_AND_GRAVEYARDS,
+  // Agatha's Soul Cauldron: two sentences, the first of which `effect.exile` would read alone, so it comes before it.
+  EFFECT_EXILE_CARD_THEN_COUNTER,
   EFFECT_EXILE,
   // Witherbloom Witchcraft, group C (issue 190): "return it to the battlefield face down under its owner's control. It's a Forest land".
   ...WITHERBLOOM_C_EARLY_EFFECT_RULES,

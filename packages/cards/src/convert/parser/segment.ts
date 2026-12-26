@@ -1332,6 +1332,13 @@ const WHEN_NONLAND_EXILED =
   /^when one or more nonland cards are exiled this way, put that many [^.]*\.$/i;
 
 /**
+ * "Exile target card from a graveyard. When a creature card is exiled this way, put a +1/+1 counter on target creature you control." (Agatha's Soul Cauldron, CR 603.12): the
+ * reflexive ability reads what the first sentence exiled, one instruction (`effect.exile-card-then-counter`).
+ */
+const EXILE_TARGET_GRAVEYARD_CARD = /(?:^|: )exile target card from a graveyard\.$/i;
+const WHEN_CREATURE_CARD_EXILED = /^when a creature card is exiled this way, put a [^.]*\.$/i;
+
+/**
  * "Each player reveals the top card of their library. For each nonland card revealed this way, you create a Map token." (Storm Fleet Negotiator, CR 701.20a, 608.2c): the second sentence
  * counts the cards the first one revealed, so the two are read as one instruction.
  */
@@ -3613,6 +3620,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, COUNT_LIBRARY) && said(b, LIFE_TOTAL_BECOMES_THAT_NUMBER)) ||
         (said(a, DRAW_AND_REVEAL) && said(b, REMOVE_COUNTERS_MANA_VALUE)) ||
         (said(a, EACH_PLAYER_EXILES) && said(b, WHEN_NONLAND_EXILED)) ||
+        (said(a, EXILE_TARGET_GRAVEYARD_CARD) && said(b, WHEN_CREATURE_CARD_EXILED)) ||
         (said(a, EACH_PLAYER_REVEALS_TOP) && said(b, FOR_EACH_NONLAND_REVEALED_TOKEN)) ||
         (said(a, EACH_PLAYER_REVEALS_TOP) && said(b, ENTERS_WITH_TOTAL_MV_REVEALED)) ||
         (said(a, FOR_EACH_LAND_DESTROYED_SEARCH) && said(b, EACH_WHO_SEARCHED_SHUFFLES)) ||

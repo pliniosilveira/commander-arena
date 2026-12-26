@@ -901,6 +901,19 @@ export function evaluateCondition(
       );
       return manaSpentOf(spell) < value;
     }
+    case 'manaSpentMoreThanSourcePower': {
+      // CR 601.2h, 603.4, 608.2h: the spell that caused the cast trigger against the power of the ability's source.
+      const spell =
+        ctx.triggerSubject === undefined ? null : objectOrLki(state, ctx.triggerSubject);
+      if (spell === null) return false;
+      const power = amountOf(
+        state,
+        { kind: 'powerOf', of: { kind: 'this' } },
+        { controller: ctx.controller, source: ctx.source },
+        [],
+      );
+      return manaSpentOf(spell) > power;
+    }
     case 'manaSpentFromSubtype': {
       // CR 601.2h, 205.3i: the spell that caused the cast trigger, as it is on the stack or as it last was; a copy was not cast and has no mana spent on it (CR 707.10).
       const spell =

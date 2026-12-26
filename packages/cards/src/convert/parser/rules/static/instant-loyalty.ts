@@ -69,13 +69,16 @@ const EQUIP_ID = 'static.activate-equip-at-instant-speed';
 export const STATIC_ACTIVATE_EQUIP_AT_INSTANT_SPEED = defineRule<IrStatic>({
   id: EQUIP_ID,
   family: 'static',
-  leading: ['you'],
+  leading: ['you', 'during'],
   cites: [
     'CR 702.6a (Equip)',
     'CR 602.5d (Activating Activated Abilities)',
     'CR 307.5 (Sorceries)',
   ],
-  examples: ['You may activate equip abilities any time you could cast an instant.'],
+  examples: [
+    'You may activate equip abilities any time you could cast an instant.',
+    'During your turn, you may activate equip abilities any time you could cast an instant.',
+  ],
   rejects: [
     'You may activate equip abilities any time you could cast an instant',
     'Until end of turn, you may activate equip abilities any time you could cast an instant.',
@@ -86,16 +89,56 @@ export const STATIC_ACTIVATE_EQUIP_AT_INSTANT_SPEED = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      /you may activate equip abilities any time you could cast an instant\.(?!\s*\S)/iu,
+      /(during your turn, )?you may activate equip abilities any time you could cast an instant\.(?!\s*\S)/iu,
     )(ctx, pos);
     if (!r.ok) return r;
+    const yourTurn = ctx.text.slice(pos).toLowerCase().startsWith('during ');
     const span = { start: pos, end: pos + 'you'.length };
     return {
       ok: true,
       value: staticOf(
         EQUIP_ID,
         subjectNoun('you', 'you', span, EQUIP_ID),
-        [{ kind: 'instantSpeedEquip' }],
+        [yourTurn ? { kind: 'instantSpeedEquip', yourTurn } : { kind: 'instantSpeedEquip' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+const FREE_EQUIP_ID = 'static.first-equip-free';
+
+/**
+ * `static.first-equip-free`: "You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns." (Forge Anew; CR 702.6a,
+ * 118.9). Not read: another cost, every equip ability, each turn of any player.
+ */
+export const STATIC_FIRST_EQUIP_FREE = defineRule<IrStatic>({
+  id: FREE_EQUIP_ID,
+  family: 'static',
+  leading: ['you'],
+  cites: ['CR 702.6a (Equip)', 'CR 118.9 (Costs)'],
+  examples: [
+    'You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns.',
+  ],
+  rejects: [
+    'You may pay {0} rather than pay the equip cost of the first equip ability you activate during each turn.',
+    'You may pay {1} rather than pay the equip cost of the first equip ability you activate during each of your turns.',
+    'You may pay {0} rather than pay equip costs.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you may pay \{0\} rather than pay the equip cost of the first equip ability you activate during each of your turns\.(?!\s*\S)/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: pos + 'you'.length };
+    return {
+      ok: true,
+      value: staticOf(
+        FREE_EQUIP_ID,
+        subjectNoun('you', 'you', span, FREE_EQUIP_ID),
+        [{ kind: 'firstEquipCostReplacement' }],
         pos,
         r.pos,
       ),
@@ -107,4 +150,5 @@ export const STATIC_ACTIVATE_EQUIP_AT_INSTANT_SPEED = defineRule<IrStatic>({
 export const INSTANT_LOYALTY_STATIC_RULES = [
   STATIC_ACTIVATE_LOYALTY_AT_INSTANT_SPEED,
   STATIC_ACTIVATE_EQUIP_AT_INSTANT_SPEED,
+  STATIC_FIRST_EQUIP_FREE,
 ].map(quietly);

@@ -2081,9 +2081,18 @@ export function staticEffectsOn(
       if (mod.onBattlefield === true) {
         // CR 613.1f, 305.6 (Manascape Refractor): "all activated abilities of all lands on the battlefield": the activated and mana abilities each of those permanents has after layer 6 (an
         // intrinsic mana ability of a basic land type included), given in layer 6 with the permanent's timestamp. Triggered abilities are not given (ruling 2020-04-17).
+        // Marvin (CR 201.2): "that don't have the same name as this creature".
+        const ownName = mod.differentName === true ? typeViewOf(state, source.object).name : '';
         for (const permanent of battlefieldPermanentsOf(state, source.object, mod.from, (p) =>
           typeViewOf(state, p),
         )) {
+          if (
+            ownName !== undefined &&
+            ownName !== '' &&
+            typeViewOf(state, permanent).name === ownName
+          ) {
+            continue;
+          }
           for (const ability of base.abilitiesOf?.(permanent) ?? []) {
             if (ability.kind === 'activated' || ability.kind === 'mana') {
               grants.push({ ability, timestamp: source.object.timestamp });

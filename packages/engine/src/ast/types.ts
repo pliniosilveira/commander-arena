@@ -10779,8 +10779,13 @@ export type ManaProduction =
    * "{G}, {T}: Add X mana in any combination of colors, where X is the greatest power among creatures you control." (Selvala, Heart of the Wilds; CR 106.1b, 605.3b, 107.3c): as
    * `anyCombination` with as many mana as `amount`, read as the ability is activated for its controller with its permanent as "this" (a mana ability resolves at once); each mana is a color of the
    * five chosen on its own, so the activation names the combination. An amount of 0 or less makes no mana. Only a mana ability, and an amount and costs as for `anyColorAmount`.
+   * `colors` ("Add X mana in any combination of {U} and/or {R}, where X is Vivi Ornitier's power.", CR 106.1b): each mana is one of these two different colors rather than any of the five.
    */
-  | { readonly kind: 'anyCombinationAmount'; readonly amount: Amount }
+  | {
+      readonly kind: 'anyCombinationAmount';
+      readonly amount: Amount;
+      readonly colors?: readonly ManaColor[];
+    }
   /**
    * "{T}, Pay 2 life, Tap X untapped tokens you control: Add X mana in any combination of colors." (Hazel of the Rootbloom; CR 106.1b, 107.3, 605.3b): X is the number of permanents the
    * `tapPermanentsX` cost of the same ability taps, each mana a color of the five chosen on its own, so the activation names the permanents (`Action.tappedMany`) and the combination
@@ -11156,6 +11161,8 @@ export type Trigger =
       readonly fromLinkedExile?: true;
       /** "Whenever an opponent plays a land" (Burgeoning, CR 305.1, 603.2): only a land play triggers it, never a spell cast, and a land put onto the battlefield by an effect is not played. */
       readonly landsOnly?: true;
+      /** "When you play another land" (CR 305.1, 603.2): the permanent with the ability is not counted, so playing it does not trigger its own ability. */
+      readonly other?: true;
     }
   /**
    * "Whenever an opponent loses the game" (CR 104.3, 603.2, 800.4a; Share the Spoils): once each time the player `who` names (relative to the controller of this ability) loses the game, for
@@ -14274,6 +14281,11 @@ export type Condition =
    */
   | { readonly kind: 'manaSpentLessThanManaValue' }
   /**
+   * "If the amount of mana spent to cast that spell is greater than ~'s power" (Liberator, Urza's Battlethopter; CR 601.2h, 603.4, 608.2h): the mana spent on the spell that
+   * caused the cast trigger against the power of the ability's permanent, as each is when read (last-known once it has left).
+   */
+  | { readonly kind: 'manaSpentMoreThanSourcePower' }
+  /**
    * "If mana from a Treasure was spent to cast it" (Smaug, Wicked Worm, CR 601.2h, 603.4, 205.3i): the spell that caused a cast trigger (its `triggerSubject`) was paid, in part, with
    * mana that a source with the subtype `subtype` made (`StackData.manaSpent.fromSubtypes`, as the filter `manaSpentFromSubtype` reads it). A copy of a spell was not cast and has none
    * (CR 707.10). Only in the intervening "if" of a `castSpell` trigger, or "if" of its effect, like `manaSpentAtLeast`.
@@ -16901,6 +16913,11 @@ export type StaticEffect =
    */
   | { readonly kind: 'instantSpeedEquip' }
   /**
+   * "You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns." (Forge Anew; CR 702.6a, 118.9): during its controller's
+   * turn, the first equip ability they activate costs no more than `cost`, in place of its whole printed cost.
+   */
+  | { readonly kind: 'firstEquipCostReplacement'; readonly cost: readonly string[] }
+  /**
    * "As long as there are fewer than eight cards in your graveyard, ~ isn't a creature" (D-229, CR 613.1d, 205.1a): in layer 4 the subject loses these card types
    * (with the permanent's timestamp). The subtypes correlated with a type that is removed go with it unless the object still has another type they belong to
    * (CR 205.1a: a creature that stops being a creature is no longer a God). Only the permanent itself (`this`).
@@ -17051,6 +17068,11 @@ export type StaticEffect =
        * with `yourGraveyard`, `allGraveyards` or `withCounter`. The abilities of a permanent that itself reads the battlefield this way are not copied again (no loop).
        */
       readonly onBattlefield?: true;
+      /**
+       * "... of creatures you control that don't have the same name as this creature" (Marvin, Murderous Mimic; CR 201.2): of the permanents `from` matches, those that share
+       * its name as both are now are left out; a permanent with no name shares none. Only with `onBattlefield`.
+       */
+      readonly differentName?: true;
     }
   /**
    * "As long as a creature card with flying is in a graveyard, this creature has flying. The same is true for fear, first strike, double strike, deathtouch, haste, landwalk, lifelink,
@@ -17083,6 +17105,18 @@ export type StaticEffect =
    * abilities is paid (`rules/ability-any-color.ts`); it is the ability of the permanent itself, not of a group.
    */
   | { readonly kind: 'abilitiesPayAsAnyColor' }
+  /**
+   * "You may spend mana as though it were mana of any color." (Chromatic Orrery; CR 609.4b, 604.1): while the permanent has the ability, every mana its controller spends,
+   * colorless mana included, pays a colored symbol of any color of any cost they pay. {C} is still paid only with colorless mana, and what was spent does not change.
+   */
+  | {
+      readonly kind: 'spendManaAsAnyColor';
+      /**
+       * "... of any color to activate abilities of creatures you control." (Agatha's Soul Cauldron): the permission holds only for the activation costs of abilities of the
+       * permanents the filter describes, as its controller activates them. Absent: every cost its controller pays.
+       */
+      readonly abilitiesOf?: ObjectFilter;
+    }
   /**
    * "For each {B} in a cost, you may pay 2 life rather than pay that mana." (K'rrik, Son of Yawgmoth; CR 107.4f, 118.3, 119.4): while the permanent has the ability, its controller may pay 2 life
    * for each {B} symbol of any mana cost they pay (a spell, an ability, a special action, Ward), as for a Phyrexian symbol. It changes how the cost is paid, never the cost (the mana
@@ -17813,6 +17847,12 @@ export type StaticEffect =
        */
       readonly instantSpeedMana?: readonly Cost[];
     }
+  /**
+   * "Each opponent can cast spells only any time they could cast a sorcery." (Teferi, Time Raveler; CR 101.2, 307.1, 601.3, 604.1): while the permanent has the ability, an
+   * opponent of its controller casts a spell only in their own main phase with an empty stack, whatever permission would let them cast it sooner, and never as an effect
+   * resolves (CR 608.2g). Abilities, lands and special actions are not stopped (`rules/cast-restrictions.ts`).
+   */
+  | { readonly kind: 'opponentsCastAtSorcerySpeed' }
   /**
    * "Your opponents can't cast spells during your turn." (CR 101.2, 601.2, 604.1, D-179): while the permanent has the ability (and its `condition`
    * holds, read for the permanent with `staticConditionHolds`), no opponent of its controller can cast a spell during a turn of that controller, by any

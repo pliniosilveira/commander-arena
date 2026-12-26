@@ -23,7 +23,7 @@ import type { PaymentPlan } from '../mana';
 import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { ActivationContext, GameObject, GameState } from '../state/types';
-import { abilitiesPayAsAnyColor } from './ability-any-color';
+import { abilitiesPayAsAnyColor, withAbilityAnyMana } from './ability-any-color';
 import {
   type ExileCostZone,
   exileCostCandidates,
@@ -793,7 +793,10 @@ export function planActivationMana(
   // Grell Philosopher (CR 609.4b): blue mana may pay any color of the cost.
   const blue = costs.blueAsAnyColor ? ({ blueAsAnyColor: true } as const) : {};
   // Manascape Refractor (CR 609.4b): the permanent's own permission to spend mana as though it were mana of any color on its abilities.
-  const anyColor = abilitiesPayAsAnyColor(state, obj) ? ({ anyColor: true } as const) : {};
+  const anyColor = {
+    ...(abilitiesPayAsAnyColor(state, obj) ? ({ anyColor: true } as const) : {}),
+    ...withAbilityAnyMana(state, seat, obj),
+  };
   return planFor(
     planningState(state, source, costs),
     seat,

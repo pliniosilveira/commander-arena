@@ -73,6 +73,7 @@ export function readsTriggerSubject(ability: Ability): boolean {
     condition.includes('"ringBearerChosen"') ||
     condition.includes('"manaSpentAtLeast"') ||
     condition.includes('"manaSpentLessThanManaValue"') ||
+    condition.includes('"manaSpentMoreThanSourcePower"') ||
     condition.includes('"manaSpentFromSubtype"') ||
     condition.includes('"subjectControllerHasMore"')
   );

@@ -1179,6 +1179,9 @@ function finishActivation(state: GameState, events: GameEvent[]): Result {
           // Issue 159: "activated an ability of a card in a graveyard this turn": the card was in a graveyard as the ability was activated (`casting.fromZone`, read
           // before the cost moved it).
           ...(casting.fromZone === 'graveyard' ? { fromGraveyard: casting.seat } : {}),
+          ...(activation.ability.kind === 'activated' && activation.ability.equip === true
+            ? { equip: casting.seat }
+            : {}),
           // CR 602.2b (Professor Hojo): the first ability activated this turn that targets a creature its activator controls.
           ...(targetsOwnCreature(state, casting.object, casting.seat, activation.source)
             ? { targetedOwnCreature: casting.seat }
