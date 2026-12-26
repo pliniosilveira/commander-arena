@@ -123,6 +123,8 @@ describe('the continuous-effect nodes that are valid and supported', () => {
       'forAsLongAsThisRemains',
       // Immovable Rod (CR 611.2b): "for as long as this artifact remains tapped".
       'forAsLongAsThisRemainsTapped',
+      // Zygon Infiltrator (CR 611.2b): "for as long as that creature remains tapped", `becomeCopy.duration`.
+      'whileCopiedRemainsTapped',
       // D-517: "doesn't untap during its controller's next untap step", the duration of a `restrict` of `doesntUntap` only.
       'untilNextUntapStep',
       // Issue 144: "attacks this combat if able", the duration of a `restrict` of `attacksEachCombat` only.

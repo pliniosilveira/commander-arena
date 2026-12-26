@@ -211,6 +211,8 @@ const EXILE_OWN_WITH_TAKEOVER: Lowering<IrClause, Effects> = {
             filter: { zone: 'battlefield', types: ['creature'], controller: 'you' },
           },
           to: 'exile',
+          // CR 608.2d: the controller of the ability chooses among their own creatures.
+          player: { kind: 'you' },
         },
         { kind: 'addCounters', objects: { kind: 'moved' }, counter: 'takeover', count: 1 },
       ],
