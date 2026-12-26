@@ -14,7 +14,8 @@
  * - the agent, in the windows the line names (`Window`): the line's actions in order, each taken when the
  *   engine lists it and skipped otherwise; then `rest`: pass, or today's rules (the same inner agent);
  *   a land first in a main phase, as today (`planLand`). Removal the line holds is cast in an opponent's
- *   combat once the blockers are declared. Every other decision of the agent: today's rules.
+ *   combat once the blockers are declared. Every other decision of the agent: today's rules, its modes chosen
+ *   by what they do on the copy (`heuristic-modes.ts`), as at the real decision.
  *
  * With `record`, every decision of the agent in a window is written down with the board print of its view
  * (`heuristic-plan-print.ts`): the steps of a plan. The copy is never the real game: a refused action or
@@ -41,6 +42,7 @@ import { withFace } from './casual-priority';
 import { BestAnswer } from './heuristic-best-answer';
 import { BOARD_BOUND, type Budget, type Engine } from './heuristic-budget';
 import { planLand } from './heuristic-lands';
+import { chooseModesByOutcome } from './heuristic-modes';
 import { boardPrint } from './heuristic-plan-print';
 import type { Answer, Line, PlanStep, Window } from './heuristic-plan-types';
 import type { PlanCounter } from './heuristic-plan-work';
@@ -252,6 +254,15 @@ export function playLine(
         action = (line.reserve === null ? null : payHolding(view, d, line.reserve)) ?? {
           kind: 'payAuto',
         };
+      } else if (d.kind === 'chooseModes') {
+        action = chooseModesByOutcome(
+          current,
+          d,
+          handleDecision(d, handlers),
+          ctx.work.inner(current),
+          ctx.weights,
+          () => ctx.budget.over() !== null,
+        );
       } else {
         const when = windowOf(view, d);
         const chosen =
