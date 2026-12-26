@@ -673,13 +673,11 @@ export function matchesFilterWith(
   // CR 708.2, 701.40: "face-down" (true) or "face-up" (false) is the status the permanent has now.
   if (
     filter.facing !== undefined &&
-    (d.isFaceDown ??
-      (obj.zone === 'battlefield' || obj.zone === 'stack'
-        ? isFaceDown(obj)
-        : // CR 406.3: a card in exile is face down only when an effect exiled it so.
-          obj.zone === 'exile'
-          ? obj.exiledFaceDown === true
-          : undefined)) !==
+    // CR 406.3: a card in exile is face down only when an effect exiled it so.
+    (obj.zone === 'exile'
+      ? obj.exiledFaceDown === true
+      : (d.isFaceDown ??
+        (obj.zone === 'battlefield' || obj.zone === 'stack' ? isFaceDown(obj) : undefined))) !==
       (filter.facing === 'down')
   ) {
     return false;
