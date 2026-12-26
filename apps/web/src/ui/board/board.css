@@ -861,6 +861,12 @@
   border-color: var(--bad);
 }
 
+/* Monstrous and renowned: a designation the permanent keeps until it leaves the battlefield. */
+.board-flag-designation {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 /* Issue 838: the types an effect added or removed, over a card that prints the old type line. */
 .board-flag-type {
   max-width: 100%;

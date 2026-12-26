@@ -11,9 +11,6 @@
  */
 
 :root .u-mat {
-  --col-pile-w: calc(152px * var(--text-scale, 1));
-  --col-gap: 10px;
-  --col-w: calc(var(--col-pile-w) * 2 + var(--col-gap) + 28px);
   flex-direction: row;
 }
 
@@ -23,6 +20,9 @@
 }
 
 :root .u-mat .board-strip {
+  /* The cards of the column are as large as the battlefield's: `PlayerStrip.tsx` sets `--pile-w`. */
+  --col-gap: 10px;
+  --col-w: calc(var(--pile-w) * 2 + var(--col-gap) + 28px);
   order: -1;
   flex: none;
   box-sizing: border-box;
@@ -53,13 +53,6 @@
 /* Everything but the command zone and the piles takes the whole width of the column. */
 :root .u-mat .board-strip > :not(.board-command, .board-piles) {
   align-self: stretch;
-}
-
-/* The cards of the column are smaller than the ones of the battlefield: two side by side. */
-:root .u-mat .board-strip > *,
-:root .u-mat .board-strip .board-piles > * {
-  --pile-w: var(--col-pile-w);
-  --pile-h: calc(var(--col-pile-w) * 680 / 488);
 }
 
 /* Life: the whole width, the name over the total, the flags beside it. */
@@ -129,7 +122,7 @@
   justify-content: flex-start;
   align-self: start;
   gap: 3px;
-  width: var(--col-pile-w);
+  width: var(--pile-w);
   min-width: 0;
   min-height: 0;
   margin: 0;
@@ -145,11 +138,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* Clear of the edges drawn under a thick library, so the names below read apart from it. */
+  gap: calc(28px * var(--text-scale, 1));
   width: 100%;
 }
 :root .u-mat .board-pile-pair {
   display: grid;
-  grid-template-columns: repeat(2, var(--col-pile-w));
+  grid-template-columns: repeat(2, var(--pile-w));
   column-gap: var(--col-gap);
   margin-top: auto;
 }
@@ -177,7 +172,7 @@
 }
 :root .u-mat .board-cmdr-row {
   display: grid;
-  grid-template-columns: repeat(2, var(--col-pile-w));
+  grid-template-columns: repeat(2, var(--pile-w));
   column-gap: var(--col-gap);
   align-items: start;
   justify-content: center;

@@ -80,6 +80,8 @@ function ariaLabel(
   if (isMelded(o)) parts.push(`melded from ${meldedFrom(o)}`);
   if (o.goadedBy !== undefined) parts.push('goaded');
   if (o.suspected === true) parts.push('suspected');
+  if (o.monstrous === true) parts.push('monstrous');
+  if (o.renowned === true) parts.push('renowned');
   if (o.pairedWith !== undefined) parts.push('paired with another creature');
   else if (o.pairedPhasedOut === true)
     parts.push('paired, on hold while one of the two is phased out');
@@ -331,6 +333,24 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
                 data-suspected="true"
               >
                 suspected
+              </span>
+            )}
+            {o.monstrous === true && (
+              <span
+                className="board-flag board-flag-designation"
+                title="Monstrous (CR 701.37): it stays monstrous until it leaves the battlefield, and its monstrosity ability does nothing more."
+                data-monstrous="true"
+              >
+                monstrous
+              </span>
+            )}
+            {o.renowned === true && (
+              <span
+                className="board-flag board-flag-designation"
+                title="Renowned (CR 702.112): it stays renowned until it leaves the battlefield, and its renown ability does nothing more."
+                data-renowned="true"
+              >
+                renowned
               </span>
             )}
             {o.pairedWith !== undefined && (
