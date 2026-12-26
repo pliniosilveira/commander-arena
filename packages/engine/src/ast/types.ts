@@ -3393,6 +3393,12 @@ export type Cost =
        * valid only with `atLeastOne`, and an additional cost of a spell has no `atLeastOne`.
        */
       readonly anyNumber?: true;
+      /**
+       * Bargain (CR 702.166a, 702.166b): "As you cast this spell, you may sacrifice an artifact, enchantment, or token". At most one permanent of `what`, or none, asked once the mana is
+       * paid; a spell that paid it is bargained (`StackData.bargained`, which `additionalCostPaid` reads, and a copy of the spell has it too, CR 707.10). Only an additional cost of a spell
+       * (`CardFace.additionalCosts`), with a filter and never with `this`, `count`, `countX` or `anyNumber`.
+       */
+      readonly bargain?: true;
       /** D-583: with `anyNumber`, at least one permanent: "Sacrifice one or more artifacts" as the cost of an activated ability. Not for an additional cost of a spell. */
       readonly atLeastOne?: true;
       /**
@@ -4514,6 +4520,11 @@ export interface SearchDestination {
   readonly count: number | 'rest';
   /** "Search your library for a land card, exile it" with a linked ability reading "the exiled card" (CR 607.2a): the permanent that searches remembers the card. Only with `zone` `exile`. */
   readonly linked?: true;
+  /**
+   * "Search your library for a card, exile it face down, then shuffle" (CR 701.23, 406.3): the card is exiled face down and only the player who searched may look at it. Only with `zone`
+   * `exile` and not with `linked`.
+   */
+  readonly unrevealed?: true;
   /**
    * "Shuffle and put that card third from the top" (CR 701.24b, 401.7; Long-Term Plans): with `zone` `library`, the place the card found takes once the rest is shuffled, counted from
    * the top: 2 or more (without it the card goes on top). Only with `zone` `library`.
@@ -5939,6 +5950,12 @@ export type Effect =
    * stays until the permanent leaves the battlefield and is not copiable. A permanent that can't have +1/+1 counters (D-380) still becomes monstrous. Only in an ability of a permanent.
    */
   | { readonly kind: 'monstrosity'; readonly count: Amount }
+  /**
+   * "Harness ~." (CR 701.64a, 701.64b): the permanent the ability belongs to becomes harnessed if it is not; nothing happens when it has left the battlefield or is harnessed already.
+   * Harnessed is a designation (`GameObject.harnessed`) with no rules meaning but to be read (`thisHarnessed`, the "∞ — [ability]" keyword, CR 702.186b); it stays until the permanent leaves
+   * the battlefield and is not copiable. Only in an ability of a permanent.
+   */
+  | { readonly kind: 'harness' }
   /**
    * "Put N +1/+1 counters on it and it becomes renowned" (CR 702.112a, 702.112b): what renown does. `count` is N, an amount read as the effect resolves. The permanent is the one the ability
    * belongs to; nothing happens when it has left the battlefield or is renowned already. Renowned is a designation (`GameObject.renowned`) that stays until the permanent leaves the
@@ -10496,6 +10513,13 @@ export type Effect =
       readonly perDestroyedLand?: true;
       /** As `perDestroyedLand`, for the lands a `sacrifice` effect of this resolution made their controllers sacrifice: "For each land sacrificed this way, its controller may search ..." (CR 701.21a). Not with `perDestroyedLand`. */
       readonly perSacrificedLand?: true;
+      /**
+       * "Exile up to one target creature you own, then search your library for a basic land card. Put both cards onto the battlefield under your control, then shuffle" (CR 701.23, 603.6a,
+       * 110.2a): the cards the effect before this one exiled (`moved`) enter the battlefield together with the card found, under the control of the controller of the effect. They enter
+       * also when nothing is found, the player can't search, or nothing was exiled before (then only the card found). Only with a `player` that is `you`, one `battlefield` destination
+       * and no `optional`, `zones`, `mayPut`, `byController` or `controlledBy`.
+       */
+      readonly withMoved?: true;
       readonly destinations: readonly SearchDestination[];
       readonly reveal: boolean;
       readonly shuffle: boolean;
@@ -14347,6 +14371,11 @@ export type Condition =
    * monstrosity and is still the same object, CR 701.37b, 400.7). Reads the designation only, which no layer changes, so a static ability may use it in any layer.
    */
   | { readonly kind: 'thisMonstrous' }
+  /**
+   * "∞ — [ability]" (CR 702.186b: "As long as this permanent is harnessed, it has [ability]"): the permanent the condition belongs to has the harnessed designation (CR 701.64b). Reads the
+   * designation only, which no layer changes, so a static ability may use it in any layer.
+   */
+  | { readonly kind: 'thisHarnessed' }
   /**
    * "As long as this creature is renowned", "if it's renowned" (CR 702.112b, 611.3a): the permanent the condition belongs to has the renowned designation (it became renowned by renown and is
    * still the same object, CR 400.7). Reads the designation only, which no layer changes, so a static ability may use it in any layer.

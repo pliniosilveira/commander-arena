@@ -631,6 +631,19 @@ function lowerEvokeExile(
 export function lowerSpellCosts(ability: Static): SpellCostLowering | null {
   const [effect, ...more] = ability.statement.effects;
   if (effect === undefined || more.length > 0) return null;
+  if (effect.kind === 'bargain') {
+    const blocked = missingFeatures(['cost:sacrifice']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    // CR 702.166a: "you may sacrifice an artifact, enchantment, or token".
+    const what: ObjectFilter = {
+      anyOf: [{ types: ['artifact'] }, { types: ['enchantment'] }, { token: true }],
+    };
+    return {
+      ok: true,
+      value: { ...NONE, additionalCosts: [{ kind: 'sacrifice', what, bargain: true }] },
+      rule: ability.rule,
+    };
+  }
   if (effect.kind === 'additionalCost') {
     return lowerAdditional(ability, effect.costs, effect.orCosts, effect.optional);
   }

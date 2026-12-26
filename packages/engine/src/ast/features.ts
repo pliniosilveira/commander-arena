@@ -660,6 +660,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomeForetold',
     // D-445: "Monstrosity N" (CR 701.37).
     'monstrosity',
+    // CR 701.64: "Harness ~."
+    'harness',
     'renown',
     'exileRandomFromGraveyard',
     'chooseRandomFromGraveyard',
@@ -2356,6 +2358,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mayPayOtherwise',
     // "Search your library for a Forest card, put it onto the battlefield tapped under target player's control" (CR 110.2a, 701.23; `search.controlledBy`).
     'searchControlledBy',
+    // "Put both cards onto the battlefield under your control" after an exile and a search (CR 603.6a, 110.2a; `search.withMoved`, Sword of Hearth and Home's wording).
+    'searchWithMoved',
     // D-181: "target spell or ability with a single target" (`ObjectFilter.singleTarget`).
     'singleTarget',
     'targetCountAtLeast',
@@ -2957,6 +2961,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisEnteredThisTurn',
     // CR 701.37b: "as long as this creature is monstrous".
     'thisMonstrous',
+    // CR 702.186b: "∞ — [ability]" is the ability as long as the permanent is harnessed.
+    'thisHarnessed',
     // CR 702.112b: "as long as this creature is renowned".
     'thisRenowned',
     'playerDealtDamage',
@@ -4785,6 +4791,8 @@ export const SELECTOR_KINDS = [
   'mayPayOtherwise',
   /** "Put it onto the battlefield tapped under target player's control" after a search (CR 110.2a, Yavimaya Dryad): the engine's `search.controlledBy`. */
   'searchControlledBy',
+  /** "Put both cards onto the battlefield under your control" after an exile (CR 603.6a): the engine's `search.withMoved`. */
+  'searchWithMoved',
   /** "That targets a creature" (CR 115.1, 601.2c, D-206): the engine's `ObjectFilter.targetsObject`. */
   'targetsObject',
   /** "An ability from an artifact source" (CR 113.7a): the engine's `ObjectFilter.abilitySource`. */
@@ -5458,6 +5466,8 @@ export const CONDITION_KINDS = [
   'thisEnteredThisTurn',
   /** "As long as this creature is monstrous" (CR 701.37b): the engine's `thisMonstrous`. */
   'thisMonstrous',
+  /** "∞ — [ability]" (CR 702.186b): the engine's `thisHarnessed`. */
+  'thisHarnessed',
   /** "As long as this creature is renowned" (CR 702.112b): the engine's `thisRenowned`. */
   'thisRenowned',
   /** "An opponent was dealt 7 or more damage this turn" (D-151): the engine's `playerDealtDamage`. */
@@ -6652,6 +6662,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   solve: true,
   becomeForetold: true,
   monstrosity: true,
+  harness: true,
   renown: true,
   exileRandomFromGraveyard: true,
   chooseRandomFromGraveyard: true,

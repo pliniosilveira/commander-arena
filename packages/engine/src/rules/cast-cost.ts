@@ -136,6 +136,8 @@ export interface SpellCost {
   readonly sacrificeCount?: number;
   /** "You may sacrifice one or more creatures" (D-491): the permanents the caster may sacrifice, any number, or null; asked once the mana is paid, the spell is castable with none. */
   readonly sacrificeAny?: ObjectFilter | null;
+  /** CR 702.166a (Bargain): `sacrificeAny` is bargain's: at most one permanent, and sacrificing it makes the spell bargained. */
+  readonly bargain?: true;
   /** CR 702.153a (Casualty): the power each instance of casualty asks for, in the order they are asked; none when the spell has no casualty. Optional, asked once the mana is paid. */
   readonly casualty?: readonly number[];
   /** CR 702.78a (Conspire): how many instances of conspire the spell has, one question for each; absent when none. Optional, asked once the mana is paid. */
@@ -871,6 +873,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   symbols.push(...manaSymbolsOf(additional));
   let sacrifice: ObjectFilter | null = null;
   let sacrificeAny: ObjectFilter | null = null;
+  let bargain = false;
   // CR 702.153a (Casualty): optional, so it is no requirement for casting the spell; asked as the cost is paid.
   const casualty = casualtyPowersOf(state, spell);
   // CR 702.78a (Conspire): optional too; the number of instances is fixed as the cost is determined (CR 601.2b, 601.2f).
@@ -893,7 +896,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     if (c.kind === 'sacrifice' && !('kind' in c.what)) {
       // D-491: "you may sacrifice one or more creatures" is no requirement for casting the spell: it is asked as the cost is paid.
       if (c.anyNumber === true) sacrificeAny = c.what;
-      else {
+      else if (c.bargain === true) {
+        // CR 702.166a: optional too, and asked the same way, for one permanent.
+        sacrificeAny = c.what;
+        bargain = true;
+      } else {
         sacrificeCount = c.countX === true ? x : (c.count ?? 1);
         if (sacrificeCount > 0) sacrifice = c.what;
       }
@@ -1178,6 +1185,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     sacrifice,
     ...(sacrificeCount === 1 ? {} : { sacrificeCount }),
     ...(sacrificeAny === null ? {} : { sacrificeAny }),
+    ...(bargain ? { bargain: true as const } : {}),
     ...(casualty.length === 0 ? {} : { casualty }),
     ...(conspire === 0 ? {} : { conspire }),
     discard,

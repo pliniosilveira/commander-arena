@@ -29,6 +29,9 @@ import { effectiveCost, findObject, isCreature, isLand } from './casual-view';
 /** Permanents worth this much or less are given up for a card (`permanentValue`: a token, a Treasure, a surplus land). */
 const SACRIFICE_FOR_CARD_AT_MOST = 2;
 
+/** Bargain is given a token or a permanent of mana value 1 or less (`permanentValue`), for the better spell it makes. */
+const BARGAIN_AT_MOST = 4.5;
+
 /** Spare mana: the second main phase, or an end step of either player's turn. */
 const isSpareManaWindow = (view: GameView): boolean =>
   view.step === 'postcombatMain' || view.step === 'end';
@@ -99,11 +102,28 @@ export function giftAnswer(view: GameView, d: ConfirmOptionalDecision): Action |
 }
 
 /**
+ * CR 702.166a (Bargain): the permanent the agent values least, when cheap enough; never a land, nor a mana source that is no token.
+ */
+function chooseBargain(view: GameView, d: ChoosePermanentDecision): Action {
+  const offered = d.legal
+    .flatMap((id) => {
+      const o = findObject(view, id);
+      if (o === undefined || isLand(o)) return [];
+      if (!o.isToken && /\{T\}[^:\n]*: Add /u.test(o.oracleText)) return [];
+      const value = permanentValue(view, o);
+      return value <= BARGAIN_AT_MOST ? [{ id, value }] : [];
+    })
+    .sort((a, b) => a.value - b.value);
+  return { kind: 'choosePermanents', objects: offered.slice(0, 1).map((c) => c.id) };
+}
+
+/**
  * "Sacrifice any number of other permanents" (a `choosePermanent` that may be answered with none): the ones the agent would
  * give up for a card. A decision with a minimum is answered by the ordinary sacrifice choice. `permanentValue` calls every
  * land surplus as soon as there is one too many, so only as many lands go as there are beyond the need (issue 1095).
  */
 export function chooseAnyNumberToSacrifice(view: GameView, d: ChoosePermanentDecision): Action {
+  if (d.bargain === true) return chooseBargain(view, d);
   let spareLands = surplusLands(view);
   const chosen = d.legal.filter((id) => {
     const o = findObject(view, id);

@@ -64,6 +64,7 @@ const PLAIN_CONDITIONS: readonly Condition['kind'][] = [
   'thisEnteredThisTurn', // D-423: the turn log
   'counterPutOnThisThisTurn', // CR 122.6: the turn log
   'thisMonstrous', // CR 701.37b: the designation, which no layer changes
+  'thisHarnessed', // CR 701.64b: the designation, which no layer changes
   'thisRenowned', // CR 702.112b: the designation, which no layer changes
   'playerDealtDamage',
   'lifeGainedThisTurn',
@@ -370,6 +371,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'thisEnteredThisTurn': // D-423: the turn log, which no layer changes
     case 'counterPutOnThisThisTurn': // CR 122.6 (Beast, Erudite Aerialist): the turn log, which no layer changes
     case 'thisMonstrous': // CR 701.37b: the designation, which no layer changes
+    case 'thisHarnessed': // CR 701.64b: the designation, which no layer changes
     case 'thisRenowned': // CR 702.112b: the designation, which no layer changes
     case 'controlCommander':
     case 'lifeTotal':

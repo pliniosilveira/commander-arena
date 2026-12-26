@@ -336,6 +336,8 @@ function copyObject(
             anyManaPaid: stack.anyManaPaid,
             entersWithCounters: { '+1/+1': stack.anyManaPaid },
           }),
+      // CR 702.166b, 707.10: a copy of a bargained spell is bargained.
+      ...(stack.bargained === true ? { bargained: true as const } : {}),
       // CR 702.175a, 707.10: whether the offspring cost was paid is copied with the spell.
       ...(stack.offspringPaid === true ? { offspringPaid: true as const } : {}),
       // CR 707.10: the reveal paid as an optional additional cost is copied; what the caster controlled as it was cast is not (a copy is not cast).

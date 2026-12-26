@@ -126,6 +126,8 @@ function moveInstruction(
   tapped: boolean,
   position: number | 'top' = 'top',
   linkTo: ObjectId | null = null,
+  /** Exiled face down, for this player alone to look at (CR 406.3). */
+  faceDownFor?: SeatId,
 ): Instruction {
   return {
     kind: 'move',
@@ -135,6 +137,7 @@ function moveInstruction(
     tapped,
     commanderChoice: null,
     ...(linkTo === null ? {} : { linkTo }),
+    ...(faceDownFor === undefined ? {} : { faceDown: true as const, lookBy: faceDownFor }),
   };
 }
 
@@ -150,6 +153,8 @@ function placeFound(
   controlSeat?: SeatId,
   /** The permanent whose ability searches, which remembers a card exiled to a `linked` destination (CR 607.2a). */
   source: ObjectId | null = null,
+  /** Who searched, the one who may look at a card exiled face down (CR 406.3). */
+  searcher?: SeatId,
 ): {
   now: Instruction[];
   onTop: ObjectId[];
@@ -171,7 +176,14 @@ function placeFound(
         if (d.position !== undefined) positions.set(id, d.position);
       } else {
         const linked = d.linked === true ? source : null;
-        const move = moveInstruction(id, d.zone, d.tapped === true, 'top', linked);
+        const move = moveInstruction(
+          id,
+          d.zone,
+          d.tapped === true,
+          'top',
+          linked,
+          d.unrevealed === true ? searcher : undefined,
+        );
         // CR 110.2a (`search.controlledBy`): a card put onto the battlefield enters under the control of the player the effect names.
         now.push(
           controlSeat !== undefined && move.kind === 'move' && d.zone === 'battlefield'
@@ -204,6 +216,36 @@ function castFound(cards: readonly ObjectId[]): Instruction[] {
   ];
 }
 
+/** The moves that put the cards an earlier effect of this resolution exiled onto the battlefield, under the controller of the effect (those still in exile, CR 400.7; a token is gone). */
+function broughtMoves(state: GameState, res: ResolutionContext): Instruction[] {
+  return (res.lastMoved ?? [])
+    .filter((id) => {
+      const obj = state.objects[id];
+      return obj?.zone === 'exile' && obj.token === null;
+    })
+    .map((id) => ({
+      kind: 'move' as const,
+      object: id,
+      to: 'battlefield' as const,
+      position: 'top' as const,
+      tapped: false,
+      commanderChoice: null,
+      controller: 'you' as const,
+      controlSeat: res.controller,
+    }));
+}
+
+/** CR 603.6a (D-272): moves to the battlefield of more than one card are one event; an Aura chooses what it enchants (CR 303.4f). */
+function entering(state: GameState, moves: readonly Instruction[]): Instruction[] {
+  const together =
+    moves.length > 1
+      ? moves.map((m) =>
+          m.kind === 'move' && m.to === 'battlefield' ? { ...m, together: true as const } : m,
+        )
+      : [...moves];
+  return withAuraEntries(state, together);
+}
+
 /**
  * CR 701.23: ask for the cards found, or (with the answer) reveal, move and shuffle. The searching
  * player is `instruction.seat`, who is not always the controller of the spell or ability (CR
@@ -221,6 +263,8 @@ export function runSearch(
   // CR 608.2c (Scholarship Sponsor): the most this player may find, when each player has a number of their own.
   const maxFound = instruction.maxBySeat?.[libraryOf] ?? search.max;
   const seat = search.byController === true ? res.controller : instruction.seat;
+  // CR 603.6a, 110.2a (`withMoved`): the cards the effect before this one exiled enter together with the card found, also when nothing is found.
+  const brought: Instruction[] = search.withMoved === true ? broughtMoves(state, res) : [];
   const shuffle: Instruction[] = search.shuffle ? [{ kind: 'shuffle', seat: libraryOf }] : [];
   // CR 701.23, 101.2 (`cantSearchLibraries`, Leonin Arbiter): a player who can't search looks in the other zones of the search, if any; with none, finds nothing.
   const zones = search.zones ?? ['library'];
@@ -280,7 +324,10 @@ export function runSearch(
   if (locked && instruction.chosen === null) {
     const optional = instruction.accepted === null;
     if (group !== undefined) return hold(!optional, [], true);
-    return { ...done(state, [], optional ? [] : shuffle), thisWay: {} };
+    return {
+      ...done(state, [], optional ? [] : [...entering(state, brought), ...shuffle]),
+      thisWay: {},
+    };
   }
   if (instruction.accepted === null) {
     const info = sourceInfo(state, res.source);
@@ -326,7 +373,7 @@ export function runSearch(
                 },
               ]
             : [],
-          shuffle,
+          [...entering(state, brought), ...shuffle],
         ),
         // Tempt with Discovery: "each player who searched a library this way" names the player who searched (CR 701.23c: finding nothing is still a search).
         thisWay: library ? { searched: 1, searchedBy: [seat] } : {},
@@ -427,7 +474,7 @@ export function runSearch(
       grantPlay: { seats: exilers },
     }));
     return {
-      ...done(state, events, [...exile, ...shuffle]),
+      ...done(state, events, [...exile, ...entering(state, brought), ...shuffle]),
       thisWay: searched ? { searched: 1, searchedBy: [seat] } : {},
     };
   }
@@ -508,6 +555,7 @@ export function runSearch(
     // CR 110.2a (Inevitable Betrayal, `byController`): a card the controller of the effect found in another player's library enters under that controller's control.
     instruction.controlSeat ?? (search.byController === true ? res.controller : undefined),
     res.source,
+    seat,
   );
   const shuffled: Instruction[] = search.shuffle
     ? [
@@ -524,7 +572,7 @@ export function runSearch(
   return {
     // CR 303.4f: an Aura found for the battlefield chooses what it enchants as it enters.
     ...done(state, events, [
-      ...withAuraEntries(state, placed.now),
+      ...entering(state, [...brought, ...placed.now]),
       ...castFound(placed.cast),
       ...shuffled,
       ...top,

@@ -200,6 +200,8 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
       // D-386: the additional cost of a spell, "Discard X cards".
       return 'Discard X cards';
     case 'sacrifice':
+      // CR 702.166a: the optional additional cost of bargain.
+      if (cost.bargain === true) return 'Sacrifice an artifact, enchantment or token (optional)';
       // D-583 (CR 602.2b): the cost of an activated ability that sacrifices one or more permanents, at least one.
       if (cost.anyNumber === true && cost.atLeastOne === true) {
         return `Sacrifice ${sacrificeWhat(cost.what, 1, false, true)}`;

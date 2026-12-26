@@ -462,6 +462,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.creature-with-another-aura': permanent((e) => `Enchant ${e}`),
   'static.additional-cost': asIs,
+  'static.bargain': asIs,
   'static.free-cast': asIs,
   // Stage P20: power and toughness from a count; the statements are lines of their own.
   'static.pt-count': asIs,
@@ -3632,6 +3633,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever equipped creature deals combat damage to a player, ${e}.`,
   ),
   'noun.target-permanent-you-own': spell((e) => `Destroy ${e}.`),
+  'noun.up-to-one-target-permanent-you-own': spell((e) => `Exile ${e}.`),
   'noun.target-permanent-that-isnt-subtype': permanent(
     (e) => `Whenever you attack, ${e} becomes a Demon in addition to its other types.`,
   ),

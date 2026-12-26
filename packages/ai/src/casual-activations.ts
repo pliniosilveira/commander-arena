@@ -66,6 +66,7 @@ import {
 import { isEquipAbility } from './casual-attachments';
 import { isUnblockableAbility, wantsUnblockable } from './casual-evasion';
 import { wantsPlayExiled } from './casual-free';
+import { wantsHarness } from './casual-harness';
 import { chooseLoyaltyActivation } from './casual-loyalty';
 import { modeScore } from './casual-modes';
 import { isNinjutsuAbility, wantsNinjutsu } from './casual-ninjutsu';
@@ -306,6 +307,20 @@ export function chooseActivation(
     return obj !== undefined && ability !== undefined && wantsPlayExiled(view, obj, ability);
   });
   if (hideaway !== undefined) return act(hideaway);
+
+  // "Harness ~" (CR 701.64a): a permanent of ours that is not harnessed, when what its ∞ ability would use is worth a creature (casual-harness.ts).
+  const harness = fresh.find((o) => {
+    const obj = findObject(view, o.object);
+    const ability = obj?.activated?.find((a) => a.abilityIndex === o.abilityIndex)?.ability;
+    return (
+      obj !== undefined &&
+      obj.controller === view.viewer &&
+      obj.zone === 'battlefield' &&
+      ability !== undefined &&
+      wantsHarness(view, obj, ability)
+    );
+  });
+  if (harness !== undefined) return act(harness);
 
   // An unattached Equipment of ours, equipped once a turn in a main phase.
   const equip = fresh.find((o) => {

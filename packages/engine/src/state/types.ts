@@ -256,6 +256,8 @@ export interface GameObject {
    * ability and is not a copiable value; a new object after any zone change (CR 400.7) is not monstrous.
    */
   readonly monstrous?: true;
+  /** The harnessed designation (CR 701.64b): set by the harness action, kept until the permanent leaves the battlefield. A marker only, not copiable; a new object (CR 400.7) is not harnessed. */
+  readonly harnessed?: true;
   /**
    * The renowned designation (CR 702.112b): set when renown puts its counters on the creature, kept until the permanent leaves the battlefield. Like `monstrous` it is only a marker, not an
    * ability and not a copiable value; a new object after any zone change (CR 400.7) is not renowned.
@@ -1140,6 +1142,8 @@ export interface StackData {
    * spell has left the stack). Absent when it was not paid and for every other object.
    */
   readonly blighted?: true;
+  /** CR 702.166b: the spell was bargained: a permanent was sacrificed for its bargain cost. */
+  readonly bargained?: true;
   /** For a spell cast with the optional behold of its additional cost paid (CR 701.4, 118.8, Dispelling Exhale): true, which the condition `additionalCostPaid` reads. Absent otherwise. */
   readonly beheld?: true;
   /** For a spell cast with the optional waterbend of its additional cost paid (CR 118.8): true, which the condition `additionalCostPaid` reads and the cost of the spell counts. Absent otherwise. */
@@ -1823,6 +1827,8 @@ export interface CastingContext {
      */
     readonly sacrificeAny?: ObjectFilter | null;
     readonly sacrificeAnyAsked?: true;
+    /** CR 702.166a: `sacrificeAny` is bargain's (one permanent or none; `StackData.bargained` when paid). */
+    readonly bargain?: true;
     /**
      * CR 702.153a, 702.153b (Casualty): the power each instance of casualty of the spell asks for, in the order they are asked, one question each ("you may sacrifice a creature with
      * power N or greater"); the ones left to ask. `casualtyAsked` is set once the question is being asked (the answer goes to it and not to the sacrifice).

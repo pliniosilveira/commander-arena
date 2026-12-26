@@ -265,6 +265,7 @@ import { GUFF_LOWERINGS } from './guff';
 import { GUIDED_NATURE_LOWERINGS } from './guided-nature';
 import { GYCAST_LOWERINGS } from './gycast';
 import { HAND_BOTTOM_ANY_LOWERINGS } from './hand-bottom-any';
+import { HARNESS_LOWERINGS } from './harness';
 import { HASHATON_G5_LOWERINGS } from './hashaton-g5';
 import { HASHATON_G7_LOWERINGS } from './hashaton-g7';
 import { HASHATON_G9_LOWERINGS } from './hashaton-g9';
@@ -411,10 +412,12 @@ import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
 import { ROLL_DICE_COUNT_LOWERINGS } from './roll-dice-count';
 import { SAME_COUNTERS_LOWERINGS } from './same-counters';
+import { SEARCH_BARGAIN_CAST_LOWERINGS } from './search-bargain-cast';
 import { SEARCH_INSTEAD_EVIDENCE_LOWERINGS } from './search-instead-evidence';
 import { SEARCH_KICKED_LOWERINGS } from './search-kicked';
 import { SEARCH_OPPONENT_LIBRARY_LOWERINGS } from './search-opponent-library';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
+import { SEARCH_PUT_BOTH_LOWERINGS } from './search-put-both';
 import { SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_NUMBER_GUESS_LOWERINGS } from './secret-number-guess';
@@ -5306,6 +5309,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...MANA_THAT_PLAYER_LOWERINGS,
   ...EXPAND_SPHERE_LOWERINGS,
   ...CASE_LOWERINGS,
+  ...HARNESS_LOWERINGS,
   ...ENDURING_LOWERINGS,
   ...CHOOSE_COPY_PAY_LOWERINGS,
   // Witherbloom Witchcraft, group C (issue 190): "for each permanent type, return up to one card of that type from your graveyard to the battlefield".
@@ -5551,6 +5555,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...OATH_REVEAL_LOWERINGS,
   ...COUNTER_BLITZ_C_LOWERINGS,
   ...COUNTER_BLITZ_E_LOWERINGS,
+  ...SEARCH_PUT_BOTH_LOWERINGS,
+  ...SEARCH_BARGAIN_CAST_LOWERINGS,
   ...REPEAT_UNLESS_LOWERINGS,
   ...SEARCH_INSTEAD_EVIDENCE_LOWERINGS,
   ...SEARCH_KICKED_LOWERINGS,

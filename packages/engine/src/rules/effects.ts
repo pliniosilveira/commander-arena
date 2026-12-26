@@ -7025,6 +7025,18 @@ function runEffect(
       };
     }
 
+    case 'harness': {
+      // CR 701.64a: "If this permanent isn't harnessed, it becomes harnessed": the permanent the ability belongs to, if it is still on the battlefield.
+      const source = res.source === null ? undefined : state.objects[res.source];
+      if (source?.zone !== 'battlefield' || source.harnessed === true) return done(state);
+      return {
+        ...done(patchObject(state, source.id, { harnessed: true }), [
+          { kind: 'becameHarnessed', object: source.id },
+        ]),
+        performed: 1,
+      };
+    }
+
     case 'monstrosity': {
       // CR 701.37a (D-445): "If this permanent isn't monstrous, put N +1/+1 counters on it and it becomes monstrous": the permanent the ability belongs to, if it is still on the
       // battlefield. A permanent that can't have the counters (D-380) still becomes monstrous.
@@ -8012,7 +8024,8 @@ function runEffect(
       // starts empty and each card the search puts somewhere is added as it moves.
       return {
         ...done(state, [], searchInstructions(state, effect, ctx, targets)),
-        lastMoved: [],
+        // `withMoved`: the search puts what the effect before it exiled onto the battlefield, so those stay "it".
+        ...(effect.withMoved === true ? {} : { lastMoved: [] }),
       };
 
     case 'attach': {

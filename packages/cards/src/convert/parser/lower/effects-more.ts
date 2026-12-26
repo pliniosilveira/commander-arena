@@ -355,7 +355,12 @@ export const SEARCH: Lowering<IrClause, Effects> = {
         // Sunforger (CR 608.2g, 118.9): "cast that card without paying its mana cost".
         place.zone !== 'cast' &&
         // Strata Scythe (CR 607.2a): "exile it", only of an ability of a permanent, whose other ability reads "the exiled card" (`validateCard` refuses the face without one).
-        !(place.zone === 'exile' && ctx.owner === 'ability' && player.kind === 'you')
+        !(
+          place.zone === 'exile' &&
+          player.kind === 'you' &&
+          // "exile it face down" (CR 406.3) is remembered for the sentence after it, not linked.
+          (place.faceDown === true || ctx.owner === 'ability')
+        )
       ) {
         const needs = missingFeatures([`searchDestination:${place.zone}`]);
         return { ok: false, needs, at: place.span, rule: place.rule };
@@ -378,7 +383,11 @@ export const SEARCH: Lowering<IrClause, Effects> = {
       destinations.push({
         zone: place.zone,
         ...(nth ? { position: place.position as number } : {}),
-        ...(place.zone === 'exile' ? { linked: true as const } : {}),
+        ...(place.zone !== 'exile'
+          ? {}
+          : place.faceDown === true
+            ? { unrevealed: true as const }
+            : { linked: true as const }),
         ...(place.tapped === true ? { tapped: true } : {}),
         count:
           place.rest === true || (rest && !oneAndRest)
@@ -422,6 +431,7 @@ export const SEARCH: Lowering<IrClause, Effects> = {
         ? { ref: cards.ref, subtypes: filter.value.subtypes ?? [] }
         : null;
     ctx.didSearch = true;
+    if (destinations.some((d) => d.unrevealed === true)) ctx.searchedFaceDown = true;
     const total = destinations.reduce((sum, d) => sum + (d.count === 'rest' ? 0 : d.count), 0);
     // Nissa's Pilgrimage: "put one onto the battlefield tapped and the rest into your hand" in a search for up to two or three cards: the cards that are left go to the last place.
     const leftOver = destinations.some((d) => d.count === 'rest');

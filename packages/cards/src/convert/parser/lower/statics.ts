@@ -1244,6 +1244,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'untapInOthersStep':
       return playRuleNeeds(effect);
     case 'additionalCost':
+    case 'bargain':
     case 'optionalSacrificeCopies':
     case 'optionalRemoveCountersReduction':
     case 'freeCast':

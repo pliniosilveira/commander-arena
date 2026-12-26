@@ -1371,6 +1371,31 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
   },
 });
 
+/** `static.bargain`: the keyword line "Bargain" (CR 702.166a), an optional additional cost of the spell. Its reminder text is gone by now. */
+export const STATIC_BARGAIN = defineRule<IrStatic>({
+  id: 'static.bargain',
+  family: 'static',
+  leading: ['bargain'],
+  cites: ['CR 702.166a (Bargain)', 'CR 601.2b (Casting Spells)'],
+  examples: ['Bargain'],
+  rejects: ['Bargain.', 'Bargain {1}', 'Bargaining', 'Bargain, then draw a card'],
+  parse: (ctx, pos) => {
+    const r = pattern(/bargain$/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: statement(
+        'static.bargain',
+        selfNoun('static.bargain', pos),
+        { kind: 'bargain' as const },
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 /**
  * `static.free-cast`: "If you control a commander, you may cast ~ without paying its mana cost."
  * and, with no condition, "You may cast ~ without paying its mana cost." (CR 118.9: an alternative
@@ -1941,6 +1966,7 @@ export const COST_STATIC_RULES = [
   // D-492: its first words are those of `static.additional-cost`, which reads that prefix and fails after it: tried first.
   STATIC_ADDITIONAL_COST_SACRIFICE_COPIES,
   STATIC_ADDITIONAL_COST,
+  STATIC_BARGAIN,
   STATIC_FREE_CAST,
   STATIC_PAY_LIFE_ALT_COST,
   STATIC_OPPONENT_GAINS_LIFE_ALT_COST,

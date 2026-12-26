@@ -7450,6 +7450,9 @@ export function checkCondition(
         issue(out, `${path}.times`, 'ringTemptedAtLeast times is a whole number of 1 or more');
       }
       break;
+    case 'thisHarnessed':
+      // CR 701.64b: the permanent the condition belongs to is harnessed; no operand.
+      break;
     case 'thisMonstrous':
       // CR 701.37b: the permanent the condition belongs to is monstrous; no operand.
       break;
@@ -9591,6 +9594,25 @@ function checkSearch(
   for (const key of ['reveal', 'shuffle'] as const) {
     if (typeof e[key] !== 'boolean') issue(out, `${path}.${key}`, `${key} must be a boolean`);
   }
+  if (e.withMoved !== undefined) {
+    const only = e.destinations?.length === 1 ? e.destinations[0] : undefined;
+    if (
+      e.withMoved !== true ||
+      e.player?.kind !== 'you' ||
+      e.optional !== undefined ||
+      e.zones !== undefined ||
+      e.mayPut !== undefined ||
+      e.byController !== undefined ||
+      e.controlledBy !== undefined ||
+      only?.zone !== 'battlefield'
+    ) {
+      issue(
+        out,
+        `${path}.withMoved`,
+        'cards moved before enter with the card found only in your own search of your library, with one destination, the battlefield',
+      );
+    }
+  }
   // CR 608.2c, 608.2d: "If <condition>, you may put that card onto the battlefield. If you don't, put it into your hand": one card found by you, which goes into the hand unless it is put.
   if (e.mayPut !== undefined) {
     const put = e.mayPut as {
@@ -9688,6 +9710,16 @@ function checkSearch(
   ) {
     issue(out, `${path}.destinations`, 'linked is true, on an exile destination');
   }
+  // CR 406.3: a face-down destination is an exile, and no linked one.
+  if (
+    e.destinations.some(
+      (d) =>
+        d?.unrevealed !== undefined &&
+        (d.unrevealed !== true || d.zone !== 'exile' || d.linked !== undefined),
+    )
+  ) {
+    issue(out, `${path}.destinations`, 'unrevealed is true, on an exile destination not linked');
+  }
   // CR 701.23a (Jace, Architect of Thought): the controller searches the library of each player named and exiles the cards found. CR 110.2a (Inevitable Betrayal): or puts the card
   // found onto the battlefield under their own control.
   if (e.byController !== undefined) {
@@ -9728,7 +9760,7 @@ function checkSearch(
   }
   // CR 607.2a (Strata Scythe): or a search of your own whose exile is `linked`: the permanent remembers the one card it exiled.
   if (
-    e.destinations.some((d) => d?.zone === 'exile' && d.linked !== true) &&
+    e.destinations.some((d) => d?.zone === 'exile' && d.linked !== true && d.unrevealed !== true) &&
     e.byController !== true &&
     !(e.anyNumber === true && e.player?.kind === 'you')
   ) {
@@ -16444,6 +16476,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 719.3a: no fields; the permanent the ability belongs to.
       if (scope.owner !== 'ability') {
         issue(out, path, 'only an ability of a permanent becomes solved');
+      }
+      break;
+    case 'harness':
+      // CR 701.64a: no fields; the permanent the ability belongs to.
+      if (scope.owner !== 'ability') {
+        issue(out, path, 'only an ability of a permanent becomes harnessed');
       }
       break;
     case 'monstrosity':
