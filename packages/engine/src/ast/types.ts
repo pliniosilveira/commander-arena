@@ -962,6 +962,8 @@ export type ThisWayKind =
   | 'sacrificedOwn'
   | 'destroyed'
   // D-230: "for each nontoken creature you controlled that was destroyed this way" (Ceaseless Conflict): the creatures the controller of the effect controlled as they were destroyed.
+  // CR 702.26a, 608.2c (Out of Time): "for each creature that phased out this way": the creatures a `phaseOut` of this resolution phased out directly (not what phased out indirectly with them).
+  | 'phasedOutCreatures'
   | 'destroyedOwnNontoken'
   // CR 701.8, 608.2h (Kaya's Wrath): "the number of creatures you controlled that were destroyed this way": the creatures the controller of the effect controlled as they were destroyed, tokens included.
   | 'destroyedOwnCreatures'

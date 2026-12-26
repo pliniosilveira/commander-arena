@@ -92,7 +92,9 @@ export function phaseInFor(state: GameState, seat: SeatId): GameState {
 export function releasePhasedOut(state: GameState): GameState | null {
   const due = (state.phased ?? []).filter((id) => {
     const holder = state.objects[id]?.phasedUntil;
-    return holder !== undefined && state.objects[holder]?.zone !== 'battlefield';
+    // A holder that phased out has not left the battlefield (CR 702.26d): what it holds stays out (Out of Time's ruling).
+    const zone = holder === undefined ? undefined : state.objects[holder]?.zone;
+    return holder !== undefined && zone !== 'battlefield' && zone !== 'phased';
   });
   if (due.length === 0) return null;
   let next: GameState = {

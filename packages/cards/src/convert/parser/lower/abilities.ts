@@ -1142,6 +1142,16 @@ export function lowerKeyword(
   if (ability.name === 'bushido' && ability.params[0]?.kind !== 'number') {
     return lowerBushidoX(ability);
   }
+  // CR 702.63b: "Vanishing" with no number.
+  if (ability.name === 'vanishing' && ability.params.length === 0) {
+    const blockedVanishing = gate(ability, ['ability:keyword', 'keyword:vanishing']);
+    if (blockedVanishing !== null) return blockedVanishing;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'vanishing' } }],
+      rule: ability.rule,
+    };
+  }
   if (
     ability.name === 'toxic' ||
     ability.name === 'annihilator' ||

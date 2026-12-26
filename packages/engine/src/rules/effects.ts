@@ -7005,8 +7005,14 @@ function runEffect(
       );
       const before = new Set(state.phased ?? []);
       const moved = (phased.phased ?? []).filter((id) => !before.has(id));
+      // "For each creature that phased out this way" (Out of Time): the ones named and on the battlefield, read before they left; not what phased out with them.
+      const creatures = ids.filter(
+        (id) =>
+          moved.includes(id) && derive(state, getObject(state, id)).types.includes('creature'),
+      ).length;
       return {
         ...done(phased, moved.length > 0 ? [{ kind: 'phasedOut', objects: moved }] : []),
+        ...(creatures === 0 ? {} : { thisWay: { phasedOutCreatures: creatures } }),
         performed: ids.length > 0 ? 1 : 0,
       };
     }

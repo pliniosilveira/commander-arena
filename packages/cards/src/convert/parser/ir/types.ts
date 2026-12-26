@@ -1162,6 +1162,8 @@ export type IrAmount =
       readonly what:
         | 'sacrificed'
         | 'destroyed'
+        // Out of Time (CR 702.26a): "for each creature that phased out this way".
+        | 'phasedOutCreatures'
         | 'destroyedOwnNontoken'
         | 'destroyedOwnCreatures'
         | 'destroyedNontokenCreatures'

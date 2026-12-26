@@ -1755,6 +1755,7 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each creature you control other than ~',
     // Blast Zone (CR 202.3, 122.1): the exact mana value is the number of counters of one kind on this permanent.
     'each nonland permanent with mana value equal to the number of charge counters on ~',
+    'each nonland permanent with mana value less than or equal to the number of time counters on ~',
     // Oblivion Stone (CR 122.1): the permanents with no counter of the kind named.
     'each nonland permanent without a fate counter on it',
     // Wave Goodbye (CR 122.1): no counter of any kind.
@@ -1835,8 +1836,15 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
           // "each nonland permanent with mana value equal to the number of charge counters on ~" (Blast Zone, CR 202.3, 122.1): the exact mana value is the counters of this permanent.
           optional(
             map(
-              sequence(literal(' with mana value equal to '), NUMBER_OF_COUNTERS(ID.eachPermanent)),
-              ([, amount]) => amount,
+              sequence(
+                // The Moment (CR 202.3, 122.1): "less than or equal to" is at most the counters, "equal to" is exactly that many.
+                choice(
+                  map(literal(' with mana value equal to '), () => true),
+                  map(literal(' with mana value less than or equal to '), () => false),
+                ),
+                NUMBER_OF_COUNTERS(ID.eachPermanent),
+              ),
+              ([exact, amount]) => ({ exact, amount }),
             ),
             null,
           ),
@@ -1891,7 +1899,10 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
           ...(toughnessX ? { toughnessAtMostX: true as const } : {}),
           ...(limit === null
             ? {}
-            : { manaValueAtMostAmount: limit, manaValueExact: true as const }),
+            : {
+                manaValueAtMostAmount: limit.amount,
+                ...(limit.exact ? { manaValueExact: true as const } : {}),
+              }),
         },
         other: other || otherThanSelf,
       }),

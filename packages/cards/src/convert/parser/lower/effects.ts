@@ -427,6 +427,7 @@ import { TAP_FOR_EACH_OPPONENT } from './tap-for-each-opponent';
 import { THE_TOKEN_LOWERINGS } from './the-token';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
 import { TIME_LOWERINGS } from './time';
+import { TIMEY_LOWERINGS } from './timey';
 import { TOKEN_CONTROL_LOWERINGS } from './token-control';
 import { lowerTokenAbilities, tokenRulesText } from './tokens';
 import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
@@ -5442,6 +5443,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...EXILE_COUNTERS_LOWERINGS,
   ...SUSPEND_GRANT_LOWERINGS,
   ...TIME_LOWERINGS,
+  ...TIMEY_LOWERINGS,
   // Issue 279 (Rakdos Charm): "each creature deals 1 damage to its controller".
   ...CONTROLLER_DAMAGE_LOWERINGS,
   ...RANDOM_OPPONENT_LOWERINGS,

@@ -3810,6 +3810,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   sacrificed: 'a sacrifice effect',
   sacrificedOwn: 'a sacrifice effect',
   destroyed: 'a destroy effect',
+  phasedOutCreatures: 'a phaseOut effect',
   destroyedOwnNontoken: 'a destroy effect',
   destroyedOwnCreatures: 'a destroy effect',
   destroyedNontokenCreatures: 'a destroy effect',
@@ -3886,6 +3887,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'destroyedCreaturesOfAffected',
     ];
   if (e?.kind === 'exileOwnGraveyardCard') return ['exiledNonland'];
+  if (e?.kind === 'phaseOut') return ['phasedOutCreatures'];
   if (e?.kind === 'eachPlayerMayPutFromHand') return ['playersPut'];
   if (
     e?.kind === 'moveToZone' &&

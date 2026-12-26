@@ -3868,6 +3868,8 @@ export interface ThisWayCounts {
   readonly exiledNonland?: number;
   /** The cards a `moveToZone` of a `choose` selector really put from a graveyard onto the battlefield (CR 608.2c: "for each card returned this way"). */
   readonly returned?: number;
+  /** The creatures a `phaseOut` phased out directly (Out of Time: "for each creature that phased out this way", CR 702.26a, 608.2c); left out until there is one. */
+  readonly phasedOutCreatures?: number;
   /** The nontoken creatures the controller of the effect controlled that a `destroy` destroyed (D-230). */
   readonly destroyedOwnNontoken?: number;
   /** The creatures, tokens included, the controller of the effect controlled that a `destroy` destroyed (CR 701.8, 608.2h: "the number of creatures you controlled that were destroyed this way"). */
