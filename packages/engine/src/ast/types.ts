@@ -5348,6 +5348,11 @@ export type Effect =
        */
       readonly ifThisWay?: ThisWayKind;
       /**
+       * "Choose a player at random. When you do, ~ fights another target creature that player controls." (Strax; CR 603.12, 701.13): "that player" of the reflexive ability is the
+       * player this resolution chose, its `triggerPlayer`, which its targets may name with `controller: 'triggerPlayer'`.
+       */
+      readonly chosenAsTriggerPlayer?: true;
+      /**
        * "Draw a card, then each other player may draw a card. Whenever a card is drawn this way, ..." (Explosion of Riches, CR 603.12; ruling 2020-11-10: it triggers for each card drawn
        * while the spell was resolving): with `ifThisWay`, one ability is created for each the count has, not one for them all. Only with `ifThisWay` `cardsDrawn`.
        */
@@ -11183,9 +11188,10 @@ export type Trigger =
        * `any` (Exalted Angel, "Whenever ~ deals damage, you gain that much life"): damage to a player, a creature, a planeswalker or a battle, once for each recipient (CR 120.2, 603.2c).
        * `you` ("Whenever a permanent deals damage to you", Dissipation Field): the controller of this ability. `spellCaster` ("When this permanent deals damage to the player who cast
        * Hellish Rebuke", CR 603.2, 608.2h): the player who cast the spell whose resolution gave this ability to the permanent, which `grantAbility` writes into `caster` as it resolves; an
-       * ability with no `caster` (given by anything but a spell that was cast, a copy of a spell included) never triggers.
+       * ability with no `caster` (given by anything but a spell that was cast, a copy of a spell included) never triggers. `creature` (Strax, "Whenever ~ deals damage to a creature"): a creature
+       * permanent, once for each creature damaged.
        */
-      readonly to: 'opponent' | 'player' | 'you' | 'any' | 'spellCaster';
+      readonly to: 'opponent' | 'player' | 'you' | 'any' | 'spellCaster' | 'creature';
       /** The player `to` `spellCaster` names: filled in by the resolving `grantAbility`, never written on a card. */
       readonly caster?: SeatId;
     }

@@ -712,7 +712,8 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         t.damaged !== 'player' &&
         t.damaged !== 'opponent' &&
         t.damaged !== 'you' &&
-        t.damaged !== 'spellCaster'
+        t.damaged !== 'spellCaster' &&
+        t.damaged !== 'creature'
       ) {
         return failure(t);
       }

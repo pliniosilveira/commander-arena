@@ -740,6 +740,8 @@ export interface LowerContext {
    * Set by the lowering of `choosePlayer`, never cleared inside one ability.
    */
   choseAPlayer: boolean;
+  /** Strax: a `choosePlayer` at random came before, so "that player controls" of a reflexive ability names the player it chose. */
+  choseRandomPlayer: boolean;
   /** True after "do all of the above" (Multiple Choice, CR 608.2c): the line repeats the instructions of the spell lines before it, which `parseFaceText` fills in (`SpellParts.allAbove`). */
   doesAllAbove: boolean;
   /** The stat "that player has more cards in hand than you" compared (Slithermuse), which "equal to the difference" after it is of. Null before one. */
@@ -938,6 +940,7 @@ export function newContext(
     revealedTopCard: false,
     surveiledOwn: false,
     choseAPlayer: false,
+    choseRandomPlayer: false,
     doesAllAbove: false,
     commanderValueZones: null,
     commanderValueAsked: false,

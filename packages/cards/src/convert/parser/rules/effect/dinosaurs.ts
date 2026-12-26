@@ -259,7 +259,13 @@ const ONE_CREATURE = [
   'noun.attached-permanent',
 ] as const;
 /** The creature fought: a target, or (Grothama, All-Devouring) the permanent that grants the ability the fight is in. Hivespine Wolverine (CR 111.1): a target creature token. */
-const AGAINST = ['noun.target-permanent', 'noun.granter', 'noun.target-creature-token'] as const;
+const AGAINST = [
+  'noun.target-permanent',
+  'noun.granter',
+  'noun.target-creature-token',
+  // Strax: "fights another target creature that player controls".
+  'noun.target-permanent-of-that-player',
+] as const;
 const isOne = (noun: IrNoun): boolean => !noun.plural && !noun.upTo && noun.count === undefined;
 /** "Up to one target creature" (Primal Might): the creature fought is optional, and nothing is fought when no target was chosen (CR 701.14b, 115.1). */
 const isOneOrUpToOne = (noun: IrNoun): boolean =>

@@ -2117,7 +2117,13 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
     const ownPlayer = JSON.stringify(a ?? null, (_key, v: unknown) =>
       typeof v === 'object' && v !== null && (v as { kind?: unknown }).kind === 'tapForEachOpponent'
         ? { ...v, reflexive: undefined }
-        : v,
+        : // Strax (CR 603.12): the reflexive ability whose player is one chosen at random has that trigger player of its own.
+          typeof v === 'object' &&
+            v !== null &&
+            (v as { kind?: unknown }).kind === 'reflexive' &&
+            (v as { chosenAsTriggerPlayer?: unknown }).chosenAsTriggerPlayer === true
+          ? undefined
+          : v,
     );
     if (ownPlayer.includes('"controller":"triggerPlayer"')) {
       if (!triggered || !triggerHasPlayer(a.trigger)) {

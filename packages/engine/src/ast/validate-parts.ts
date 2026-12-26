@@ -17604,6 +17604,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       );
       // Behemoth of Vault 0 (CR 603.12, 115.1): "you may pay an amount of {E} equal to target ...'s mana value. When you do, destroy that permanent": the ability carries the permanents the creating
       // ability's targets named, which is what its `moved` names.
+      // Strax (CR 603.12, 701.13): the player a `choosePlayer` at random named is the player of the reflexive ability, so only an ability with targets of its own reads it.
+      if (e.chosenAsTriggerPlayer !== undefined && e.chosenAsTriggerPlayer !== true) {
+        issue(out, `${path}.chosenAsTriggerPlayer`, 'chosenAsTriggerPlayer must be true when present');
+      }
       if (e.carriesTarget !== undefined) {
         if (e.carriesTarget !== true) {
           issue(out, `${path}.carriesTarget`, 'carriesTarget must be true when present');

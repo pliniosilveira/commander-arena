@@ -1246,7 +1246,9 @@ class Binder {
       clause.verb === 'chooseOpponent' ||
       clause.verb === 'choosePlayer' ||
       // Truth or Consequences: "choose an opponent at random" names "that player" the same way (CR 608.2d).
-      clause.verb === 'chooseOpponentAtRandom'
+      clause.verb === 'chooseOpponentAtRandom' ||
+      // Strax: "choose a player at random", any player still in the game (CR 701.13).
+      clause.verb === 'choosePlayerAtRandom'
     ) {
       this.antecedents.push({
         kind: 'player',

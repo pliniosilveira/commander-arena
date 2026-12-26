@@ -3118,7 +3118,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       break;
     case 'dealsDamage':
       checkTriggerSubject(t.what, true, `${path}.what`, out);
-      if (!isOneOf(t.to, ['opponent', 'player', 'you', 'any', 'spellCaster'])) {
+      if (!isOneOf(t.to, ['opponent', 'player', 'you', 'any', 'spellCaster', 'creature'])) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
       }
       if (t.caster !== undefined && (t.to !== 'spellCaster' || !isCount(t.caster))) {

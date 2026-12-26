@@ -2884,6 +2884,21 @@ function lowerMay(
     sacrificed;
   // The sentence after the offer may ask the players itself ("If you do, each opponent may ..."): `lowerPlayersMay` reads it.
   if (next === undefined || !follows) return null;
+  // Strax (CR 603.12, 701.13): "Choose a player at random. When you do, ...": the choice is not offered, it is made, and the reflexive ability's "that player" is the player chosen.
+  const [first, ...others] = sentence.clauses;
+  if (
+    next?.reflexive === true &&
+    sentences.length === i + 2 &&
+    others.length === 0 &&
+    first?.verb === 'choosePlayerAtRandom' &&
+    !first.optional
+  ) {
+    const chosen = lowerClauses(sentence.clauses, ctx);
+    if (!chosen.ok) return chosen;
+    const then = lowerReflexive(next, ctx, true);
+    if (!then.ok) return then;
+    return { ok: true, value: [...chosen.value, then.value], rule: first.rule, last: i + 1 };
+  }
   if (
     !sentence.clauses.every((c) => c.optional) ||
     sentence.clauses.some((c) => c.verb === 'pay')
@@ -3850,22 +3865,35 @@ function lowerTokenRiderOfYouDont(
  * The reflexive triggered ability of a sentence that starts with "When you do," (CR 603.12): its targets are its own, it knows nothing of the targets of
  * the ability that created it.
  */
-function lowerReflexive(next: IrSentence, ctx: LowerContext): LowerResult<Effect> {
+function lowerReflexive(
+  next: IrSentence,
+  ctx: LowerContext,
+  /** Strax: the sentence before chose a player at random, who is "that player" here. */
+  ofChosen = false,
+): LowerResult<Effect> {
   const before = ctx.targets.length;
+  // Strax (CR 603.12): "that player controls" of the targets is the player chosen at random before; it reads nothing else of that player.
+  const outerPlayer = ctx.thatPlayer;
+  if (ofChosen) {
+    ctx.thatPlayer = { selector: { kind: 'chosenPlayer' }, needs: ['selector:chosenPlayer'] };
+  }
   // Craig Boone: "... unless that creature's controller has ~ deal that much damage to them" is read by its own lowering, never by the clause's own.
   // Three Dog (CR 707.2, 303.4f): "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" is read by its own lowering.
   const after =
     lowerUnlessDealsDamage(next, ctx) ??
     lowerAuraPerToken(next, undefined, refuse) ??
     lowerClauses(next.clauses, ctx);
+  ctx.thatPlayer = outerPlayer;
   if (!after.ok) return after;
   const own = ctx.targets.splice(before);
+  if (ofChosen && JSON.stringify(after.value).includes('"chosenPlayer"')) return refuse(next);
   return {
     ok: true,
     value: {
       kind: 'reflexive',
       ...(own.length > 0 ? { targets: own } : {}),
       effect: ownSource(oneEffect(after.value), ctx),
+      ...(ofChosen ? { chosenAsTriggerPlayer: true as const } : {}),
       // Loamcrafter Faun (CR 603.12, 701.9): "up to that many target ..." after a discard counts the cards discarded, so the ability is created only when there was one.
       ...(own.some((t) => t.upToThatMany === 'discarded')
         ? { ifThisWay: 'discarded' as const }
