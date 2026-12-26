@@ -3126,6 +3126,10 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
             ...(obj.stack.castFrom === 'graveyard' && obj.owner === casting.seat
               ? { fromOwnGraveyard: true as const }
               : {}),
+            // Ashad, the Lone Cyberman: "the first nonlegendary artifact spell you cast each turn".
+            ...(derive(next, getObject(next, casting.object)).supertypes.includes('legendary')
+              ? { legendary: true as const }
+              : {}),
             // Wild-Magic Sorcerer: "the first spell you cast from exile each turn".
             ...(obj.stack.castFrom === 'exile' ? { fromExile: true as const } : {}),
             // CR 601.2a (Surge of Brilliance): "from anywhere other than your hand" counts the spells without it.

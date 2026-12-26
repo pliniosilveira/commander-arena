@@ -63,6 +63,7 @@ export const STATIC_EACH_SPELL_YOU_CAST_HAS_CONSPIRE = defineRule<IrStatic>({
     'Each instant or sorcery spell you cast has conspire.',
     'Each blue spell you cast has conspire.',
     'Each white or blue creature spell you cast has conspire.',
+    'Each noncreature spell you cast from exile has conspire.',
   ],
   rejects: [
     'Each red or green instant or sorcery spell you cast has conspire',
@@ -80,6 +81,36 @@ export const STATIC_EACH_SPELL_YOU_CAST_HAS_CONSPIRE = defineRule<IrStatic>({
     'Each red or green instant or sorcery card in your hand has conspire.',
   ],
   parse: (ctx, pos) => {
+    // Rassilon, the War President: "Each noncreature spell you cast from exile has conspire." (CR 601.2a: cast from exile).
+    const exiled = pattern(/[Ee]ach noncreature spell you cast from exile has conspire\./u)(ctx, pos);
+    if (exiled.ok) {
+      const end = pos + 'Each noncreature spell'.length;
+      return {
+        ok: true,
+        value: {
+          kind: 'static',
+          subject: {
+            kind: 'noun',
+            det: 'each',
+            filter: {
+              notTypes: ['creature'],
+              controller: 'you',
+              castFromExile: true,
+              raw: 'noncreature',
+            },
+            upTo: false,
+            plural: false,
+            other: false,
+            span: { start: pos, end },
+            rule: ID,
+          },
+          effects: [{ kind: 'spellKeyword', keyword: 'conspire' }],
+          span: { start: pos, end: exiled.pos },
+          rule: ID,
+        },
+        pos: exiled.pos,
+      };
+    }
     const r = pattern(
       new RegExp(
         `[Ee]ach (?:(${COLOR}(?: or ${COLOR})*) )?(?:(${KIND}(?: or ${KIND})*) )?spell you cast has conspire\\.`,

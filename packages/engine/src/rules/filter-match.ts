@@ -987,6 +987,8 @@ export function matchesFilterWith(
         e.seat === controllerOf(state, obj) &&
         e.object !== obj.id &&
         (filter.facing !== 'down' || e.faceDown === true) &&
+        // CR 205.4d: with "nonlegendary", an earlier legendary spell is no spell of the kind.
+        (filter.notSupertypes?.includes('legendary') !== true || e.legendary !== true) &&
         e.types.some((t) => firstOfTypes.includes(t)),
     )
   ) {

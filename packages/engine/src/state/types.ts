@@ -5091,6 +5091,8 @@ export interface TurnLog {
     readonly fromGraveyard?: true;
     /** The spell was cast from its caster's own graveyard (CR 601.2a, 404.1; Sevinne, the Chronoclasm: "your first instant or sorcery spell from your graveyard each turn"). */
     readonly fromOwnGraveyard?: true;
+    /** The spell was legendary (CR 205.4d): "your first nonlegendary artifact spell each turn" (Ashad, the Lone Cyberman). */
+    readonly legendary?: true;
     /** The spell was cast from exile (Wild-Magic Sorcerer, CR 601.2a: "the first spell you cast from exile each turn"). */
     readonly fromExile?: true;
     /** The spell was cast from its caster's hand (CR 601.2a): "each spell you've cast this turn from anywhere other than your hand" counts those without it. */

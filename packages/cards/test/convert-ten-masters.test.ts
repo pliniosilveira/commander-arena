@@ -41,10 +41,10 @@ const LANDS = [
 
 type G = ReturnType<ReturnType<typeof scenario>['build']>;
 
-function table(cards: readonly string[], seats = 3) {
+function table(cards: readonly string[], seats = 3, top: readonly string[] = []) {
   let s = scenario({ seats });
   for (const name of cards) s = s.define(real(name));
-  for (let seat = 0; seat < seats; seat += 1) s.seat(seat as SeatId).library(...LIB);
+  for (let seat = 0; seat < seats; seat += 1) s.seat(seat as SeatId).library(...(seat === 0 ? [...top, ...LIB] : LIB));
   return s;
 }
 
@@ -190,5 +190,79 @@ describe('Blink', () => {
     g.passAll();
     const angels = getView(g.state, 0).battlefield.filter((o) => o.name === 'Alien Angel');
     expect(angels.map((a) => a.types)).toEqual([['artifact', 'creature']]);
+  });
+});
+
+const artifact = (name: string, legendary: boolean): CardDefinition => ({
+  oracleId: `synthetic-${name}`,
+  name,
+  layout: 'normal',
+  faces: [
+    {
+      name,
+      manaCost: ['1'],
+      supertypes: legendary ? ['legendary'] : [],
+      types: ['artifact'],
+      subtypes: [],
+      colors: [],
+      power: null,
+      toughness: null,
+      loyalty: null,
+      defense: null,
+      oracleText: '',
+      abilities: [],
+      spell: null,
+    },
+  ],
+  colorIdentity: [],
+  support: 'supported',
+});
+
+describe('Ashad, the Lone Cyberman', () => {
+  test('only the first nonlegendary artifact spell has casualty, whatever legendary came first', () => {
+    const s = table(['Ashad, the Lone Cyberman'])
+      .define(artifact('SYNTHETIC Relic', true))
+      .define(artifact('SYNTHETIC Bauble', false));
+    s.seat(0)
+      .hand('SYNTHETIC Relic', 'SYNTHETIC Bauble', 'SYNTHETIC Bauble')
+      .battlefield('Ashad, the Lone Cyberman', BEARS, BEARS, 'Island', 'Island', 'Island');
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('SYNTHETIC Relic', { pay: true });
+    g.passAll();
+    expect(g.state.pending?.kind).toBe('priority');
+    g.act(0).cast('SYNTHETIC Bauble[0]', { pay: true });
+    expect(g.state.pending?.kind).toBe('choosePermanent');
+    g.act(0).choosePermanents('Grizzly Bears[0]');
+    g.act(0).orderTriggers('Ashad, the Lone Cyberman', 'SYNTHETIC Bauble');
+    g.passAll();
+    // A copy of an artifact spell becomes a token (CR 608.3f).
+    const baubles = getView(g.state, 0).battlefield.filter((o) => o.name === 'SYNTHETIC Bauble');
+    expect(baubles).toHaveLength(2);
+    const ashad = getView(g.state, 0).battlefield.find((o) => o.name.startsWith('Ashad'));
+    expect(ashad?.counters['+1/+1']).toBe(1);
+    g.act(0).cast('SYNTHETIC Bauble', { pay: true });
+    g.passAll();
+    expect(g.state.battlefield.map((id) => nameOf(g, id))).toContain(BEARS);
+  });
+});
+
+describe('Rassilon, the War President', () => {
+  test('a noncreature spell cast from exile has conspire', () => {
+    const s = table(['Rassilon, the War President'], 3, ['Lightning Bolt']);
+    s.seat(0)
+      .battlefield('Rassilon, the War President', 'Raging Goblin', 'Raging Goblin', 'Mountain');
+    const g = s.at('precombatMain', { active: 2 }).build();
+    g.advanceTo('upkeep');
+    g.passAll();
+    expect(life(g, 0)).toBe(38);
+    g.advanceTo('precombatMain');
+    g.act(0).cast('Lightning Bolt', { pay: true, targets: [{ player: 1 }] });
+    expect(g.state.pending?.kind).toBe('confirmOptional');
+    g.act(0).accept();
+    g.passAll();
+    // The copy may take new targets (CR 707.10c): keep them.
+    g.act(0).chooseTargets({ player: 1 });
+    g.passAll();
+    expect(life(g, 1)).toBe(34);
   });
 });
