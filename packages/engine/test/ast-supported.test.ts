@@ -561,6 +561,7 @@ describe('supported feature gate', () => {
         'roomFullyUnlocked',
         // D-513: "Whenever you scry".
         'scries',
+        'searchesLibrary',
         'sourceDealsDamage',
         'state',
         'step',

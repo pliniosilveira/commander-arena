@@ -300,6 +300,8 @@ describe('the dimensions', () => {
       'thisInCombat',
       'blockingOrBlockedBy',
       'attackingAlone',
+      'subjectWasAloneInCombat',
+      'notAddedManaWithThisAbility',
       // CR 303.4e, 613.1b (Dog Umbra): "as long as another player controls enchanted creature".
       'attachedControlledByAnother',
       'thisDiscardedThisTurn',
@@ -315,6 +317,7 @@ describe('the dimensions', () => {
       // CR 701.30d: "If you win" after a clash.
       'clashWon',
       'coinFlipWon',
+      'chosenAtLeast',
       'coinFlipsAllWon',
       'coinFlipsWonAtLeast',
       'voteMost',
@@ -381,6 +384,7 @@ describe('the dimensions', () => {
       'additionalLandDrops',
       'lookAtTopOfLibrary',
       'revealTopOfLibrary',
+      'drawFromBottom',
       'playLandsFromTopOfLibrary',
       'attackTax',
       'cantRemoveCounters',
