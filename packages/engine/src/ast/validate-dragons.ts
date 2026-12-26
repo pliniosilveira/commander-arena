@@ -524,6 +524,7 @@ export function checkDragonsEffect(
         e.grants !== 'storm' &&
         e.grants !== 'cascade' &&
         e.grants !== 'convoke' &&
+        e.grants !== 'improvise' &&
         e.grants !== 'undaunted'
       ) {
         issue(

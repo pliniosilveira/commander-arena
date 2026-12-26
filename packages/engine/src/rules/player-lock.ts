@@ -41,9 +41,15 @@ export function castIsLocked(
     if (change.kind !== 'playerCantCastSpells' || !(effect.players ?? []).includes(seat)) {
       return false;
     }
-    // CR 101.2 (Single Combat): an effect that names card types stops only a spell with one of them, and nothing when the spell is not known.
-    const stopped = change.spellTypes;
-    return stopped === undefined || (spellTypes?.some((t) => stopped.includes(t)) ?? false);
+    // CR 101.2 (Single Combat, Ranger-Captain of Eos): an effect that names card types stops only a spell with one of them (or with none of them: "noncreature"), and nothing
+    // when the spell is not known.
+    const { spellTypes: stopped, notOfTypes: spared } = change;
+    if (stopped === undefined && spared === undefined) return true;
+    if (spellTypes === undefined) return false;
+    return (
+      (stopped === undefined || spellTypes.some((t) => stopped.includes(t))) &&
+      (spared === undefined || !spellTypes.some((t) => spared.includes(t)))
+    );
   });
 }
 
@@ -77,10 +83,11 @@ export function runPlayerCantCast(
               turnsTaken: (stamped.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
             }
           : 'endOfTurn',
-    change:
-      node.spellTypes === undefined
-        ? { kind: 'playerCantCastSpells' }
-        : { kind: 'playerCantCastSpells', spellTypes: node.spellTypes },
+    change: {
+      kind: 'playerCantCastSpells',
+      ...(node.spellTypes === undefined ? {} : { spellTypes: node.spellTypes }),
+      ...(node.notOfTypes === undefined ? {} : { notOfTypes: node.notOfTypes }),
+    },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
 }

@@ -150,6 +150,8 @@ export const OPPONENTS_CANT_CAST_SPELLS_THIS_TURN: Lowering<IrClause, Effects> =
           kind: 'playerCantCastSpells',
           player: { kind: 'eachOpponent' },
           duration: 'untilEndOfTurn',
+          // CR 205.2a (Ranger-Captain of Eos): "noncreature spells".
+          ...(arg(clause, 'noncreature')?.kind === 'flag' ? { notOfTypes: ['creature'] } : {}),
         },
       ],
       rule: clause.rule,

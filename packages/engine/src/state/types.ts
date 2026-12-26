@@ -4289,7 +4289,7 @@ export type ContinuousChange =
       readonly seat: SeatId;
       readonly spells: ObjectFilter;
       readonly lessGeneric: number;
-      readonly grants?: 'storm' | 'cascade' | 'undaunted' | 'convoke';
+      readonly grants?: 'storm' | 'cascade' | 'undaunted' | 'convoke' | 'improvise';
       /** "Has affinity for artifacts" (Saheeli, the Gifted, CR 702.41a): {1} less for each permanent this matches that the caster controls, counted as the cost is determined. */
       readonly affinity?: ObjectFilter;
       /** "Can be cast as though it had flash" (Progenitor's Icon, CR 601.3b): the spell may be cast at the timing of an instant (`rules/legality.ts`). */
@@ -4412,7 +4412,11 @@ export type ContinuousChange =
   /** Prevents all increases and decreases to the player's life total (D-607). */
   | { readonly kind: 'playerCantChangeLifeTotal' }
   /** The players of the effect can't cast spells until the effect ends (`playerCantCastSpells`, CR 101.2): read wherever the engine decides whether a spell can be cast (`rules/cast-restrictions.ts`). */
-  | { readonly kind: 'playerCantCastSpells'; readonly spellTypes?: readonly CardType[] }
+  | {
+      readonly kind: 'playerCantCastSpells';
+      readonly spellTypes?: readonly CardType[];
+      readonly notOfTypes?: readonly CardType[];
+    }
   /** The players of the effect can't gain life until the effect ends (`playerCantGainLife`, CR 119.7): read by `cannotGainLife`. */
   | { readonly kind: 'playerCantGainLife' }
   /** The players of the effect can't lose life, lose the game or win it, as `what` says, until the effect ends (`playerCantLose`): read by `hasCantLose`. */

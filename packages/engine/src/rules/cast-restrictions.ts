@@ -38,6 +38,16 @@ export function withAnnouncedX(spell: GameObject, x: number): GameObject {
   return { ...spell, stack: { ...stack, x } };
 }
 
+/**
+ * CR 601.2a: whether `seat` casts `spell` from their own hand. `spell` is the card as it would be on the stack (`castAs` gives it that zone), so where it is cast from is
+ * read from the object itself: the zone the card is in before it moves (`canCast`), or the one the spell remembers once it is on the stack (the announcement of X).
+ * Another player's hand is not "their hand" (Drannith Magistrate).
+ */
+function castFromOwnHand(state: GameState, seat: SeatId, spell: GameObject): boolean {
+  const obj = state.objects[spell.id] ?? spell;
+  return (obj.zone === 'stack' ? obj.stack?.castFrom : obj.zone) === 'hand' && obj.owner === seat;
+}
+
 /** CR 508.1: whether `seat` has declared an attacker this turn. */
 const attackedThisTurn = (state: GameState, seat: SeatId): boolean =>
   state.turnLog.attackedWith.some((a) => a.seat === seat);
@@ -70,7 +80,8 @@ function forbiddenBySpellFilter(
         // CR 500.1, 506.1 (Marisi): "during combat" is the combat phase of any turn.
         if (
           isCasterOwn ||
-          (effect.casters === 'attackedThisTurn' && !attackedThisTurn(state, seat))
+          (effect.casters === 'attackedThisTurn' && !attackedThisTurn(state, seat)) ||
+          (effect.fromOutsideOwnHand === true && castFromOwnHand(state, seat, spell))
         )
           continue;
       } else if (effect.kind !== 'playersCantCastSpells') {

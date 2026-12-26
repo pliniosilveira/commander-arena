@@ -2036,6 +2036,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.enchanted-player-cant-cast-more-than-one-spell': asIs,
   'static.players-cant-cast-spells-of-the-chosen-type': asIs,
   'static.opponents-cant-cast-during-combat': asIs,
+  'static.opponents-cant-cast-outside-hand': asIs,
   'static.group-enters-untapped': asIs,
   'static.group-enters-tapped': asIs,
   'static.group-enters-as-creature': asIs,

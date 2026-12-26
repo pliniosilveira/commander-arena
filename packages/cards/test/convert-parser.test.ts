@@ -3333,6 +3333,7 @@ describe('unmatched abilities', () => {
       'static.enchanted-player-cant-cast-more-than-one-spell',
       'static.opponents-cant-cast-spells',
       'static.opponents-cant-cast-during-combat',
+      'static.opponents-cant-cast-outside-hand',
       'static.keeps-damage',
       'static.keeps-counters',
       'static.graveyard-cards-cant-be-targeted',

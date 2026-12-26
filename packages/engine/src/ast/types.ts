@@ -6550,7 +6550,7 @@ export type Effect =
       readonly player?: PlayerSelector;
       readonly spells: ObjectFilter;
       readonly lessGeneric?: Amount;
-      readonly grants?: 'storm' | 'cascade' | 'undaunted' | 'convoke';
+      readonly grants?: 'storm' | 'cascade' | 'undaunted' | 'convoke' | 'improvise';
       /**
        * "The next spell you cast this turn has affinity for artifacts" (Saheeli, the Gifted, CR 702.41a, 601.2f): the spell `spells` describes costs {1} less for each permanent `affinity`
        * matches that its caster controls, counted as the cost is determined (so it is fixed before the cost is paid); it reduces generic mana only. Used up by the cast that matches.
@@ -8745,6 +8745,11 @@ export type Effect =
        * after this moment (a turn of theirs that has begun already is not counted).
        */
       readonly spellTypes?: readonly CardType[];
+      /**
+       * "Your opponents can't cast noncreature spells this turn." (Ranger-Captain of Eos, CR 101.2, 205.2a, 611.2a): only a spell with none of these card types (as it would be on
+       * the stack) is stopped, so an artifact creature spell is not. Not written with `spellTypes`.
+       */
+      readonly notOfTypes?: readonly CardType[];
     }
   /**
    * "Your opponents can't gain life this turn" (Atarka's Command, CR 119.7, 611.2a): until end of turn the players `player` names (as the effect resolves) can't gain life, by any means
@@ -17750,6 +17755,11 @@ export type StaticEffect =
        * (`turnLog.attackedWith`, whether or not the permanent was on the battlefield then) is stopped. Left out, every opponent is.
        */
       readonly casters?: 'attackedThisTurn';
+      /**
+       * "Your opponents can't cast spells from anywhere other than their hands." (Drannith Magistrate, CR 101.2, 601.2a, 604.1): only a spell that would be cast from anywhere
+       * but the caster's own hand (the command zone, a graveyard, exile, a library, another player's hand) is stopped. Playing a land and a copy that is not cast are unaffected.
+       */
+      readonly fromOutsideOwnHand?: true;
     }
   /**
    * "Each opponent who cast a spell this turn can't attack with creatures." (Angelic Arbiter, CR 101.2, 508.1c): while the permanent has the ability, no creature an

@@ -88,9 +88,17 @@ function appliesTo(state: GameState, seat: SeatId, spell: GameObject): NextSpell
   );
 }
 
-/** CR 702.51a: whether an effect of this turn gives the spell `spell` convoke as `seat` casts it, so that creatures may pay for it. */
-export function nextSpellConvoke(state: GameState, seat: SeatId, spell: GameObject): boolean {
-  return appliesTo(state, seat, spell).some((e) => e.change.grants === 'convoke');
+/**
+ * CR 702.51a, 702.126a: whether an effect of this turn gives the spell `spell` convoke or improvise (`keyword`) as `seat` casts it, so that creatures or artifacts may pay for it.
+ * The keyword is on the spell only once it is cast (`applyNextSpellEffects`), after its cost is paid, so the payment asks here.
+ */
+export function nextSpellPays(
+  state: GameState,
+  seat: SeatId,
+  spell: GameObject,
+  keyword: 'convoke' | 'improvise',
+): boolean {
+  return appliesTo(state, seat, spell).some((e) => e.change.grants === keyword);
 }
 
 /** CR 601.3b: whether `seat` may cast the spell `spell` at the timing of an instant because of a "next spell ... can be cast as though it had flash" effect of this turn. */

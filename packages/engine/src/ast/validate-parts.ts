@@ -12121,17 +12121,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           "this player effect lasts until end of turn, until the controller's next turn or through the end of it",
         );
       }
-      // CR 101.2 (Single Combat): the card types of the spells that can't be cast, one or more.
-      if (e.spellTypes !== undefined) {
-        if (!Array.isArray(e.spellTypes) || e.spellTypes.length === 0) {
-          issue(out, `${path}.spellTypes`, 'spellTypes is a list of one or more card types');
+      // CR 101.2 (Single Combat, Ranger-Captain of Eos): the card types of the spells that can't be cast, or of those that still can, one or more.
+      for (const key of ['spellTypes', 'notOfTypes'] as const) {
+        const list = e[key];
+        if (list === undefined) continue;
+        if (!Array.isArray(list) || list.length === 0) {
+          issue(out, `${path}.${key}`, `${key} is a list of one or more card types`);
         } else {
-          for (const [i, t] of e.spellTypes.entries()) {
+          for (const [i, t] of list.entries()) {
             if (!CARD_TYPES.includes(t)) {
-              issue(out, `${path}.spellTypes[${i}]`, `unknown card type ${String(t)}`);
+              issue(out, `${path}.${key}[${i}]`, `unknown card type ${String(t)}`);
             }
           }
         }
+      }
+      if (e.spellTypes !== undefined && e.notOfTypes !== undefined) {
+        issue(out, `${path}.notOfTypes`, 'spellTypes and notOfTypes are not written together');
       }
       break;
     case 'requireObjectsAttackSource':

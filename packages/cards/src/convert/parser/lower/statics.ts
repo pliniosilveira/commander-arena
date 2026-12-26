@@ -3432,6 +3432,7 @@ function lowerOwnStatic(
             spells: spells.value,
             ...(effect.during === undefined ? {} : { during: effect.during }),
             ...(effect.casters === undefined ? {} : { casters: effect.casters }),
+            ...(effect.fromOutsideOwnHand === true ? { fromOutsideOwnHand: true } : {}),
           },
         },
       ],

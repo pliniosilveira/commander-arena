@@ -32,7 +32,7 @@ import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { unmaskBeforeTap } from './masked';
-import { nextSpellConvoke } from './next-spell';
+import { nextSpellPays } from './next-spell';
 import { moveObject } from './zones';
 
 export type PayMechanism = 'convoke' | 'improvise' | 'delve' | 'waterbend';
@@ -65,7 +65,7 @@ export function payMechanismsOf(
       ? spell.stack?.waterbent === true
       : has(printed, m) ||
         has(given, m) ||
-        (m === 'convoke' && nextSpellConvoke(state, seat, spell)),
+        ((m === 'convoke' || m === 'improvise') && nextSpellPays(state, seat, spell, m)),
   );
 }
 
