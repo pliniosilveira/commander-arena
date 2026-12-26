@@ -88,6 +88,7 @@ import { JUDITH_REANIMATE_NOUN_RULES } from './judith-reanimate';
 import { KLINGON_FURY_NOUN_RULES } from './klingon-fury';
 import { KORVOLD_EARLY_NOUN_RULES, KORVOLD_NOUN_RULES } from './korvold';
 import { LIBRARY_NOUN_RULES } from './library';
+import { NOUN_LIBRARY_CARD_LIST } from './library-list';
 import { NOUN_LIBRARY_CARD_MANA_COST } from './library-mana-cost';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER } from './library-mv-below-power';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BOUND } from './library-mv-bound';
@@ -2188,6 +2189,7 @@ export const NOUN_RULES = [
   NOUN_ATTACKED_BY_IT,
   ...SUBJECT_NOUN_RULES,
   ...CHOOSE_NOUN_RULES,
+  NOUN_LIBRARY_CARD_LIST,
   ...LIBRARY_NOUN_RULES,
   // Finale of Devastation: "a creature card with mana value X or less" in a search.
   NOUN_LIBRARY_CARD_MANA_VALUE_X,

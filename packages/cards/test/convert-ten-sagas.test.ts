@@ -83,3 +83,21 @@ describe('Ian Chesterton with Barbara Wright', () => {
     expect(g.state.seats[0]?.life).toBe(51);
   });
 });
+
+describe('An Unearthly Child', () => {
+  const CHILD = real('An Unearthly Child');
+  test('reveals until a card with doctor’s companion and puts it into the hand, for each chapter', () => {
+    let s = scenario().define(CHILD).define(BARBARA);
+    s = s.seat(1).library(...LIBRARY);
+    const g = s
+      .seat(0)
+      .hand(CHILD.name)
+      .library('Plains', 'Grizzly Bears', BARBARA.name, 'Plains')
+      .battlefield('Island', 'Island', 'Island')
+      .build();
+    g.act(0).cast(CHILD.name, { pay: true });
+    g.passAll();
+    g.expect.zone(BARBARA.name, 'hand', { seat: 0 });
+    g.expect.zone('Grizzly Bears', 'library', { seat: 0 });
+  });
+});

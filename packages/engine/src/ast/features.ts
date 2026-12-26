@@ -3767,6 +3767,8 @@ export const FILTERABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'convoke',
   // CR 702.34a (Runic Repetition): "target exiled card with flashback": flashback is a keyword ability of the card; a filter reads its presence.
   'flashback',
+  // CR 702.124m (An Unearthly Child): "a card with doctor's companion" in a reveal or a search; the ability is printed, never granted.
+  'doctorsCompanion',
 ];
 
 /**
