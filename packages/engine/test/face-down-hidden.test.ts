@@ -344,6 +344,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   exiledFaceDown: 'public',
   x: 'public',
   chosen: 'public',
+  commanderColor: 'public',
   castCost: 'public',
   castCostLife: 'public',
   additionalCosts: 'public',

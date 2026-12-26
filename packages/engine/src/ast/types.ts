@@ -16005,6 +16005,12 @@ export type StaticEffect =
    * (CR 903.4, which is read from the card's text and mana cost). The subject is the object itself; the ability cannot be granted.
    */
   | { readonly kind: 'allColors' }
+  /**
+   * "If ~ is your commander, choose a color before the game begins. ~ is the chosen color." (CR 604.3, 607.2p, 613.3, 903.4b): two linked abilities. When the card is its owner's commander, the
+   * owner chooses one of the five colors before the opening hands are drawn (`rules/commander-color-choice.ts`), kept as `CardInstance.chosenColor`; the card is that color in every zone,
+   * applied first in layer 5, and has it in its color identity. A card that is not a commander, and a copy, has no choice: the ability does nothing. It cannot be granted.
+   */
+  | { readonly kind: 'chosenCommanderColor' }
   | {
       /** CR 402.2: "You have no maximum hand size." */
       readonly kind: 'noMaximumHandSize';

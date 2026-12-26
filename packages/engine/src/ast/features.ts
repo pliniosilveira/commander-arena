@@ -3182,6 +3182,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'creatureOffBattlefield',
     // Painbow deck, group 1: "~ is all colors." (`allColors`, CR 604.3, 613.1e).
     'allColors',
+    // "If ~ is your commander, choose a color before the game begins. ~ is the chosen color." (`chosenCommanderColor`, CR 607.2p, 903.4b).
+    'chosenCommanderColor',
     // D-145: "can't attack or block unless you control another creature with power 4 or greater"; "Enchanted creature loses all
     // abilities and is a green Elk creature" (`loseAllAbilities`, `setColors`, `setTypes` without `additive`).
     'restrictionUnless',
@@ -5704,6 +5706,8 @@ export const STATIC_KINDS = [
   'creatureOffBattlefield',
   /** "~ is all colors" (CR 105.1, 604.3, 613.1e, 613.3): the engine's `allColors`. */
   'allColors',
+  /** "If ~ is your commander, choose a color before the game begins. ~ is the chosen color" (CR 604.3, 607.2p, 903.4b): the engine's `chosenCommanderColor`. */
+  'chosenCommanderColor',
   /** "Can't attack or block unless you control another creature with power 4 or greater" (CR 508.1a, D-145): the engine's `restrictionUnless`. */
   'restrictionUnless',
   /** "Enchanted creature loses all abilities" (CR 613.1f, D-145): the engine's static `loseAllAbilities`. */

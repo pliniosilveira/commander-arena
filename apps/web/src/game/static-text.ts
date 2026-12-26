@@ -353,6 +353,9 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
     case 'allColors':
       // CR 105.1, 604.3 (Transguild Courier): "This creature is all colors".
       return `This ${ctx.noun} is all colors`;
+    case 'chosenCommanderColor':
+      // CR 607.2p, 903.4b (Clara Oswald): the color of the commander, chosen before the game began.
+      return `If this ${ctx.noun} is your commander, it is the color chosen before the game began`;
     case 'roomAbilitiesTriggerAgain':
       // CR 603.2d (Hama Pashar, Ruin Seeker).
       return 'Room abilities of dungeons you own trigger an additional time';

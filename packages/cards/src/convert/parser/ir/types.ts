@@ -3999,6 +3999,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantAttackItsOwner' }
   /** "~ is all colors." (Transguild Courier; CR 105.1, 604.3, 613.1e): a characteristic-defining ability of the permanent itself, the engine's `allColors`. The subject is `~`. */
   | { readonly kind: 'allColors' }
+  /** "If ~ is your commander, choose a color before the game begins. ~ is the chosen color." (CR 604.3, 607.2p, 903.4b): said of the card itself, the engine's `chosenCommanderColor`. */
+  | { readonly kind: 'chosenCommanderColor' }
   /** "Note the mana value of each card as it's put into exile." (Bell Borca, Spectral Sergeant; CR 202.3, 604.1). The subject is `~`. */
   | { readonly kind: 'notesExiledManaValue' }
   /** "Room abilities of dungeons you own trigger an additional time." (Hama Pashar, Ruin Seeker; CR 603.2d, 309.4c). The subject is "room abilities", read only for its span. */

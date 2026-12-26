@@ -15,6 +15,7 @@ import {
   choosePlayerOption,
   chooseResolvingCardName,
 } from './casual-chosen-subject';
+import { chooseCommanderColor } from './casual-commander-color';
 import { chooseCounterChangeOption } from './casual-counter-change';
 import { chooseCounterKindOption } from './casual-counter-kind';
 import { chooseCounterPick } from './casual-counter-pick';
@@ -239,6 +240,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   }
   // CR 105.2, 614.12a (Seal of the Guildpact): the two colors its own cards have most of (casual-two-colors.ts).
   if (d.purpose === 'twoColors') return chooseTwoColors(view, d);
+  // CR 903.4b: the color of its commander, before the game begins: the one most cards of its deck have among those offered (casual-commander-color.ts).
+  if (d.purpose === 'commanderColor') return chooseCommanderColor(d);
   // CR 106.1b (Spectral Searchlight): the color of the one mana the agent gets; any of the five does.
   if (d.purpose === 'manaColor') return chooseFirstReplacement(d);
   // CR 701.49b, 309.5a: the room to move a venture marker into (casual-dungeon.ts).

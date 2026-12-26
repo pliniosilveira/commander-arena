@@ -472,8 +472,10 @@ export class GameHost implements GameClient {
     }
     // The AI seats' first mulligan decisions start now, in parallel, while the player looks at the opening hand:
     // their hands are dealt and nothing the player does changes them (a later mulligan is asked in turn as usual).
+    // CR 903.4b: with a color of a commander to choose first, no hand is dealt yet and there is nothing to start.
+    const dealt = created.state.pending?.kind === 'mulligan';
     for (const [seat, agent] of this.agents) {
-      if (!prepare || agent.prepare === undefined) continue;
+      if (!prepare || !dealt || agent.prepare === undefined) continue;
       const decision = mulliganDecisionOf(created.state, seat);
       const view = getView({ ...created.state, pending: decision }, seat);
       agent.prepare(view, decision, this.decideContext(created.state, seat));

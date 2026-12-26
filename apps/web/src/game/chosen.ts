@@ -63,12 +63,14 @@ export function optionText(
     | 'resolvingCardName'
     | 'counterPick'
     | 'drawRevealKind'
+    | 'commanderColor'
     | 'sector',
   option: string,
 ): string {
   // D-451: "gains protection from the color of your choice", answered with a color letter.
   if (
     purpose === 'color' ||
+    purpose === 'commanderColor' ||
     purpose === 'protectionColor' ||
     purpose === 'resolvingColor' ||
     purpose === 'manaColor'
@@ -162,9 +164,11 @@ export function purposeNoun(
     | 'resolvingCardName'
     | 'counterPick'
     | 'drawRevealKind'
+    | 'commanderColor'
     | 'sector',
 ): string {
   if (purpose === 'sector') return 'sector';
+  if (purpose === 'commanderColor') return 'color';
   if (purpose === 'drawRevealKind') return 'land or nonland';
   if (purpose === 'counterPick') return 'counter';
   if (purpose === 'meldOrder') return 'order of the cards';
@@ -219,8 +223,15 @@ export interface ChosenLabel {
 }
 
 /** The choice made as the permanent entered, or null when it made none (`ObjectView.chosen`). */
-export function chosenLabel(object: Pick<ObjectView, 'chosen'>): ChosenLabel | null {
-  const { chosen } = object;
+export function chosenLabel(
+  object: Pick<ObjectView, 'chosen' | 'commanderColor'>,
+): ChosenLabel | null {
+  const { chosen, commanderColor } = object;
+  // CR 903.4b: the color of a commander, chosen before the game began.
+  if (chosen === undefined && commanderColor !== undefined) {
+    const name = colorName(commanderColor);
+    return { short: name, title: `Color chosen before the game: ${name}`, heading: 'Chosen color' };
+  }
   if (chosen === undefined) return null;
   // CR 607.2d (Psychic Paper): the card name and creature type an Equipment chose as it became attached.
   if (chosen.cardName !== undefined && chosen.creatureType !== undefined) {

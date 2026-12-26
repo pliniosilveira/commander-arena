@@ -7,7 +7,7 @@ import { moveHighlight, optionPrompt, pickerRows, suggestedTypes } from './optio
 
 /**
  * The modal of the `chooseOption` question (CR 614.12a, D-100): "As X enters, choose a creature
- * type / a color". There is no way out: the permanent cannot enter until the player has chosen.
+ * type / a color", and the color of a commander before the game begins (CR 903.4b). There is no way out: the permanent cannot enter until the player has chosen.
  */
 export function OptionDialog({
   d,
@@ -20,7 +20,7 @@ export function OptionDialog({
 }) {
   const choose = (option: string) => act({ kind: 'chooseOption', option });
   const label =
-    d.purpose === 'color'
+    d.purpose === 'color' || d.purpose === 'commanderColor'
       ? 'Choose a color'
       : d.purpose === 'planeswalkerType'
         ? 'Choose a planeswalker type'
@@ -30,7 +30,7 @@ export function OptionDialog({
       <h2 className="dec-title">{d.sourceName}</h2>
       {d.sourceOracleText === '' ? null : <p className="dec-source-quote">{d.sourceOracleText}</p>}
       <p className="dec-sub">{optionPrompt(d)}</p>
-      {d.purpose === 'color' ? (
+      {d.purpose === 'color' || d.purpose === 'commanderColor' ? (
         <ColorPicker options={d.options} choose={choose} />
       ) : (
         <TypePicker decision={d} view={view} choose={choose} />
@@ -39,7 +39,7 @@ export function OptionDialog({
   );
 }
 
-/** Five buttons, one per color, with the mana symbol and the name. */
+/** A button for each color offered, with the mana symbol and the name. */
 function ColorPicker({
   options,
   choose,

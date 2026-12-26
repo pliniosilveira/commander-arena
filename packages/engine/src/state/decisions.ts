@@ -1364,8 +1364,13 @@ export interface ChooseOptionDecision extends DecisionBase {
     // dungeons (one already completed included).
     | 'dungeon'
     // CR 614.1a (Abundance): "choose land or nonland": the options are `land` and `nonland`; `source` is the permanent whose replacement is used, which is on the battlefield. The answer reveals the cards from the top of the library (`rules/draw-reveal.ts`); the question cannot be taken back.
-    | 'drawRevealKind';
+    | 'drawRevealKind'
+    // CR 607.2p, 903.4b: "If ~ is your commander, choose a color before the game begins": asked before the opening hands are drawn. The options are the colors that keep the deck legal, among
+    // `W`, `U`, `B`, `R`, `G`; `source` is the commander in the command zone, and `deckColors` what the rest of the deck needs.
+    | 'commanderColor';
   readonly options: readonly string[];
+  /** For purpose `'commanderColor'`: how many cards of the player's own deck, its commanders left out, have each color in their color identity. Absent for the other purposes. */
+  readonly deckColors?: Readonly<Record<Color, number>>;
   /** For purpose `'standIn'` (CR 800.4g): the player who has left the game whose choice the player chosen makes. Absent for the other purposes. */
   readonly standInFor?: SeatId;
   /**

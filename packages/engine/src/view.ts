@@ -20,6 +20,7 @@ import type { ManaColor, ManaObject } from './mana/types';
 import { activatedAbilitiesOf } from './rules/activate-legality';
 import { flashbackCostOf } from './rules/alt-costs';
 import { alternativeCostsOf, castCostOf } from './rules/cast-cost';
+import { chosenCommanderColorOf } from './rules/commander-chosen-color';
 import { type ControlEnd, controlEndOf, controllerOf } from './rules/control';
 import { copiableValues, isCopying } from './rules/copiable';
 import { derive, oracleTextOf } from './rules/derive';
@@ -56,6 +57,7 @@ import {
   suspendOf,
 } from './rules/special-legality';
 import { landPlaysAllowed, topCardVisibleTo } from './rules/statics';
+import { textValuesOf } from './rules/text-change';
 import { controlledBySeat, turnControllerOf } from './rules/turn-control';
 import { doorsOf } from './rules/unlock-legality';
 import type { ChosenTarget } from './state/chosen';
@@ -399,6 +401,8 @@ export interface ObjectView {
    * / a color". Public, to both players. Absent when nothing was chosen, and for everything but a permanent.
    */
   readonly chosen?: ChosenValues;
+  /** The color its owner chose for this commander before the game began (CR 607.2p, 903.4b), while it gives the object its color. Public, in every zone the viewer sees the card in. */
+  readonly commanderColor?: Color;
   /**
    * The player this permanent's controller chose secretly as it entered ("secretly choose an opponent", Stalking Leonin): `player`, and `revealed` once the cost "Reveal the player you chose"
    * was paid. Shown only to the player who chose it until then (the other seats' views have no such field, so they cannot tell which player was chosen), to everyone after. Absent when
@@ -1178,6 +1182,7 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
           ).map((m) => m.text),
         }),
     ...(obj.chosen === undefined ? {} : { chosen: obj.chosen }),
+    ...commanderColorOf(state, obj),
     // The secret choice is the chooser's own until it is revealed (CR 701.20a).
     ...(obj.numbersChosen === undefined ? {} : { numbersChosen: obj.numbersChosen }),
     ...(obj.secretChoice === undefined ||
@@ -1234,6 +1239,13 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       : {}),
     ...(obj.stack?.chapter === undefined ? {} : { chapter: obj.stack.chapter }),
   };
+}
+
+/** CR 607.2p, 903.4b: the color chosen for a commander before the game began, while its ability gives it that color (not for a face-down object or one that copies another). */
+function commanderColorOf(state: GameState, obj: GameObject): { commanderColor?: Color } {
+  if (!cardsOf(obj).some((card) => state.cards[card]?.chosenColor !== undefined)) return {};
+  const color = chosenCommanderColorOf(state, obj, textValuesOf(state, obj).abilities);
+  return color === null ? {} : { commanderColor: color };
 }
 
 /** The name of a spell on the stack, or of the permanent a triggered ability on it belongs to. */

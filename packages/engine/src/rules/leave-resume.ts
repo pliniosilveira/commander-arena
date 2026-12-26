@@ -14,6 +14,7 @@
  *   made by another player the controller chooses (rules/stand-in.ts).
  * - A decision of the mulligan process (CR 103.5: whether to take a mulligan, the cards to put on the bottom) or of the opening-hand actions (CR 103.6): the other players
  *   go on with the process, then the first turn begins (CR 103.8, 800.4k: the next player in turn order takes it when the starting player has left).
+ * - The color of a commander chosen before the game begins (CR 903.4b): the other players choose theirs, then the opening hands are drawn.
  * - Anything else (priority, their own spell or ability being put on the stack): the next player in turn order still in the game receives priority (CR 800.4a, 800.4j).
  */
 import type { PendingDecision } from '../state/decisions';
@@ -21,6 +22,7 @@ import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
 import { resumeAttackers, resumeBlockers } from './combat-flow';
+import { askCommanderColor } from './commander-color-choice';
 import { afterDiscard, afterResolution } from './flow';
 import { nextDeclaration, resumeOpeningHand } from './mulligan';
 import { grantPriority, type Outcome } from './priority';
@@ -37,6 +39,10 @@ export function goOnAfterLeaving(
   // What the leaving triggered (an initiative handed on, CR 726.4) waits to go on the stack, as at any other point where the game goes on.
   const state = collectTriggers(input, prior);
   // CR 103.5, 103.6: the game has not begun; the others go on with the mulligans or the opening-hand actions.
+  // CR 903.4b: the color of a commander, asked before the opening hands: the others are still asked theirs, then the hands are drawn.
+  if (asked?.kind === 'chooseOption' && asked.purpose === 'commanderColor') {
+    return { state: askCommanderColor(state), events: [] };
+  }
   if (asked?.kind === 'mulligan' || asked?.kind === 'mulliganBottom') return nextDeclaration(state);
   if (
     (asked?.kind === 'confirmOptional' && asked.purpose === 'openingHand') ||

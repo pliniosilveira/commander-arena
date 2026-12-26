@@ -27,7 +27,7 @@ import { moveObject } from './zones';
 const OPENING_HAND = 7;
 
 /** CR 103.5: a player draws their starting hand of seven, as the game is dealt and after each mulligan. */
-export function drawOpeningHand(input: GameState, seat: SeatId): GameState {
+function drawOpeningHand(input: GameState, seat: SeatId): GameState {
   let state = input;
   for (let i = 0; i < OPENING_HAND; i += 1) {
     const top = zoneList(state, 'library', seat)[0];
@@ -35,6 +35,15 @@ export function drawOpeningHand(input: GameState, seat: SeatId): GameState {
     state = moveTopToHand(state, seat, top);
   }
   return state;
+}
+
+/** CR 103.5: every player draws their opening hand, and the starting player (or the next one, when they have left the game) declares first. */
+export function dealOpeningHands(input: GameState): GameState {
+  let state = input;
+  for (const s of state.seats) state = drawOpeningHand(state, s.id);
+  state = { ...state, mulliganRound: { kept: [], declared: [] } };
+  const starter = state.turn.activeSeat;
+  return askMulligan(state, seatsInOrder(state, starter)[0] ?? starter);
 }
 
 /** Setup moves are not game actions: a plain re-zoning without events or replacement effects. */
@@ -78,7 +87,7 @@ export function mulliganDecisionOf(state: GameState, seat: SeatId): MulliganDeci
   };
 }
 
-export function askMulligan(state: GameState, seat: SeatId): GameState {
+function askMulligan(state: GameState, seat: SeatId): GameState {
   return setPending(state, mulliganDecisionOf(state, seat));
 }
 

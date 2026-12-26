@@ -18,6 +18,7 @@ import {
   offspringCostOf,
   replicateCostOf,
 } from './rules/alt-costs';
+import { choosesCommanderColor } from './rules/commander-chosen-color';
 import { derive } from './rules/derive';
 import { effectsOn } from './rules/derive-layers';
 import {
@@ -723,6 +724,17 @@ export function checkInvariants(state: GameState): string[] {
     for (const card of cardsOf(obj)) objectsPerCard.set(card, (objectsPerCard.get(card) ?? 0) + 1);
   }
   for (const [card, instance] of Object.entries(state.cards)) {
+    // CR 607.2p, 903.4b: only a commander whose text asks for a color before the game begins has one, and it is one of the five colors.
+    if (
+      instance.chosenColor !== undefined &&
+      (!COLORS.includes(instance.chosenColor) ||
+        !instance.isCommander ||
+        !choosesCommanderColor(
+          state.definitions[instance.definition]?.faces.flatMap((f) => f.abilities) ?? [],
+        ))
+    ) {
+      problems.push(`${card} has the chosen color ${instance.chosenColor}, which it cannot have`);
+    }
     const n = objectsPerCard.get(card) ?? 0;
     // CR 800.4a (issue 336): the cards of a player who left a game that goes on have left the game with them. A game that has ended keeps its board.
     if (n === 0 && state.result === null && state.seats[instance.owner]?.hasLost === true) continue;

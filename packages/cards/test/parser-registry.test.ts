@@ -2520,6 +2520,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
   'static.is-all-colors': asIs,
+  'static.chosen-commander-color': asIs,
   'static.pt-for-each-of-its-colors': asIs,
   'static.notes-exiled-mana-value': asIs,
   'amount.greatest-noted': permanent((e) => `~'s power is ${e}.`),

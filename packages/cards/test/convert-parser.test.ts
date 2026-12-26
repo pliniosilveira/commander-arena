@@ -3398,6 +3398,7 @@ describe('unmatched abilities', () => {
       'static.cant-be-sacrificed',
       'static.is-all-colors',
       'static.pt-for-each-of-its-colors',
+      'static.chosen-commander-color',
       'static.notes-exiled-mana-value',
       'static.for-each-assign-as-unblocked',
       'static.may-assign-as-unblocked',

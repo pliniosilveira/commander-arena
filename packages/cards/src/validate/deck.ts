@@ -5,7 +5,8 @@
  */
 import type { DeckValidation, StoredCard, ValidationIssue } from '../types';
 import {
-  colorIdentityOf,
+  choosesCommanderColor,
+  deckIdentityOf,
   isBackground,
   isBasicLand,
   isEligibleCommander,
@@ -208,7 +209,12 @@ export function validateDeck(input: DeckValidationInput): DeckValidation {
   }
 
   // CR 903.4, 903.5c, 903.5d: every card fits inside the commanders' combined color identity.
-  const identity = colorIdentityOf(commanders);
+  // CR 903.4b: a commander whose color is chosen before the game adds a color the deck needs.
+  const { identity } = deckIdentityOf(
+    commanders,
+    [...copies.values()].map((entry) => entry.card),
+  );
+  const choosing = commanders.filter(choosesCommanderColor).map((card) => card.name);
   const offIdentity: string[] = [];
   const detail: string[] = [];
   for (const { card } of copies.values()) {
@@ -222,7 +228,9 @@ export function validateDeck(input: DeckValidationInput): DeckValidation {
     issues.push(
       error(
         'color-identity',
-        `Outside the commander's color identity (${identity.join('') || 'colorless'}): ${names(detail)} (CR 903.5c, 903.5d).`,
+        choosing.length === 0
+          ? `Outside the commander's color identity (${identity.join('') || 'colorless'}): ${names(detail)} (CR 903.5c, 903.5d).`
+          : `The deck needs more colors than its commanders can have: ${choosing.join(' and ')} ${choosing.length === 1 ? 'adds one color' : 'add one color each'} of your choice (CR 903.4b). With the best choice the color identity is ${identity.join('') || 'colorless'}, and these cards are outside it: ${names(detail)} (CR 903.5c, 903.5d).`,
         offIdentity,
       ),
     );
