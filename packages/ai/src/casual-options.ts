@@ -32,6 +32,7 @@ import { chooseSuccessionDirection } from './casual-succession';
 import { chooseTwoColors } from './casual-two-colors';
 import { chooseTwoPlayers, drainsOtherChosenPlayer } from './casual-two-players';
 import { isLand, ownCommandZone, ownHand } from './casual-view';
+import { chooseVillainous } from './casual-villainous';
 import { chooseColorWord, chooseVote } from './casual-vote';
 import { chooseWalkerType } from './casual-walker-type';
 import { chooseDrawOrder } from './draw-order';
@@ -233,6 +234,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   // CR 701.49a, 701.49c: the dungeon to enter (casual-dungeon.ts).
   if (d.purpose === 'dungeon') return chooseDungeon(d);
   if (d.purpose === 'attackTarget') return chooseAttackTargetAnswer(view, d);
+  // CR 701.55a: the two options of a villainous choice (casual-villainous.ts).
+  if (d.purpose === 'villainousChoice') return chooseVillainous(view, d);
   // CR 608.2d: "+2/-2 or -2/+2" (casual-pump-choice.ts).
   if (d.purpose === 'effect')
     return (

@@ -332,6 +332,17 @@ export type MoveResult =
  * Records what the object looks like now as its last-known information (CR 113.7a, 603.10a). `rules/simultaneous.ts` calls it for every permanent
  * of an event in which several leave together, against the state as the event began (D-283).
  */
+/** The power a creature that died had as it left (CR 208.1), for the turn log; nothing for another permanent. */
+function diedPower(
+  state: GameState,
+  obj: GameObject,
+  last: { readonly types: readonly string[]; readonly power?: unknown } | undefined,
+): { power?: number } {
+  const look = last ?? derive(state, obj);
+  if (!look.types.includes('creature') || typeof look.power !== 'number') return {};
+  return { power: look.power };
+}
+
 export function recordLastKnown(
   state: GameState,
   obj: GameObject,
@@ -1997,6 +2008,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
             // CR 700.9, 603.10a: modified as it left (`state` is still the battlefield with its counters and attachments).
             modified: isModified(state, old),
             subtypes: last?.characteristics.subtypes ?? derive(state, old).subtypes,
+            ...diedPower(state, old, last?.characteristics),
             // CR 108.3, 400.3: the graveyard it went to is its owner's; kept only when that is not the player who controlled it.
             ...(old.owner === diedUnder ? {} : { owner: old.owner }),
           },

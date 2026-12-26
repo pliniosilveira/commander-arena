@@ -3051,6 +3051,14 @@ export function checkObjectSelector(
   out: Out,
   expect: 'object' | 'any' = 'object',
 ): void {
+  if (kindOf(sel) === 'movedMatching') {
+    const { filter } = sel as Extract<ObjectSelector, { kind: 'movedMatching' }>;
+    if (scope.movedAvailable !== true) {
+      issue(out, path, "'movedMatching' is only valid after an effect that moves objects");
+    }
+    checkFilter(filter, `${path}.filter`, out, scope);
+    return;
+  }
   if (kindOf(sel) === 'each') {
     const each = sel as Extract<ObjectSelector, { kind: 'each' }>;
     checkFilter(each.filter, `${path}.filter`, out, scope, undefined, {
@@ -3413,6 +3421,13 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       // CR 119.3, 120.2a: the players of a group (every player or every opponent) the turn log says lost life, or were dealt combat damage by the sources named.
       if (kindOf(sel.of) !== 'eachPlayer' && kindOf(sel.of) !== 'eachOpponent') {
         issue(out, `${path}.of`, `'${sel.kind}' reads the group 'eachPlayer' or 'eachOpponent'`);
+      }
+      if (
+        sel.kind === 'lostLifeThisTurn' &&
+        sel.atLeast !== undefined &&
+        (!Number.isSafeInteger(sel.atLeast) || sel.atLeast < 1)
+      ) {
+        issue(out, `${path}.atLeast`, 'atLeast is a whole number of at least 1');
       }
       if (sel.kind === 'combatDamagedThisTurn') {
         if (sel.byThis !== undefined && sel.byThis !== true) {
@@ -4921,6 +4936,12 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       if (!isOneOf(a.controller, ['you', 'any'])) {
         issue(out, `${path}.controller`, 'history controller is you or any');
       }
+      if (
+        'stat' in a &&
+        (a.kind !== 'diedThisTurn' || a.stat !== 'power' || a.leftBattlefield === true)
+      ) {
+        issue(out, `${path}.stat`, "stat is 'power', not with leftBattlefield");
+      }
       if (a.token !== undefined && typeof a.token !== 'boolean') {
         issue(out, `${path}.token`, 'history token filter is a boolean');
       }
@@ -4992,6 +5013,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             'subtype',
             'notSubtype',
             'intoYourGraveyard',
+            'stat',
           ].includes(key)
         ) {
           issue(out, `${path}.${key}`, 'history does not record this property');
@@ -10601,6 +10623,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         // Kamiz (CR 608.2d): "choose another attacking creature with lesser power" is forced, among the attackers of any player.
         !(e.filter.controller === undefined && e.filter.attacking === true) &&
         e.filter.controller !== 'you' &&
+        // "A creature of your choice that player controls" (CR 608.2d), said of the defending player.
+        e.filter.controller !== 'defendingPlayer' &&
         !(
           e.filter.controller === undefined &&
           (e.exactly !== true || e.differentPowers === true)
@@ -14124,7 +14148,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'putTopFaceDown':
+      // CR 708.3: a positive whole number of cards, turned face down as Cybermen.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (!Number.isSafeInteger(e.count) || e.count < 1) {
+        issue(out, `${path}.count`, 'count is a whole number of at least 1');
+      }
+      if (e.as !== 'cyberman') issue(out, `${path}.as`, "as is 'cyberman'");
+      break;
     case 'turnFaceDown':
+      if (e.as !== undefined && e.as !== 'cyberman') {
+        issue(out, `${path}.as`, "as is 'cyberman' when present");
+      }
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      break;
     case 'reselectAttack':
     case 'transform':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
@@ -14652,12 +14689,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (
           e.faceDownAs !== 'forestLand' &&
           e.faceDownAs !== 'manifest' &&
-          e.faceDownAs !== 'morph'
+          e.faceDownAs !== 'morph' &&
+          e.faceDownAs !== 'cyberman'
         ) {
           issue(
             out,
             `${path}.faceDownAs`,
-            "faceDownAs must be 'forestLand', 'manifest' or 'morph' when present",
+            "faceDownAs must be 'forestLand', 'manifest', 'morph' or 'cyberman' when present",
           );
         }
         if (e.to !== 'battlefield') {
@@ -17198,6 +17236,38 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       });
       break;
     }
+    case 'villainousChoice': {
+      // CR 701.55a, 701.55d: the facing players, or the objects whose controllers face it, and two offered instructions.
+      if ((e.players === undefined) === (e.forEach === undefined)) {
+        issue(
+          out,
+          path,
+          'a villainous choice names the players, or the objects, not both or neither',
+        );
+      }
+      if (e.players !== undefined) checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      if (e.forEach !== undefined) checkObjectSelector(e.forEach, `${path}.forEach`, scope, out);
+      const options = Array.isArray(e.options) ? e.options : [];
+      if (options.length !== 2) {
+        issue(out, `${path}.options`, 'a villainous choice lists two options (CR 701.55a)');
+      }
+      if (new Set(options.map((o) => o?.label)).size !== options.length) {
+        issue(out, `${path}.options`, 'the two options need different words');
+      }
+      options.forEach((option, i) => {
+        const at = `${path}.options[${i}]`;
+        if (typeof option?.label !== 'string' || option.label.trim() === '') {
+          issue(out, `${at}.label`, 'an offered instruction needs the words shown to the player');
+        }
+        checkEffect(
+          option?.effect,
+          `${at}.effect`,
+          e.forEach === undefined ? scope : { ...scope, movedAvailable: true },
+          out,
+        );
+      });
+      break;
+    }
     case 'vote': {
       // CR 701.38a, 701.38b (D-194): two to eight options, each a word with no rules meaning, distinct; the voting starts with the controller.
       const options = Array.isArray(e.options) ? e.options : [];
@@ -18237,7 +18307,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'choosePlayer':
       // CR 608.2d: the players to choose among are those with the most life (The Black Gate) or the opponents (Slithermuse).
-      if (e.among !== 'mostLife' && e.among !== 'opponent' && e.among !== 'player') {
+      if (
+        e.among !== 'mostLife' &&
+        e.among !== 'opponent' &&
+        e.among !== 'opponentMostLife' &&
+        e.among !== 'player'
+      ) {
         issue(out, `${path}.among`, `unknown rule for choosing a player ${String(e.among)}`);
       }
       if (

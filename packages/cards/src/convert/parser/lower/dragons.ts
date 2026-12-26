@@ -472,6 +472,7 @@ export const DRAGON_NEEDS: readonly FeatureRef[] = [
   'static:unspentManaBecomesColorless',
   'static:surveilLookAdditional',
   'static:extraVote',
+  'static:extraVillainousChoice',
   'static:playSurveiledFromGraveyard',
   'static:playFromGraveyardYourTurn',
   'static:playFromGraveyardsPutFromLibraries',
@@ -489,6 +490,7 @@ type DragonStaticEffect = Extract<
       | 'unspentManaBecomesColorless'
       | 'surveilLookAdditional'
       | 'extraVote'
+      | 'extraVillainousChoice'
       | 'playSurveiledFromGraveyard'
       | 'playFromGraveyardYourTurn'
       | 'spaceSculptor'
@@ -504,6 +506,7 @@ export function isDragonStatic(effect: IrStaticEffect): effect is DragonStaticEf
     effect.kind === 'unspentManaBecomesColorless' ||
     effect.kind === 'surveilLookAdditional' ||
     effect.kind === 'extraVote' ||
+    effect.kind === 'extraVillainousChoice' ||
     effect.kind === 'playSurveiledFromGraveyard' ||
     effect.kind === 'playFromGraveyardYourTurn' ||
     effect.kind === 'spaceSculptor' ||
@@ -588,6 +591,15 @@ export function lowerDragonStatic(
     return {
       ok: true,
       value: [{ kind: 'static', static: { kind: 'extraVote' } }],
+      rule: ability.rule,
+    };
+  }
+  if (effect.kind === 'extraVillainousChoice') {
+    const blockedChoice = missingFeatures(['ability:static', 'static:extraVillainousChoice']);
+    if (blockedChoice.length > 0) return staticFailure(ability, blockedChoice);
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'extraVillainousChoice' } }],
       rule: ability.rule,
     };
   }

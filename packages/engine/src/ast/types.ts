@@ -306,6 +306,8 @@ export type Amount =
        * the effect, whoever controlled them as they died (a card goes to its owner's graveyard), read from the turn log. With `controller` `any`; not with `leftBattlefield`.
        */
       readonly intoYourGraveyard?: true;
+      /** "The total power of Daleks that died this turn" (CR 208.1, 700.4): the amount is the powers they had as they left the battlefield added, not the number of them. Not with `leftBattlefield`. */
+      readonly stat?: 'power';
     }
   /**
    * The toughness of an object a reference names, read as `powerOf` is (D-131): "you gain life equal to that
@@ -2593,6 +2595,10 @@ export type ObjectRef =
 
 export type ObjectSelector =
   | ObjectRef
+  /**
+   * "All creature cards milled this way" (CR 608.2c, 400.7j): the objects `moved` names that `filter` matches, each as it is where it is now.
+   */
+  | { readonly kind: 'movedMatching'; readonly filter: ObjectFilter }
   | {
       readonly kind: 'each';
       readonly filter: ObjectFilter;
@@ -2875,7 +2881,12 @@ export type PlayerSelector =
    * this turn (`SeatState.lifeLostThisTurn`, from damage, life loss and life paid, kept by `loseLifeBy`), still in the game, in the order of CR 101.4. Read as the effect applies, so
    * life lost after the ability went on the stack counts.
    */
-  | { readonly kind: 'lostLifeThisTurn'; readonly of: PlayerSelector }
+  | {
+      readonly kind: 'lostLifeThisTurn';
+      readonly of: PlayerSelector;
+      /** "Each opponent who lost 3 or more life this turn": the least they must have lost (1 when left out). */
+      readonly atLeast?: number;
+    }
   /**
    * "Each opponent whose life total is less than half their starting life total" (CR 119.1, 102.2, 903.7): the players `of` names (`eachPlayer` or `eachOpponent`), still in the game,
    * whose life total is below half the life total the players started with (`GameSettings.startingLife`), in the order of CR 101.4. Read as it is asked, so the amount of a static
@@ -5055,7 +5066,26 @@ export type Effect =
    * turned face up for its morph cost if the card has one and never otherwise. A permanent that is already face down, a double-faced permanent (CR 712.16) and a token (no card
    * stands behind it) are left alone.
    */
-  | { readonly kind: 'turnFaceDown'; readonly objects: ObjectSelector }
+  /**
+   * "Put the top two cards of that player's library onto the battlefield face down under your control. They're 2/2 Cyberman artifact creatures." (CR 708.2, 708.3, 110.2a):
+   * the top `count` cards of the library of each player `player` names enter face down, together, under the control of the controller of the effect, as `as` says. `moved` names
+   * the permanents after. A library with fewer cards gives all it has.
+   */
+  | {
+      readonly kind: 'putTopFaceDown';
+      readonly player: PlayerSelector;
+      readonly count: number;
+      readonly as: 'cyberman';
+    }
+  | {
+      readonly kind: 'turnFaceDown';
+      readonly objects: ObjectSelector;
+      /**
+       * "Turn target creature face down. It's a 2/2 Cyberman artifact creature." (CR 708.2): the face-down permanent has these characteristics instead of those of a 2/2 creature.
+       * A token can be turned face down only this way.
+       */
+      readonly as?: 'cyberman';
+    }
   /**
    * CR 701.8 (Destroy). `cantBeRegenerated` is "It can't be regenerated" (CR 701.19c, D-120): the
    * regeneration shields of the permanents it destroys are not applied (they stay until they end).
@@ -5153,6 +5183,19 @@ export type Effect =
        * controller of the effect. Left out, the controller chooses. A chooser that is no longer there (the target was illegal) is skipped with the effect.
        */
       readonly chooser?: PlayerSelector;
+    }
+  /**
+   * "Each opponent faces a villainous choice — That player sacrifices a creature of their choice, or you create a 3/3 black Dalek ..." (CR 701.55a, 701.55d): each player who
+   * faces it, one at a time in APNAP order, chooses one of the two `options` and all of its actions are performed before the next player chooses. The facing player is the player
+   * `chosenPlayer` ("that player", "they") names in the option; "you" stays the controller of the effect. A player may choose an option that can't be performed (CR 701.55b).
+   * The facing players are `players`, or with `forEach` ("for each of them, that creature's controller faces ...") the controller of each of those objects, in APNAP order of
+   * the controllers, with `moved` naming that one object in the option. Exactly one of the two. A player faces it one more time for each `extraVillainousChoice` (CR 701.55c).
+   */
+  | {
+      readonly kind: 'villainousChoice';
+      readonly players?: PlayerSelector;
+      readonly forEach?: ObjectSelector;
+      readonly options: readonly InlineChoice[];
     }
   /**
    * "Starting with you, each player votes for profit or security" (CR 701.38a, 701.38b, D-194): each player still in the game, starting with the
@@ -6132,7 +6175,12 @@ export type Effect =
       readonly kind: 'enterAttacking';
       readonly objects:
         | Extract<ObjectRef, { readonly kind: 'moved' }>
-        | Extract<ObjectRef, { readonly kind: 'this' }>;
+        | Extract<ObjectRef, { readonly kind: 'this' }>
+        /**
+         * "Gain control of a creature ... that player controls ... it's attacking that player" (CR 508.4): a creature chosen earlier, which attacks the player the source
+         * attacks, with no choice of target.
+         */
+        | Extract<ObjectRef, { readonly kind: 'chosen' }>;
       /**
        * Written by the engine for Ninjutsu (CR 702.49a, UNVERIFIED): the creature enters attacking what the creature returned as the cost had been attacking (`StackData.returnedAttack`),
        * with no choice of target (CR 508.4 does not apply to it), and in any step after the blockers were declared. A card cannot write it (`validateCard`).
@@ -7424,7 +7472,7 @@ export type Effect =
        * `manifest` also takes the cards `moved` names ("exile ... in a face-down pile, shuffle that pile, then manifest those cards", Ghastly Conscription): each enters one at a time under the
        * control of the player the effect names (`controller`, the controller of the effect by default; the cards stay owned by their owners).
        */
-      readonly faceDownAs?: 'forestLand' | 'manifest' | 'morph';
+      readonly faceDownAs?: 'forestLand' | 'manifest' | 'morph' | 'cyberman';
       /**
        * For battlefield: the permanents enter with `count` counters of the kind on them ("return it to
        * the battlefield with a -1/-1 counter on it", Persist, CR 702.79a), put on as they enter (CR 122.6
@@ -9987,7 +10035,8 @@ export type Effect =
   | {
       readonly kind: 'choosePlayer';
       /** `mostLife`: "Choose a player with the most life or tied for most life" (CR 608.2d, 119.1): the controller of the effect chooses among the players with the greatest life total; one candidate is chosen without asking. */
-      readonly among: 'mostLife' | 'opponent' | 'player';
+      /** `opponentMostLife`: "choose an opponent with the most life among your opponents" (CR 608.2d). */
+      readonly among: 'mostLife' | 'opponent' | 'opponentMostLife' | 'player';
       /** "Choose an opponent at random" (Vial Smasher the Fierce; CR 701.13, 102.2): one opponent still in the game, picked by the seeded generator, nobody is asked. Only with `among` "opponent" or "player" ("choose a player at random", Wildfire Devils: any player still in the game, the controller too). */
       readonly random?: true;
       /**
@@ -15681,6 +15730,8 @@ export type StaticEffect =
    * together, before the next player votes. It changes no choice other than a vote: a choice that is not a vote (`eachPlayerChooses`) is unaffected.
    */
   | { readonly kind: 'extraVote' }
+  /** "If an opponent would face a villainous choice, they face that choice an additional time." (CR 701.55c, The Valeyard). */
+  | { readonly kind: 'extraVillainousChoice' }
   /**
    * "You may look at the top card of your library any time." (CR 401.5, D-125): while the permanent is on the
    * battlefield with the ability, its controller may look at the top card of their own library. Nothing is

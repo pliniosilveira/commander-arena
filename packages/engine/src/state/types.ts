@@ -524,7 +524,14 @@ export interface GameObject {
  * it is turned face up for its morph cost). `disguise` (CR 702.168a: cast face down like a morph, with ward {2}). Megamorph is a morph. `mask` (Illusionary Mask): cast face down
  * without paying, and turned face up instead of assigning or dealing damage, being dealt damage or becoming tapped (`rules/masked.ts`).
  */
-export type FaceDownBy = 'manifest' | 'cloak' | 'morph' | 'disguise' | 'forestLand' | 'mask';
+export type FaceDownBy =
+  | 'manifest'
+  | 'cloak'
+  | 'morph'
+  | 'disguise'
+  | 'forestLand'
+  | 'mask'
+  | 'cyberman';
 
 /** A player chosen secretly for a permanent (`GameObject.secretChoice`): who is chosen, who chose, and whether it was revealed since. */
 export interface SecretChoice {
@@ -1925,7 +1932,7 @@ export type Instruction =
    */
   | {
       readonly kind: 'choosePlayer';
-      readonly among: 'mostLife' | 'opponent' | 'player';
+      readonly among: 'mostLife' | 'opponent' | 'opponentMostLife' | 'player';
       /** "Choose an opponent at random": picked by the seeded generator, nobody asked. */
       readonly random?: true;
       /** "Secretly choose an opponent": the answer is kept on the source permanent (`GameObject.secretChoice`), not logged, and read by nothing else. */
@@ -3362,6 +3369,20 @@ export type Instruction =
       readonly chosen: number | null;
       /** D-229: the player who chooses, when it is not the controller ("Target player adds one mana of any color"). */
       readonly chooser?: SeatId;
+      /** CR 701.55a: the choice is a villainous one (the decision's purpose says so). */
+      readonly villainous?: true;
+      /** What `moved` names while the chosen instruction runs (a villainous choice made for each of some objects). */
+      readonly moved?: readonly ObjectId[];
+    }
+  /**
+   * One player about to face a villainous choice (CR 701.55a, 701.55d): as it comes up the number of times is counted (CR 701.55c) and, that many times, the player
+   * chooses one of the two options and it is performed (`chooseOne` with `villainous`, "that player" being `seat`).
+   */
+  | {
+      readonly kind: 'villainFace';
+      readonly seat: SeatId;
+      readonly options: readonly InlineChoice[];
+      readonly moved?: readonly ObjectId[];
     }
   /**
    * "Target creature gains protection from the color of your choice until end of turn" (CR 702.16, 608.2d; D-451): the controller chooses one of the five colors
@@ -5006,6 +5027,8 @@ export interface TurnLog {
     readonly modified: boolean;
     /** CR 700.4, 205.3: the subtypes it had as it left ("another Human died under your control this turn"). */
     readonly subtypes: readonly string[];
+    /** CR 208.1: the power it had as it left, kept for a creature only ("the total power of Daleks that died this turn"). */
+    readonly power?: number;
     /**
      * CR 108.3, 400.3: the player who owns it, whose graveyard it went to ("put into your graveyard from the battlefield this turn", Caller of the Claw). Only when that player is not
      * `controller`, so the state of a game where every permanent that died was its owner's is as it was; read as `owner ?? controller`.

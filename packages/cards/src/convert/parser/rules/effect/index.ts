@@ -143,6 +143,7 @@ import { COUNTER_RULES } from './counters';
 import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
 import { CREATURES_SHARE_KEYWORDS_EFFECT_RULES } from './creatures-share-keywords';
 import { CROSS_ZONE_EFFECT_RULES } from './cross-zone';
+import { CYBERMAN_EFFECT_RULES } from './cyberman';
 import { DACK_EFFECT_RULES } from './dack';
 import { DAMAGE_BACK_TO_SELF_EFFECT_RULES } from './damage-back-to-self';
 import { DAMAGE_BATCH_EFFECT_RULES } from './damage-batch';
@@ -593,6 +594,7 @@ import { VAULT_112_EFFECT_RULES } from './vault-112';
 import { VEHICLE_ANIMATE_EFFECT_RULES } from './vehicle-animate';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { EFFECT_VENTURE } from './venture';
+import { EFFECT_VILLAINOUS_CHOICE } from './villainous';
 import { VOTE_EFFECT_RULES } from './vote';
 import { VOTE_CREATURE_OR_DRAW_EFFECT_RULES } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_EFFECT_RULES } from './vote-permanents';
@@ -2385,6 +2387,10 @@ export const EFFECT_TAP = tapRule('tap');
 export const EFFECT_UNTAP = tapRule('untap');
 
 export const EFFECT_RULES = [
+  // Before the rules that read the first sentence of a choice on their own ("choose an opponent ... That player faces a villainous choice").
+  EFFECT_VILLAINOUS_CHOICE,
+  // The Cyberman wordings start like the plain turn, put and mill rules, and are tried first.
+  ...CYBERMAN_EFFECT_RULES,
   // Necropotence: "exile the top card of your library face down. Put that card into your hand ..." starts like the plain face-down exile, and is tried first.
   ...DELAYED_INTO_HAND_EFFECT_RULES,
   // Urza, Lord High Artificer: "shuffle your library, then exile the top card" starts like the plain shuffle, and is tried first.

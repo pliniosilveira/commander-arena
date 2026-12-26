@@ -836,7 +836,7 @@ function answerChooseOption(
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionRedistribute(state, option));
   }
-  if (d.purpose === 'effect') {
+  if (d.purpose === 'effect' || d.purpose === 'villainousChoice') {
     // CR 608.2d (D-175): the instruction of a resolving effect that the controller chose among the ones it offered.
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionChooseOne(state, option));

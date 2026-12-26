@@ -151,6 +151,23 @@ export function extraVotes(state: GameState, seat: SeatId): number {
 }
 
 /**
+ * CR 701.55c (The Valeyard: "If an opponent would face a villainous choice, they face that choice an additional time"): how many more times than once `seat` faces a choice now,
+ * one for each battlefield permanent an opponent of theirs controls with that text. Read from the derived abilities, so a permanent that lost its abilities adds none.
+ */
+export function extraVillainousChoices(state: GameState, seat: SeatId): number {
+  let extra = 0;
+  for (const id of state.battlefield) {
+    const obj = getObject(state, id);
+    if (controllerOf(state, obj) === seat) continue;
+    if (!mayHaveStatic(state, obj, 'extraVillainousChoice')) continue;
+    for (const a of derive(state, obj).abilities) {
+      if (a.kind === 'static' && a.static.kind === 'extraVillainousChoice') extra += 1;
+    }
+  }
+  return extra;
+}
+
+/**
  * CR 401.5 (Library), D-125: the top card of the library of `seat` that `viewer` (the player themselves when left out) may see now. The player may look at it
  * when they control a battlefield permanent that says "You may look at the top card of your library any time", and every player may see it while a permanent
  * their owner controls says "Play with the top card of your library revealed" (`revealTopOfLibrary`). Several do the same as one. Read from the derived

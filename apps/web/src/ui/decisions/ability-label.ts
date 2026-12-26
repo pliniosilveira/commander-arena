@@ -404,6 +404,9 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       return 'it';
     case 'putIntoGraveyardThisWay':
       return 'each permanent put into a graveyard this way';
+    case 'movedMatching':
+      // "All creature cards milled this way" (CR 608.2c).
+      return eachText(what.filter);
     case 'combatPartners':
       // CR 509.1g, 509.1h: "all creatures blocking or blocked by target creature".
       return `all creatures blocking or blocked by ${objectText(what.of, ability, self)}`;
@@ -714,6 +717,7 @@ function recipientText(
     case 'thisSpell':
     case 'moved':
     case 'movedFrom':
+    case 'movedMatching':
     case 'putCountersOn':
     case 'putIntoGraveyardThisWay':
     case 'removedFromCombat':

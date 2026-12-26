@@ -236,7 +236,7 @@ function takeTurnFaceUp(
   // for its morph cost, never for a manifested one (CR 701.40b: its mana cost).
   const face = definitionOf(state, obj.card).faces[0];
   if (
-    (faceDownBy(obj) === 'morph' || faceDownBy(obj) === 'mask') &&
+    (faceDownBy(obj) === 'morph' || faceDownBy(obj) === 'mask' || faceDownBy(obj) === 'cyberman') &&
     megamorphCostOf(face ?? null)
   ) {
     const put = putCountersOn(

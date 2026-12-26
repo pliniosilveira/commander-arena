@@ -1006,6 +1006,7 @@ export type GameEvent =
         | 'resolvingCardName'
         | 'clashOpponent'
         | 'returnUnlessDraw'
+        | 'villainousChoice'
         | 'playerChoice'
         | 'chooseOpponent'
         | 'standIn'

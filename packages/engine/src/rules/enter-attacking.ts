@@ -72,7 +72,7 @@ export function runEnterAttacking(
     },
   };
   // CR 508.4a: "attacking that opponent" names the player, so nothing is chosen.
-  if (named !== undefined) return done(entered);
+  if (named !== undefined || effect.objects.kind === 'chosen') return done(entered);
   // CR 508.4: the choice is the controller's, as each creature enters; `among` keeps it to what the effect names ("that player or a planeswalker they control"). The
   // instructions run first, on `entered`; a creature with one target to choose from is asked nothing.
   return done(

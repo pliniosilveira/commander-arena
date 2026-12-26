@@ -217,7 +217,7 @@ import { loseTheGame } from './lose-game';
 import { runLoseLifeManaValue } from './lose-life-mana-value';
 import { spendRestrictionOf } from './mana-outcomes';
 import { manaValueOfCost } from './mana-value';
-import { runManifest } from './manifest';
+import { runManifest, runPutTopFaceDown } from './manifest';
 import { unmaskBeforeTap } from './masked';
 import {
   runGainActivatedAbilitiesOf,
@@ -337,6 +337,7 @@ import { reverseTurnOrder } from './turn-order';
 import { runTurnUpAttach } from './turn-up-attach';
 import { runTurnUpCopy } from './turn-up-copy';
 import { untapPermanent } from './untap';
+import { runVillainFace, runVillainousChoice } from './villainous';
 import { runVote } from './vote';
 import { winTheGame } from './win-game';
 import { moveObject } from './zones';
@@ -424,9 +425,17 @@ export function runInstruction(
                 playerStatOf(state, seat, instruction.moreThanYou) >
                   playerStatOf(state, res.controller, instruction.moreThanYou),
             )
-        : instruction.among === 'player'
-          ? alive // "choose a player at random" (Wildfire Devils): any player still in the game, the controller too
-          : alive.filter((seat) => getSeat(state, seat).life === top);
+        : instruction.among === 'opponentMostLife'
+          ? opponentsOf(state, res.controller)
+              .filter((seat) => !getSeat(state, seat).hasLost)
+              .filter(
+                (seat, _, all) =>
+                  getSeat(state, seat).life ===
+                  Math.max(...all.map((other) => getSeat(state, other).life)),
+              )
+          : instruction.among === 'player'
+            ? alive // "choose a player at random" (Wildfire Devils): any player still in the game, the controller too
+            : alive.filter((seat) => getSeat(state, seat).life === top);
     // No opponent qualifies: nobody is chosen and the instruction is over (what reads "that player" reads nobody).
     if (candidates.length === 0) return done(state);
     const [only] = candidates;
@@ -550,10 +559,15 @@ export function runInstruction(
   if (instruction.kind === 'chooseObjects') {
     if (instruction.chosen !== null) return done(state);
     // CR 701.38a (`perVote`): the filter is read for the voter, who is "you" in it.
-    const readFor =
+    const read =
       instruction.asVoter === undefined && instruction.asChooser !== true
         ? contextOf(state, res)
         : { ...contextOf(state, res), controller: instruction.seat ?? res.controller };
+    // CR 108.3: "another creature they own": the owner the filter names is read now.
+    const readFor =
+      instruction.filter.owner === undefined
+        ? read
+        : { ...read, owners: resolvePlayers(state, instruction.filter.owner, read, []) };
     // CR 608.2c (Ripples of Potential): "permanents you control that had a counter put on them this way": only the permanents the effect before it produced (`moved`).
     // Benthic Anomaly (CR 608.2d): "one of those creatures": only the permanents an earlier choice of this resolution remembered under the id.
     const among =
@@ -734,6 +748,7 @@ export function runInstruction(
   if (instruction.kind === 'clash') return runClash(state, res, instruction);
   if (instruction.kind === 'returnUnlessDraw') return runReturnUnlessDraw(state, res, instruction);
   if (instruction.kind === 'chooseOne') return runChooseOne(state, res, instruction);
+  if (instruction.kind === 'villainFace') return runVillainFace(state, instruction);
   if (instruction.kind === 'protectionColor') {
     return runProtectionColor(state, res, instruction, contextOf(state, res), targets);
   }
@@ -5652,6 +5667,10 @@ function runEffect(
       // CR 701.40g, 708.8: a face-down permanent is turned face up by the effect, at no cost.
       return runTurnFaceUp(state, effect, ctx, targets);
 
+    case 'putTopFaceDown':
+      // CR 708.3 (rules/manifest.ts).
+      return runPutTopFaceDown(state, effect, ctx, targets);
+
     case 'turnFaceDown':
       // CR 708.2a, 708.2b: a face-up permanent becomes a face-down 2/2 creature.
       return runTurnFaceDown(state, effect, ctx, targets);
@@ -8540,6 +8559,10 @@ function runEffect(
     case 'restrictGroup':
       // CR 609.4, 611.2c: a rule change on a group of creatures, read where the rule acts (attackers declared, combat damage assigned).
       return runRestrictGroup(state, effect, ctx);
+
+    case 'villainousChoice':
+      // CR 701.55 (rules/villainous.ts).
+      return runVillainousChoice(state, effect, ctx, targets);
 
     case 'choosePlayer':
       // CR 608.2d (The Black Gate): the controller chooses a player with the most life; the answer is what "that player" means for the rest of the resolution.

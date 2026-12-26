@@ -325,7 +325,7 @@ export function checkInvariants(state: GameState): string[] {
       if (obj.zone !== 'battlefield' && obj.zone !== 'phased' && !downSpell) {
         problems.push(`${id} is face down but is in ${obj.zone}`);
       }
-      if (obj.card === null || obj.token !== null) {
+      if ((obj.card === null || obj.token !== null) && obj.faceDown.by !== 'cyberman') {
         problems.push(`${id} is face down but is not a card`);
       }
       if (!(obj.faceDown.n >= 1))

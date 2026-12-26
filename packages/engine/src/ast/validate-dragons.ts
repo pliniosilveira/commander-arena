@@ -60,6 +60,7 @@ export function checkDragonsEffect(
           owner !== 'target' &&
           owner !== 'eachPlayer' &&
           owner !== 'triggerPlayer' &&
+          owner !== 'chosenPlayer' &&
           owner !== 'triggerDamagedPlayers' &&
           owner !== 'eachOpponent' &&
           // Ixhel, Scion of Atraxa: "each opponent who has three or more poison counters exiles the top card of their library".
@@ -1104,7 +1105,7 @@ export function checkDragonsEffect(
             'amongAttacked does not go with thatPlayerOrTheirPlaneswalkers',
           );
         }
-      } else if (kindOf(e.objects) !== 'moved') {
+      } else if (kindOf(e.objects) !== 'moved' && kindOf(e.objects) !== 'chosen') {
         issue(out, `${path}.objects`, "the creatures that enter attacking are what moved: 'moved'");
       } else {
         checkRef(e.objects, 'object', `${path}.objects`, scope, out);
@@ -1343,6 +1344,9 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
   switch (s?.kind) {
     case 'unspentManaBecomesColorless':
       // CR 106.4, 614.1a (issue 81, Omnath): no parameters; the permanent's own ability.
+      return true;
+    case 'extraVillainousChoice':
+      // CR 701.55c (The Valeyard): no parameters; the permanent's own ability.
       return true;
     case 'extraVote':
       // CR 701.38d (Tivit, Seller of Secrets): no parameters; the permanent's own ability.

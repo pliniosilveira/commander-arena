@@ -960,6 +960,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'turnFaceUp',
     // CR 708.2a, 708.2b: "turn ~ face down" (`turnFaceDown`), the effect that turns a face-up permanent into a face-down 2/2 creature.
     'turnFaceDown',
+    'putTopFaceDown',
     // D-128: an effect that creates a delayed triggered ability (CR 603.7): "at the beginning of the next turn's upkeep".
     'delayedTrigger',
     'prepare',
@@ -1062,6 +1063,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'assignControlToOpponents',
     // D-175: "create a Food token or a Treasure token": the controller chooses one of the instructions as it resolves (CR 608.2d).
     'chooseOne',
+    // CR 701.55 (Face a Villainous Choice).
+    'villainousChoice',
     // D-194: "starting with you, each player votes for profit or security" (CR 701.38a).
     'vote',
     // CR 701.38a, 701.38b: "each player votes for a player", "secretly votes for a creature you don't control" (Círdan the Shipwright, Trap the Trespassers).
@@ -2354,6 +2357,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moved',
     // CR 608.2h, 113.7a (First Responder): "that creature's power" after the creature was returned to its owner's hand (`ObjectRef` `movedFrom`).
     'movedFrom',
+    // CR 608.2c: "all creature cards milled this way" (`ObjectSelector` `movedMatching`).
+    'movedMatching',
     // CR 603.6a (Infinite Reflection): the creature the source entered attached to (`ObjectRef` `triggerHost`).
     'triggerHost',
     // CR 608.2c: "each creature that had a double strike counter put on it this way" (`ObjectRef` `putCountersOn`).
@@ -3202,6 +3207,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'surveilLookAdditional',
     // CR 701.38d (Tivit, Seller of Secrets): "While voting, you may vote an additional time."
     'extraVote',
+    'extraVillainousChoice',
     // D-151: "You may cast creature spells with power 4 or greater from the top of your library."
     'castFromTopOfLibrary',
     // D-232: "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell ... from your graveyard."
@@ -4514,6 +4520,8 @@ export const SELECTOR_KINDS = [
   'moved',
   /** "That creature's power" after it was returned to its owner's hand (CR 608.2h, 113.7a): the engine's `movedFrom`. */
   'movedFrom',
+  /** "All creature cards milled this way" (CR 608.2c): the engine's `movedMatching`. */
+  'movedMatching',
   /** "That creature" the source entered attached to (CR 603.6a, 608.2h): `ObjectRef` `triggerHost`. */
   'triggerHost',
   /** "Each creature that had a counter put on it this way" (CR 608.2c): the engine's `putCountersOn`. */
@@ -5674,6 +5682,8 @@ export const STATIC_KINDS = [
   'surveilLookAdditional',
   /** "While voting, you may vote an additional time." (CR 701.38d, Tivit, Seller of Secrets): `extraVote`. */
   'extraVote',
+  /** "If an opponent would face a villainous choice, they face that choice an additional time." (CR 701.55c): `extraVillainousChoice`. */
+  'extraVillainousChoice',
   /** "You may cast creature spells with power 4 or greater from the top of your library" (CR 601.3, D-151): `castFromTopOfLibrary`. */
   'castFromTopOfLibrary',
   /** "Once during each of your turns, you may cast an artifact spell from your graveyard" (CR 601.2a, 305.1, D-232): `playFromGraveyardOnceEachTurn`. */
@@ -6442,6 +6452,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   manifest: true,
   turnFaceUp: true,
   turnFaceDown: true,
+  putTopFaceDown: true,
   dealDamage: true,
   destroy: true,
   exile: true,
@@ -6700,6 +6711,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   castCard: true,
   reselectAttack: true,
   assignControlToOpponents: true,
+  villainousChoice: true,
   chooseOne: true,
   chooseCreatureType: true,
   chooseColor: true,
