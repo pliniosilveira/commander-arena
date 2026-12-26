@@ -18,7 +18,8 @@ import type {
   ObjectView,
   PriorityDecision,
 } from '@commander-arena/engine';
-import { findObject, isCreature, powerOf, toughnessOf } from './casual-view';
+import { copiedBody, copyDies, counterBonus } from './casual-copied-body';
+import { findObject, isCreature } from './casual-view';
 import { creatureValue } from './evaluate';
 
 /** The creature must gain at least this much value (score points; a card in hand is worth 1.2) for the mana to be worth spending. */
@@ -31,7 +32,11 @@ const COPIES_WHEN_TURNED_UP = /\bis turned face up\b[\s\S]*?\bbecomes? a copy of
 export const copiesWhenTurnedUp = (o: ObjectView): boolean =>
   o.hiddenFace !== undefined && COPIES_WHEN_TURNED_UP.test(o.hiddenFace.oracleText);
 
-const bodyScore = (o: ObjectView): number => powerOf(o) * 2 + toughnessOf(o);
+/** What a creature is worth without its counters: a copy does not have them (`copiedBody`), and a permanent that becomes a copy keeps its own. */
+const bodyScore = (o: ObjectView): number => {
+  const { power, toughness } = copiedBody(o);
+  return power * 2 + toughness - (copyDies(o) ? 100 : 0);
+};
 
 /**
  * The creature of `legal` a permanent turned face up copies: the one with the most power and toughness, the first listed on a tie. A face-down creature (a 2/2 whose card the view
@@ -75,11 +80,13 @@ export function turnUpGain(o: ObjectView, view?: GameView): number | null {
     const others = view.battlefield.filter((c) => c.id !== o.id && isCreature(c)).map((c) => c.id);
     const copied = bestCopyOf(view, others);
     if (copied === undefined) return -creatureValue(o);
+    const body = copiedBody(copied);
+    const own = counterBonus(o);
     return (
       creatureValue({
         ...o,
-        power: copied.power,
-        toughness: copied.toughness,
+        power: body.power + own.power,
+        toughness: body.toughness + own.toughness,
         keywords: copied.keywords,
       }) - creatureValue(o)
     );

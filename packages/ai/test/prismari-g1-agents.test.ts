@@ -3,6 +3,7 @@
 // casual agent (and the heuristic agent, which delegates) copies the creature token that makes the best copy, whichever is listed first.
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
+import { choosePopulateToken } from '../src/casual-populate';
 import { CasualAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { answer, expectLegal } from './casual-helpers';
 import { askHeuristic } from './heuristic-helpers';
@@ -66,6 +67,20 @@ describe('the question: which creature token does populate copy?', () => {
         objects: beast(g),
       });
     }
+  });
+
+  test('the counters of a token are not copied (CR 707.2): the Beast before a Soldier with five of them', () => {
+    const g = atPopulateQuestion();
+    const view = g.view(0);
+    const d = view.pending;
+    if (d?.kind !== 'choosePermanent') throw new Error('expected the question of the token');
+    const battlefield = view.battlefield.map((o) =>
+      o.name === 'Soldier' ? { ...o, power: 6, toughness: 6, counters: { '+1/+1': 5 } } : o,
+    );
+    expect(choosePopulateToken({ ...view, battlefield }, d)).toEqual({
+      kind: 'choosePermanents',
+      objects: beast(g),
+    });
   });
 
   test('the heuristic agent, which delegates, makes the same choice', async () => {
