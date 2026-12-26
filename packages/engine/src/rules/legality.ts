@@ -10,7 +10,7 @@ import type { CardType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId, SeatId } from '../ids';
 import { definitionOf, getObject, getSeat, opponentsOf, zoneList } from '../state/ops';
-import type { GameObject, GameState } from '../state/types';
+import type { GameObject, GameState, LibraryOnceUse } from '../state/types';
 import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf, grantedManaOf } from './alt-cost-grant';
 import {
   alternativeOf,
@@ -58,7 +58,6 @@ import { harmonizeWays } from './harmonize';
 import { hasGrantedJumpStart } from './jump-start-grant';
 import { hasKeyword } from './keywords';
 import { asFace, castableFaces, choosesFace, hasFuse, isOmenFace } from './layouts';
-import type { LibraryOnceUse } from './library-once';
 import { libraryLandPermission } from './library-play';
 import { anyLibraryTopGrant } from './library-top-grant';
 import { linkedExilePlayPermitted } from './linked-exile-play';

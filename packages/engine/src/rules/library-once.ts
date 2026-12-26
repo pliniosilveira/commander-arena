@@ -2,15 +2,9 @@
  * The use of a "once each turn" permission to play or cast from the top of the library (`playFromLibraryTopOnceEachTurn`, The Fourth Doctor): it is recorded in the turn log
  * (`TurnLog.oncePerTurnGrants`), and "when you do" its reflexive ability is created (CR 603.12).
  */
-import type { TokenPreset } from '../ast/types';
-import type { ObjectId, SeatId } from '../ids';
-import type { GameState, PendingTrigger } from '../state/types';
+import type { SeatId } from '../ids';
+import type { GameState, LibraryOnceUse, PendingTrigger } from '../state/types';
 import { REFLEXIVE_TRIGGER } from './reflexive-trigger';
-
-export interface LibraryOnceUse {
-  readonly source: ObjectId;
-  readonly createsToken?: TokenPreset;
-}
 
 /** The reflexive ability of a use by `seat`, waiting to go on the stack; the use itself is recorded by the caller. */
 export function libraryOnceTriggers(

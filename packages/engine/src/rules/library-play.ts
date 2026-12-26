@@ -6,11 +6,10 @@
  */
 import type { SeatId } from '../ids';
 import { getObject, getSeat } from '../state/ops';
-import type { GameObject, GameState } from '../state/types';
+import type { GameObject, GameState, LibraryOnceUse } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import type { LibraryOnceUse } from './library-once';
 import { libraryTopLandGranted } from './library-top-grant';
 import { mayHaveStatic } from './printed-statics';
 import { matchesFilter } from './select';

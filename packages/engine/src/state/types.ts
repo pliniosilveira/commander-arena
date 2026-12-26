@@ -27,6 +27,7 @@ import type {
   RoomAbilityKey,
   Sector,
   TokenDefinition,
+  TokenPreset,
   Trigger,
   Zone,
 } from '../ast/types';
@@ -42,7 +43,6 @@ import type {
 import type { CardId, ObjectId, SeatId } from '../ids';
 import type { ManaColor, ManaObject, ManaRestriction } from '../mana/types';
 import type { RngState } from '../rng/types';
-import type { LibraryOnceUse } from '../rules/library-once';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
 import type { PendingDecision } from './decisions';
@@ -626,6 +626,12 @@ export interface ManaSpent {
 
 /** The exceptions to the copiable values of a copy of a spell (CR 707.9b; `copySpell.except`): its power and toughness, and creature types it has besides the ones it copies. */
 export type CopySpellExcept = Extract<Effect, { kind: 'copySpell' }>['except'] & object;
+
+/** The use of a once-each-turn permission to play or cast from the top of the library (`playFromLibraryTopOnceEachTurn`): its permanent and the token the use creates. */
+export interface LibraryOnceUse {
+  readonly source: ObjectId;
+  readonly createsToken?: TokenPreset;
+}
 
 export interface StackData {
   readonly kind: 'spell' | 'ability';
