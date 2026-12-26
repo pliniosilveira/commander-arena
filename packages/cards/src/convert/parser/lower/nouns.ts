@@ -586,6 +586,10 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:firstCastFromExileThisTurn');
   }
+  if (filter.firstCastNotFromHandThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:firstCastNotFromHandThisTurn');
+  }
   // Rain of Riches: "the first spell you cast each turn that mana from a Treasure was spent to cast" (CR 601.2h, 601.2i), a spell on the stack.
   if (filter.manaSpentFromSubtype !== undefined) {
     if (inner) return bad([]);
@@ -1092,6 +1096,9 @@ function lowerFilterAt(
     ...(filter.xInManaCost === true ? { xInManaCost: true as const } : {}),
     ...(filter.modal === true ? { modal: true as const } : {}),
     ...(filter.firstXSpellThisTurn === true ? { firstXSpellThisTurn: true as const } : {}),
+    ...(filter.firstCastNotFromHandThisTurn === true
+      ? { firstCastNotFromHandThisTurn: true as const }
+      : {}),
     ...(filter.firstCastFromExileThisTurn === true
       ? { firstCastFromExileThisTurn: true as const }
       : {}),

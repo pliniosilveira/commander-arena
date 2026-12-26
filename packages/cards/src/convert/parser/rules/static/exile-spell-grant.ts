@@ -68,4 +68,58 @@ export const STATIC_FIRST_SPELL_FROM_EXILE_HAS_CASCADE = defineRule<IrStatic>({
   },
 });
 
-export const EXILE_SPELL_GRANT_STATIC_RULES = [STATIC_FIRST_SPELL_FROM_EXILE_HAS_CASCADE];
+const ELSEWHERE_ID = 'static.first-spell-from-elsewhere-has-demonstrate';
+
+/**
+ * `static.first-spell-from-elsewhere-has-demonstrate`: "The first spell you cast from anywhere other than your hand each turn has demonstrate." (The Twelfth Doctor; CR 702.144a,
+ * 601.2i, 613.1f). The engine's `grantKeywordToSpells` with `demonstrate` and `firstCastNotFromHandThisTurn`. Not read: another keyword or zone.
+ */
+export const STATIC_FIRST_SPELL_FROM_ELSEWHERE_HAS_DEMONSTRATE = defineRule<IrStatic>({
+  id: ELSEWHERE_ID,
+  family: 'static',
+  leading: ['the'],
+  cites: ['CR 702.144a (Demonstrate)', 'CR 601.2i (Casting Spells)', 'CR 604.2 (Handling Static Abilities)'],
+  examples: ['The first spell you cast from anywhere other than your hand each turn has demonstrate.'],
+  rejects: [
+    'The first spell you cast from anywhere other than your hand each turn has cascade.',
+    'The first spell you cast from your hand each turn has demonstrate.',
+    'Each spell you cast from anywhere other than your hand has demonstrate.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('The first spell you cast from anywhere other than your hand each turn has demonstrate'),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: {
+        controller: 'you',
+        firstCastNotFromHandThisTurn: true,
+        raw: 'the first spell you cast from anywhere other than your hand each turn',
+      },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: ELSEWHERE_ID,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'spellKeyword', keyword: 'demonstrate' }],
+        span: { start: pos, end: r.pos },
+        rule: ELSEWHERE_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const EXILE_SPELL_GRANT_STATIC_RULES = [
+  STATIC_FIRST_SPELL_FROM_EXILE_HAS_CASCADE,
+  STATIC_FIRST_SPELL_FROM_ELSEWHERE_HAS_DEMONSTRATE,
+];

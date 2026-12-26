@@ -1599,6 +1599,11 @@ export interface ObjectFilter {
    */
   readonly firstCastFromExileThisTurn?: true;
   /**
+   * "The first spell you cast from anywhere other than your hand each turn" (The Twelfth Doctor, CR 601.2a, 601.2i): the spell was cast from somewhere other than a hand, and no other such
+   * spell was cast by its caster this turn before it (`TurnLog.castSpells`; a copy is not cast, CR 707.10). Read as `firstCastFromExileThisTurn` is.
+   */
+  readonly firstCastNotFromHandThisTurn?: true;
+  /**
    * "A spell that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2h, 106.1, 205.3i): the spell on the stack had mana spent on it that a source with this subtype made
    * ("Treasure": a Treasure token, an artifact with the subtype), as the mana of `StackData.manaSpent` records it (a copy was not cast, CR 707.10, and has none; a spell cast without
    * paying its mana cost has none). Read from the spell itself once it has been paid, so only a spell is matched, and only as it is cast or after (a cost reduction or an alternative

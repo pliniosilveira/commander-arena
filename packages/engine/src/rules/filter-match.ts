@@ -944,6 +944,21 @@ export function matchesFilterWith(
   ) {
     return false;
   }
+  // CR 601.2i (The Twelfth Doctor): "the first spell you cast from anywhere other than your hand each turn".
+  if (filter.firstCastNotFromHandThisTurn === true) {
+    const from =
+      ctx.castFrom ??
+      (obj.zone === 'stack' && obj.stack?.kind === 'spell' ? obj.stack.castFrom : undefined);
+    if (
+      from === undefined ||
+      from === 'hand' ||
+      state.turnLog.castSpells.some(
+        (e) => e.fromHand !== true && e.seat === controllerOf(state, obj) && e.object !== obj.id,
+      )
+    ) {
+      return false;
+    }
+  }
   // CR 601.2h (Rain of Riches): "a spell that mana from a Treasure was spent to cast": a spell on the stack that was paid, in part, with mana a source of the subtype made.
   if (
     filter.manaSpentFromSubtype !== undefined &&

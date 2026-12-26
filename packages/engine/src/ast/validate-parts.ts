@@ -676,6 +676,7 @@ export function checkFilter(
     'modal',
     'firstXSpellThisTurn',
     'firstCastFromExileThisTurn',
+    'firstCastNotFromHandThisTurn',
     'firstManaSpentFromSubtypeThisTurn',
     'firstOfTypeThisTurn',
     'enteredThisTurn',

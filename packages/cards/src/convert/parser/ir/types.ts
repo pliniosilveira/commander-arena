@@ -666,6 +666,8 @@ export interface IrFilter {
   readonly firstXSpellThisTurn?: true;
   /** "the first spell you cast from exile each turn" (Wild-Magic Sorcerer, CR 601.2i): the first spell the caster cast from exile this turn (the engine's `firstCastFromExileThisTurn`). */
   readonly firstCastFromExileThisTurn?: true;
+  /** "the first spell you cast from anywhere other than your hand each turn" (The Twelfth Doctor). */
+  readonly firstCastNotFromHandThisTurn?: true;
   /** "that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2h): the spell was paid in part with mana made by a source of this subtype (the engine's `manaSpentFromSubtype`). */
   readonly manaSpentFromSubtype?: string;
   /** "the first spell you cast each turn that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2i): the first such spell the caster cast this turn (the engine's `firstManaSpentFromSubtypeThisTurn`). */
