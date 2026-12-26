@@ -3004,6 +3004,21 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
       readonly players: readonly SeatId[];
     }
+  /**
+   * "Time travel" (`timeTravel`, CR 701.56a): `remove` is null while the objects that lose a time counter are being chosen, then what was chosen, while the ones that gain one
+   * are; `chosen` is the pending answer (null until then). See rules/time-travel.ts.
+   */
+  | {
+      readonly kind: 'timeTravel';
+      readonly remove: readonly ObjectId[] | null;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  /** `removeSuspendedTime` (Amy Pond): `count` time counters off the suspended card chosen (`chosen`, null until answered). See rules/time-travel.ts. */
+  | {
+      readonly kind: 'removeSuspendedTime';
+      readonly count: number;
+      readonly chosen: readonly ObjectId[] | null;
+    }
   /** CR 701.24 (Shuffle): `seat` shuffles their library with the game's random number generator. */
   | {
       readonly kind: 'shuffle';

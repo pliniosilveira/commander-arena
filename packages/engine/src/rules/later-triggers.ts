@@ -72,7 +72,7 @@ function trigger(
  * CR 702.62a, 702.62b, 613.1f: whether the card in exile has suspend, printed or given to it (Kang Prime: "it gains suspend", a layer 6 effect `derive` applies). The printed face is read
  * first, so only a card with a time counter and no printed suspend is derived.
  */
-function hasSuspend(state: GameState, card: GameObject): boolean {
+export function hasSuspend(state: GameState, card: GameObject): boolean {
   return (
     suspendOf(faceOf(state, card)) !== null ||
     derive(state, card).abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'suspend')

@@ -5582,7 +5582,14 @@ export type Effect =
    * active player, chooses a card of their own hand and exiles it (a hand of one card exiles it without a choice, an empty hand exiles nothing, and nobody sees the choice of another
    * before the last has chosen). The cards exiled are what `moved` names afterwards ("If a creature card is exiled this way, that player creates a token that's a copy of that card").
    */
-  | { readonly kind: 'exileOwnHandCard'; readonly players: PlayerSelector }
+  | {
+      readonly kind: 'exileOwnHandCard';
+      readonly players: PlayerSelector;
+      /** "You may exile a nonland card from your hand" (The Wedding of River Song): only the cards it matches (`zone` hand, no controller or owner: they are the chooser's own). */
+      readonly filter?: ObjectFilter;
+      /** "... you may": the player may choose none, and is asked whenever there is a card to choose. */
+      readonly optional?: true;
+    }
   /**
    * "Each player may put a land card from their hand onto the battlefield" (Kynaios and Tiro of Meletis; CR 101.4, 608.2d, 614.12, 603.6a): each player `players` names, in the order of
    * CR 101.4, may choose a card of their own hand that `filter` matches (a `chooseCards` decision of purpose `move`, none allowed; nothing is asked of a player with no such card), without
@@ -9508,6 +9515,16 @@ export type Effect =
    * whole action is done that many times in a row, each with its own choice; the amount is read once as the effect starts.
    */
   | { readonly kind: 'proliferate'; readonly times?: Amount }
+  /**
+   * "Time travel" (CR 701.56a): the controller chooses any number of permanents they control with a time counter and suspended cards they own, and for each puts a time
+   * counter on it or removes one, all at once (`rules/time-travel.ts`). `times` ("Time travel three times") does it again, one after the other; a positive whole number.
+   */
+  | { readonly kind: 'timeTravel'; readonly times?: number }
+  /**
+   * "Choose a suspended card you own and remove that many time counters from it" (CR 702.62b, 122.1; Amy Pond): the controller chooses one of their suspended cards (with one,
+   * it is that one; with none, nothing happens) and up to `count` time counters come off it.
+   */
+  | { readonly kind: 'removeSuspendedTime'; readonly count: Amount }
   /**
    * "Starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way." (Druid of Purification, issue 105; CR 101.4, 608.2d,
    * 701.8): every player still in the game, in turn order starting with the controller of the effect (CR 101.4), may choose one permanent `filter` matches (a `choosePermanent` decision,

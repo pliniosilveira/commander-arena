@@ -35,6 +35,7 @@ import { isMoveCounters, MOVE_COUNTERS_TITLE } from './permanents-move-counters'
 import { COPY_TRIGGER_TITLE, isPopulate, POPULATE_TITLE } from './permanents-populate';
 import { isRemoveCountersCost, removeCountersCostTitle } from './permanents-remove-counters-cost';
 import { isRingBearer, RING_BEARER_TITLE } from './permanents-ring';
+import { isTimeChoice, timeLabels, timeTitle } from './permanents-time';
 import { isSoulbond, SOULBOND_TITLE } from './permanents-soulbond';
 import { isUntapChoice, UNTAP_CHOICE_TITLE } from './permanents-untap';
 import { isUntapCost, untapCostTitle } from './permanents-untap-cost';
@@ -74,7 +75,11 @@ export function PermanentPanel({
   // Primordial Mist (CR 118.3): the exile cost of an ability.
   const exile = isExileCost(decision);
   const tapEffect = tapEffectOf(decision, index) !== null;
-  const labels = (legend ? legendLabels : permanentLabels)(decision.legal, index);
+  const timed = isTimeChoice(decision);
+  const labels = (timed ? timeLabels : legend ? legendLabels : permanentLabels)(
+    decision.legal,
+    index,
+  );
   const hoverProps = useHoverProps();
   // The legend rule has no spell or ability behind it: its `source` is just the first permanent.
   const source = legend ? undefined : index.get(decision.source);
@@ -93,103 +98,107 @@ export function PermanentPanel({
   const moveCounters = isMoveCounters(decision);
   // D-407 (CR 701.68a): the creature a blight cost puts -1/-1 counters on.
   const blight = isBlight(decision);
-  const title = ring
-    ? RING_BEARER_TITLE
-    : amass
-      ? AMASS_TITLE
-      : isBolster(decision)
-        ? BOLSTER_TITLE
-        : populate
-          ? decision.purpose === 'copyTrigger'
-            ? COPY_TRIGGER_TITLE
-            : POPULATE_TITLE
-          : moveCounters
-            ? MOVE_COUNTERS_TITLE
-            : isDistributeCounters(decision)
-              ? DISTRIBUTE_COUNTERS_TITLE
-              : blight
-                ? BLIGHT_TITLE
-                : isRemoveCountersCost(decision)
-                  ? removeCountersCostTitle(decision, index)
-                  : isUntapCost(decision)
-                    ? untapCostTitle(decision, index)
-                    : soulbond
-                      ? SOULBOND_TITLE
-                      : untapChoice
-                        ? UNTAP_CHOICE_TITLE
-                        : copy
-                          ? entersCopyTitle(legalNoun(decision.legal, index), decision.purpose)
-                          : auraHost
-                            ? auraHostTitle(decision, index)
-                            : spellTap
-                              ? spellTapTitle(decision, index)
-                              : legend
-                                ? 'Legend rule'
-                                : fight
-                                  ? fightTitle(decision, index)
-                                  : crew
-                                    ? `Crew ${vehicle}`
-                                    : tap
-                                      ? `Tap to pay for ${vehicle}`
-                                      : bounce
-                                        ? `Return to pay for ${vehicle}`
-                                        : exile
-                                          ? `Exile to pay for ${vehicle}`
-                                          : tapEffect
-                                            ? `Tap for ${vehicle}`
-                                            : effect
-                                              ? `Choose for ${vehicle}`
-                                              : isSpellCost(decision, index)
-                                                ? `Sacrifice to cast ${vehicle}`
-                                                : isDefendingSacrifice(decision, index)
-                                                  ? `Defending player sacrifices for ${vehicle}`
-                                                  : `Sacrifice ${decision.forCost === true ? 'to pay for' : 'for'} ${vehicle}`;
+  const title = timed
+    ? timeTitle(decision)
+    : ring
+      ? RING_BEARER_TITLE
+      : amass
+        ? AMASS_TITLE
+        : isBolster(decision)
+          ? BOLSTER_TITLE
+          : populate
+            ? decision.purpose === 'copyTrigger'
+              ? COPY_TRIGGER_TITLE
+              : POPULATE_TITLE
+            : moveCounters
+              ? MOVE_COUNTERS_TITLE
+              : isDistributeCounters(decision)
+                ? DISTRIBUTE_COUNTERS_TITLE
+                : blight
+                  ? BLIGHT_TITLE
+                  : isRemoveCountersCost(decision)
+                    ? removeCountersCostTitle(decision, index)
+                    : isUntapCost(decision)
+                      ? untapCostTitle(decision, index)
+                      : soulbond
+                        ? SOULBOND_TITLE
+                        : untapChoice
+                          ? UNTAP_CHOICE_TITLE
+                          : copy
+                            ? entersCopyTitle(legalNoun(decision.legal, index), decision.purpose)
+                            : auraHost
+                              ? auraHostTitle(decision, index)
+                              : spellTap
+                                ? spellTapTitle(decision, index)
+                                : legend
+                                  ? 'Legend rule'
+                                  : fight
+                                    ? fightTitle(decision, index)
+                                    : crew
+                                      ? `Crew ${vehicle}`
+                                      : tap
+                                        ? `Tap to pay for ${vehicle}`
+                                        : bounce
+                                          ? `Return to pay for ${vehicle}`
+                                          : exile
+                                            ? `Exile to pay for ${vehicle}`
+                                            : tapEffect
+                                              ? `Tap for ${vehicle}`
+                                              : effect
+                                                ? `Choose for ${vehicle}`
+                                                : isSpellCost(decision, index)
+                                                  ? `Sacrifice to cast ${vehicle}`
+                                                  : isDefendingSacrifice(decision, index)
+                                                    ? `Defending player sacrifices for ${vehicle}`
+                                                    : `Sacrifice ${decision.forCost === true ? 'to pay for' : 'for'} ${vehicle}`;
   const cause = sacrificeCause(decision, index, view.viewer);
   return (
     <section
       className="dec-panel dec-permanents"
       aria-label={
-        ring
-          ? 'Creatures to be the Ring-bearer'
-          : amass
-            ? 'Armies to amass on'
-            : populate
-              ? decision.purpose === 'copyTrigger'
-                ? 'Creatures to copy'
-                : 'Creature tokens to copy'
-              : moveCounters
-                ? 'Creatures to move a counter onto'
-                : isDistributeCounters(decision)
-                  ? 'Creatures to give a counter to'
-                  : blight
-                    ? 'Creatures to blight'
-                    : isRemoveCountersCost(decision)
-                      ? 'Permanents to remove a counter from'
-                      : isUntapCost(decision)
-                        ? 'Permanents to untap'
-                        : soulbond
-                          ? 'Creatures to pair'
-                          : untapChoice
-                            ? 'Permanents to untap'
-                            : copy
-                              ? 'Permanents to copy'
-                              : auraHost
-                                ? 'Permanents to enchant'
-                                : legend
-                                  ? 'Legend rule'
-                                  : fight
-                                    ? 'Creatures to fight'
-                                    : crew
-                                      ? title
-                                      : tap || tapEffect
-                                        ? 'Permanents to tap'
-                                        : bounce
-                                          ? 'Permanents to return'
-                                          : exile
-                                            ? 'Permanents to exile'
-                                            : effect
-                                              ? 'Permanents to choose'
-                                              : 'Permanents to sacrifice'
+        timed
+          ? title
+          : ring
+            ? 'Creatures to be the Ring-bearer'
+            : amass
+              ? 'Armies to amass on'
+              : populate
+                ? decision.purpose === 'copyTrigger'
+                  ? 'Creatures to copy'
+                  : 'Creature tokens to copy'
+                : moveCounters
+                  ? 'Creatures to move a counter onto'
+                  : isDistributeCounters(decision)
+                    ? 'Creatures to give a counter to'
+                    : blight
+                      ? 'Creatures to blight'
+                      : isRemoveCountersCost(decision)
+                        ? 'Permanents to remove a counter from'
+                        : isUntapCost(decision)
+                          ? 'Permanents to untap'
+                          : soulbond
+                            ? 'Creatures to pair'
+                            : untapChoice
+                              ? 'Permanents to untap'
+                              : copy
+                                ? 'Permanents to copy'
+                                : auraHost
+                                  ? 'Permanents to enchant'
+                                  : legend
+                                    ? 'Legend rule'
+                                    : fight
+                                      ? 'Creatures to fight'
+                                      : crew
+                                        ? title
+                                        : tap || tapEffect
+                                          ? 'Permanents to tap'
+                                          : bounce
+                                            ? 'Permanents to return'
+                                            : exile
+                                              ? 'Permanents to exile'
+                                              : effect
+                                                ? 'Permanents to choose'
+                                                : 'Permanents to sacrifice'
       }
     >
       <h3 className="dec-panel-title">{title}</h3>

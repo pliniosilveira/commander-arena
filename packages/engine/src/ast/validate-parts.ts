@@ -16299,6 +16299,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'exileOwnHandCard':
       // CR 701.13, 402.1 (Arcane Artisan): "target player exiles a card from their hand": the players of the selector, each choosing among their own cards.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      if (e.optional !== undefined && e.optional !== true) {
+        issue(out, `${path}.optional`, 'optional must be true when present');
+      }
+      if (e.filter !== undefined) {
+        checkFilter(e.filter, `${path}.filter`, out);
+        if (
+          e.filter.zone !== 'hand' ||
+          (e.filter.controller !== undefined && e.filter.controller !== 'you')
+        ) {
+          issue(out, `${path}.filter`, 'the filter must describe cards in the hand');
+        }
+      }
+      break;
+    case 'timeTravel':
+      // CR 701.56a: `times` repeats the action.
+      if (e.times !== undefined && !(Number.isInteger(e.times) && e.times > 0)) {
+        issue(out, `${path}.times`, 'times must be a positive whole number');
+      }
+      break;
+    case 'removeSuspendedTime':
+      checkAmount(e.count, `${path}.count`, scope, out);
       break;
     case 'exileOwnGraveyardCard':
       // D-231: "each player exiles a card from their graveyard": the players of the selector, each choosing among their own cards.

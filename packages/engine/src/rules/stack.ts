@@ -1374,6 +1374,8 @@ export function answerResolutionChoice(
     head.kind !== 'chooseEach' &&
     head.kind !== 'fightPairs' &&
     head.kind !== 'proliferate' &&
+    head.kind !== 'timeTravel' &&
+    head.kind !== 'removeSuspendedTime' &&
     head.kind !== 'auraEntry' &&
     head.kind !== 'ringTempts' &&
     head.kind !== 'pair' &&

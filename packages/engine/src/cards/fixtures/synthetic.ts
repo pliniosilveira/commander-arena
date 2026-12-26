@@ -63,6 +63,7 @@ import { SYNTHETIC_COPY_ABILITY_LIST } from './synthetic-copy-ability';
 import { SYNTHETIC_COST_LIST } from './synthetic-costs';
 import { SYNTHETIC_COUNCIL_LIST } from './synthetic-council';
 import { SYNTHETIC_COUNTER_DOUBLING_LIST } from './synthetic-counter-doubling';
+import { SYNTHETIC_TIME_TRAVEL_LIST } from './synthetic-time-travel';
 import { SYNTHETIC_COUNTERS_PLUS_LIST } from './synthetic-counters-plus';
 import { SYNTHETIC_CROSS_ZONE_LIST } from './synthetic-cross-zone';
 import { SYNTHETIC_CRUCIBLE_G4_LIST } from './synthetic-crucible-g4';
@@ -607,6 +608,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_COMMANDER_TRIGGER_LIST,
   ...SYNTHETIC_BUCKLE_UP_LIST,
   ...SYNTHETIC_COUNTER_DOUBLING_LIST,
+  ...SYNTHETIC_TIME_TRAVEL_LIST,
   ...SYNTHETIC_REMOVE_COUNTERS_MANA_LIST,
   ...SYNTHETIC_CRUCIBLE_G4_LIST,
   ...SYNTHETIC_MANA_RESTRICTED_LIST,

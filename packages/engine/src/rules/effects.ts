@@ -265,6 +265,7 @@ import { runPopulate } from './populate';
 import { becomePrepared, prepareCardOf } from './prepare';
 import { runPreventDamage } from './prevention';
 import { runProliferate } from './proliferate';
+import { runRemoveSuspendedTime, runTimeTravel } from './time-travel';
 import { proliferateTimes } from './proliferate-replacement';
 import {
   givesProtectionOfCardTypeChoice,
@@ -725,6 +726,10 @@ export function runInstruction(
     return runShuffledRevealUntil(state, res, instruction);
   }
   if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
+  if (instruction.kind === 'timeTravel') return runTimeTravel(state, res, instruction);
+  if (instruction.kind === 'removeSuspendedTime') {
+    return runRemoveSuspendedTime(state, res, instruction);
+  }
   if (instruction.kind === 'auraEntry') return runAuraEntry(state, res, instruction);
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
   if (instruction.kind === 'assignControl') return runAssignControl(state, res, instruction);
@@ -7170,12 +7175,14 @@ function runEffect(
       // CR 701.13, 402.1, 101.4 (Arcane Artisan): each player named chooses a card of their own hand, in turn order from the active player, and it is exiled; with several players the cards
       // go together once the last has chosen. A hand of one card is exiled without a choice and an empty hand exiles nothing (`runChooseMove`).
       const seats = resolvePlayers(state, effect.players, ctx, targets);
+      const { controller: _own, ...filter } = effect.filter ?? { zone: 'hand' as const };
       const exile = (seat: SeatId) => ({
         kind: 'chooseMove' as const,
-        filter: { zone: 'hand' as const },
+        filter,
         count: 1,
         to: 'exile' as const,
         position: 'top' as const,
+        ...(effect.optional === true ? { optional: true as const } : {}),
         seat,
         chosen: null,
       });
@@ -8173,6 +8180,25 @@ function runEffect(
         ),
         thisWay: { chosenPermanents: chosen },
       };
+    }
+
+    case 'timeTravel':
+      // CR 701.56a: each time is its own pair of choices (rules/time-travel.ts).
+      return done(
+        state,
+        [],
+        Array.from({ length: effect.times ?? 1 }, () => ({
+          kind: 'timeTravel' as const,
+          remove: null,
+          chosen: null,
+        })),
+      );
+
+    case 'removeSuspendedTime': {
+      const count = amountOf(state, effect.count, ctx, targets);
+      return count <= 0
+        ? done(state)
+        : done(state, [], [{ kind: 'removeSuspendedTime', count, chosen: null }]);
     }
 
     case 'proliferate':

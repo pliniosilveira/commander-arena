@@ -560,6 +560,7 @@ import { STACK_SPELLS_D_EFFECT_RULES } from './stack-spells-d';
 import { STARRIX_EFFECT_RULES } from './starrix';
 import { SUSPECT_EFFECT_RULES } from './suspect';
 import { SUSPEND_GRANT_EFFECT_RULES } from './suspend-grant';
+import { TIME_EFFECT_RULES } from './time';
 import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
 import { THAT_MUCH_MANA_EFFECT_RULES } from './that-much-mana';
 import { THAT_SPELL_EFFECT_RULES } from './that-spell';
@@ -2579,6 +2580,7 @@ export const EFFECT_RULES = [
   ...EXILE_COUNTERS_EFFECT_RULES,
   // Doom Prevails deck (Kang Prime, Doom's Time Platform): "exile ... with two time counters on it. If it doesn't have suspend, it gains suspend." start like a plain exile, and are tried first.
   ...SUSPEND_GRANT_EFFECT_RULES,
+  ...TIME_EFFECT_RULES,
   // Issue 279 (Rakdos Charm): "each creature deals 1 damage to its controller" starts like the plain "each" rules, and is tried first.
   ...CONTROLLER_DAMAGE_EFFECT_RULES,
   // Issue 279 (Etali, Primal Storm): "exile the top card of each player's library" starts like the plain exile, and is tried first.

@@ -1144,6 +1144,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castCard',
     // D-149: "proliferate" (CR 701.34).
     'proliferate',
+    // CR 701.56a: time travel, and the suspended card time counters come off.
+    'timeTravel',
+    'removeSuspendedTime',
     // Issue 105: "Starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way."
     'eachPlayerChoosesDestroy',
     // Eye of Doom (CR 101.4): each player chooses a permanent and puts a counter on it.
@@ -6736,6 +6739,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileInsteadOfGraveyardThisTurn: true,
   exileYourCardsInsteadOfGraveyardThisTurn: true,
   proliferate: true,
+  timeTravel: true,
+  removeSuspendedTime: true,
   eachPlayerChoosesDestroy: true,
   eachPlayerChoosesCounter: true,
   eachPlayerGainsChosenFromRight: true,
