@@ -519,7 +519,71 @@ export const REPLACEMENT_ENTERS_AS_COPY_KEEP_NAME = defineRule<IrAbility>({
   },
 });
 
+/**
+ * `replacement.enters-as-copy-vanishing`: "You may have ~ enter as a copy of any creature on the battlefield, except it has vanishing 3 if that creature doesn't have
+ * vanishing." (Flesh Duplicate; CR 614.12, 707.2, 707.9a, 702.63a). The engine's `entersAsCopy` with `vanishingUnlessHas`. Not read: another kind of permanent, another
+ * keyword, a number other than the words', a missing condition or end.
+ */
+export const REPLACEMENT_ENTERS_AS_COPY_VANISHING = defineRule<IrAbility>({
+  id: 'replacement.enters-as-copy-vanishing',
+  family: 'replacement',
+  leading: ['you'],
+  cites: [
+    'CR 614.12 (Replacement Effects)',
+    'CR 707.9a (Copying Objects)',
+    'CR 702.63a (Vanishing)',
+  ],
+  examples: [
+    "You may have ~ enter as a copy of any creature on the battlefield, except it has vanishing 3 if that creature doesn't have vanishing.",
+  ],
+  rejects: [
+    'You may have ~ enter as a copy of any creature on the battlefield, except it has vanishing 3.',
+    "You may have ~ enter as a copy of any creature you control, except it has vanishing 3 if that creature doesn't have vanishing.",
+    "You may have ~ enter as a copy of any creature on the battlefield, except it has fading 3 if that creature doesn't have fading.",
+    "You may have ~ enter as a copy of any creature on the battlefield, except it has vanishing 3 if that creature doesn't have vanishing",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.enters-as-copy-vanishing';
+    const read = spanned(
+      pattern(
+        /you may have ~ enter as a copy of any creature on the battlefield, except it has vanishing (\d+) if that creature doesn['’]t have vanishing\./iu,
+      ),
+    )(ctx, pos);
+    if (!read.ok) return read;
+    const span = read.value.span;
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: { raw: 'creature', types: ['creature'] },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'entersAsCopy',
+      args: {
+        what,
+        duration: { kind: 'flag', value: false, span, rule: id },
+        vanishingUnlessHas: {
+          kind: 'number',
+          value: Number(read.value.value[1]),
+          span,
+          rule: id,
+        },
+      },
+      optional: true,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: read.pos };
+  },
+});
+
 export const COPY_EXCEPT_REPLACEMENT_RULES = [
+  REPLACEMENT_ENTERS_AS_COPY_VANISHING,
   REPLACEMENT_ENTERS_AS_COPY_EXCEPT,
   REPLACEMENT_ENTERS_AS_COPY_EXCEPT_MANA_SPENT,
   REPLACEMENT_ENTERS_AS_COPY_EXTRA_COUNTERS,

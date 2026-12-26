@@ -96,6 +96,7 @@ import {
   copiesFromGraveyard,
   copyCandidates,
   copyPairOthers,
+  vanishingException,
 } from './enters-copy';
 import { attachedCopySources, COPY_OF_ATTACHED } from './enters-copy-attached';
 import { entersDiscardCandidates, entersDiscardDecision, entersDiscardOf } from './enters-discard';
@@ -873,6 +874,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           ...(copyRule.addStatics ?? []),
           ...(copyRule.addActivated ?? []),
           ...(copyRule.addTriggered ?? []),
+          ...(copiedNow === undefined ? [] : vanishingException(state, copyRule, copiedNow)),
         ];
   const entering = copyAbilities === null ? ownEntering : { abilities: copyAbilities };
   // CR 614.1a, 614.12, 616.1c (Containment Priest): "If a nontoken creature would enter and it wasn't cast, exile it instead", once what it enters as is known.

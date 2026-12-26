@@ -5482,6 +5482,18 @@ function checkFace(
       }
     });
   });
+  // CR 702.63a (Flesh Duplicate): the number of vanishing given to a copy of a permanent without it.
+  face.abilities.forEach((a, i) => {
+    if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;
+    const count = a.replacement.vanishingUnlessHas;
+    if (count !== undefined && (!Number.isSafeInteger(count) || count < 1)) {
+      issue(
+        out,
+        `${path}.abilities[${i}].replacement.vanishingUnlessHas`,
+        'vanishingUnlessHas is a positive whole number',
+      );
+    }
+  });
   // CR 707.9b (Machine God's Effigy): "except it has \"{T}: Add {U}.\"": a non-empty list of activated or mana abilities, each checked as an ability of its own.
   face.abilities.forEach((a, i) => {
     if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;

@@ -24,6 +24,8 @@ function real(name: string): CardDefinition {
 const RUN = real('Run for Your Life');
 const OUT = real('Out of Time');
 const MOMENT = real('The Moment');
+const NANO = real('Nanogene Conversion');
+const FLESH = real('Flesh Duplicate');
 
 const BEARS = 'Grizzly Bears';
 const LIBRARY = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -34,8 +36,12 @@ const table = (...cards: CardDefinition[]) => {
   return s;
 };
 
+type Game = ReturnType<ReturnType<typeof table>['build']>;
+const nameOf = (g: Game, label: string) =>
+  g.view(0).battlefield.find((o) => o.id === g.id(label))?.name;
+
 test('the cards are valid', () => {
-  for (const card of [RUN, OUT, MOMENT]) expect(validateCard(card)).toEqual([]);
+  for (const card of [RUN, OUT, MOMENT, NANO, FLESH]) expect(validateCard(card)).toEqual([]);
 });
 
 describe('Run for Your Life', () => {
@@ -157,5 +163,65 @@ describe('The Moment', () => {
     expect(g.object('theirs').zone).toBe('graveyard');
     expect(g.object('ring').zone).toBe('graveyard');
     g.expect.invariants();
+  });
+});
+
+describe('Nanogene Conversion', () => {
+  test('every other creature becomes a copy of the target, not legendary, until end of turn', () => {
+    const g = table(NANO)
+      .seat(0)
+      .hand(NANO.name)
+      .battlefield('Isamaru, Hound of Konda', { label: 'hound' })
+      .battlefield(BEARS, { label: 'mine' })
+      .battlefield('Island', { count: 4 })
+      .library(...LIBRARY)
+      .seat(1)
+      .battlefield(BEARS, { label: 'theirs' })
+      .library(...LIBRARY)
+      .seat(2)
+      .battlefield(BEARS, { label: 'other', counters: { '+1/+1': 1 } })
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(NANO.name, { targets: ['hound'], pay: true });
+    g.passAll();
+    for (const label of ['mine', 'theirs', 'other']) {
+      expect(nameOf(g, label)).toBe('Isamaru, Hound of Konda');
+      g.expect.derived(label, { supertypes: [] });
+    }
+    g.expect.pt('other', 3, 3);
+    // The target keeps its supertype.
+    g.expect.derived('hound', { supertypes: ['legendary'] });
+    g.advanceTo('upkeep', { turn: 4 });
+    expect(nameOf(g, 'mine')).toBe(BEARS);
+  });
+});
+
+describe('Flesh Duplicate', () => {
+  const play = (label: string) => {
+    const g = table(FLESH)
+      .seat(0)
+      .hand(FLESH.name)
+      .battlefield('Island', { count: 2 })
+      .library(...LIBRARY)
+      .seat(1)
+      .battlefield(BEARS, { label: 'bears' })
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(FLESH.name, { pay: true });
+    g.passAll();
+    g.act(0).choosePermanents(label);
+    return g;
+  };
+
+  test('a copy of a creature without vanishing enters with three time counters and leaves with the last', () => {
+    const g = play('bears');
+    expect(nameOf(g, FLESH.name)).toBe(BEARS);
+    g.expect.counters(FLESH.name, { time: 3 });
+    g.advanceTo('precombatMain', { turn: 12 });
+    expect(g.find({ name: BEARS, zone: 'battlefield' })).toHaveLength(1);
   });
 });
