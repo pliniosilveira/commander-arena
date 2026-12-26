@@ -1111,6 +1111,7 @@ const COPY_SOURCES = [
   'noun.self',
   'noun.target-permanent',
   'noun.target-creature-token',
+  'noun.target-token-that-entered',
   'noun.it',
 ] as const;
 

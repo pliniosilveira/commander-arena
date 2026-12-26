@@ -6,6 +6,7 @@ import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
+import { syntheticCard } from './convert-helpers';
 import { NO_OVERRIDES } from './convert-grammar-helpers';
 
 const GOLDEN = parseGolden(
@@ -99,5 +100,39 @@ describe('An Unearthly Child', () => {
     g.passAll();
     g.expect.zone(BARBARA.name, 'hand', { seat: 0 });
     g.expect.zone('Grizzly Bears', 'library', { seat: 0 });
+  });
+});
+
+function synthetic(oracleText: string, name: string, typeLine: string): CardDefinition {
+  const imported = importCard(
+    syntheticCard({ name, manaCost: '{0}', typeLine, oracleText }),
+    undefined,
+    NO_OVERRIDES,
+  );
+  expect(imported.support.status, name).toBe('supported');
+  return imported.definition;
+}
+
+describe('Romana II', () => {
+  const ROMANA = real('Romana II');
+  test('copies a token that entered this turn, tapped', () => {
+    const maker = synthetic('Create a 1/1 white Soldier creature token.', 'SYNTHETIC Muster', 'Sorcery');
+    let s = scenario().define(ROMANA).define(maker);
+    s = s.seat(1).library(...LIBRARY);
+    const g = s
+      .seat(0)
+      .hand(maker.name)
+      .library(...LIBRARY)
+      .battlefield(ROMANA.name, 'Plains')
+      .build();
+    g.act(0).cast(maker.name, { pay: true });
+    g.passAll();
+    g.act(0).activate(ROMANA.name, { targets: ['Soldier'], pay: true });
+    g.passAll();
+    const tokens = g.state.battlefield
+      .map((id) => g.state.objects[id])
+      .filter((o) => o?.token);
+    expect(tokens).toHaveLength(2);
+    expect(tokens.filter((o) => o?.tapped)).toHaveLength(1);
   });
 });
