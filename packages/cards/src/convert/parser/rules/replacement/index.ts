@@ -27,6 +27,7 @@ import { DAMAGE_BONUS_REPLACEMENT_RULES } from './damage-bonus';
 import { DAMAGE_DOUBLE_COUNTERS_REPLACEMENT_RULES } from './damage-double-counters';
 import { DAMAGE_MILL_REPLACEMENT_RULES } from './damage-mill';
 import { DAMAGE_YOUR_SOURCES_REPLACEMENT_RULES } from './damage-your-sources';
+import { TEN_MASTERS_REPLACEMENT_RULES } from './ten-masters';
 import { DANITHA_G4_REPLACEMENT_RULES } from './danitha-g4';
 import { DIE_REPLACEMENT_RULES } from './die';
 import { DRAGON_REPLACEMENT_RULES } from './dragons';
@@ -631,6 +632,7 @@ export const REPLACEMENT_RULES = [
   ...DAMAGE_BONUS_REPLACEMENT_RULES,
   // Solphim, Fiery Emancipation, Twinflame Tyrant: the damage of "a source you control", doubled, tripled or increased, to any recipient or to the opponents' side.
   ...DAMAGE_YOUR_SOURCES_REPLACEMENT_RULES,
+  ...TEN_MASTERS_REPLACEMENT_RULES,
   // Teenage Mutant Ninja Turtles Commander deck (Raphael, the Muscle): "Double all damage that creatures you control with counters on them would deal."
   ...DAMAGE_DOUBLE_COUNTERS_REPLACEMENT_RULES,
   // Undead Unleashed deck (Undead Alchemist): "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards."

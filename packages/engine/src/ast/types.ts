@@ -15290,6 +15290,8 @@ export type Replacement =
       readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer' | 'betweenChosenPlayers';
       /** "would deal noncombat damage" (Solphim, Mayhem Dominus; CR 120.2b): combat damage is not changed. */
       readonly noncombatOnly?: true;
+      /** "If enchanted creature would deal combat damage to a permanent or player, it deals double that damage instead." (The Sound of Drums; CR 120.2a): only combat damage. */
+      readonly combatOnly?: true;
       /**
        * "it deals triple that damage" (Fiery Emancipation, City on Fire; CR 614.1a): the source deals three times the damage instead of twice. Absent: double (CR 701.10g).
        * Two such effects apply one after the other (CR 614.5, 616.1): triple then double is six times.

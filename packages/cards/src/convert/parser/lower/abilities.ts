@@ -1396,6 +1396,12 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (sources?.kind !== 'noun' || event.condition !== undefined) return failure(ability);
     const blocked = gate(ability, ['ability:replacement', 'replacement:damageDouble']);
     if (blocked !== null) return blocked;
+    // The Sound of Drums (CR 303.4, 120.2a): the combat damage of the enchanted creature.
+    if (event.args.enchantedHost?.kind === 'flag') {
+      const missing = gate(ability, ['selector:hostOfSource']);
+      if (missing !== null) return missing;
+      return built({ kind: 'damageDouble', sources: { hostOfSource: true }, combatOnly: true });
+    }
     const lowered = lowerFilter(sources);
     if (!lowered.ok) return lowered;
     const { zone, ...filter } = lowered.value;

@@ -266,3 +266,20 @@ describe('Rassilon, the War President', () => {
     expect(life(g, 1)).toBe(34);
   });
 });
+
+describe('The Sound of Drums', () => {
+  test("the enchanted creature's combat damage is doubled, its other damage is not", () => {
+    const s = table(['The Sound of Drums']);
+    s.seat(0)
+      .hand('The Sound of Drums')
+      .battlefield('Raging Goblin', 'Mountain', 'Mountain', 'Mountain');
+    s.seat(1).battlefield('Raging Goblin');
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('The Sound of Drums', { pay: true, targets: ['Raging Goblin[0]'] });
+    g.passAll();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('Raging Goblin[0]', { player: 1 });
+    g.advanceTo('postcombatMain');
+    expect(life(g, 1)).toBe(38);
+  });
+});
