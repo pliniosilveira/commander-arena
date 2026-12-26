@@ -489,6 +489,23 @@ describe('the shadow decision', () => {
     expect(agent.shadowCounts.skipped).toBe(1);
   });
 
+  test('says whether the last decision followed the plan, with its rationale', async () => {
+    const g = mainBoard();
+    const agent = new PlannedAgent({
+      executor: new StubExecutor(),
+      // It agrees with the plan, so no disagreement tells that the move was the plan's.
+      shadow: fixedAgent((): Action => ({ kind: 'castSpell', object: g.id(BOLT) })),
+      advisor: new FakeAdvisor([castBolt(g)]),
+    });
+    expect(agent.lastFollowed).toBeNull();
+    g.choose(0, await agent.decide(g.view(0), pending(g, 0), CTX));
+    expect(agent.lastFollowed).toEqual({ rationale: 'burn face' });
+    // A decision the plan does not cover is the executor's.
+    const plain = new PlannedAgent({ executor: new StubExecutor() });
+    await plain.decide(g.view(0), pending(g, 0), CTX);
+    expect(plain.lastFollowed).toBeNull();
+  });
+
   test('the shadow agent never runs at decisions the executor answers', async () => {
     const g = mainBoard();
     let asked = 0;

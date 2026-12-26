@@ -53,6 +53,7 @@ export {
   CLAUDE_TEXT_MAX,
   type ClaudeCall,
   type ClaudeDisagreement,
+  type ClaudeFollowed,
   type ClaudeGameRecord,
   type ClaudeSwitch,
   type ClaudeTrigger,

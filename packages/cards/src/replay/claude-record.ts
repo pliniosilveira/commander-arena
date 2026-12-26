@@ -8,6 +8,8 @@
  * - `disagreements`: each decision the plan answered differently from the shadow HeuristicAgent, with both actions,
  *   the part of the plan it came from and Claude's rationale. `actionIndex` is the index of Claude's action in the
  *   game's action log.
+ * - `followed`: every action that came from Claude's plan (or its mulligan answer), agreed or not, with the rationale.
+ *   Any other action of a Claude seat was the built-in AI's.
  * - `switches`: each time a seat went from Claude to the offline AI or back, with the reason and the index of the
  *   next action in the log (the first decided under the new mode).
  *
@@ -34,6 +36,13 @@ export interface ClaudeDisagreement {
   readonly rationale: string;
   /** The card names of the visible objects both actions and the plan step name, by id (issue 747). */
   readonly names?: Readonly<Record<string, string>>;
+}
+
+/** An action that came from Claude's plan: its index in the game's action log, and Claude's rationale. */
+export interface ClaudeFollowed {
+  readonly actionIndex: number;
+  readonly seat: number;
+  readonly rationale: string;
 }
 
 export interface ClaudeSwitch {
@@ -108,6 +117,8 @@ export interface ClaudeGameRecord {
   readonly agreements: number;
   readonly skipped: number;
   readonly disagreements: readonly ClaudeDisagreement[];
+  /** Every action of Claude's plan, oldest first (absent in older records, which name only the disagreements). */
+  readonly followed?: readonly ClaudeFollowed[];
   readonly switches: readonly ClaudeSwitch[];
   /** Every call to Claude, oldest first (absent in records made before issue 747). */
   readonly calls?: readonly ClaudeCall[];
@@ -136,6 +147,9 @@ export const claudeRecordSchema = z.strictObject({
       names: z.record(z.string(), z.string().max(200)).optional(),
     }),
   ),
+  followed: z
+    .array(z.strictObject({ actionIndex: index, seat: seatSchema, rationale: text }))
+    .optional(),
   switches: z.array(
     z.strictObject({
       actionIndex: index,
