@@ -5,10 +5,11 @@
 // creatures around. The cards are the SYNTHETIC ones of src/cards/fixtures/synthetic-layers.ts,
 // in states built with the scenario DSL and answered through the same decision handling the agent
 // uses in a game.
-import type { Action } from '@commander-arena/engine';
+import type { Action, TargetsDecision } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { helpsItsTarget } from '../src/casual-helpful';
+import { chooseCreatureToHelp, helpsItsTarget } from '../src/casual-helpful';
+import { worthCasting } from '../src/casual-priority';
 import { answer } from './casual-helpers';
 
 const GROWTH = 'SYNTHETIC Growth Spurt';
@@ -98,6 +99,46 @@ describe('where a helpful spell goes', () => {
     const g = game(FROG, [SMALL], [BIG, 'SYNTHETIC Vanilla 3/3']);
     g.act(0).cast(FROG);
     expect(chosen(g, await answer(g))).toEqual([{ name: BIG, controller: 1 }]);
+  });
+});
+
+describe('a helpful spell of two targets', () => {
+  // The decision of a pump with its one slot turned into "two target creatures" (min and max 2).
+  const pickTwo = (mine: string[], theirs: string[]) => {
+    const g = game(GROWTH, mine, theirs);
+    g.act(0).cast(GROWTH);
+    const d = g.state.pending as TargetsDecision;
+    const specs = d.specs.map((s) => ({ ...s, min: 2, max: 2 }));
+    const targets = chooseCreatureToHelp(g.view(0), { ...d, specs });
+    return chosen(g, { kind: 'chooseTargets', targets });
+  };
+
+  test('takes the two best creatures of the agent (CR 601.2c)', () => {
+    expect(pickTwo([SMALL, BIG, 'SYNTHETIC Vanilla 3/3'], [BIG])).toEqual([
+      { name: BIG, controller: 0 },
+      { name: 'SYNTHETIC Vanilla 3/3', controller: 0 },
+    ]);
+  });
+
+  test('is still answered in full when the agent has only one creature', () => {
+    expect(pickTwo([SMALL], [BIG])).toEqual([
+      { name: SMALL, controller: 0 },
+      { name: BIG, controller: 1 },
+    ]);
+  });
+
+  test('is cast only when the agent has a creature for each target', () => {
+    const cast = (oracleText: string, mine: string[]) => {
+      const view = game(GROWTH, mine, [BIG]).view(0);
+      const spell = view.seats[0]?.hand?.[0];
+      if (spell === undefined) throw new Error('no spell in hand');
+      return worthCasting(view, { ...spell, oracleText });
+    };
+    const two = 'Two target creatures each get +1/+1 until end of turn.';
+    expect(cast(two, [SMALL])).toBe(false);
+    expect(cast(two, [SMALL, BIG])).toBe(true);
+    expect(cast(two.replace('Two', 'One or two'), [SMALL])).toBe(true);
+    expect(cast(two.replace('Two', 'Up to two'), [SMALL])).toBe(true);
   });
 });
 
