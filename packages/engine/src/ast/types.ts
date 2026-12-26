@@ -12396,6 +12396,11 @@ export type Trigger =
    */
   | { readonly kind: 'choosesTargets' }
   /**
+   * "Whenever a spell or ability you control counters a spell" (Baral, Chief of Compliance; CR 701.6a, 603.2): the countering spell or ability is controlled by the controller of this
+   * ability and what it countered is a spell (not an ability). Only an effect that says "counter" counters; a spell that fizzles (CR 608.2b) is not countered.
+   */
+  | { readonly kind: 'countersSpell' }
+  /**
    * A chapter ability of a Saga (CR 714.2): "I", "II", "I, II" and so on. `from` and `to` are the
    * chapter numbers it covers, inclusive ("I, II" is `from: 1, to: 2`; "III" alone is 3 and 3).
    * "{rN}-[Effect]" triggers when lore counters are put on the Saga and their number was less than
@@ -14004,6 +14009,11 @@ export type Condition =
        * spell ("if any of those cards shares a card type with that spell", CR 205.2a, 608.2c).
        */
       readonly any?: true;
+      /**
+       * "If another Desert was returned this way" (Arid Archway, CR 608.2c, 400.7): the card the reference names is not the card of the ability's source, which is a new object once it
+       * has left the battlefield. Only with the `moved` reference.
+       */
+      readonly notSourceCard?: true;
     }
   /**
    * "If another opponent controls one or more nonland permanents that spell could target" (Exterminator Magmarch, CR 603.4, 707.10e, 115.3): the spell the reference names (the `triggerSubject` of
@@ -15154,6 +15164,12 @@ export type Replacement =
    * a library, the stack): it is exiled instead, with one `counter` counter on it, so a creature never dies. It is the ability of a permanent on the battlefield, lost with "loses all abilities".
    * When several apply to one card the oldest permanent's is used and no choice is offered (CR 616.1, see `docs/ROADMAP.md`).
    */
+  /**
+   * "If a card you didn't control would be put into an opponent's graveyard from anywhere, exile it instead." (Valgavoth, Terror Eater; CR 614.1a, 400.3, 607.2a): a replacement effect of
+   * a permanent on the battlefield for every card (never a token) that would go to the graveyard of an opponent of its controller, except a permanent or a spell its controller
+   * controlled. The permanent remembers each card it exiles (`linkedExile`), for "cards exiled with ~".
+   */
+  | { readonly kind: 'exileLinkedInsteadOfOpponentGraveyard' }
   /**
    * "If ~ would be put into a graveyard from anywhere, exile it instead." (Luminous Phantom, issue 839; CR 614.1a, 614.6, 400.3): the replacement effect of the object itself, which
    * works in every zone where the object has the face with the ability up (the battlefield, the stack): wherever it would go to a graveyard, it is exiled. A permanent that lost its
@@ -17803,6 +17819,11 @@ export type StaticEffect =
        * and a player who later takes control of it may look at them too.
        */
       readonly mayLook?: true;
+      /**
+       * "If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Valgavoth, Terror Eater; CR 118.9, 119.4, 107.3b): a spell is cast with this
+       * permission for the alternative cost `lifeForMana` only; a land is played as usual. Not with `turnPlayer`, `byExiler` or `anyManaColor`.
+       */
+      readonly lifeForMana?: true;
       /**
        * "You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells." (the emblem of Tibalt, Cosmic Impostor, CR 609.4b): the mana
        * to cast a spell with this permission (not used up, unlike `turnPlayer`) may be spent as though it were mana of any color.

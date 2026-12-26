@@ -533,10 +533,16 @@ export function evaluateCondition(
         condition.filter.controller === 'chosenPlayer'
           ? secretChoiceOf(state, ctx.source)
           : undefined;
+      // "Another Desert was returned" (CR 400.7): the card that moved is not the source's own, which is a new object in the hand.
+      const ownCard =
+        condition.notSourceCard === true && ctx.source !== null
+          ? (objectOrLki(state, ctx.source)?.card ?? null)
+          : null;
       return candidates.some((id) => {
         const named = objectOrLki(state, id);
         return (
           named !== null &&
+          (ownCard === null || named.card !== ownCard) &&
           // D-412: "If you put a Town card into your hand this way": the card is in the hand it was put into.
           (condition.inZone === undefined || named.zone === condition.inZone) &&
           matchesFilter(

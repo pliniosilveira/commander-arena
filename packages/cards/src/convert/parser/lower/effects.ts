@@ -447,6 +447,7 @@ import { TIME_LOWERINGS } from './time';
 import { TIMEY_LOWERINGS } from './timey';
 import { TOKEN_CONTROL_LOWERINGS } from './token-control';
 import { lowerTokenAbilities, tokenRulesText } from './tokens';
+import { TOP1500_G6_LOWERINGS } from './top1500-g6';
 import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import { TURF_WAR_LOWERINGS } from './turf-war';
@@ -5540,6 +5541,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...BOTTOM_GRAVEYARD_LOWERINGS,
   ...TEN_MASTERS_LOWERINGS,
   ...ELVEN_COUNCIL_LOWERINGS,
+  ...TOP1500_G6_LOWERINGS,
   // Quandrix Unlimited deck, group D2: reveal X cards or until X cards of a kind, the cards of the kind onto the battlefield tapped.
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,

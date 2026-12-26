@@ -213,6 +213,9 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
       (a?.kind === 'replacement' && a.replacement?.kind === 'asEntersExile') ||
       // Shared Fate (CR 607.2a): "exiles the top card ... face down instead" is remembered as exiled with the permanent.
       (a?.kind === 'replacement' && a.replacement?.kind === 'drawExileFromOpponent') ||
+      // Valgavoth (CR 607.2a): the cards it exiles instead of an opponent's graveyard.
+      (a?.kind === 'replacement' &&
+        a.replacement?.kind === 'exileLinkedInsteadOfOpponentGraveyard') ||
       // The Darkness Crystal (CR 607.2a): the replacement "instead exile it" remembers the card it exiled.
       (a?.kind === 'replacement' &&
         a.replacement?.kind === 'wouldDie' &&

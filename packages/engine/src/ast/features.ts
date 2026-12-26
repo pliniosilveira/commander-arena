@@ -1390,6 +1390,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cycled',
     // CR 701.43d: "When you do" after "You may exert ~ as it attacks".
     'exerted',
+    // "Whenever a spell or ability you control counters a spell" (CR 701.6a).
+    'countersSpell',
     // D-196: "Whenever the Ring tempts you" (CR 701.54d).
     'ringTempted',
     // CR 309.7, 701.49c: "Whenever you complete a dungeon".
@@ -1825,6 +1827,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'wouldDie',
     // Issue 102 (Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it".
     'exileInsteadOfOpponentGraveyard',
+    // Valgavoth, Terror Eater: the cards "you didn't control", exiled with the permanent.
+    'exileLinkedInsteadOfOpponentGraveyard',
     // Hades, Sorcerer of Eld: "If a card or token would be put into your graveyard from anywhere, exile it instead."
     'exileInsteadOfYourGraveyard',
     // Abandoned Sarcophagus: "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead".
@@ -7104,6 +7108,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   choosesTargets: true,
   cycled: true,
   exerted: true,
+  countersSpell: true,
   ringTempted: true,
   dungeonCompleted: true,
   expend: true,
@@ -7364,6 +7369,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asEntersEmblem: true,
   wouldDie: true,
   exileInsteadOfOpponentGraveyard: true,
+  exileLinkedInsteadOfOpponentGraveyard: true,
   exileUncycledCyclingCardInsteadOfGraveyard: true,
   exileInsteadOfGraveyard: true,
   shuffleIntoLibraryInsteadOfGraveyard: true,

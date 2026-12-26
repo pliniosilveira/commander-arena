@@ -1673,6 +1673,8 @@ export interface IrCondition extends IrNode {
         readonly kind: 'putThisWay';
         readonly filter: IrFilter;
         readonly zone?: 'hand' | 'graveyard';
+        /** "another Desert was returned this way" (Arid Archway): not the source's own card. */
+        readonly another?: true;
       }
     | { readonly kind: 'exiledThisWay'; readonly filter: IrFilter; readonly any?: true }
     // "a Dinosaur is dealt damage this way" (Marauding Raptor, CR 608.2c, 120.3): the object the instruction before it dealt damage to, against a filter that says what it is
@@ -4274,6 +4276,8 @@ export type IrStaticEffect =
    */
   | {
       readonly kind: 'linkedExilePlay';
+      /** "If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Valgavoth, CR 118.9), with "During your turn". */
+      readonly lifeForMana?: true;
       /**
        * "You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells." (the emblem of Tibalt, Cosmic Impostor, CR 609.4b): the mana rider
        * is written, and the statement has no condition.

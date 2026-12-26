@@ -597,6 +597,7 @@ import { TOKEN_EFFECT_RULES } from './token';
 import { TOKEN_CONTROL_EFFECT_RULES } from './token-control';
 import { TOKEN_INSTEAD_WITH_TREASURE_EFFECT_RULES } from './token-instead-with-treasure';
 import { TOKEN_YOUR_CHOICE_EFFECT_RULES } from './token-your-choice';
+import { TOP1500_G6_EFFECT_RULES } from './top1500-g6';
 import { TRANSFORM_RULES } from './transform';
 import { TRICKY_TERRAIN_MISC_EFFECT_RULES } from './tricky-terrain-misc';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
@@ -2935,6 +2936,7 @@ export const EFFECT_RULES = [
   ...BOTTOM_GRAVEYARD_EFFECT_RULES,
   // Elven Council deck: "target player shuffles their graveyard into their library", "each player searches their library for a basic land card, puts it onto the battlefield, then shuffles".
   ...ELVEN_COUNCIL_EFFECT_RULES,
+  ...TOP1500_G6_EFFECT_RULES,
   // Hylda deck, group 3 (issue 42): "shuffle ~ and target creature ... into their owners' libraries".
   ...HYLDA_G3_EFFECT_RULES,
   ...PLAYER_PROTECTION_COLOR_EFFECT_RULES,

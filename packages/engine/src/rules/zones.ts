@@ -140,6 +140,7 @@ import {
   exilesItselfInsteadOfEntering,
   exilesItselfInsteadOfGraveyard,
   exilesUncycledCyclingCard,
+  linkingGraveyardReplacement,
   opponentGraveyardReplacement,
   shufflesItselfInsteadOfGraveyard,
 } from './graveyard-replacement';
@@ -725,6 +726,13 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 614.1a, 122.1 (issue 102, Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it."
   const voidCounter = to === 'graveyard' ? opponentGraveyardReplacement(state, old) : null;
   if (voidCounter !== null) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 607.2a (Valgavoth): a card its controller did not control is exiled with the permanent instead of going to an opponent's graveyard.
+  const linkingSource =
+    to === 'graveyard' ? linkingGraveyardReplacement(state, old, request.replacers) : null;
+  if (linkingSource !== null) {
     to = 'exile';
     toSeat = null;
   }
@@ -2321,6 +2329,13 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       ...next,
       delayedTriggers: [...next.delayedTriggers, ...returnDelayedFor(next, turnExile, newId)],
     };
+  }
+  // CR 607.2a (Valgavoth): the permanent remembers the card while it is on the battlefield.
+  if (linkingSource !== null && to === 'exile') {
+    const owner = next.objects[linkingSource];
+    if (owner?.zone === 'battlefield') {
+      next = patchObject(next, owner.id, { linkedExile: [...(owner.linkedExile ?? []), newId] });
+    }
   }
   // CR 607.2a: the permanent with the replacement remembers the card it exiled ("exiled with ~"), when another ability of it reads that link.
   if (dieInstead?.linkExiled === true && to === 'exile') {

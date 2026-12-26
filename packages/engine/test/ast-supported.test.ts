@@ -533,6 +533,7 @@ describe('supported feature gate', () => {
         'lastCounterRemoved',
         'leavesBatch',
         'countersRemoved',
+        'countersSpell',
         'creatureExploits',
         'leavesBattlefield',
         'leftGraveyard',

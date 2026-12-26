@@ -296,6 +296,8 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       if (
         many > 1 &&
         options.ordinary !== true &&
+        // "Ward—Sacrifice three nonland permanents." (Valgavoth, CR 702.21a, 701.21a): the payer chooses that many as the ward ability resolves.
+        options.ward !== true &&
         options.flashback !== true &&
         options.additional !== true
       ) {

@@ -42,11 +42,15 @@ function ownPermissionSource(
   seat: SeatId,
   obj: GameObject,
   asLand: boolean,
+  /** For a spell: only a permission paid with life (`true`), only one that pays the ordinary cost (`false`); left out, either. */
+  life?: boolean,
 ): LinkedExilePlaySource | null {
   let found: LinkedExilePlaySource | null = null;
   const used = state.turnLog.linkedExileTurnPlays ?? [];
   for (const source of linkedExilePlaySources(state)) {
     if (source.turnPlayer !== undefined) continue;
+    // CR 118.9 (Valgavoth): a land is no spell and pays no mana cost either way.
+    if (!asLand && life !== undefined && (source.lifeForMana === true) !== life) continue;
     // CR 607.2a, 406.3 (Shared Fate): the holder is the player who exiled the card, whoever controls the permanent.
     if (source.byExiler === true) {
       if (obj.exiledBy !== seat) continue;
@@ -88,8 +92,14 @@ function ownPermissionSource(
 }
 
 /** Whether a permission `seat` has lets them play `obj` (see `ownPermissionSource`). */
-function ownPermission(state: GameState, seat: SeatId, obj: GameObject, asLand: boolean): boolean {
-  return ownPermissionSource(state, seat, obj, asLand) !== null;
+function ownPermission(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+  asLand: boolean,
+  life: boolean,
+): boolean {
+  return ownPermissionSource(state, seat, obj, asLand, life) !== null;
 }
 
 /** The permanent with a `turnPlayer` permission that lets `seat` play `obj` now (it is their turn, they are in the game and have not used the permission this turn), or null. */
@@ -111,9 +121,14 @@ export function linkedExilePlayPermitted(
   seat: SeatId,
   obj: GameObject,
   asLand = false,
+  /** A spell cast by paying life equal to its mana value, the alternative cost `lifeForMana` (CR 118.9). */
+  life = false,
 ): boolean {
   if (obj.zone !== 'exile') return false;
-  return ownPermission(state, seat, obj, asLand) || turnPlayerSource(state, seat, obj) !== null;
+  return (
+    ownPermission(state, seat, obj, asLand, life) ||
+    (!life && turnPlayerSource(state, seat, obj) !== null)
+  );
 }
 
 /**

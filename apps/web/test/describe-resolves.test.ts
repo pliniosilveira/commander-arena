@@ -79,7 +79,7 @@ test('an ability that resolves is named as the ability of its source', () => {
 
 test('a countered or fizzled object, a permanent spell and an object still waiting are not "resolves"', () => {
   const countered = [
-    { kind: 'countered', object: 'o1' },
+    { kind: 'countered', object: 'o1', by: 1 },
     { kind: 'zoneChanged', from: 'o1', to: 'o1', fromZone: 'stack', toZone: 'graveyard' },
   ] as unknown as GameEvent[];
   expect(

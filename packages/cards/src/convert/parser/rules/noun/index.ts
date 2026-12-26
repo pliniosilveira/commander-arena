@@ -523,6 +523,7 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
     'target creature spell with mana value 3 or less',
     // Dawn Charm (CR 115.1, 601.2c): a spell with a chosen target that is the player the counterspell belongs to.
     'target spell that targets you',
+    'target spell that targets a permanent you control',
     'target creature spell that targets you',
     // Frontline Medic (CR 107.3, 202.1): a spell whose mana cost has an {X}.
     'target spell with {X} in its mana cost',
@@ -581,6 +582,21 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
           ok: true,
           value: { ...head.value[1], targetsYou: true as const },
           pos: aimedAtYou.pos,
+        };
+      }
+      // Rebuff the Wicked (CR 115.1, 601.2c): "that targets a permanent you control", at least one chosen target of the spell is one; the engine's `targetsObject`.
+      const aimedAtMine = pattern(/ that targets a permanent you control(?![\p{L}\p{N}'’])/iu)(
+        ctx,
+        head.pos,
+      );
+      if (aimedAtMine.ok) {
+        return {
+          ok: true,
+          value: {
+            ...head.value[1],
+            targets: { zone: 'battlefield' as const, controller: 'you' as const, raw: 'permanent' },
+          },
+          pos: aimedAtMine.pos,
         };
       }
       // Frontline Medic (CR 107.3): "with {X} in its mana cost", the engine's `xInManaCost` of the spell on the stack.

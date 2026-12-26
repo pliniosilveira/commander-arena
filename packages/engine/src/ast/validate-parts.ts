@@ -10133,6 +10133,13 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer' (or 'you' of a target on the battlefield or of the attached permanent)",
         );
       }
+      if (c.notSourceCard !== undefined && (c.notSourceCard !== true || ofKind !== 'moved')) {
+        issue(
+          out,
+          `${path}.notSourceCard`,
+          'notSourceCard is true when present, with a moved reference',
+        );
+      }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.
       if (
         c.inZone !== undefined &&

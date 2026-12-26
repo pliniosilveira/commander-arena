@@ -1203,6 +1203,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cast-from-graveyard': asIs,
   'replacement.would-die': asIs,
   'replacement.exile-instead-of-opponent-graveyard': asIs,
+  'replacement.exile-linked-instead-of-opponent-graveyard': asIs,
   'replacement.exile-instead-of-own-graveyard': asIs,
   'replacement.life-loss-double': asIs,
   'replacement.shuffle-into-library-instead-of-own-graveyard': asIs,
@@ -1534,6 +1535,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.player-attacks-one-or-more-opponents': whenever,
   'trigger.unblocked-opponent-attackers': whenever,
   'trigger.player-chooses-targets': whenever,
+  'trigger.you-counter-a-spell': whenever,
   'trigger.creature-blocks-self': whenever,
   'trigger.creature-deals-damage-to-self': whenever,
   'trigger.becomes-blocked-by': whenever,
@@ -2000,6 +2002,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'condition.put-this-way': spell(
     (e) => `You may put a land card from your hand onto the battlefield. If ${e}, you gain 4 life.`,
+  ),
+  'condition.another-returned-this-way': spell(
+    (e) => `Return a land you control to its owner's hand. If ${e}, you gain 4 life.`,
   ),
   'condition.exiled-this-way': spell(
     (e) => `Exile target card from a graveyard. If ${e}, draw a card.`,
@@ -2736,6 +2741,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile-lands': asIs,
   'static.play-linked-exile-spells': asIs,
   'static.play-linked-exile': asIs,
+  'static.play-linked-exile-for-life': asIs,
   'static.play-linked-exile-lands-and-spells': asIs,
   'static.play-linked-exile-each-turn': asIs,
   'static.cast-linked-exile-creatures-removing-counters': asIs,

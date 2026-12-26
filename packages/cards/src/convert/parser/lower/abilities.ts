@@ -2503,6 +2503,15 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'exileInsteadOfOpponentGraveyard', counter: 'void' });
   }
+  // Valgavoth (CR 614.1a, 607.2a): "If a card you didn't control would be put into an opponent's graveyard from anywhere, exile it instead."
+  if (event.verb === 'wouldExileLinkedInsteadOfOpponentGraveyard') {
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:exileLinkedInsteadOfOpponentGraveyard',
+    ]);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'exileLinkedInsteadOfOpponentGraveyard' });
+  }
   // Hades, Sorcerer of Eld (CR 614.1a, 400.3, 111.1): "If a card or token would be put into your graveyard from anywhere, exile it instead."
   if (event.verb === 'wouldExileInsteadOfYourGraveyard') {
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
@@ -3084,6 +3093,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:entersWithCounters',
   'replacement:wouldDie',
   'replacement:exileInsteadOfOpponentGraveyard',
+  'replacement:exileLinkedInsteadOfOpponentGraveyard',
   'replacement:exileUncycledCyclingCardInsteadOfGraveyard',
   'replacement:exileInsteadOfGraveyard',
   'replacement:shuffleIntoLibraryInsteadOfGraveyard',

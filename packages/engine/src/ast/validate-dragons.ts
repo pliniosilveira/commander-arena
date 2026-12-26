@@ -58,6 +58,8 @@ export function checkDragonsEffect(
         const owner = kindOf(e.from);
         if (
           owner !== 'target' &&
+          // Ulamog, the Ceaseless Hunger (CR 508.5): "defending player exiles the top twenty cards of their library", in an attack trigger (checked for the whole ability).
+          owner !== 'defendingPlayer' &&
           owner !== 'eachPlayer' &&
           owner !== 'triggerPlayer' &&
           owner !== 'chosenPlayer' &&
@@ -79,7 +81,7 @@ export function checkDragonsEffect(
           issue(
             out,
             `${path}.from`,
-            "the library whose top cards are exiled is a target, each player's ('eachPlayer'), each opponent's ('eachOpponent'), the player of the event ('triggerPlayer'), the controller of the spell that caused the trigger, the owner of the permanent it is about or the opponents a batch damaged ('triggerDamagedPlayers')",
+            "the library whose top cards are exiled is a target, each player's ('eachPlayer'), each opponent's ('eachOpponent'), the player of the event ('triggerPlayer'), the controller of the spell that caused the trigger, the owner of the permanent it is about, the opponents a batch damaged ('triggerDamagedPlayers') or the defending player ('defendingPlayer')",
           );
         }
       }
@@ -1587,6 +1589,15 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       if (s.mayLook !== undefined && s.mayLook !== true) {
         issue(out, `${path}.mayLook`, 'mayLook must be true when present');
       }
+      if (
+        s.lifeForMana !== undefined &&
+        (s.lifeForMana !== true ||
+          s.turnPlayer !== undefined ||
+          s.byExiler !== undefined ||
+          s.anyManaColor !== undefined)
+      ) {
+        issue(out, `${path}.lifeForMana`, 'lifeForMana is true, for the plain permission only');
+      }
       if (s.turnPlayer !== undefined) {
         const tp = s.turnPlayer as { anyManaColor?: unknown };
         if (typeof tp !== 'object' || tp === null) {
@@ -2271,6 +2282,19 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
       );
     }
   });
+  // CR 508.5: "defending player exiles the top cards of their library" names a player only in a trigger of an attacking creature.
+  face.abilities.forEach((a, i) => {
+    if (!JSON.stringify(a ?? null).includes('"from":{"kind":"defendingPlayer"}')) return;
+    const inner = a?.kind === 'static' && a.static?.kind === 'grantAbility' ? a.static.ability : a;
+    const kind = inner?.kind === 'triggered' ? inner.trigger?.kind : undefined;
+    if (kind !== 'attacks' && kind !== 'attackBatch' && kind !== 'becomesUnblocked') {
+      issue(
+        out,
+        `${path}.abilities[${i}]`,
+        "the library of 'defendingPlayer' needs a triggered ability of an attacking creature",
+      );
+    }
+  });
   // CR 111.4, 113.1 (Wake the Dragon): a token a spell creates has abilities of its own, triggered ones too: they are checked as the abilities they are, and the words of the
   // spell are read without them.
   const withoutTokenAbilities = (value: unknown): string =>
@@ -2294,6 +2318,7 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
     spell.includes('"controller":"triggerAttackedPlayer"') ||
     spell.includes('"controller":"defendingPlayer"') ||
     spell.includes('"owner":{"kind":"defendingPlayer"}') ||
+    spell.includes('"from":{"kind":"defendingPlayer"}') ||
     spell.includes('"notRepeatedThisTurn"') ||
     spell.includes('"notRepeatedBySource"')
   ) {

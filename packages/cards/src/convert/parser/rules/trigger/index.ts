@@ -140,6 +140,7 @@ import {
 import { SUSPECT_TRIGGER_RULES } from './suspect';
 import { TEN_MOM_TRIGGER_RULES } from './ten-mom';
 import { TIMEY_TRIGGER_RULES, TRIGGER_SELF_UNTAPPED_IN_UNTAP_STEP } from './timey';
+import { TOP1500_G6_TRIGGER_RULES } from './top1500-g6';
 import { TOTAL_POWER_TRIGGER_RULES } from './total-power';
 import { TRANSFORMS_TRIGGER_RULES } from './transforms';
 import { TROYAN2_TRIGGER_RULES } from './troyan2';
@@ -2608,6 +2609,7 @@ export const TRIGGER_RULES = [
   ...MARDU_SURGE_TRIGGER_RULES,
   ...SUSPECT_TRIGGER_RULES,
   ...UNBLOCKED_TRIGGER_RULES,
+  ...TOP1500_G6_TRIGGER_RULES,
   // Extraction Integrant (CR 509.3d): "a creature blocks ~".
   ...BLOCKED_BY_TRIGGER_RULES,
   ...CREATURE_DEALS_DAMAGE_TO_SELF_TRIGGER_RULES,

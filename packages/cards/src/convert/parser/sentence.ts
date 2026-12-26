@@ -145,6 +145,7 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.gift-promised',
   // Stage P37 (D-180): "If you put a Cave onto the battlefield this way, you gain 4 life."
   'condition.put-this-way',
+  'condition.another-returned-this-way',
   // Issue 159 (Liliana, Untouched by Death): "If at least one Zombie card is milled this way, each opponent loses 2 life."
   'condition.milled-this-way',
   // Predict (CR 201.4, 701.17a): "If a card with the chosen name was milled this way, you draw two cards."

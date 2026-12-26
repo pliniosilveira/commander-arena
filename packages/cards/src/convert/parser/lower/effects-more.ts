@@ -252,6 +252,12 @@ export const SEARCH: Lowering<IrClause, Effects> = {
       const amount = lowerAmount({ kind: 'x', span: cards.span }, ctx, clause.rule);
       if (!amount.ok) return amount;
       limit = amount.value;
+    } else if (atMostX === true && ctx.entersX && ctx.xIs === null && totalMV === undefined) {
+      // CR 107.3m (Invasion of Ikoria): in the permanent's own enters trigger, the X of the spell it came from.
+      const missing = missingFeatures(['selector:manaValueAtMost', 'amount:enteredX']);
+      if (missing.length > 0)
+        return { ok: false, needs: missing, at: cards.span, rule: cards.rule };
+      limit = { kind: 'enteredX' };
     } else if (atMostX === true) {
       if (ctx.owner !== 'spell' || ctx.xIs !== null || totalMV !== undefined) {
         return failure(clause);

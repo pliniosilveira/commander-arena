@@ -483,6 +483,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const what = subjectPhrase(trigger.what, ctx);
       return what === null ? null : `Whenever ${what} dies`;
     }
+    case 'countersSpell':
+      // CR 701.6a (Baral, Chief of Compliance).
+      return 'Whenever a spell or ability you control counters a spell';
     case 'destroyedByEffect': {
       // CR 701.8a: the spell or ability of that player destroyed it.
       const what = subjectPhrase(trigger.what, ctx);
