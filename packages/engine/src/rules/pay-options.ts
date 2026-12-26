@@ -32,6 +32,7 @@ import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { unmaskBeforeTap } from './masked';
+import { nextSpellConvoke } from './next-spell';
 import { moveObject } from './zones';
 
 export type PayMechanism = 'convoke' | 'improvise' | 'delve' | 'waterbend';
@@ -53,13 +54,18 @@ export function payMechanismsOf(
   state: GameState,
   spell: GameObject,
   face: CardFace | null,
+  seat: SeatId = controllerOf(state, spell),
 ): PayMechanism[] {
   const has = (abilities: readonly Ability[], m: PayMechanism): boolean =>
     abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === m);
   const printed = face?.abilities ?? [];
   const given = derive(state, spell).abilities;
   return PAY_MECHANISMS.filter((m) =>
-    m === 'waterbend' ? spell.stack?.waterbent === true : has(printed, m) || has(given, m),
+    m === 'waterbend'
+      ? spell.stack?.waterbent === true
+      : has(printed, m) ||
+        has(given, m) ||
+        (m === 'convoke' && nextSpellConvoke(state, seat, spell)),
   );
 }
 

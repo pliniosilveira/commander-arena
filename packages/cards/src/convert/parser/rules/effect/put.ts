@@ -103,6 +103,15 @@ const PUT_LIBRARY: Parser<Put> = choice(
       to: zone('bottom', 'owner', where.span),
     }),
   ),
+  // Time Reaper (CR 406.3, 108.3): a face-up exiled card of the player, to the bottom of that player's library, which is its owner's.
+  map(
+    sequence(
+      literal('put '),
+      operands(['noun.target-face-up-card-they-own-in-exile'], RULE),
+      spanned(sequence(literal(' on the bottom of their library'))),
+    ),
+    ([, objects, where]): Put => ({ objects, to: zone('bottom', 'owner', where.span) }),
+  ),
   // Bow of Nylea (CR 401.4): cards from your own graveyard to the bottom of your library "in any order": you arrange them there.
   map(
     sequence(
@@ -186,6 +195,7 @@ export const EFFECT_PUT_LIBRARY = defineRule<Clauses>({
     'put target artifact card from your graveyard on top of your library',
     "put target card from a graveyard on top of its owner's library",
     "put target creature card from an opponent's graveyard on the bottom of its owner's library",
+    'put target face-up card they own in exile on the bottom of their library',
     "put all creatures on the bottom of their owners' libraries",
     'put all artifacts on the bottom of their owners’ libraries',
     // Bow of Nylea (CR 401.4): the owner arranges the cards at the bottom.

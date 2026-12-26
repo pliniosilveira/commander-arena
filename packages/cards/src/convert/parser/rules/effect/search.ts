@@ -599,7 +599,16 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       const tail = tailFor(cards, true, amount !== null || counted || limit !== null)(ctx, after);
       if (!tail.ok) return tail;
       // Issue 104: with several zones the card is put at once, one card, with no shuffle in the sentence. Tower Winder (CR 701.20a): it may be revealed.
-      if (zones !== null && (tail.value.shuffle.value || cards.plural || amount !== null)) {
+      // The Five Doctors (CR 701.23): "up to five ... cards, reveal them, and put them into your hand": several cards of several zones go to the hand at once.
+      const severalToHand =
+        cards.upTo &&
+        cards.count?.kind === 'number' &&
+        tail.value.destinations.items.length === 1 &&
+        tail.value.destinations.items[0]?.zone === 'hand';
+      if (
+        zones !== null &&
+        (tail.value.shuffle.value || (cards.plural && !severalToHand) || amount !== null)
+      ) {
         return fail(ctx, pos);
       }
       // A card cast is one found in the library: not with several zones.

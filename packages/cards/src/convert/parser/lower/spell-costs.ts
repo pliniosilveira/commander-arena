@@ -771,7 +771,12 @@ export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering |
   if (blocked.length > 0) return failure(ability, blocked);
   const entry: AlternativeCost =
     kind === 'escape'
-      ? { kind, cost: [cost.value], exile }
+      ? {
+          kind,
+          cost: [cost.value],
+          exile,
+          ...(ability.exilesLand === true ? { exilePermanent: { types: ['land'] as const } } : {}),
+        }
       : kind === 'impending' || kind === 'awaken'
         ? { kind, cost: [cost.value], counters: exile }
         : kind === 'blitz'

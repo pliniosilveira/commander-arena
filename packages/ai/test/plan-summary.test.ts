@@ -56,3 +56,20 @@ describe('the mana the seat can make now', () => {
     expect([...summarize(view, view.pending).manaNow].sort()).toEqual(['G', 'W']);
   });
 });
+
+describe("a spell that can't be countered", () => {
+  test('is marked on the stack, so a planner does not aim a counter at it (CR 101.2)', () => {
+    const g = scenario()
+      .seat(0)
+      .hand('Grizzly Bears')
+      .battlefield('Forest', 'Forest', 'SYNTHETIC Rhythm of the Wild')
+      .library('Forest', { count: 5 })
+      .seat(1)
+      .library('Forest', { count: 5 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast('Grizzly Bears', { pay: true });
+    const view = g.view(1);
+    expect(summarize(view, view.pending).stack[0]?.cantBeCountered).toBe(true);
+  });
+});

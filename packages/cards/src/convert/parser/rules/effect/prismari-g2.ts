@@ -10,7 +10,7 @@
  * - `effect.exile-copy-cast`: "Exile up to one target instant or sorcery card from your graveyard and copy it. You may cast the copy without paying its mana cost." (CR 707.12, 608.2g): the two
  *   sentences of one instruction, joined by `segment.ts`. The engine's `exile` of the target and `copyCardAndCast` of the card exiled.
  */
-import { fail, literal, map, optional, pattern, sequence } from '../../combinators';
+import { choice, fail, literal, map, optional, pattern, sequence } from '../../combinators';
 import type {
   IrAmount,
   IrBasePt,
@@ -434,7 +434,7 @@ export const EFFECT_LEAD_BECOMES_LAND_CREATURE = defineRule<Clauses>({
 
 /**
  * `effect.switch-self-pt`: "Switch ~'s power and toughness until end of turn" (Wandering Fumarole's granted ability; CR 613.4d, 611.2a, 514.2): the object's own power and toughness are
- * switched until the turn ends, a layer 7d effect (the engine's `switchPt`). Only `~` itself, only "until end of turn". Not read: another subject, a missing or other duration, "its",
+ * switched until the turn ends, a layer 7d effect (the engine's `switchPt`). `~` itself or "each creature" (Reverse the Polarity), only "until end of turn". Not read: another subject, a missing or other duration, "its",
  * a target.
  */
 export const EFFECT_SWITCH_SELF_PT = defineRule<Clauses>({
@@ -449,6 +449,7 @@ export const EFFECT_SWITCH_SELF_PT = defineRule<Clauses>({
   examples: [
     "switch ~'s power and toughness until end of turn",
     'Switch ~’s power and toughness until end of turn',
+    "switch each creature's power and toughness until end of turn",
   ],
   rejects: [
     "switch ~'s power and toughness",
@@ -461,18 +462,34 @@ export const EFFECT_SWITCH_SELF_PT = defineRule<Clauses>({
     const r = sequence(
       literal('switch '),
       // Read here and not as `noun.self`: the rules of the noun family are found by the word they start with, and "~'s" is not "~".
-      map(
-        spanned(literal('~')),
-        ({ span }): IrNoun => ({
-          kind: 'noun',
-          det: 'self',
-          filter: { raw: '~' },
-          upTo: false,
-          plural: false,
-          other: false,
-          span,
-          rule: 'effect.switch-self-pt',
-        }),
+      choice(
+        map(
+          spanned(literal('~')),
+          ({ span }): IrNoun => ({
+            kind: 'noun',
+            det: 'self',
+            filter: { raw: '~' },
+            upTo: false,
+            plural: false,
+            other: false,
+            span,
+            rule: 'effect.switch-self-pt',
+          }),
+        ),
+        // Reverse the Polarity: every creature.
+        map(
+          spanned(literal('each creature')),
+          ({ span }): IrNoun => ({
+            kind: 'noun',
+            det: 'each',
+            filter: { zone: 'battlefield', types: ['creature'], raw: 'each creature' },
+            upTo: false,
+            plural: false,
+            other: false,
+            span,
+            rule: 'effect.switch-self-pt',
+          }),
+        ),
       ),
       pattern(/['’]s power and toughness /iu),
       family<IrDuration>('duration', { only: ['duration.until-end-of-turn'] }),

@@ -150,7 +150,7 @@ export function withRequiredBlocks(
   d: DeclareBlockersDecision,
   blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
 ): { blocker: ObjectId; attacker: ObjectId }[] {
-  const kept = completeRequiredBlocks(d, blocks);
+  const kept = givingWay(d, blocks);
   // CR 509.1c (Treeshaker Chimera): a creature able to block a lure must block it, so a block the agent chose elsewhere for such a creature may have to give way:
   // the declaration that moves those creatures is used when it obeys more requirements.
   const lures = new Set(
@@ -177,6 +177,42 @@ export function withRequiredBlocks(
   return moved.score > kept.score ? moved.blocks : kept.blocks;
 }
 
+/**
+ * CR 509.1c: when an attacker that must be blocked (or blocked by one of a group) is left without its block, a creature the agent sent elsewhere gives way to it: one
+ * chosen block at a time first, then every one by a creature that could block it. The first declaration that obeys the most requirements is used.
+ */
+function givingWay(
+  d: DeclareBlockersDecision,
+  blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
+): ReturnType<typeof completeRequiredBlocks> {
+  let best = completeRequiredBlocks(d, blocks);
+  const unmet = new Set(
+    d.attackers
+      .filter((a) => {
+        const by = best.blocks.filter((b) => b.attacker === a.attacker).map((b) => b.blocker);
+        return (
+          (a.mustBeBlocked === true && by.length === 0) ||
+          a.mustBeBlockedBy?.some((ids) => !ids.some((id) => by.includes(id))) === true
+        );
+      })
+      .map((a) => a.attacker),
+  );
+  if (unmet.size === 0) return best;
+  const movable = blocks.filter(
+    (b) =>
+      !unmet.has(b.attacker) &&
+      d.candidates.some((c) => c.blocker === b.blocker && c.canBlock.some((a) => unmet.has(a))),
+  );
+  for (const leave of [...movable.map((b) => [b]), movable]) {
+    const moved = completeRequiredBlocks(
+      d,
+      blocks.filter((b) => !leave.includes(b)),
+    );
+    if (moved.score > best.score) best = moved;
+  }
+  return best;
+}
+
 /** Whether blocking with `blocker` costs mana (CR 509.1d): the decision's `blockCost` names it, or names every candidate. */
 export function paysToBlock(d: DeclareBlockersDecision, blocker: ObjectId): boolean {
   const cost = d.blockCost;
@@ -195,7 +231,12 @@ function completeRequiredBlocks(
   const d = { ...all, candidates: all.candidates.filter((c) => !paysToBlock(all, c.blocker)) };
   if (
     d.candidates.length === 0 ||
-    (!d.attackers.some((a) => a.mustBeBlocked === true || a.mustBeBlockedByAll === true) &&
+    (!d.attackers.some(
+      (a) =>
+        a.mustBeBlocked === true ||
+        a.mustBeBlockedByAll === true ||
+        a.mustBeBlockedBy !== undefined,
+    ) &&
       !d.candidates.some((c) => c.mustBlock === true || c.mustBlockAttackers !== undefined))
   ) {
     return { blocks: [...blocks], score: 0 };
@@ -220,6 +261,14 @@ function completeRequiredBlocks(
   const specificMet = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     assignment.reduce((n, b) => n + specific(b), 0);
   const specificTotal = d.candidates.reduce((n, c) => n + (c.mustBlockAttackers?.length ?? 0), 0);
+  // CR 509.1c ("must be blocked by a Dalek if able"): one requirement for each listed group of creatures.
+  const needs = d.attackers.flatMap((a) =>
+    (a.mustBeBlockedBy ?? []).map((ids) => ({ attacker: a.attacker, ids })),
+  );
+  const needsMet = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
+    needs.map((n) =>
+      assignment.some((b) => b.attacker === n.attacker && n.ids.includes(b.blocker)),
+    );
   const score = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     requiredAttackers.filter(
       (a) => assignment.filter((b) => b.attacker === a.attacker).length >= a.minBlockers,
@@ -228,6 +277,7 @@ function completeRequiredBlocks(
       (c) => c.mustBlock === true && assignment.some((b) => b.blocker === c.blocker),
     ).length +
     assignment.filter((b) => lures.has(b.attacker)).length +
+    needsMet(assignment).filter((met) => met).length +
     specificMet(assignment);
   const valid = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     new Set(assignment.map((b) => b.blocker)).size <= (d.maxBlockers ?? Number.POSITIVE_INFINITY) &&
@@ -239,7 +289,11 @@ function completeRequiredBlocks(
       );
     });
   const total =
-    requiredAttackers.length + requiredBlockers.length + lureRequirements + specificTotal;
+    requiredAttackers.length +
+    requiredBlockers.length +
+    lureRequirements +
+    specificTotal +
+    needs.length;
   const fixedCounts = new Map<ObjectId, number>();
   for (const block of fixed)
     fixedCounts.set(block.attacker, (fixedCounts.get(block.attacker) ?? 0) + 1);
@@ -262,6 +316,7 @@ function completeRequiredBlocks(
         c.canBlock.some(
           (attacker) =>
             requiredAttackers.some((a) => a.attacker === attacker) ||
+            needs.some((n) => n.attacker === attacker) ||
             lures.has(attacker) ||
             supportTargets.has(attacker),
         )),
@@ -278,7 +333,7 @@ function completeRequiredBlocks(
       .map((attacker) => assignment.filter((b) => b.attacker === attacker).length)
       .join(
         ',',
-      )}|${requiredBlockers.filter((c) => assignment.some((b) => b.blocker === c.blocker)).length}|${specificMet(assignment)}|${assignment.length}`;
+      )}|${requiredBlockers.filter((c) => assignment.some((b) => b.blocker === c.blocker)).length}|${specificMet(assignment)}|${needsMet(assignment).map(Number).join('')}|${assignment.length}`;
     if (visited.has(key)) return;
     visited.add(key);
     if (index === free.length) {

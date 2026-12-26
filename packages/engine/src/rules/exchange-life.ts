@@ -12,7 +12,7 @@ import type { ChosenTarget, ContinuousEffect, GameState } from '../state/types';
 import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
 import { gainLifeOf, loseLifeOf } from './effect-support';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked, lifeTotalIsLocked } from './player-lock';
 import { cannotGainLife } from './player-protection';
 import { resolveObjects, resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
@@ -42,6 +42,7 @@ export function runExchangeLifeWithPt(
   // CR 119.7, 119.8: a player who can't gain life can't be given a higher life total, and one whose life total can't change can't be given another.
   if (delta > 0 && cannotGainLife(state, seat)) return done(state);
   if (delta !== 0 && lifeTotalIsLocked(state, seat)) return done(state);
+  if (delta < 0 && lifeLossIsLocked(state, seat)) return done(state);
 
   let next = state;
   const events: GameEvent[] = [];

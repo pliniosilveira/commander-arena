@@ -48,6 +48,8 @@ function numberCompare(wide = false): Parser<IrComparison> {
   );
 }
 
+const AS_TURN_BEGAN = /you were the monarch as the turn began(?![\p{L}\p{N}])/iu;
+
 const DESIGNATION =
   /(?:(you(?:['’]re| are)(?: not)?|you aren['’]t|an opponent is|a player is) the monarch|(you have|you don['’]t have|an opponent has|a player has) the city['’]s blessing|(you have|you don['’]t have|an opponent has|a player has) the initiative|(there is no) monarch|(you have|you don['’]t have|an opponent has|a player has) an enduring story)(?![\p{L}\p{N}])/iu;
 
@@ -92,6 +94,7 @@ export const CONDITION_DESIGNATION = defineRule<IrCondition>({
     // Sarevok's Tome (CR 726.1): the initiative.
     'you have the initiative',
     'an opponent has the initiative',
+    'you were the monarch as the turn began',
     "you don't have the initiative",
     // Archivist of Gondor, Crown of Gondor (CR 725.1, 603.4): nobody is the monarch, the negation of "a player is the monarch".
     'there is no monarch',
@@ -123,6 +126,27 @@ export const CONDITION_DESIGNATION = defineRule<IrCondition>({
     'the initiative',
   ],
   parse: (ctx, pos) => {
+    // "you were the monarch as the turn began" (Knights of the Black Rose): the holder when the turn started.
+    const began = spanned(pattern(AS_TURN_BEGAN))(ctx, pos);
+    if (began.ok) {
+      const who: IrNoun = {
+        kind: 'noun',
+        det: 'you',
+        filter: { raw: 'you' },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: began.value.span,
+        rule: 'condition.designation',
+      };
+      const value = condition('condition.designation', pos, began.pos, {
+        kind: 'designation',
+        who,
+        designation: 'monarch',
+        asTurnBegan: true,
+      });
+      return { ok: true, value, pos: began.pos };
+    }
     const r = spanned(pattern(DESIGNATION))(ctx, pos);
     if (!r.ok) return r;
     const blessing = r.value.value[2] !== undefined;

@@ -10,6 +10,7 @@
  *   all abilities". It goes on the opponent's best thing, a creature the damage kills first.
  * - help: counters, a pump or keyword gain, untap, life gain, draw, attaching, putting a card onto
  *   the battlefield. It goes on the agent's own best creature (a tapped one for untap).
+ * - regain: a card returned from a graveyard to its owner's hand. It is the agent's own best card, by what it can cast.
  * When only the wrong side is legal for a slot that must be filled, the agent does the least harm:
  * its own weakest permanent for a harmful ability, the opponent's weakest for a helpful one. A slot
  * that may stay empty ("up to one") is left empty rather than aimed at the wrong side.
@@ -19,11 +20,13 @@ import {
   type ChosenTarget,
   type Effect,
   type GameView,
+  type ObjectView,
   type PtAmount,
   type StackAbility,
   type TargetsDecision,
 } from '@commander-arena/engine';
 import { findObject, isCreature, manaValueOf, powerOf, toughnessOf } from './casual-view';
+import { hasAllItsLands, landsInPlay, onlyALand } from './spare-lands';
 
 type Stance = 'help' | 'harm';
 
@@ -47,6 +50,8 @@ export interface SlotPlan {
   readonly cast?: true;
   /** "Tap target creature": a creature that is tapped already is the last one to aim at, since tapping it does nothing. */
   readonly tap?: true;
+  /** The effect returns the target to its owner's hand: from a graveyard that is a gain for the owner, from the battlefield a loss. */
+  readonly regain?: true;
   /** "... without paying its mana cost" (`castCard.free`): the card is cast for nothing, so the mana at hand is no limit, and the dearest card is the best. */
   readonly free?: true;
 }
@@ -155,8 +160,10 @@ export function planFor(effect: Effect, id: string): SlotPlan | null {
         : null;
     case 'moveToZone':
       // A card put onto the battlefield is a gain (a creature from a graveyard); the other moves
-      // take something away from whoever has it.
-      return isTarget(effect.objects, id) ? (effect.to === 'battlefield' ? help() : harm()) : null;
+      // take something away from whoever has it, except a card a graveyard gives back to the hand.
+      if (!isTarget(effect.objects, id)) return null;
+      if (effect.to === 'hand') return { ...harm(), regain: true };
+      return effect.to === 'battlefield' ? help() : harm();
     case 'attach':
       return isTarget(effect.to, id) ? help() : null;
     case 'unattach':
@@ -185,6 +192,9 @@ function score(view: GameView, t: ChosenTarget, plan: SlotPlan): number {
   const o = findObject(view, t.id);
   if (o === undefined) return -1;
   if (plan.battlefieldOnly === true && !view.battlefield.some((b) => b.id === t.id)) return -1;
+  if (plan.regain === true && o.zone === 'graveyard') {
+    return o.owner === view.viewer ? regainValue(view, o) : -1;
+  }
   const theirs = o.controller !== view.viewer;
   if (theirs !== wantsOpponent) {
     // The wrong side: the least valuable permanent does the least harm.
@@ -200,6 +210,19 @@ function score(view: GameView, t: ChosenTarget, plan: SlotPlan): number {
   if (plan.tap === true && o.tapped) return 1 + powerOf(o) / 100;
   return plan.untap && o.tapped ? value + 5 : value;
 }
+
+/**
+ * What a card of the agent's graveyard is worth back in its hand: more the more mana it costs, while the lands in play (and
+ * `WITHIN_REACH` more) cast it; a card out of reach, or a land with all the lands the agent needs, least.
+ */
+function regainValue(view: GameView, o: ObjectView): number {
+  if (onlyALand(o) && hasAllItsLands(view)) return 0;
+  const cost = manaValueOf(o);
+  return cost > landsInPlay(view) + WITHIN_REACH ? 1 : 2 + cost / 100;
+}
+
+/** The land drops a returned card may wait for. */
+const WITHIN_REACH = 1;
 
 /** The mana the agent has now: its untapped lands and the mana in its pool (a count, the colors of the card are not read: the engine asks only about a card it could pay for). */
 function manaAvailable(view: GameView): number {

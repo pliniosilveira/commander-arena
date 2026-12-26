@@ -33,6 +33,17 @@ const LAND_TYPE_PLURAL: Parser<IrFilter> = (ctx, pos) => {
 function typesAndSubtypesOnly(filter: IrFilter): boolean {
   const { raw: _raw, zone, types, subtypes, token, ...rest } = filter;
   void _raw;
+  // Banish to Another Universe (CR 700.6, 702.41a): "historic permanents", the word alone; the lowering says artifacts, legendary permanents and Sagas.
+  const { historic, ...bare } = rest;
+  if (historic === true) {
+    return (
+      (zone === undefined || zone === 'battlefield') &&
+      Object.keys(bare).length === 0 &&
+      (types?.length ?? 0) === 0 &&
+      (subtypes?.length ?? 0) === 0 &&
+      token === undefined
+    );
+  }
   return (
     (zone === undefined || zone === 'battlefield') &&
     Object.keys(rest).length === 0 &&

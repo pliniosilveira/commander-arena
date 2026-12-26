@@ -111,7 +111,7 @@ describe('convokers', () => {
       abilities: [
         {
           kind: 'triggered',
-          trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+          trigger: { kind: 'dies', what: { kind: 'this' } },
           effect: connive,
         },
       ],
@@ -119,6 +119,25 @@ describe('convokers', () => {
     expect(
       messages(card).some((m) => m.includes("'convokers' is only valid in the effect of a spell")),
     ).toBe(true);
+  });
+
+  // CR 702.51c (Venerated Loxodon): the permanent remembers the creatures that convoked its spell.
+  test('read in an enters ability it is valid', () => {
+    const card = singleFace({
+      ...base,
+      name: 'SYNTHETIC Test Creature',
+      types: ['creature'],
+      power: 1,
+      toughness: 1,
+      abilities: [
+        {
+          kind: 'triggered',
+          trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+          effect: connive,
+        },
+      ],
+    });
+    expect(messages(card)).toEqual([]);
   });
 });
 

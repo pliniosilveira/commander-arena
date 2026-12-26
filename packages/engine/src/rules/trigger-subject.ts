@@ -161,6 +161,7 @@ export function readsTriggerAttackers(ability: Ability): boolean {
     (JSON.stringify([ability.effect, ability.modes ?? [], ability.targets ?? []]).includes(
       '"attackersGreatestPower"',
     ) ||
+      JSON.stringify([ability.effect, ability.modes ?? []]).includes('"attackersTotalPower"') ||
       // Champions from Beyond: "those creatures" of the attack event.
       JSON.stringify([ability.effect, ability.modes ?? []]).includes('"triggerAttackers"'))
   );

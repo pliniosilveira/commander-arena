@@ -41,7 +41,7 @@ const SPELL_TYPES = choice(
 
 type Change = { readonly keyword: string } | { readonly amount: IrAmount };
 
-const KEYWORD = pattern(new RegExp(`(storm|cascade)${BOUNDARY}`, 'iu'));
+const KEYWORD = pattern(new RegExp(`(storm|cascade|convoke)${BOUNDARY}`, 'iu'));
 /** Saheeli, the Gifted (CR 702.41a): "has affinity for artifacts": the kinds of permanent the engine counts (`nextSpellModifier.affinity`). */
 const AFFINITY = pattern(
   new RegExp(`(affinity for (?:artifacts|creatures|enchantments|lands))${BOUNDARY}`, 'iu'),
@@ -79,6 +79,8 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
     'the next instant or sorcery spell you cast this turn costs {X} less to cast, where X is the number of Wizards you control as this ability resolves',
     'the next instant or sorcery spell you cast this turn has storm',
     'the next instant spell you cast this turn has cascade',
+    // Flockchaser Phantom, Wand of the Worldsoul (CR 702.51a).
+    'the next spell you cast this turn has convoke',
     // Dark Apostle, Sloppity Bilepiper: a spell kind the card types alone cannot say.
     'the next noncreature spell you cast this turn has cascade',
     'the next creature spell you cast this turn has cascade',

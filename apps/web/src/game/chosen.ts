@@ -40,6 +40,7 @@ export function optionText(
     | 'redistributeLife'
     | 'clashOpponent'
     | 'returnUnlessDraw'
+    | 'villainousChoice'
     | 'playerChoice'
     | 'protector'
     | 'chooseOpponent'
@@ -56,17 +57,20 @@ export function optionText(
     | 'manaColor'
     | 'resolvingValue'
     | 'resolvingCounterKind'
+    | 'resolvingCounterChange'
     | 'protectionCardType'
     | 'resolvingCardType'
     | 'resolvingCardName'
     | 'counterPick'
     | 'drawRevealKind'
+    | 'commanderColor'
     | 'sector',
   option: string,
 ): string {
   // D-451: "gains protection from the color of your choice", answered with a color letter.
   if (
     purpose === 'color' ||
+    purpose === 'commanderColor' ||
     purpose === 'protectionColor' ||
     purpose === 'resolvingColor' ||
     purpose === 'manaColor'
@@ -132,6 +136,7 @@ export function purposeNoun(
     | 'redistributeLife'
     | 'clashOpponent'
     | 'returnUnlessDraw'
+    | 'villainousChoice'
     | 'playerChoice'
     | 'protector'
     | 'chooseOpponent'
@@ -144,6 +149,8 @@ export function purposeNoun(
     | 'unleash'
     | 'replacement'
     | 'vote'
+    | 'secretNumber'
+    | 'numberGuess'
     | 'meldOrder'
     | 'mutatePosition'
     | 'protectionColor'
@@ -151,14 +158,17 @@ export function purposeNoun(
     | 'manaColor'
     | 'resolvingValue'
     | 'resolvingCounterKind'
+    | 'resolvingCounterChange'
     | 'protectionCardType'
     | 'resolvingCardType'
     | 'resolvingCardName'
     | 'counterPick'
     | 'drawRevealKind'
+    | 'commanderColor'
     | 'sector',
 ): string {
   if (purpose === 'sector') return 'sector';
+  if (purpose === 'commanderColor') return 'color';
   if (purpose === 'drawRevealKind') return 'land or nonland';
   if (purpose === 'counterPick') return 'counter';
   if (purpose === 'meldOrder') return 'order of the cards';
@@ -169,9 +179,11 @@ export function purposeNoun(
   if (purpose === 'resolvingCardType') return 'permanent type';
   if (purpose === 'resolvingValue') return 'mana value';
   if (purpose === 'resolvingCounterKind') return 'kind of counter';
+  if (purpose === 'resolvingCounterChange') return 'counter change';
   if (purpose === 'riot') return 'riot choice';
   if (purpose === 'unleash') return 'unleash choice';
   if (purpose === 'vote') return 'vote';
+  if (purpose === 'secretNumber' || purpose === 'numberGuess') return 'number';
   if (purpose === 'replacement') return 'effect to apply first';
   if (purpose === 'attackTarget') return 'player or permanent to attack';
   if (purpose === 'assignOpponent') return 'opponent to gain control';
@@ -190,6 +202,7 @@ export function purposeNoun(
   if (purpose === 'dungeon') return 'dungeon';
   if (purpose === 'option' || purpose === 'eachPlayerOption' || purpose === 'effect')
     return 'option';
+  if (purpose === 'villainousChoice') return 'option';
   if (purpose === 'cardType') return 'card type';
   if (purpose === 'planeswalkerType') return 'planeswalker type';
   if (purpose === 'lifePaid') return 'amount of life to pay';
@@ -210,9 +223,21 @@ export interface ChosenLabel {
 }
 
 /** The choice made as the permanent entered, or null when it made none (`ObjectView.chosen`). */
-export function chosenLabel(object: Pick<ObjectView, 'chosen'>): ChosenLabel | null {
-  const { chosen } = object;
+export function chosenLabel(
+  object: Pick<ObjectView, 'chosen' | 'commanderColor'>,
+): ChosenLabel | null {
+  const { chosen, commanderColor } = object;
+  // CR 903.4b: the color of a commander, chosen before the game began.
+  if (chosen === undefined && commanderColor !== undefined) {
+    const name = colorName(commanderColor);
+    return { short: name, title: `Color chosen before the game: ${name}`, heading: 'Chosen color' };
+  }
   if (chosen === undefined) return null;
+  // CR 607.2d (Psychic Paper): the card name and creature type an Equipment chose as it became attached.
+  if (chosen.cardName !== undefined && chosen.creatureType !== undefined) {
+    const both = `${chosen.cardName}, ${chosen.creatureType}`;
+    return { short: both, title: `Chosen name and type: ${both}`, heading: 'Chosen name and type' };
+  }
   if (chosen.creatureType !== undefined) {
     return {
       short: chosen.creatureType,

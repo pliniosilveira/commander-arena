@@ -21,6 +21,8 @@ const CONDITIONAL_STATICS: readonly StaticEffect['kind'][] = [
   'loseKeyword',
   'grantAbility',
   'restriction',
+  // CR 509.1c (Ace's Baseball Bat): the requirement a restriction is, with the creatures that obey it.
+  'mustBeBlockedBy',
   // CR 615.1, 700.8c (Multiclass Baldric): "As long as you have a full party, prevent all damage that would be dealt to equipped creature": read where the damage is dealt (`rules/prevention.ts`).
   'preventDamageToThis',
   // D-133: read where the attackers are declared, with `evaluateCondition` (`rules/attack-tax.ts`).
@@ -382,6 +384,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'thisInCombat': // CR 506.4 (Tromokratis): the combat in progress, which no layer changes
     case 'defendingPlayerControlsMostCreatures': // CR 508.5 (Hooded Horror): the combat, control (layer 2) and card types (layer 4)
     case 'attackingAlone': // CR 506.5 (Security Bypass): the combat in progress, which no layer changes
+    case 'attachedIsAttacking': // CR 508.1 (Ace's Baseball Bat): the same
     case 'attachedControlledByAnother': // CR 613.1b (Dog Umbra): control, settled in layer 2 before the layers a static ability with it applies in
     case 'lifeGainedAndLostThisTurn': // D-593: both turn-log reads
     case 'castFromGraveyardThisTurn': // Issue 159: the turn log, which no layer changes

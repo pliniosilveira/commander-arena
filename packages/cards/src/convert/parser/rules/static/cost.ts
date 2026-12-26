@@ -507,11 +507,11 @@ const SUBJECT_MODIFIERS_WITH_SUPERTYPES = subjectModifiers(true);
 const SUBJECT_MODIFIERS_WITH_COLOR_COUNT = subjectModifiers(true, true);
 
 /**
- * The subtypes a spell can be named by: the creature types and the three non-creature ones the
+ * The subtypes a spell can be named by: the creature types and the non-creature ones the
  * Oracle text of a reduction uses. A capitalized word that is neither ("Legendary", "Historic") is a
  * quality or an unknown word and is not read as a subtype.
  */
-const SPELL_SUBTYPES: ReadonlySet<string> = new Set(['Aura', 'Equipment', 'Vehicle']);
+const SPELL_SUBTYPES: ReadonlySet<string> = new Set(['Aura', 'Equipment', 'Vehicle', 'Saga']);
 const isSpellSubtype = (word: string): boolean =>
   CREATURE_TYPES.has(word) || SPELL_SUBTYPES.has(word);
 

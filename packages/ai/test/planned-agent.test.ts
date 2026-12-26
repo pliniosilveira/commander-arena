@@ -204,6 +204,43 @@ describe('following a plan', () => {
     });
   });
 
+  test("a planned counter is held against a spell that can't be countered (CR 101.2)", async () => {
+    const g = scenario()
+      .seat(0)
+      .hand('Counterspell')
+      .battlefield('Island', 'Island')
+      .library('Island', { count: 10 })
+      .seat(1)
+      .hand(BEARS)
+      .battlefield('Forest', 'Forest', 'SYNTHETIC Rhythm of the Wild')
+      .library('Island', { count: 10 })
+      .at('precombatMain', { active: 1 })
+      .build();
+    const counter = g.id('Counterspell');
+    const advisor = new FakeAdvisor([
+      planned(
+        plan({
+          responses: [
+            {
+              when: 'opponentCastsSpell',
+              about: null,
+              textContains: null,
+              action: 'cast',
+              object: counter,
+              ability: null,
+              targets: [{ object: 'trigger', player: null }],
+            },
+          ],
+        }),
+      ),
+    ]);
+    const agent = new PlannedAgent({ executor: new StubExecutor(), advisor });
+    g.choose(1, { kind: 'castSpell', object: g.id(BEARS) });
+    g.choose(1, { kind: 'payAuto' });
+    g.choose(1, { kind: 'pass' });
+    expect(await agent.decide(g.view(0), pending(g, 0), CTX)).toEqual({ kind: 'pass' });
+  });
+
   test('decisions the plan does not cover go to the executor', async () => {
     const g = mainBoard();
     const executor = new StubExecutor();
@@ -450,6 +487,23 @@ describe('the shadow decision', () => {
     };
     await agent.decide(g.view(0), pending(g, 0), ctx);
     expect(agent.shadowCounts.skipped).toBe(1);
+  });
+
+  test('says whether the last decision followed the plan, with its rationale', async () => {
+    const g = mainBoard();
+    const agent = new PlannedAgent({
+      executor: new StubExecutor(),
+      // It agrees with the plan, so no disagreement tells that the move was the plan's.
+      shadow: fixedAgent((): Action => ({ kind: 'castSpell', object: g.id(BOLT) })),
+      advisor: new FakeAdvisor([castBolt(g)]),
+    });
+    expect(agent.lastFollowed).toBeNull();
+    g.choose(0, await agent.decide(g.view(0), pending(g, 0), CTX));
+    expect(agent.lastFollowed).toEqual({ rationale: 'burn face' });
+    // A decision the plan does not cover is the executor's.
+    const plain = new PlannedAgent({ executor: new StubExecutor() });
+    await plain.decide(g.view(0), pending(g, 0), CTX);
+    expect(plain.lastFollowed).toBeNull();
   });
 
   test('the shadow agent never runs at decisions the executor answers', async () => {

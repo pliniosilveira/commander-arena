@@ -617,6 +617,8 @@ function exilesIn(effect: Effect): number {
       return effect.to === 'exile' &&
         effect.objects.kind === 'choose' &&
         ((effect.objects.players !== undefined && effect.until !== undefined) ||
+          // Idris: "exile another artifact you control until ~ leaves the battlefield", the chosen permanent.
+          (effect.untilSourceLeaves === true && effect.objects.filter.zone === 'battlefield') ||
           // Azor's Gateway (CR 607.2a, 406.1): "exile a card from your hand", the card the player chose, which the same ability reads as "exiled with ~".
           (effect.objects.filter.zone === 'hand' && effect.objects.filter.controller === 'you'))
         ? 1
@@ -882,6 +884,9 @@ function linkExile(
       (a.static.kind === 'takeFromLinkedExile' ||
         // Drach'Nyen (CR 607.2a): "Equipped creature gets +X/+0, where X is the exiled card's power" reads the cards the permanent exiled.
         (a.static.kind === 'modifyPt' && JSON.stringify(a.static).includes('"linkedExilePower"')) ||
+        // Idris (CR 607.2a): "gets +X/+X, where X is the exiled card's mana value" reads them too.
+        (a.static.kind === 'modifyPt' &&
+          JSON.stringify(a.static).includes('"linkedExileManaValue"')) ||
         // Evendo Brushrazer (CR 607.2a): "you may play cards exiled with ~" reads the cards the permanent exiled.
         a.static.kind === 'playFromLinkedExile' ||
         (a.static.kind === 'grantActivatedAbilitiesOfLinkedExile' &&

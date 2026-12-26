@@ -61,6 +61,12 @@ export function activationCostRefusal(
       ? 'no X leaves a legal target and a cost you can pay'
       : null;
   }
+  // CR 107.3a, 208.1, 602.2b (Aryel): "with power X or less": offered only when some payable X leaves a target.
+  if (x === undefined && readsPowerAtMostX(ability.targets ?? [])) {
+    return powerAtMostXValues(check, ability.targets ?? [], openFilter).length === 0
+      ? 'no X leaves a legal target and a cost you can pay'
+      : null;
+  }
   const adjusters = abilityAdjusters(state, seat, source, ability);
   if (adjusters.length === 0) return refusalWith(check, [], x, openFilter);
   const ctx = { controller: seat, source: source.id, xUnannounced: true as const };
@@ -100,6 +106,32 @@ function readsManaValueX(specs: readonly TargetSpec[]): boolean {
   return specs.some((spec) => spec.what.kind === 'object' && spec.what.filter.manaValueX === true);
 }
 
+/** Whether a slot reads the X announced as the most power its target may have (`ObjectFilter.powerAtMostX`). */
+function readsPowerAtMostX(specs: readonly TargetSpec[]): boolean {
+  return specs.some(
+    (spec) => spec.what.kind === 'object' && spec.what.filter.powerAtMostX === true,
+  );
+}
+
+/** The values of X, smallest first, that leave each slot a legal target and a cost the player can pay. A cost that can't be paid for one X can't be for a larger one. */
+function powerAtMostXValues(
+  check: ActivationCheck,
+  specs: readonly TargetSpec[],
+  openFilter: boolean,
+): number[] {
+  const { state, seat, source, ability } = check;
+  const ctx = { controller: seat, source: source.id };
+  const found: number[] = [];
+  for (let x = ability.xNotZero === true ? 1 : 0; x <= MAX_POWER_X; x += 1) {
+    if (activationCostRefusal(check, x, undefined, openFilter) !== null) break;
+    if (specs.every((spec) => legalTargets(state, spec, { ...ctx, x }).length >= 1)) found.push(x);
+  }
+  return found;
+}
+
+/** A bound on the search above, for a cost that X does not change. */
+const MAX_POWER_X = 1000;
+
 /** The values of X, smallest first, that leave each slot a legal target and a cost the player can pay. Only the mana values of possible targets can be one. */
 function manaValueXValues(
   check: ActivationCheck,
@@ -137,6 +169,7 @@ export function payableActivationX(
 ): IterableIterator<number> | null {
   const { state, seat, source, ability } = check;
   if (readsManaValueX(specs)) return manaValueXValues(check, specs, openFilter).values();
+  if (readsPowerAtMostX(specs)) return powerAtMostXValues(check, specs, openFilter).values();
   const ctx = { controller: seat, source: source.id };
   const reads = abilityAdjusters(state, seat, source, ability).length > 0;
   const least = ability.xNotZero === true ? 1 : 0;

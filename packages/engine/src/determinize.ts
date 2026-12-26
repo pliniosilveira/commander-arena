@@ -30,6 +30,7 @@ import type { RngState } from './rng/types';
 import { controllerOf } from './rules/control';
 import { faceDownPermanents } from './rules/face-down';
 import { isCommanderCardId } from './rules/melded';
+import { numbersLeft } from './rules/secret-number';
 import { foretellCostOf } from './rules/special-legality';
 import { topCardVisibleTo } from './rules/statics';
 import { controlledBySeat } from './rules/turn-control';
@@ -200,7 +201,7 @@ function sample(state: GameState, viewer: SeatId, rng: RngState): GameState {
         };
   hideSecretChoices(state, viewer, objects, r);
   return {
-    ...hideSecretVotes(state, viewer),
+    ...hideSecretNumber(hideSecretVotes(state, viewer), viewer, r),
     objects,
     seats,
     casting,
@@ -232,6 +233,23 @@ function hideSecretChoices(
       secretChoice: { ...choice, player: candidates[pick] ?? choice.player },
     };
   }
+}
+
+/**
+ * The number another seat chose secretly and has not revealed (The Toymaker's Trap) is drawn again from the numbers it could be.
+ */
+function hideSecretNumber(state: GameState, viewer: SeatId, rng: RngState): GameState {
+  const res = state.resolution;
+  if (res === null || res === undefined || res.controller === viewer) return state;
+  let changed = false;
+  const queue = res.queue.map((ins) => {
+    if (ins.kind !== 'secretNumberGuess' || ins.secret === null) return ins;
+    const left = numbersLeft(state, res.source, ins.min, ins.max);
+    const [pick] = nextInt(rng, Math.max(1, left.length));
+    changed = true;
+    return { ...ins, secret: left[pick] ?? ins.secret };
+  });
+  return changed ? { ...state, resolution: { ...res, queue } } : state;
 }
 
 /**

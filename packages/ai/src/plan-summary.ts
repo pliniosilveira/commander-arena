@@ -62,6 +62,8 @@ export interface SummaryStackItem {
   readonly name: string;
   readonly controller: number;
   readonly ability: boolean;
+  /** A spell that can't be countered (CR 101.2), by its own text or by anything else; absent otherwise. */
+  readonly cantBeCountered?: true;
   readonly text: string;
   readonly targets: readonly string[];
 }
@@ -240,6 +242,7 @@ export function summarize(
       name: o.name,
       controller: o.controller,
       ability: o.abilitySource !== undefined,
+      ...(o.restrictions?.includes('cantBeCountered') ? { cantBeCountered: true as const } : {}),
       text: short(o.oracleText),
       targets: o.targets.map(targetText),
     })),

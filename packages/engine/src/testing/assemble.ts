@@ -141,7 +141,13 @@ export function assemble(
     const oid = objectId(e.index);
     const o = e.options;
     const isCommander = o.commander === true;
-    cards[cid] = { id: cid, owner: e.seat, definition: defIndex.get(e.def) ?? 0, isCommander };
+    cards[cid] = {
+      id: cid,
+      owner: e.seat,
+      definition: defIndex.get(e.def) ?? 0,
+      isCommander,
+      ...(o.chosenColor === undefined ? {} : { chosenColor: o.chosenColor }),
+    };
     const onBattlefield = e.zone === 'battlefield';
     const controller = onBattlefield ? (o.controller ?? e.seat) : e.seat;
     const faceIndex = onBattlefield ? (o.face ?? (o.meldedWith === undefined ? 0 : 1)) : 0;

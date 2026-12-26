@@ -1713,6 +1713,7 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.goadedOrSuspected === true ||
     f.enteredThisTurn === true ||
     f.notEnteredThisTurn === true ||
+    f.notAttackedThisTurn === true ||
     // D-149 (CR 613.4c, 613.8): a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (7a) may not.
     (!keywords &&
       (f.keywords !== undefined || f.notKeywords !== undefined || f.notLandwalks !== undefined)) ||
@@ -1893,6 +1894,14 @@ export function lowerStaticPtStep(
       value: { kind: 'playersLost', ...(step === 1 ? {} : { factor: step }) },
       rule,
     };
+  }
+  // CR 607.2a, 202.3, 613.4c (Idris): "gets +X/+X, where X is the exiled card's mana value": the engine's `linkedExileManaValue`; the step is one.
+  if (count.kind === 'manaValueOf' && count.of.det === 'linkedExile' && count.total !== true) {
+    const missing = missingFeatures(['amount:linkedExileManaValue']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return step === 1
+      ? { ok: true, value: { kind: 'linkedExileManaValue' }, rule }
+      : { ok: false, needs: [], at: count.span, rule };
   }
   // CR 201.2, 607.2a (Strata Scythe): "+1/+1 for each land on the battlefield with the same name as the exiled card": the engine's `linkedExileNameCount`, one bonus of +1 (or none) per permanent.
   if (count.kind === 'linkedExileNameCount') {

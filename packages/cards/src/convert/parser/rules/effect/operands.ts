@@ -60,6 +60,7 @@ export const UNDER_CONTROL: Parser<'you' | 'owner'> = choice(
 /** The noun rules a verb about permanents accepts as its operand. */
 export const PERMANENT_OPERANDS = [
   'noun.target-commander',
+  'noun.target-activated-planeswalker-or-tapped-creature',
   'noun.target-permanent',
   'noun.all-permanents',
   // CR 111.1: "all creature tokens".
@@ -114,6 +115,8 @@ export const GRAVEYARD_OPERANDS = [
 export const DAMAGE_RECIPIENTS = [
   // Radiance (Cleansing Beam), before `noun.any-target` and the plain targets, which would stop at "target creature".
   'noun.target-and-color-sharers',
+  // Killer (CR 205.3m): the target and the creatures that share a creature type with it.
+  'noun.target-and-type-sharers',
   'noun.any-target',
   // Special Move (CR 115.3): "any other target", not the target of the slot before it.
   'noun.any-other-target',

@@ -23,6 +23,7 @@ import type { IrArg, IrCost, IrNoun, IrNounList, IrZoneSpec, Span } from '../../
 import { FOR_EACH_TAIL, scaled } from '../amount/scaled';
 import { EXCEPT_FOR_SUBTYPES } from '../noun/subtype-clause';
 import { defineRule, family, spanned } from '../registry';
+import { makeNoun } from '../trigger/subjects';
 import { ABOLETH_EFFECT_RULES } from './aboleth';
 import { ABZAN_SPELLS_EFFECT_RULES } from './abzan-spells';
 import { ADAPT_EFFECT_RULES } from './adapt';
@@ -64,6 +65,7 @@ import { BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES } from './becomes-copy-except-ty
 import { BECOMES_COPY_EXILED_EFFECT_RULES } from './becomes-copy-exiled';
 import { BECOMES_COPY_GRAVEYARD_EFFECT_RULES } from './becomes-copy-graveyard';
 import { BECOMES_LEGENDARY_CREATURE_EFFECT_RULES } from './becomes-legendary-creature';
+import { BECOMES_NAMED_CREATURE_EFFECT_RULES } from './becomes-named-creature';
 import { BECOMES_PERMANENTLY_EFFECT_RULES } from './becomes-permanently';
 import { BERSERKER_EFFECT_RULES } from './berserker';
 import { BITE_RULES, DAMAGE_AMOUNT } from './bite';
@@ -113,6 +115,11 @@ import { COMMAND_ZONE_EFFECT_RULES } from './command-zone';
 import { CHOOSE_ATTACKED_EFFECT_RULES, CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
+import {
+  EFFECT_CONVOKERS_COUNTER,
+  EFFECT_DAMAGE_OPPONENTS_AND_BATTLES,
+  EFFECT_EXILE_ALL_BUT_CONVOKER_TYPES,
+} from './convoke';
 import { COPIES_BLOCKING_ATTACKERS_EFFECT_RULES } from './copies-blocking-attackers';
 import { COPY_ABILITY_ARTIFACT_EFFECT_RULES } from './copy-ability-artifact';
 import { COPY_ABILITY_COLORLESS_EFFECT_RULES } from './copy-ability-colorless';
@@ -143,6 +150,7 @@ import { COUNTER_RULES } from './counters';
 import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
 import { CREATURES_SHARE_KEYWORDS_EFFECT_RULES } from './creatures-share-keywords';
 import { CROSS_ZONE_EFFECT_RULES } from './cross-zone';
+import { CYBERMAN_EFFECT_RULES } from './cyberman';
 import { DACK_EFFECT_RULES } from './dack';
 import { DAMAGE_BACK_TO_SELF_EFFECT_RULES } from './damage-back-to-self';
 import { DAMAGE_BATCH_EFFECT_RULES } from './damage-batch';
@@ -221,6 +229,7 @@ import { EXILE_GROUP_SEARCH_THAT_MANY_EFFECT_RULES } from './exile-group-search-
 import { EXILE_INSTEAD_THIS_TURN_RULES } from './exile-instead-this-turn';
 import { EXILE_MANIFEST_PILE_EFFECT_RULES } from './exile-manifest-pile';
 import { EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES } from './exile-one-per-card-type';
+import { EXILE_OWN_CREATURE_EFFECT_RULES } from './exile-own-creature';
 import { EXILE_OWNER_CAST_EFFECT_RULES } from './exile-owner-cast';
 import { EXILE_PILE_SHUFFLE_EFFECT_RULES } from './exile-pile-shuffle';
 import { EXILE_SPELL_RULES } from './exile-spell';
@@ -286,6 +295,7 @@ import { GROUP_BASE_PT_RULES } from './group-base-pt';
 import { GROUP_BASE_PT_SOURCE_RULES } from './group-base-pt-source';
 import { GROUP_BECOMES_COPY_EFFECT_RULES } from './group-becomes-copy';
 import { GROUP_LOSES_ABILITIES_EFFECT_RULES } from './group-loses-abilities';
+import { GUESS_HAND_CARD_EFFECT_RULES } from './guess-hand-card';
 import { GYCAST_EFFECT_RULES } from './gycast';
 import { HALDIR_EFFECT_RULES } from './haldir';
 import { HAND_BOTTOM_ANY_EFFECT_RULES } from './hand-bottom-any';
@@ -425,6 +435,7 @@ import { PEACE_OFFERING_EFFECT_RULES } from './peace-offering';
 import { PEACE_OFFERING_FISHER_EFFECT_RULES } from './peace-offering-fisher';
 import { PHASE_OUT_SOME_EFFECT_RULES } from './phase-out-some';
 import { PILES_EFFECT_RULES } from './piles';
+import { PLANECHASE_EFFECT_RULES } from './planechase';
 import { PLANESWALKER_EFFECT_RULES } from './planeswalker';
 import { PLANESWALKER_PARTY_EFFECT_RULES } from './planeswalker-party';
 import {
@@ -533,11 +544,13 @@ import { SEARCH_RULES } from './search';
 import { SEARCH_CONTROLLED_RULES } from './search-controlled';
 import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
 import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
+import { SEARCH_KICKED_EFFECT_RULES } from './search-kicked';
 import { SEARCH_OPPONENT_LIBRARY_EFFECT_RULES } from './search-opponent-library';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SEARCH_REPEAT_EFFECT_RULES } from './search-repeat';
 import { EFFECT_SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
+import { EFFECT_SECRET_NUMBER_GUESS } from './secret-number-guess';
 import { SECRET_NUMBERS_EFFECT_RULES } from './secret-numbers';
 import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
 import { SECRET_VOTES_EFFECT_RULES } from './secret-votes';
@@ -561,12 +574,17 @@ import { STARRIX_EFFECT_RULES } from './starrix';
 import { SUSPECT_EFFECT_RULES } from './suspect';
 import { SUSPEND_GRANT_EFFECT_RULES } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
+import { TEN_MASTERS_EFFECT_RULES } from './ten-masters';
+import { TEN_MOM_EFFECT_RULES } from './ten-mom';
 import { THAT_MUCH_MANA_EFFECT_RULES } from './that-much-mana';
 import { THAT_SPELL_EFFECT_RULES } from './that-spell';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
+import { THEIR_NEXT_SPELL_EFFECT_RULES } from './their-next-spell';
 import { THEN_MAY_RETURN_EFFECT_RULES } from './then-may-return';
 import { THRONE_EFFECT_RULES } from './throne';
+import { TIME_EFFECT_RULES } from './time';
 import { TIMED_FLASH_COUNTERS_EFFECT_RULES } from './timed-flash-counters';
+import { TIMEY_EFFECT_RULES } from './timey';
 import { TOKEN_EFFECT_RULES } from './token';
 import { TOKEN_CONTROL_EFFECT_RULES } from './token-control';
 import { TOKEN_INSTEAD_WITH_TREASURE_EFFECT_RULES } from './token-instead-with-treasure';
@@ -582,6 +600,7 @@ import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UNDEAD_UNLEASHED_D_EFFECT_RULES } from './undead-unleashed-d';
 import { UNDEAD_UNLEASHED_E_EFFECT_RULES } from './undead-unleashed-e';
 import { UNDEAD_UNLEASHED_F_EFFECT_RULES } from './undead-unleashed-f';
+import { UNTIL_EOT_COMBAT_TRIGGER_EFFECT_RULES } from './until-eot-combat-trigger';
 import { UNTIL_NEXT_TURN_TRIGGER_EFFECT_RULES } from './until-next-turn-trigger';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { UPGRADES_SORCERIES_EFFECT_RULES } from './upgrades-sorceries';
@@ -593,6 +612,7 @@ import { VAULT_112_EFFECT_RULES } from './vault-112';
 import { VEHICLE_ANIMATE_EFFECT_RULES } from './vehicle-animate';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { EFFECT_VENTURE } from './venture';
+import { EFFECT_VILLAINOUS_CHOICE } from './villainous';
 import { VOTE_EFFECT_RULES } from './vote';
 import { VOTE_CREATURE_OR_DRAW_EFFECT_RULES } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_EFFECT_RULES } from './vote-permanents';
@@ -810,6 +830,8 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
     '~ deals damage to you equal to the number of cards revealed this way',
     // Refuse (CR 115.1, 109.4, 202.3): the controller of a target spell, for that spell's mana value.
     "~ deals damage to target spell's controller equal to that spell's mana value",
+    // River Song: its own power, to "that player".
+    '~ deals damage to that player equal to its power',
   ],
   rejects: [
     '~ deals damage to that creature equal to the total mana value of those cards',
@@ -850,21 +872,34 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
             noun.count === undefined,
         ),
         literal(' '),
-        family<IrArg>('amount', {
-          only: [
-            'amount.number-of',
-            'amount.milled-value-this-way',
-            // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
-            'amount.cards-revealed-this-way',
-            // Refuse (CR 202.3, 608.2h): "equal to that spell's mana value", the target spell whose controller is dealt the damage.
-            'amount.mana-value-of',
-            // Price of Knowledge (CR 402.1): the hand of "that player" the damage is dealt to.
-            'amount.cards-in-hand-of-that-player',
-          ],
-        }),
+        choice(
+          map(spanned(literal('equal to its power')), ({ span }) => ({
+            kind: 'powerOf' as const,
+            of: makeNoun('effect.damage-count', span, 'self', { raw: '~' }),
+            span,
+          })),
+          // Falkenrath Exterminator (CR 122.1, 608.2h): "equal to the number of +1/+1 counters on ~": the counters of that kind on this permanent, and nothing else `equal to` reads.
+          satisfy(
+            family<IrArg>('amount', { only: ['amount.equal-to'] }),
+            (a) => a.kind === 'countersOn' && a.of.det === 'self' && a.counter !== undefined,
+          ),
+          family<IrArg>('amount', {
+            only: [
+              'amount.number-of',
+              'amount.milled-value-this-way',
+              // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
+              'amount.cards-revealed-this-way',
+              // Refuse (CR 202.3, 608.2h): "equal to that spell's mana value", the target spell whose controller is dealt the damage.
+              'amount.mana-value-of',
+              // Price of Knowledge (CR 402.1): the hand of "that player" the damage is dealt to.
+              'amount.cards-in-hand-of-that-player',
+            ],
+          }),
+        ),
       ),
       ([, to, , amount]) =>
         (amount.kind !== 'cardsInHandOfAffected' || to.rule === 'noun.that-player') &&
+        (amount.kind !== 'powerOf' || to.rule === 'noun.that-player') &&
         (to.det !== 'eachOpponent' ||
           (amount.kind === 'thisWay' && amount.what === 'milledValue')) &&
         // The mana value is that of the target spell of "target spell's controller", and only that recipient reads it.
@@ -2235,6 +2270,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
     'counter target instant spell, sorcery spell, activated ability, or triggered ability',
     // Summary Dismissal (CR 701.6a): every activated and triggered ability on the stack.
     'counter all abilities',
+    // Reverse the Polarity (CR 701.6a): every other spell.
+    'counter all other spells',
   ],
   rejects: [
     'counter all other abilities',
@@ -2260,6 +2297,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.target-loyalty-ability',
           // Summary Dismissal (CR 701.6a): "counter all abilities".
           'noun.all-abilities',
+          // Reverse the Polarity: "counter all other spells".
+          'noun.all-other-spells',
           // Issue 105 (Disallow).
           'noun.target-spell-activated-or-triggered-ability',
           // Sister of Silence.
@@ -2385,6 +2424,10 @@ export const EFFECT_TAP = tapRule('tap');
 export const EFFECT_UNTAP = tapRule('untap');
 
 export const EFFECT_RULES = [
+  // Before the rules that read the first sentence of a choice on their own ("choose an opponent ... That player faces a villainous choice").
+  EFFECT_VILLAINOUS_CHOICE,
+  // The Cyberman wordings start like the plain turn, put and mill rules, and are tried first.
+  ...CYBERMAN_EFFECT_RULES,
   // Necropotence: "exile the top card of your library face down. Put that card into your hand ..." starts like the plain face-down exile, and is tried first.
   ...DELAYED_INTO_HAND_EFFECT_RULES,
   // Urza, Lord High Artificer: "shuffle your library, then exile the top card" starts like the plain shuffle, and is tried first.
@@ -2579,6 +2622,8 @@ export const EFFECT_RULES = [
   ...EXILE_COUNTERS_EFFECT_RULES,
   // Doom Prevails deck (Kang Prime, Doom's Time Platform): "exile ... with two time counters on it. If it doesn't have suspend, it gains suspend." start like a plain exile, and are tried first.
   ...SUSPEND_GRANT_EFFECT_RULES,
+  ...TIME_EFFECT_RULES,
+  ...TIMEY_EFFECT_RULES,
   // Issue 279 (Rakdos Charm): "each creature deals 1 damage to its controller" starts like the plain "each" rules, and is tried first.
   ...CONTROLLER_DAMAGE_EFFECT_RULES,
   // Issue 279 (Etali, Primal Storm): "exile the top card of each player's library" starts like the plain exile, and is tried first.
@@ -2700,7 +2745,9 @@ export const EFFECT_RULES = [
   ...MISHRA_E2_EFFECT_RULES,
   ...KEFKA_EFFECT_RULES,
   ...OWNER_LIBRARY_EFFECT_RULES,
+  ...TEN_MASTERS_EFFECT_RULES,
   ...INCUBATE_EFFECT_RULES,
+  ...TEN_MOM_EFFECT_RULES,
   ...CAST_MILLED_EFFECT_RULES,
   ...DACK_EFFECT_RULES,
   ...EXILE_TOP_UNTIL_ANOTHER_EFFECT_RULES,
@@ -2719,6 +2766,7 @@ export const EFFECT_RULES = [
   ...REPEAT_UNLESS_EFFECT_RULES,
   ...PAY_IF_ATTACHED_EFFECT_RULES,
   ...SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES,
+  ...SEARCH_KICKED_EFFECT_RULES,
   ...REVEAL_CHOSEN_TYPE_EFFECT_RULES,
   ...PAY_OR_CANT_ATTACK_EFFECT_RULES,
   // Champions of Minas Tirith: "that opponent may pay {X}, where X is the number of cards in their hand. If they don't, they can't attack you this combat."
@@ -2753,6 +2801,9 @@ export const EFFECT_RULES = [
   ...YOU_MAY_HAVE_EFFECT_RULES,
   ...SONG_FREYALISE_EFFECT_RULES,
   ...UNTIL_NEXT_TURN_TRIGGER_EFFECT_RULES,
+  ...UNTIL_EOT_COMBAT_TRIGGER_EFFECT_RULES,
+  ...EXILE_OWN_CREATURE_EFFECT_RULES,
+  ...BECOMES_NAMED_CREATURE_EFFECT_RULES,
   // Most Wanted deck, group 1 (Dead Before Sunrise): "Until end of turn, outlaw creatures you control get +1/+0 and gain \"{T}: ...\"".
   ...LEAD_PUMP_GRANT_ABILITY_RULES,
   // Elminster deck (issue 576): "Non-Angel creatures you control gain indestructible until your next turn".
@@ -2761,6 +2812,7 @@ export const EFFECT_RULES = [
   ...GOAD_DRACONIC_EFFECT_RULES,
   // Blame Game deck (Orzhov Advokist): the rider of the counters each player may put on a creature they control.
   ...ADVOKIST_EFFECT_RULES,
+  ...GUESS_HAND_CARD_EFFECT_RULES,
   // Blame Game deck (Immortal Obligation): what a creature is held to for as long as it has a counter.
   ...HELD_BY_COUNTER_EFFECT_RULES,
   ...RETURNED_LAND_EFFECT_RULES,
@@ -2782,6 +2834,8 @@ export const EFFECT_RULES = [
   ...MANIFEST_COUNTERS_EFFECT_RULES,
   // Vial Smasher the Fierce: damage to that player or a planeswalker that player controls, before the plain damage rule that would stop at "that player".
   RANDOM_OPPONENT_DAMAGE_RULE,
+  // Joyful Stormsculptor, before `effect.damage`, which would stop at "each opponent".
+  EFFECT_DAMAGE_OPPONENTS_AND_BATTLES,
   // Firespout: two damage halves with their own tests of the mana spent, before `effect.damage`, which reads the first half only.
   ...DAMAGE_BY_COLOR_EFFECT_RULES,
   EFFECT_DAMAGE,
@@ -2988,6 +3042,11 @@ export const EFFECT_RULES = [
   ...COUNCIL_VOTES_EFFECT_RULES,
   // Secret council (Círdan the Shipwright, Elrond of the White Council, Trap the Trespassers, Erestor of the Council, Model of Unity): secret votes and what the votes came to.
   ...SECRET_VOTES_EFFECT_RULES,
+  ...PLANECHASE_EFFECT_RULES,
+  EFFECT_CONVOKERS_COUNTER,
+  EFFECT_EXILE_ALL_BUT_CONVOKER_TYPES,
+  ...THEIR_NEXT_SPELL_EFFECT_RULES,
+  EFFECT_SECRET_NUMBER_GUESS,
   // Council's Judgment: a vote for permanents and the exile of those with the most votes.
   ...VOTE_PERMANENTS_EFFECT_RULES,
   // Seize the Spotlight: each opponent chooses a word, then a reward for each player who chose it.

@@ -72,7 +72,6 @@ describe('"Choose three. You may choose the same mode more than once." (Fiery Co
     'Choose one. You may choose the same mode more than once.',
     'Choose up to one. You may choose the same mode more than once.',
     'Choose three. You may choose a mode more than once.',
-    'Choose X. You may choose the same mode more than once.',
     'Choose eleven. You may choose the same mode more than once.',
     'Choose one or more. You may choose the same mode more than once.',
     'Choose three —',

@@ -117,6 +117,10 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     one: "can't be blocked unless all creatures defending player controls block it",
     many: "can't be blocked unless all creatures defending player controls block them",
   },
+  cantBeBlockedUnlessAttackingOwner: {
+    one: "can't be blocked unless it's attacking its owner or a permanent its owner controls",
+    many: "can't be blocked unless they're attacking their owner or a permanent their owner controls",
+  },
   cantBeBlockedByMoreThanOne: {
     one: "can't be blocked by more than one creature",
     many: "can't be blocked by more than one creature",
@@ -349,6 +353,9 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
     case 'allColors':
       // CR 105.1, 604.3 (Transguild Courier): "This creature is all colors".
       return `This ${ctx.noun} is all colors`;
+    case 'chosenCommanderColor':
+      // CR 607.2p, 903.4b (Clara Oswald): the color of the commander, chosen before the game began.
+      return `If this ${ctx.noun} is your commander, it is the color chosen before the game began`;
     case 'roomAbilitiesTriggerAgain':
       // CR 603.2d (Hama Pashar, Ruin Seeker).
       return 'Room abilities of dungeons you own trigger an additional time';
@@ -359,7 +366,9 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
       return `${subject.text} can't have ${effect.counter} counters put on ${subject.many ? 'them' : 'it'}`;
     }
     case 'castFromGraveyard':
-      return 'You may cast this card from your graveyard';
+      return effect.onlyFromGraveyard === true
+        ? 'You may cast this card from your graveyard, but not from anywhere else'
+        : 'You may cast this card from your graveyard';
     case 'setPt': {
       // D-139 (CR 613.4b): "Other creatures you control have base power and toughness 5/3".
       const subject = subjectWords(effect.subject, ctx);
@@ -397,6 +406,13 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
       const blockers = blockersPhrase(effect.blockers);
       if (subject === null || blockers === null) return null;
       return `${subject.text} can't be blocked by ${blockers}`;
+    }
+    case 'mustBeBlockedBy': {
+      // CR 509.1c (Ace's Baseball Bat): "must be blocked by a Dalek if able".
+      const subject = subjectWords(effect.subject, ctx);
+      const blocker = effect.blockers.subtypes?.join(' or ');
+      if (subject === null || blocker === undefined) return null;
+      return `${subject.text} must be blocked by a ${blocker} if able`;
     }
     case 'spellsCantBeCountered': {
       // D-185 (CR 101.2): "Creature spells you control can't be countered".

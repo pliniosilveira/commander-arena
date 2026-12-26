@@ -43,7 +43,7 @@ import { discardOne } from './madness';
 import { isSummoningSickToActivate, planFor } from './mana-engine';
 import { unmaskBeforeTap } from './masked';
 import { millCards } from './mill';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { type RemoveCountersSpec, removeCountersRefusal } from './remove-counters-spec';
 import { rollDie as rollDieOf } from './roll-die';
 import { controlledCandidates, sacrificeCandidates, tapCandidates } from './sacrifice';
@@ -254,6 +254,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
           count: cost.countX === true ? x : cost.count,
           filter: cost.among ?? null,
           fromOne: cost.fromOne === true,
+          ...(cost.kinds === undefined ? {} : { kinds: cost.kinds }),
         };
         break;
       case 'loyalty':
@@ -547,7 +548,7 @@ function immediateRefusal(
   if (costs.life > 0 && costs.life > getSeat(state, seat).life) {
     return `you have less than ${costs.life} life`;
   }
-  if (costs.life > 0 && lifeTotalIsLocked(state, seat)) return 'your life total cannot change';
+  if (costs.life > 0 && lifeLossIsLocked(state, seat)) return 'your life total cannot change';
   // CR 107.14, 118.3: energy is paid by removing that many counters from the player, who needs that many.
   if (costs.energy > (getSeat(state, seat).energy ?? 0)) {
     return `you have fewer than ${costs.energy} energy counters`;

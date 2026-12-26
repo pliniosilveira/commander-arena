@@ -32,6 +32,7 @@ export const STATIC_FIRST_SPELL_HAS_CASUALTY = defineRule<IrStatic>({
     'The first instant or sorcery spell you cast each turn has casualty 2.',
     'The first creature spell you cast each turn has casualty 1.',
     'The first sorcery spell you cast each turn has casualty 3.',
+    'The first nonlegendary artifact spell you cast each turn has casualty 2.',
   ],
   rejects: [
     'The first instant or sorcery spell you cast each turn has casualty 2',
@@ -48,18 +49,20 @@ export const STATIC_FIRST_SPELL_HAS_CASUALTY = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      /[Tt]he first (instant or sorcery|creature|artifact|enchantment|instant|sorcery|planeswalker) spell you cast each turn has casualty ([1-9]\d*)\./u,
+      /[Tt]he first (nonlegendary artifact|instant or sorcery|creature|artifact|enchantment|instant|sorcery|planeswalker) spell you cast each turn has casualty ([1-9]\d*)\./u,
     )(ctx, pos);
     if (!r.ok) return r;
     const words = r.value[1] ?? '';
     const count = Number(r.value[2]);
-    const members = typesOf(words);
+    const nonlegendary = words.startsWith('nonlegendary ');
+    const members = typesOf(words.replace('nonlegendary ', ''));
     const subject: IrNoun = {
       kind: 'noun',
       det: 'each',
       filter: {
         controller: 'you',
         ...(members.length > 1 ? { anyOf: members } : { types: members[0]?.types ?? [] }),
+        ...(nonlegendary ? { notSupertypes: ['legendary'] } : {}),
         firstOfTypeThisTurn: true,
         raw: ctx.text.slice(
           pos,

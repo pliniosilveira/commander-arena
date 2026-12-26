@@ -39,7 +39,10 @@ export function lowerHandCyclingStatic(ability: Static): LowerResult<readonly Ab
     return failure(ability);
   }
   const known = effect.cardTypes.every((t) => (CARD_TYPES as readonly string[]).includes(t));
-  if (!known || effect.cardTypes.length === 0) return failure(ability);
+  // Jo Grant (CR 700.6): "historic card", an artifact, a legendary card or a Saga card.
+  if (!known || (effect.cardTypes.length === 0) !== (effect.historic === true)) {
+    return failure(ability);
+  }
   const ninjutsu = effect.keyword === 'ninjutsu';
   const blocked = missingFeatures([
     'ability:static',
@@ -56,7 +59,16 @@ export function lowerHandCyclingStatic(ability: Static): LowerResult<readonly Ab
         kind: 'static',
         static: {
           kind: 'grantKeywordToHandCards',
-          what: { types: effect.cardTypes as CardType[] },
+          what:
+            effect.historic === true
+              ? {
+                  anyOf: [
+                    { types: ['artifact'] },
+                    { supertypes: ['legendary'] },
+                    { subtypes: ['Saga'] },
+                  ],
+                }
+              : { types: effect.cardTypes as CardType[] },
           keyword: { kind: ninjutsu ? 'ninjutsu' : 'cycling', cost: [cost.value] },
         },
       },

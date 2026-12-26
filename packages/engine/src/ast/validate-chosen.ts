@@ -23,6 +23,8 @@ type Choice =
   | 'twoPlayers'
   | 'twoColors'
   | 'eachPlayerOption'
+  // Psychic Paper: the name and creature type chosen as an Equipment becomes attached.
+  | 'attachedNameAndType'
   // Stalking Leonin: the player a `choosePlayer` with `secret` chose (not an entry-time choice: `GameObject.secretChoice`).
   | 'secretPlayer';
 
@@ -38,6 +40,14 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
     return;
   }
   const o = value as Record<string, unknown>;
+  // CR 701.55a: inside a villainous choice "that player" is the player facing it, whom the choice itself sets (`rules/villainous.ts`), not one the permanent chose.
+  if (o.kind === 'villainousChoice') {
+    const facing = JSON.stringify([o.players, o.forEach, o.options], (key, v: unknown) =>
+      key === 'controller' && v === 'chosenPlayer' ? undefined : v,
+    );
+    referencedChoices(JSON.parse(facing) as unknown, found);
+    return;
+  }
   // Stalking Leonin: "if it's controlled by the chosen player" in an `objectMatches`, and the cost "Reveal the player you chose", read the player the permanent chose secretly.
   if (o.kind === 'revealChosenPlayer') found.add('secretPlayer');
   if (
@@ -54,6 +64,8 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
     return;
   }
   if (o.chosenType === true) found.add('creatureType');
+  // CR 607.2d (Psychic Paper): "the last chosen name and creature type".
+  if (o.kind === 'nameAndTypeAsChosen') found.add('attachedNameAndType');
   // CR 607.2d: "players who chose war" reads what each player chose as the permanent entered.
   if (typeof o.controllerChose === 'string') found.add('eachPlayerOption');
   if (o.notChosenType === true) found.add('creatureType');
@@ -268,6 +280,7 @@ export function chosenIssues(
     } else if (a.replacement?.kind === 'asAttachedChoose') {
       // CR 607.2d (Sanctuary Blade): the color is chosen as the Equipment becomes attached, not as it enters: it is not a question of the entry, and the reads of "the chosen color" are its own.
       if (a.replacement.what === 'color') asked.push('color');
+      else asked.push('attachedNameAndType');
     } else if (a.replacement?.kind === 'entersTappedUnlessReveals') {
       questions += 1;
       reveals += 1;

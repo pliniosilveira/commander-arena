@@ -22,6 +22,7 @@ import {
   sequence,
 } from '../../combinators';
 import type { IrArg, IrClause, IrDuration, IrNoun, IrRestrictionKind, Span } from '../../ir/types';
+import { permanentPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
 import { EXCEPT_BY_KIND } from '../static/restriction-words';
 import { type Clauses, makeClause, single } from './operands';
@@ -145,7 +146,7 @@ export const targetCreatures = refuseAt(
 export const EFFECT_RESTRICT = defineRule<Clauses>({
   id: RULE,
   family: 'effect',
-  leading: ['target', 'up', 'one', 'x', 'two', 'three'],
+  leading: ['target', 'another', 'up', 'one', 'x', 'two', 'three'],
   cites: [
     'CR 509.1b (Declare Blockers Step)',
     'CR 508.1d (Declare Attackers Step)',
@@ -159,6 +160,9 @@ export const EFFECT_RESTRICT = defineRule<Clauses>({
     "target creature can't block this turn",
     "target creature you don't control can't block this turn",
     'target creature attacks this turn if able',
+    // Bessie, the Doctor's Roadster (CR 115.1, 109.5): a target other than the source.
+    "another target creature can't be blocked this turn",
+    "another target legendary creature can't be blocked this turn",
     'target creature blocks this turn if able',
     "target creature with power 3 or less can't be blocked this turn",
     // Quandrix Unlimited deck, group G (Deekah): a creature token.
@@ -939,7 +943,74 @@ export const EFFECT_RESTRICT_SELF_AND_TARGET = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.restrict-blocked-by`: "that creature can't be blocked by creatures with power 2 or less this turn" (Bright-Palm, Soul Awakener; CR 509.1b, 611.2a): the engine's `restrict`
+ * of `cantBeBlocked` with `blockers`, the creatures of the kind named, which are read as blockers are declared. The subject is a target creature, the source or "it" / "that creature".
+ * The kind has no controller of its own. Not read: "except by" (its own rules), a missing "this turn".
+ */
+export const EFFECT_RESTRICT_BLOCKED_BY = defineRule<Clauses>({
+  id: `${RULE}-blocked-by`,
+  family: 'effect',
+  leading: ['target', 'up', 'one', 'another', '~', 'it', 'that'],
+  cites: [
+    'CR 509.1b (Declare Blockers Step)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 514.2 (Cleanup Step)',
+  ],
+  examples: [
+    "target creature can't be blocked by creatures with power 2 or less this turn",
+    "that creature can't be blocked by creatures with power 2 or less this turn",
+    "~ can't be blocked by creatures with power 3 or greater this turn",
+  ],
+  rejects: [
+    "target creature can't be blocked by creatures with power 2 or less",
+    "target creature can't be blocked by creatures you control this turn",
+    "target creature can't be blocked by this turn",
+    "target creature can't block creatures with power 2 or less this turn",
+  ],
+  parse: single(
+    `${RULE}-blocked-by`,
+    chain(
+      choice(
+        targetCreatures,
+        family<IrNoun>('noun', { only: ['noun.self', 'noun.it', 'noun.that-object'] }),
+      ),
+      (objects) =>
+        map(
+          spanned(
+            sequence(
+              pattern(/ can['’]t be blocked by /iu),
+              satisfy(
+                map(permanentPhrase(true, 'all'), withoutZone),
+                (filter) => filter.controller === undefined,
+              ),
+              pattern(/ this turn(?![\p{L}\p{N}])/iu),
+            ),
+          ),
+          (tailed) => [objects, tailed] as const,
+        ),
+    ),
+    ([objects, { value, span }]) => {
+      const kind: IrArg = {
+        kind: 'restrictionKind',
+        restriction: 'cantBeBlocked',
+        blockers: value[1],
+        span,
+        rule: `${RULE}-blocked-by`,
+      };
+      const duration: IrDuration = {
+        kind: 'duration',
+        scope: 'thisTurn',
+        span,
+        rule: `${RULE}-blocked-by`,
+      };
+      return { verb: 'restrict', args: { objects, restriction: kind }, duration };
+    },
+  ),
+});
+
 export const RESTRICT_RULES = [
+  EFFECT_RESTRICT_BLOCKED_BY,
   // Before `effect.restrict`, whose words are a prefix of these.
   EFFECT_RESTRICT_EXCEPT,
   EFFECT_RESTRICT_EXCEPT_HASTE,

@@ -5,12 +5,14 @@
  * sees it at once.
  */
 import {
+  choosesCommanderColor,
+  deckIdentityOf,
   isBasicLand,
   type ScryfallClient,
   type StoredCard,
   type SupportReport,
 } from '@commander-arena/cards';
-import { commanderNamesOf, deckHas, sameCard } from './deck';
+import { commanderNamesOf, deckHas, mainCardsOf, sameCard } from './deck';
 
 export interface CardCheckDeps {
   readonly client: ScryfallClient;
@@ -52,6 +54,15 @@ export function createCardCheck(deps: CardCheckDeps): CardCheck {
         (name): readonly string[] => find(name)?.colorIdentity ?? ['W', 'U', 'B', 'R', 'G'],
       ),
     );
+    // CR 903.4b: a commander whose color is chosen before the game adds a color the deck needs; one that no card needs yet can still be chosen for a new card.
+    let free = 0;
+    const known = commanders.flatMap((name) => find(name) ?? []);
+    if (known.some(choosesCommanderColor)) {
+      const inDeck = await deps.client.resolveNames(mainCardsOf(held.deck).map((c) => c.name));
+      const chosen = deckIdentityOf(known, inDeck.found.values());
+      for (const color of chosen.identity) identity.add(color);
+      free = chosen.free;
+    }
     const given: string[] = [];
     const verdicts: CardVerdict[] = [];
     for (const name of names) {
@@ -74,7 +85,7 @@ export function createCardCheck(deps: CardCheckDeps): CardCheck {
         continue;
       }
       const outside = card.colorIdentity.filter((c) => !identity.has(c));
-      if (outside.length > 0) {
+      if (outside.length > free) {
         refuse(
           `${card.name} is ${outside.map((c) => COLOR_NAMES[c] ?? c).join(' and ')}, outside the commander's colors`,
         );
@@ -90,6 +101,8 @@ export function createCardCheck(deps: CardCheckDeps): CardCheck {
         refuse(`the game does not support ${card.name} yet`);
         continue;
       }
+      for (const color of outside) identity.add(color);
+      free -= outside.length;
       given.push(card.name);
       verdicts.push({ ok: true, name: card.name });
     }

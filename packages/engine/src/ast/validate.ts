@@ -742,8 +742,8 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'asAttachedChoose':
-      // CR 607.2d (Sanctuary Blade): only a color is chosen as an Equipment becomes attached.
-      if ((r.what as string) !== 'color') {
+      // CR 607.2d (Sanctuary Blade, Psychic Paper): a color, or a creature card name and a creature type, is chosen as an Equipment becomes attached.
+      if ((r.what as string) !== 'color' && (r.what as string) !== 'cardNameAndType') {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
       }
       break;
@@ -1223,6 +1223,9 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'spaceSculptor':
       // Space Beleren: no parameters.
       break;
+    case 'creatureTokensSafeFromOwnTriggers':
+      // No parameters.
+      break;
     case 'legendRuleDoesntApply':
       // CR 704.5j: "The "legend rule" doesn't apply to Slivers you control": the permanents on the battlefield a filter names, as the permanents they are (`controller` is "you").
       if (s.what === undefined || s.what === null || typeof s.what !== 'object') {
@@ -1245,6 +1248,16 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           out,
           `${path}.what`,
           "the permanents are named by what they are: no zone, owner, stackKind or combat, and the controller is 'you' or absent",
+        );
+      }
+      break;
+    case 'nameAndTypeAsChosen':
+      checkStaticSubject(s.subject, `${path}.subject`, out);
+      if ((s.subject as { kind?: unknown } | undefined)?.kind !== 'attached') {
+        issue(
+          out,
+          `${path}.subject`,
+          'the chosen name and type are given to the attached permanent',
         );
       }
       break;
@@ -1361,6 +1374,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       break;
     case 'allColors':
+    case 'chosenCommanderColor':
       // CR 604.3: a characteristic-defining ability of the card itself; it has no parameter.
       break;
     case 'creatureOffBattlefield':
@@ -1438,6 +1452,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'lookAtTopOfLibrary':
     case 'revealTopOfLibrary':
+    case 'drawFromBottom':
     case 'optionalUntap':
     case 'revealFirstDraw':
       break;
@@ -1656,6 +1671,19 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         );
       }
       if (
+        s.onlyFromGraveyard !== undefined &&
+        (s.onlyFromGraveyard !== true ||
+          s.using !== undefined ||
+          s.cost !== undefined ||
+          s.orExile !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.onlyFromGraveyard`,
+          'castFromGraveyard onlyFromGraveyard is true and has no using, cost or orExile',
+        );
+      }
+      if (
         s.orExile !== undefined &&
         (s.orExile !== true || s.using !== undefined || s.cost !== undefined)
       ) {
@@ -1869,6 +1897,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           inner.kind === 'grantKeyword' &&
           (inner.keyword?.kind === 'riot' ||
             inner.keyword?.kind === 'unleash' ||
+            inner.keyword?.kind === 'readAhead' ||
             (inner.keyword?.kind === 'protection' &&
               inner.keyword.from !== 'color' &&
               inner.keyword.from !== 'cardType'))
@@ -1896,6 +1925,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'setPt':
     case 'cantBeBlockedBy':
+    case 'mustBeBlockedBy':
     case 'takeFromLinkedExile':
     case 'grantActivatedAbilitiesOfTopCard':
     case 'grantActivatedAbilitiesOfLinkedExile':
@@ -1947,8 +1977,18 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           );
         }
       }
-      checkEnumList(out, `${path}.types`, s.types, CARD_TYPES, 'card type');
-      if (!Array.isArray(s.types) || s.types.length === 0) {
+      if (s.keepPt !== true) checkEnumList(out, `${path}.types`, s.types, CARD_TYPES, 'card type');
+      if (s.keepPt !== undefined) {
+        if (s.keepPt !== true || s.power !== 0 || s.toughness !== 0 || s.types?.length !== 0) {
+          issue(
+            out,
+            `${path}.keepPt`,
+            'keepPt is true, with no card type and no power or toughness',
+          );
+        } else if (s.subtypes === undefined) {
+          issue(out, `${path}.subtypes`, 'an animate that keeps power and toughness adds subtypes');
+        }
+      } else if (!Array.isArray(s.types) || s.types.length === 0) {
         issue(out, `${path}.types`, 'animate names at least one card type');
       }
       if (s.subtypes !== undefined) {
@@ -1980,7 +2020,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         } else {
           s.keywords.forEach((k, i) => {
             checkGrantedKeyword(k, `${path}.keywords[${i}]`, out);
-            if (typeof k === 'object' && k !== null && Object.keys(k).length > 1) {
+            if (
+              s.keepPt !== true &&
+              typeof k === 'object' &&
+              k !== null &&
+              Object.keys(k).length > 1
+            ) {
               issue(out, `${path}.keywords[${i}]`, 'animate gives keywords without parameters');
             }
           });
@@ -1993,6 +2038,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           s.abilities.forEach((a, i) => {
             const at = `${path}.abilities[${i}]`;
             if (a?.kind === 'mana') checkManaAbility(a, at, out);
+            else if (a?.kind === 'static' && s.keepPt === true) checkAbility(a, at, out);
             else if (a?.kind === 'activated' || a?.kind === 'triggered') {
               checkAbility(a, at, out);
               if (a.functionsIn !== undefined && a.functionsIn !== 'battlefield') {
@@ -2444,6 +2490,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'activatesAbility':
     case 'scries':
     case 'surveils':
+    case 'searchesLibrary':
     case 'rollsHighest':
     case 'rollsAtLeast':
     case 'rollsDice':
@@ -2550,6 +2597,21 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           out,
           `${path}.to`,
           'the last chapter of a chapter ability cannot be before its first',
+        );
+      }
+      if (
+        t.only !== undefined &&
+        (!Array.isArray(t.only) ||
+          t.only[0] !== t.from ||
+          t.only[t.only.length - 1] !== t.to ||
+          t.only.some(
+            (n, i) => !isCount(n) || (i > 0 && n <= ((t.only as readonly number[])[i - 1] ?? 0)),
+          ))
+      ) {
+        issue(
+          out,
+          `${path}.only`,
+          'only lists the chapter numbers in order, from the first to the last',
         );
       }
       break;
@@ -2765,9 +2827,26 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.permanentsByYou !== undefined && t.permanentsByYou !== true) {
         issue(out, `${path}.permanentsByYou`, 'permanentsByYou must be true when present');
       }
-      if (t.fromYourHand !== true && t.permanentsByYou !== true) {
-        issue(out, path, 'exiledBatch names nothing: set fromYourHand or permanentsByYou');
+      if (t.otherCards !== undefined) {
+        if (
+          t.otherCards !== true ||
+          t.fromYourHand !== undefined ||
+          t.permanentsByYou !== undefined
+        ) {
+          issue(out, `${path}.otherCards`, 'otherCards must be true, alone');
+        }
+        break;
       }
+      if (t.fromYourHand !== true && t.permanentsByYou !== true) {
+        issue(
+          out,
+          path,
+          'exiledBatch names nothing: set fromYourHand, permanentsByYou or otherCards',
+        );
+      }
+      break;
+    case 'phasedOutBatch':
+      // The War Doctor (CR 702.26): no fields.
       break;
     case 'commanderToCommandZone':
       // CR 903.9 (Myth Unbound): the commanders of the controller of the ability.
@@ -3092,6 +3171,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           'any',
           'playerOrPlaneswalker',
           'playerOrBattle',
+          'owner',
         ])
       ) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
@@ -3105,7 +3185,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       break;
     case 'dealsDamage':
       checkTriggerSubject(t.what, true, `${path}.what`, out);
-      if (!isOneOf(t.to, ['opponent', 'player', 'you', 'any', 'spellCaster'])) {
+      if (!isOneOf(t.to, ['opponent', 'player', 'you', 'any', 'spellCaster', 'creature'])) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
       }
       if (t.caster !== undefined && (t.to !== 'spellCaster' || !isCount(t.caster))) {
@@ -3447,6 +3527,21 @@ function checkSacrificedAsCost(face: CardFace, path: string, out: AstIssue[]): v
       );
     }
   });
+}
+
+/**
+ * "If you haven't added mana with this ability this turn" (Carpet of Flowers): the engine records what this permanent's one such ability adds, so it is read only as the intervening
+ * "if" of one triggered ability of a face.
+ */
+function checkNotAddedMana(face: CardFace, path: string, out: AstIssue[]): void {
+  const kind = 'notAddedManaWithThisAbility';
+  const readers = face.abilities.filter((a) => effectHas(a, kind));
+  const placed = readers.filter(
+    (a) => a.kind === 'triggered' && conditionHas(a.interveningIf, kind),
+  );
+  if (effectHas(face.spell, kind) || readers.length > 1 || placed.length !== readers.length) {
+    issue(out, path, `${kind} is the intervening "if" of one triggered ability of a face`);
+  }
 }
 
 /**
@@ -4038,6 +4133,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         battlefieldTargets: battlefieldTargetIds(a.targets),
         // CR 601.2b: "When you cast this spell, ... half X": the spell is still on the stack with the X announced for it (the face checks its cost has an {X}).
         xAllowed: selfCast,
+        ...(a.trigger.kind === 'entersBattlefield' ? { convokers: true } : {}),
         ...(subject === undefined ? {} : { triggerSubject: subject }),
         // D-232: "from among those cards" is read where the trigger is about the cards that left a graveyard.
         ...(a.trigger.kind === 'leftGraveyard' ||
@@ -4048,7 +4144,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           ? { triggerCards: true }
           : {}),
         // CR 509.3d (Flanking): "the blocking creature" is the creature that blocked, `triggerSources`.
+        // CR 508.1, 603.2c (Vrestin): "each of them" are the attackers an `attackBatch` trigger counted.
         ...(a.trigger.kind === 'combatDamageBatch' ||
+        a.trigger.kind === 'attackBatch' ||
         a.trigger.kind === 'becomesBlockedBy' ||
         (a.trigger.kind === 'dealtDamage' && a.trigger.by !== undefined) ||
         (a.trigger.kind === 'blocks' && a.trigger.blocksCreature === true)
@@ -4160,6 +4258,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         issue(out, `${path}.giftAbility`, 'the gift ability is derived from the Gift keyword');
       }
       // D-256 (CR 603.2h): "Do this only once each turn."
+      if (a.sharedOnce !== undefined && (a.sharedOnce !== true || a.oncePerTurn !== true)) {
+        issue(out, `${path}.sharedOnce`, 'sharedOnce is true and goes with oncePerTurn');
+      }
       if (a.doOnlyOnceEachTurn !== undefined) {
         if (a.doOnlyOnceEachTurn !== true) {
           issue(out, `${path}.doOnlyOnceEachTurn`, 'doOnlyOnceEachTurn must be true');
@@ -4283,6 +4384,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           'subjectControlledByYou',
           'subjectHadToAttack',
           'subjectEnlisted',
+          'subjectWasAloneInCombat',
           'subjectMatches',
           'subjectStat',
           'subjectGreaterThanEach',
@@ -4543,6 +4645,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           'subjectControlledByYou',
           'subjectHadToAttack',
           'subjectEnlisted',
+          'subjectWasAloneInCombat',
           'subjectMatches',
           'subjectStat',
           'subjectGreaterThanEach',
@@ -5280,6 +5383,7 @@ function checkFace(
     checkAdditionalCosts(face.additionalCosts, `${path}.additionalCosts`, out);
   }
   checkSacrificedAsCost(face, path, out);
+  checkNotAddedMana(face, path, out);
   checkRevealedCard(face, path, out);
   checkRevealedOrControlled(face, path, out);
   checkDiscardedAsCost(face, path, out);
@@ -5468,6 +5572,18 @@ function checkFace(
         checkAbility(inner, `${at}[${j}]`, out);
       }
     });
+  });
+  // CR 702.63a (Flesh Duplicate): the number of vanishing given to a copy of a permanent without it.
+  face.abilities.forEach((a, i) => {
+    if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;
+    const count = a.replacement.vanishingUnlessHas;
+    if (count !== undefined && (!Number.isSafeInteger(count) || count < 1)) {
+      issue(
+        out,
+        `${path}.abilities[${i}].replacement.vanishingUnlessHas`,
+        'vanishingUnlessHas is a positive whole number',
+      );
+    }
   });
   // CR 707.9b (Machine God's Effigy): "except it has \"{T}: Add {U}.\"": a non-empty list of activated or mana abilities, each checked as an ability of its own.
   face.abilities.forEach((a, i) => {

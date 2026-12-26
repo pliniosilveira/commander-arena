@@ -134,10 +134,51 @@ export const NOUN_TARGET_CREATURE_TOKEN = defineRule<IrNoun>({
   ),
 });
 
+/**
+ * `noun.target-token-that-entered`: "target token that entered this turn" (Romana II; CR 111.1, 115.1, 400.7): a token of any type, on the battlefield. Not read without
+ * the words "that entered this turn", nor the plural.
+ */
+export const NOUN_TARGET_TOKEN_THAT_ENTERED = defineRule<IrNoun>({
+  id: 'noun.target-token-that-entered',
+  family: 'noun',
+  leading: ['target'],
+  cites: ['CR 111.1 (Tokens)', 'CR 115.1 (Targets)', 'CR 400.7 (Zones)'],
+  examples: [
+    'target token that entered this turn',
+    'target token that entered the battlefield this turn',
+  ],
+  rejects: [
+    'target token',
+    'target tokens that entered this turn',
+    'target token that entered last turn',
+    'target creature token that entered this turn',
+  ],
+  parse: node<string, IrNoun>(
+    'noun.target-token-that-entered',
+    map(
+      pattern(
+        new RegExp(`target token that entered (?:the battlefield )?this turn${BOUNDARY}`, 'iu'),
+      ),
+      (m) => m[0],
+    ),
+    (raw) => ({
+      kind: 'noun',
+      det: 'target',
+      filter: { zone: 'battlefield', token: true, enteredThisTurn: true as const, raw },
+      upTo: false,
+      plural: false,
+      other: false,
+    }),
+  ),
+});
+
 export const QUANDRIX_G_NOUN_RULES = [
   NOUN_COMMANDERS_YOU_CONTROL,
   NOUN_OTHER_COMMANDERS_YOU_CONTROL,
 ];
 
 /** Before `noun.target-permanent`, whose phrase would stop at "target creature". */
-export const QUANDRIX_G_TARGET_NOUN_RULES = [NOUN_TARGET_CREATURE_TOKEN];
+export const QUANDRIX_G_TARGET_NOUN_RULES = [
+  NOUN_TARGET_CREATURE_TOKEN,
+  NOUN_TARGET_TOKEN_THAT_ENTERED,
+];

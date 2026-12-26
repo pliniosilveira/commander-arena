@@ -225,7 +225,7 @@ export const EFFECT_PUT_YOUR_COMMANDER_INTO_HAND = defineRule<Clauses>({
 /**
  * `effect.choose-up-to-two-targets`: "choose up to two target attacking creatures" (CR 115.1, 601.2c, 603.3d: the targets are chosen as the ability is put on the stack, and "up to" lets the
  * player choose fewer; the words only name them for the sentences after, which say "them"). The engine's targets of the ability, with no effect of its own, as `effect.choose-target` for one.
- * Not read: another count, one target, "any number", a player, no "target", "choose two target creatures".
+ * Also "choose two target creatures" (Last Night Together). Not read: another count, one target, "any number", a player, no "target".
  */
 export const EFFECT_CHOOSE_UP_TO_TWO_TARGETS = defineRule<Clauses>({
   id: 'effect.choose-up-to-two-targets',
@@ -240,11 +240,12 @@ export const EFFECT_CHOOSE_UP_TO_TWO_TARGETS = defineRule<Clauses>({
     'choose up to two target attacking creatures',
     'choose up to two target creatures',
     'choose up to two target creatures you control',
+    // Last Night Together: exactly two.
+    'choose two target creatures',
   ],
   rejects: [
     'choose up to one target creature',
     'choose up to three target creatures',
-    'choose two target creatures',
     'choose target creature',
     'choose any number of target creatures',
     'choose up to two creatures',
@@ -258,7 +259,6 @@ export const EFFECT_CHOOSE_UP_TO_TWO_TARGETS = defineRule<Clauses>({
       operands(['noun.target-permanent'], 'effect.choose-up-to-two-targets', {
         accept: (noun) =>
           noun.det === 'target' &&
-          noun.upTo &&
           noun.plural &&
           noun.count?.kind === 'number' &&
           noun.count.value === 2 &&

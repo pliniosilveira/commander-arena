@@ -66,11 +66,26 @@ export const FACE_DOWN_FOREST_LAND_VALUES: CopiableValues = {
   abilities: intrinsicManaAbilities(['land'], ['Forest']),
 };
 
+/**
+ * "They're 2/2 Cyberman artifact creatures" (CR 708.2, 708.2a, 613.2b): a face-down permanent the effect makes a 2/2 Cyberman artifact creature, with no name, mana cost, color or
+ * text of its own.
+ */
+export const FACE_DOWN_CYBERMAN_VALUES: CopiableValues = {
+  characteristics: {
+    ...FACE_DOWN_VALUES.characteristics,
+    types: ['artifact', 'creature'],
+    subtypes: ['Cyberman'],
+  },
+  abilities: [],
+};
+
 /** The characteristics a face-down permanent has, by what made it face down (CR 708.2, 613.2b). */
 export function faceDownValuesOf(obj: GameObject): CopiableValues {
   switch (obj.faceDown?.by) {
     case 'forestLand':
       return FACE_DOWN_FOREST_LAND_VALUES;
+    case 'cyberman':
+      return FACE_DOWN_CYBERMAN_VALUES;
     // CR 702.168a (Disguise): a face-down 2/2 with ward {2}, as a cloaked permanent is.
     case 'disguise':
     case 'cloak':

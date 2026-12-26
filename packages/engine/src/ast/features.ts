@@ -214,6 +214,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'nextSpellFree',
     // Yidris, Maelstrom Wielder: "As you cast spells from your hand this turn, they gain cascade" (`nextSpellModifier.every`, CR 702.85a, 702.85c).
     'nextSpellEvery',
+    // Flockchaser Phantom, Wand of the Worldsoul: the next spell has convoke (CR 702.51a).
     // CR 605.1a, 608.2d: "{T}: A player of your choice adds {C}." (`ManaAbility.toChosenPlayer`).
     'manaToChosenPlayer',
     // Sunken Palace: "When you spend this mana to cast a spell or activate an ability, copy that spell or ability" (`spentRider.orAbility`, CR 707.10).
@@ -353,12 +354,16 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFreeCreatureGains',
     // The Infamous Cruelclaw (CR 118.9, 701.9a): "You may cast that card by discarding a card rather than paying its mana cost" (`castFree.payInstead`).
     'castFreeDiscardInstead',
+    // The Face of Boe (CR 702.62a): `castFree.suspendCost`.
+    'castSuspendCost',
     // Amped Raptor (CR 118.9, 107.14): "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost" (`castFree.energyForMana`).
     'castFreeEnergyForMana',
     // Eldrazi Incursion deck (Bismuth Mindrender, CR 118.9, 119.4): "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (`castFree.lifeForMana`).
     'castFreeLifeForMana',
     // Rod of Absorption (CR 608.2g, 202.3): "any number of spells from among cards exiled with this artifact with total mana value X or less" (`castFree.totalManaValueAtMost`).
     'castFreeTotalManaValue',
+    // Rashmi and Ragavan (CR 202.3, 608.2g): "... if it's a spell with mana value less than the number of artifacts you control" (`castFree.manaValueBelow`).
+    'castFreeManaValueBelow',
     // Grand Larceny deck, group B (Nashi, Moon Sage's Scion): "you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (`mayPlay.oneOf`, `mayPlay.lifeForMana`).
     'mayPlayOneLifeForMana',
     // Judith deck (Flameshape, CR 601.2, 611.2b): "For as long as they remain exiled, you may play them if you control a Wizard" (`mayPlay.onlyIf`).
@@ -401,6 +406,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'populateTapped',
     // "You may have ~ enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legendary Trill in addition to her other types" (`entersAsCopy.fromGraveyard`, `keepName`, `addSupertypes`, CR 614.12, 707.9, 700.4).
     'copyEntersFromGraveyard',
+    // The Master, Formed Anew: `entersAsCopy.fromExile`.
+    'copyEntersFromExile',
     // "~ becomes a copy of target creature card in your graveyard with mana value X, except ... it has this ability" (`becomeCopy.withThisAbility`, CR 707.9b, 707.2).
     'becomeCopyWithThisAbility',
     // "As ~ enters, you may exile two creature cards from graveyards. If you do, it enters as a copy of one of those cards with a number of additional +1/+1 counters on it equal to the power of the other card" (`entersAsCopy.exileTwoFromGraveyards`, CR 614.12, 707.9b, 122.6).
@@ -640,6 +647,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'returnGraveyardPair',
     // D-234: "Any number of other target creatures you control phase out." (CR 702.26).
     'phaseOut',
+    'phaseIn',
     // D-235: the level bar of a Class (CR 716) and "exile a card from your graveyard at random".
     'gainLevel',
     // CR 719.3a: "this Case becomes solved".
@@ -696,6 +704,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 122.5, 122.1 (Nesting Grounds, Eventide's Shadow, Glissa Sunslayer): the controller chooses which counters to move or remove.
     'moveCounter',
     'removeChosenCounters',
+    'addChosenCounters',
     'removeAllPlayerCounters',
     // CR 122.1i, 728.1: "Target player loses all rad counters" (`removeAllRadCounters`), "You get three rad counters" (`gainRad`) and the effect of the inherent rad ability.
     'removeAllRadCounters',
@@ -781,6 +790,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerCantCastSpells',
     // CR 119.7: "Your opponents can't gain life this turn."
     'playerCantGainLife',
+    // Everybody Lives!: "Players can't lose life this turn and players can't lose the game or win the game this turn."
+    'playerCantLose',
     // D-179: "Until your next turn, creatures your opponents control attack each combat if able and attack a player other than you if able".
     'requireAttack',
     // CR 508.1d, 701.26a: "choose an opponent at random that this creature didn't attack during your last combat ... attacks that player this combat if able".
@@ -934,6 +945,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cumulativeUpkeep',
     // D-127: "you become the monarch" (CR 725).
     'becomeMonarch',
+    // Planeswalk, chaos ensues and the planar die (CR 701.31a, 901): understood, nothing happens in a game with no planar deck.
+    'planechase',
     // "You take the initiative" (CR 726) and "venture into Undercity" (CR 701.49, 309).
     'takeInitiative',
     // Avatar: "earthbend N" (a land becomes a 0/0 haste land creature with counters, returning when it dies or is exiled).
@@ -960,6 +973,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'turnFaceUp',
     // CR 708.2a, 708.2b: "turn ~ face down" (`turnFaceDown`), the effect that turns a face-up permanent into a face-down 2/2 creature.
     'turnFaceDown',
+    'putTopFaceDown',
     // D-128: an effect that creates a delayed triggered ability (CR 603.7): "at the beginning of the next turn's upkeep".
     'delayedTrigger',
     'prepare',
@@ -1062,8 +1076,11 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'assignControlToOpponents',
     // D-175: "create a Food token or a Treasure token": the controller chooses one of the instructions as it resolves (CR 608.2d).
     'chooseOne',
+    // CR 701.55 (Face a Villainous Choice).
+    'villainousChoice',
     // D-194: "starting with you, each player votes for profit or security" (CR 701.38a).
     'vote',
+    'secretNumberGuess',
     // CR 701.38a, 701.38b: "each player votes for a player", "secretly votes for a creature you don't control" (Círdan the Shipwright, Trap the Trespassers).
     'voteFor',
     // CR 101.4, 608.2d: "each opponent chooses fame or fortune" (Seize the Spotlight).
@@ -1116,6 +1133,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileInsteadOfGraveyardThisTurn',
     // "If a card would be put into your graveyard from anywhere this turn, exile that card instead."
     'exileYourCardsInsteadOfGraveyardThisTurn',
+    // Don't Blink: creatures that would enter from exile this turn are shuffled away instead.
+    'shuffleEnteringFromExileThisTurn',
     // D-145: "reveal cards from the top of your library until you reveal a land card. Put it onto the battlefield tapped and the rest
     // on the bottom in a random order" (CR 701.20).
     'revealUntil',
@@ -1123,6 +1142,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'fight',
     // D-145: "deals X damage divided as you choose among any number of target creatures" (CR 601.2d): with `TargetSpec.divide`.
     'dealDividedDamage',
+    'preventDividedDamage',
     // Quandrix Unlimited deck, group G: "Distribute X +1/+1 counters among any number of target creatures you control" (CR 601.2d): with `TargetSpec.divide`.
     'distributeCounters',
     // Lorehold group 1: "Each creature deals damage to itself equal to its power." (CR 120.3).
@@ -1144,6 +1164,11 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castCard',
     // D-149: "proliferate" (CR 701.34).
     'proliferate',
+    // CR 701.56a: time travel, and the suspended card time counters come off.
+    'timeTravel',
+    // Clockspinning (CR 122.1, 608.2d).
+    'changeChosenCounter',
+    'removeSuspendedTime',
     // Issue 105: "Starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way."
     'eachPlayerChoosesDestroy',
     // Eye of Doom (CR 101.4): each player chooses a permanent and puts a counter on it.
@@ -1270,6 +1295,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 903.9 (Myth Unbound): "Whenever your commander is put into the command zone from anywhere".
     'commanderToCommandZone',
     'exiledBatch',
+    // The War Doctor: "whenever one or more other permanents phase out".
+    'phasedOutBatch',
     // CR 603.2, 603.2c: "Whenever a land card is put into your graveyard from anywhere" (once for each card, or a batch "for the first time each turn").
     'putIntoGraveyard',
     // CR 709.5h: "When you unlock this door" (Room).
@@ -1370,6 +1397,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'ownShuffle',
     // Galadriel group 1: "Whenever you surveil" (CR 701.25).
     'surveils',
+    'searchesLibrary',
     // CR 701.17a: "Whenever a player mills one or more creature cards".
     'milled',
     // Galadriel group 3: "Whenever you roll a die's highest natural result" (CR 706.1a, 706.2).
@@ -1806,6 +1834,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'millPlus',
     // "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll" (Barbarian Class, CR 706.6).
     'rollDiceExtraIgnoreLowest',
+    // Planechase replacements (CR 701.31a, 901.3): never apply without a planar deck.
+    'planechaseReplacement',
     // CR 707.10, 614.1a (Twinning Staff): "If you would copy a spell one or more times, instead copy it that many times plus an additional time."
     'copySpellExtra',
     // "If you would proliferate, proliferate twice instead" (Tekuthal, CR 614.1a).
@@ -1831,6 +1861,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'groupEntersUntapped',
     // D-602: "Creatures your opponents control enter tapped".
     'groupEntersTapped',
+    // Displaced Dinosaurs: "as a historic permanent you control enters, it becomes a 7/7 Dinosaur creature".
+    'groupEntersAsCreature',
     // Infinite Reflection (CR 614.12): the permanents that enter as a copy of the enchanted creature.
     'othersEnterAsCopyOfAttached',
     // D-151: "As this enters, you may have it become a copy of any creature on the battlefield until end of turn".
@@ -2097,6 +2129,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerOrObject',
     // D-270: "up to three other target creatures from the battlefield and/or creature cards from graveyards" (`exile` only).
     'objectOrGraveyardCard',
+    'permanentOrSuspendedCard',
+    'permanentOrSuspendedCard',
     // Issue 81 (Fatehold Charm): "target spell or creature".
     'objectOrSpell',
     'each',
@@ -2177,6 +2211,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'modalSpell',
     // Exit from Exile deck (Wild-Magic Sorcerer): "the first spell you cast from exile each turn" (`ObjectFilter.firstCastFromExileThisTurn`).
     'firstCastFromExileThisTurn',
+    'firstCastNotFromHandThisTurn',
     // Most Wanted deck (Rain of Riches): "the first spell you cast each turn that mana from a Treasure was spent to cast" (`ObjectFilter.manaSpentFromSubtype`, `firstManaSpentFromSubtypeThisTurn`).
     'manaSpentFromSubtype',
     // Flint deck (Anje Falkenrath): "if it has madness" (`ObjectFilter.hasMadness`).
@@ -2207,6 +2242,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'notEnteredThisTurn',
     // Shaile: "each creature that entered the battlefield under your control this turn" (`ObjectFilter.enteredUnderYourControl`).
     'enteredUnderYourControl',
+    // Donna Noble: "~ or a creature it's paired with" (`ObjectFilter.selfOrPaired`).
+    'selfOrPaired',
     // Bitter Downfall: "a creature that was dealt damage this turn" (`ObjectFilter.dealtDamageThisTurn`).
     'dealtDamageThisTurn',
     // Vampiric Dragon: "a creature dealt damage by this creature this turn dies" (`ObjectFilter.dealtDamageBySourceThisTurn`).
@@ -2217,6 +2254,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'turnedFaceUpThisTurn',
     // Own the Day: "untap all creatures that attacked this turn" (`ObjectFilter.attackedThisTurn`).
     'attackedThisTurn',
+    // The Fifth Doctor: "each creature you control that didn't attack or enter this turn" (`ObjectFilter.notAttackedThisTurn`).
+    'notAttackedThisTurn',
     // Otherworldly Escort: "target creature that dealt damage to you this turn" (`ObjectFilter.dealtDamageToYouThisTurn`).
     'dealtDamageToYouThisTurn',
     // Lorehold group 2: "target card exiled with this creature" (`ObjectFilter.exiledWithSource`).
@@ -2262,6 +2301,13 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'hostOfSource',
     // D-261: "a creature card that shares a creature type with it" (`ObjectFilter.sharesCreatureTypeWith`).
     'sharesCreatureTypeWith',
+    // Everything Comes to Dust: `noTypeSharedWithConvokers`.
+    'noTypeSharedWithConvokers',
+    // Peri Brown (CR 700.6): `firstHistoricThisTurn`.
+    'firstHistoricThisTurn',
+    'activatedThisTurn',
+    // Joyful Stormsculptor: a battle an opponent protects (`protectedByOpponent`).
+    'protectedByOpponent',
     // CR 205.3m (Titan of Littjara, Descendants' Fury): `sharesCreatureTypeWith` of the source of the ability, or of the creature an earlier sacrifice sacrificed.
     'sharesCreatureTypeWithSource',
     'sharesCreatureTypeWithSacrificed',
@@ -2354,6 +2400,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moved',
     // CR 608.2h, 113.7a (First Responder): "that creature's power" after the creature was returned to its owner's hand (`ObjectRef` `movedFrom`).
     'movedFrom',
+    // CR 608.2c: "all creature cards milled this way" (`ObjectSelector` `movedMatching`).
+    'movedMatching',
     // CR 603.6a (Infinite Reflection): the creature the source entered attached to (`ObjectRef` `triggerHost`).
     'triggerHost',
     // CR 608.2c: "each creature that had a double strike counter put on it this way" (`ObjectRef` `putCountersOn`).
@@ -2450,6 +2498,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 509.1h (UNVERIFIED number; Ninjutsu): `ObjectFilter.unblocked`, an attacker no creature blocked.
     'unblocked',
     'powerLessThanSource',
+    'powerAtMostSource',
+    'nameChosenBySource',
     // Conformer Shuriken: `ObjectFilter.powerGreaterThanSource`, "that creature has greater power than this creature".
     'powerGreaterThanSource',
     // CR 725.1 (monarch): `ObjectFilter.controller` 'monarch', "creatures the monarch controls"; and CR 509.1b: `restrict.blockers`, "can't be blocked this turn except by Spirits".
@@ -2500,6 +2550,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlus',
     // Radiance (CR 105.1): `each.sharingColorWith`, the creatures sharing a color with the target.
     'eachSharingColor',
+    // CR 205.3m: `each.sharingCreatureTypeWith`.
+    'eachSharingCreatureType',
     // D-131: `ObjectFilter.attackingYou` ("creatures attacking you"), several players at once ("you and target
     // opponent", `all`) and a creature that deals the damage (`dealDamage.from`, a "bite").
     'attackingYou',
@@ -2638,6 +2690,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sharesColorWithTriggerMana',
     // Issue 114 (Localized Destruction): "with power equal to the amount of {E} paid this way" (`ObjectFilter.powerX`).
     'powerX',
+    // Aryel: "with power X or less" of a target (`ObjectFilter.powerAtMostX`).
+    'powerAtMostX',
     'controllerDamagedBySource',
     // D-139: "the player or planeswalker it's attacking" (`dealDamage.to` `attackedBy`).
     'attackedBy',
@@ -2859,6 +2913,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'wasCast',
     // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
     'manaColorSpent',
+    // Adipose Offspring: "if this creature's emerge cost was paid".
+    'emergeCostPaid',
     'spellTargets',
     // D-149: "if none of those creatures attacked you" (`not` of `attackersAttackedYou`), "during your first, second, or third turn",
     // "you control three or more lands with the same name".
@@ -2919,6 +2975,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'blockingOrBlockedBy',
     // CR 506.5 (Security Bypass): "as long as enchanted creature is attacking alone".
     'attackingAlone',
+    // CR 506.5 (Thijarian Witness): "if it was attacking or blocking alone".
+    'subjectWasAloneInCombat',
+    // Carpet of Flowers (CR 603.4): "if you haven't added mana with this ability this turn".
+    'notAddedManaWithThisAbility',
+    // Ace's Baseball Bat: "as long as equipped creature is attacking".
+    'attachedIsAttacking',
     // CR 303.4e, 613.1b (Dog Umbra): "as long as another player controls enchanted creature".
     'attachedControlledByAnother',
     // CR 702.187b: "Mayhem" ("As long as you discarded this card this turn").
@@ -2941,6 +3003,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'clashWon',
     // CR 705.2: "If you win the flip" after "flip a coin".
     'coinFlipWon',
+    'chosenAtLeast',
     // CR 705.2: "If you win all the flips" (Squee's Revenge).
     'coinFlipsAllWon',
     // CR 705.2: "If you won five flips this way" (Yusri).
@@ -3001,6 +3064,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forAsLongAsThisRemains',
     // CR 611.2b (Immovable Rod): "for as long as this artifact remains tapped".
     'forAsLongAsThisRemainsTapped',
+    // Zygon Infiltrator: `becomeCopy.duration`, "for as long as that creature remains tapped".
+    'whileCopiedRemainsTapped',
     'untilNextUntapStep',
     'thisCombat',
     // CR 500.5a, 611.2a (Tahngarth, First Mate): `gainControl`, "until end of combat".
@@ -3048,6 +3113,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookAtTopOfLibrary',
     // CR 401.5: "Play with the top card of your library revealed." and "You may play lands from the top of your library."
     'revealTopOfLibrary',
+    'drawFromBottom',
     'playLandsFromTopOfLibrary',
     // D-125: "Creatures can't attack you unless their controller pays {M} for each creature ..."
     'attackTax',
@@ -3096,6 +3162,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // card exiled with it", "You may cast artifact spells as though they had flash".
     'setPt',
     'cantBeBlockedBy',
+    // Ace's Baseball Bat: "must be blocked by a Dalek if able".
+    'mustBeBlockedBy',
     'takeFromLinkedExile',
     // Issue 144: "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card."
     'grantActivatedAbilitiesOfTopCard',
@@ -3114,6 +3182,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'creatureOffBattlefield',
     // Painbow deck, group 1: "~ is all colors." (`allColors`, CR 604.3, 613.1e).
     'allColors',
+    // "If ~ is your commander, choose a color before the game begins. ~ is the chosen color." (`chosenCommanderColor`, CR 607.2p, 903.4b).
+    'chosenCommanderColor',
     // D-145: "can't attack or block unless you control another creature with power 4 or greater"; "Enchanted creature loses all
     // abilities and is a green Elk creature" (`loseAllAbilities`, `setColors`, `setTypes` without `additive`).
     'restrictionUnless',
@@ -3202,8 +3272,11 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'surveilLookAdditional',
     // CR 701.38d (Tivit, Seller of Secrets): "While voting, you may vote an additional time."
     'extraVote',
+    'extraVillainousChoice',
     // D-151: "You may cast creature spells with power 4 or greater from the top of your library."
     'castFromTopOfLibrary',
+    /** The Fourth Doctor: the engine's `playFromLibraryTopOnceEachTurn`. */
+    'playFromLibraryTopOnceEachTurn',
     // D-232: "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell ... from your graveyard."
     'playFromGraveyardOnceEachTurn',
     // Eye of Duskmantle: "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn. ... you pay life equal to its mana value".
@@ -3264,6 +3337,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantBeTargetedBySources',
     // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
     'legendRuleDoesntApply',
+    // The Master, Multiplied.
+    'creatureTokensSafeFromOwnTriggers',
     // Space Beleren (Unfinity): "Space sculptor", the sectors alpha, beta and gamma.
     'spaceSculptor',
     // "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types." (CR 613.1d), "Each Sliver creature card in your graveyard has encore {X}" (CR 702.141a).
@@ -3272,6 +3347,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'giveTypesToCardsOffBattlefield',
     // "Permanent spells you control are enchantments in addition to their other types." (CR 613.1d, 205.1b).
     'giveTypesToPermanentSpells',
+    // "... its name and creature type are the last chosen name and creature type." (Psychic Paper, CR 612.8, 613.1d).
+    'nameAndTypeAsChosen',
     'grantEncoreToGraveyardCards',
     // "Each creature card in your graveyard that's a Cleric ... has unearth {1}{B}" (CR 702.84a).
     'grantUnearthToGraveyardCards',
@@ -3362,6 +3439,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'aggregate',
     // "The greatest power among those creatures" of an attack batch trigger (CR 508.1).
     'attackersGreatestPower',
+    'attackersTotalPower',
     // Shadowgrange Archfiend: "the greatest power among creatures sacrificed this way" (CR 701.21a).
     'greatestAmongSacrificed',
     'devotion',
@@ -3513,6 +3591,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damagedExcessThisTurn',
     // CR 700.8: "the number of creatures in your party".
     'partySize',
+    // CR 702.62b: the suspended cards of the controller.
+    'suspendedCards',
     // Bell Borca, Spectral Sergeant: "~'s power is equal to the greatest number noted for it this turn" (CR 604.3).
     'greatestNoted',
     // D-638: "the number of instant and sorcery spells you've cast this turn" (CR 601.2i).
@@ -3523,6 +3603,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cardsToGraveyardThisTurn',
     // D-491: "for each creature sacrificed this way" for the additional cost of a spell (CR 118.8).
     'sacrificedAsCost',
+    // Adipose Offspring: the toughness of the creature sacrificed for the emerge cost (CR 702.119a).
+    'emergeSacrificedToughness',
     // CR 702.153a: the creatures sacrificed for the casualty of a spell.
     'casualtyPaid',
     // CR 702.78a, 702.78b: the conspire costs paid for a spell, one for each instance.
@@ -3663,6 +3745,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'skulk',
   // D-478: Decayed is the keyword of a token ("a 2/2 black Zombie creature token with decayed") and a keyword counter; `derive` expands a granted one (CR 702.147a).
   'decayed',
+  // CR 702.155a: "Sagas you control have read ahead", read as a permanent enters, like riot.
+  'readAhead',
   // D-185: Riot is read from the permanents on the battlefield as a permanent enters (`rules/enters-keywords.ts`), so only a static ability that
   // names a group can give it ("Nontoken creatures you control have riot"): an effect, an attached subject and an "enters as a copy" are refused.
   'riot',
@@ -3716,8 +3800,12 @@ export const FILTERABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'flash',
   // CR 702.85a (Cascade): "you cast a spell with cascade" (Aurora Phoenix): cascade is printed or granted by an effect that applies as the spell is cast; a filter reads its presence.
   'cascade',
+  // CR 702.51a: "you cast a spell that has convoke" (Kasla): printed or given to the spell as it is cast; a filter reads its presence.
+  'convoke',
   // CR 702.34a (Runic Repetition): "target exiled card with flashback": flashback is a keyword ability of the card; a filter reads its presence.
   'flashback',
+  // CR 702.124m (An Unearthly Child): "a card with doctor's companion" in a reveal or a search; the ability is printed, never granted.
+  'doctorsCompanion',
 ];
 
 /**
@@ -3735,6 +3823,7 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'cantBeBlockedExceptBySixOrMore',
   // CR 509.1b: "~ can't be blocked unless all creatures defending player controls block it."
   'cantBeBlockedUnlessAllDefenderCreaturesBlock',
+  'cantBeBlockedUnlessAttackingOwner',
   // CR 508.1a, 506.3 (Xantcha, Sleeper Agent): "~ can't attack its owner or planeswalkers its owner controls."
   'cantAttackOwner',
   // CR 508.1a, 508.6: "~ can't attack a player it has already attacked this turn."
@@ -4076,12 +4165,16 @@ export const ABILITY_FEATURES = [
   'castFreeCreatureGains',
   /** "You may cast that card by discarding a card rather than paying its mana cost" (The Infamous Cruelclaw, CR 118.9): the engine's `castFree` with `payInstead` one discard. */
   'castFreeDiscardInstead',
+  /** "You may cast a spell with suspend from your hand. If you do, pay its suspend cost rather than its mana cost." (CR 118.9, 702.62a): the engine's `castFree.suspendCost`. */
+  'castSuspendCost',
   /** "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost" (Amped Raptor, CR 118.9, 107.14): the engine's `castFree.energyForMana`. */
   'castFreeEnergyForMana',
   /** "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (Bismuth Mindrender, CR 118.9, 119.4): the engine's `castFree.lifeForMana`. */
   'castFreeLifeForMana',
   /** "You may cast any number of spells from among cards exiled with this artifact with total mana value X or less ..." (Rod of Absorption, CR 608.2g, 202.3): the engine's `castFree.totalManaValueAtMost`. */
   'castFreeTotalManaValue',
+  /** "... if it's a spell with mana value less than the number of artifacts you control" (Rashmi and Ragavan, CR 202.3, 608.2g): the engine's `castFree.manaValueBelow`. */
+  'castFreeManaValueBelow',
   /** "Until end of turn, you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (Nashi, Moon Sage's Scion, CR 118.9, 601.2): the engine's `mayPlay.oneOf` and `mayPlay.lifeForMana`. */
   'mayPlayOneLifeForMana',
   /** "For as long as they remain exiled, you may play them if you control a Wizard" (Flameshape, CR 601.2, 611.2b): the engine's `mayPlay.onlyIf`. */
@@ -4124,6 +4217,8 @@ export const ABILITY_FEATURES = [
   'populateTapped',
   /** "... enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legendary Trill in addition to her other types" (CR 614.12, 707.9, 700.4): the engine's `entersAsCopy.fromGraveyard`, `keepName` and `addSupertypes`. */
   'copyEntersFromGraveyard',
+  /** "... enter as a copy of a creature card in exile with a takeover counter on it": the engine's `entersAsCopy.fromExile`. */
+  'copyEntersFromExile',
   /** "... becomes a copy of target creature card in your graveyard with mana value X, except ... it has this ability" (CR 707.9b, 707.2): the engine's `becomeCopy.withThisAbility`, the ability that is resolving as one of the abilities of the copy. */
   'becomeCopyWithThisAbility',
   /** "As ~ enters, you may exile two creature cards from graveyards. If you do, it enters as a copy of one of those cards with a number of additional +1/+1 counters on it equal to the power of the other card" (CR 614.12, 707.9b, 122.6): the engine's `entersAsCopy.exileTwoFromGraveyards`. */
@@ -4462,6 +4557,8 @@ export const SELECTOR_KINDS = [
   'playerOrObject',
   /** "Up to three other target creatures from the battlefield and/or creature cards from graveyards" (D-270): `TargetSpec.what` `objectOrGraveyardCard`. */
   'objectOrGraveyardCard',
+  /** "Target permanent or suspended card" (CR 115.1, 702.62b): `TargetSpec.what` `permanentOrSuspendedCard`. */
+  'permanentOrSuspendedCard',
   /** "Target spell or creature" (CR 115.1, issue 81): `TargetSpec.what` `objectOrSpell`. */
   'objectOrSpell',
   'each',
@@ -4514,6 +4611,8 @@ export const SELECTOR_KINDS = [
   'moved',
   /** "That creature's power" after it was returned to its owner's hand (CR 608.2h, 113.7a): the engine's `movedFrom`. */
   'movedFrom',
+  /** "All creature cards milled this way" (CR 608.2c): the engine's `movedMatching`. */
+  'movedMatching',
   /** "That creature" the source entered attached to (CR 603.6a, 608.2h): `ObjectRef` `triggerHost`. */
   'triggerHost',
   /** "Each creature that had a counter put on it this way" (CR 608.2c): the engine's `putCountersOn`. */
@@ -4558,6 +4657,8 @@ export const SELECTOR_KINDS = [
   'notEnteredThisTurn',
   /** "That entered the battlefield under your control this turn" (CR 400.7, Shaile): the engine's `ObjectFilter.enteredUnderYourControl`. */
   'enteredUnderYourControl',
+  /** "~ or a creature it's paired with" (CR 702.95b, Donna Noble): the engine's `ObjectFilter.selfOrPaired`. */
+  'selfOrPaired',
   /** "A creature that was dealt damage this turn" (CR 120.3, Bitter Downfall): the engine's `ObjectFilter.dealtDamageThisTurn`. */
   'dealtDamageThisTurn',
   /** "A creature dealt damage by this creature this turn" (CR 120.3, Vampiric Dragon): the engine's `ObjectFilter.dealtDamageBySourceThisTurn`. */
@@ -4568,6 +4669,8 @@ export const SELECTOR_KINDS = [
   'turnedFaceUpThisTurn',
   /** "Creatures that attacked this turn" (CR 508.1, Own the Day): the engine's `ObjectFilter.attackedThisTurn`. */
   'attackedThisTurn',
+  /** "That didn't attack this turn" (CR 508.1, The Fifth Doctor): the engine's `ObjectFilter.notAttackedThisTurn`. */
+  'notAttackedThisTurn',
   /** "Target creature that dealt damage to you this turn" (CR 120.3, Otherworldly Escort): the engine's `ObjectFilter.dealtDamageToYouThisTurn`. */
   'dealtDamageToYouThisTurn',
   /** "Target card exiled with this creature" (CR 607.2a, Lorehold group 2): the engine's `ObjectFilter.exiledWithSource`. */
@@ -4616,6 +4719,14 @@ export const SELECTOR_KINDS = [
   'hostOfSource',
   /** "That shares a creature type with it" (CR 205.3m, 603.10a, D-261): the engine's `ObjectFilter.sharesCreatureTypeWith`. */
   'sharesCreatureTypeWith',
+  /** "Except those that share a creature type with a creature that convoked ~" (CR 702.51c, 205.3m): `noTypeSharedWithConvokers`. */
+  'noTypeSharedWithConvokers',
+  /** "The first historic spell you cast each turn" (CR 700.6, 601.2i): `firstHistoricThisTurn`. */
+  'firstHistoricThisTurn',
+  /** Cut Short: `activatedThisTurn`. */
+  'activatedThisTurn',
+  /** "Each battle they protect" (CR 310.9): `protectedByOpponent`. */
+  'protectedByOpponent',
   /** "Each other creature you control that shares a creature type with it" of an ability about its own source (CR 205.3m, Titan of Littjara): `ObjectFilter.sharesCreatureTypeWith: 'source'`. */
   'sharesCreatureTypeWithSource',
   /** "A creature card that shares a creature type with the sacrificed creature" (CR 205.3m, 701.21a, Descendants' Fury): `ObjectFilter.sharesCreatureTypeWith: 'sacrificed'`. */
@@ -4732,6 +4843,8 @@ export const SELECTOR_KINDS = [
   'firstXSpellThisTurn',
   /** "The first spell you cast from exile each turn" (CR 601.2i, Wild-Magic Sorcerer): the engine's `ObjectFilter.firstCastFromExileThisTurn`. */
   'firstCastFromExileThisTurn',
+  /** "The first spell you cast from anywhere other than your hand each turn" (CR 601.2i, The Twelfth Doctor). */
+  'firstCastNotFromHandThisTurn',
   /** "A spell that mana from a Treasure was spent to cast" (CR 601.2h, Rain of Riches): the engine's `ObjectFilter.manaSpentFromSubtype`. */
   'manaSpentFromSubtype',
   /** "If it has madness" (CR 702.35a, Anje Falkenrath): the engine's `ObjectFilter.hasMadness`. */
@@ -4848,6 +4961,10 @@ export const SELECTOR_KINDS = [
   'unblocked',
   /** "With power less than this creature's power" (CR 702.134a, D-120): the engine's `ObjectFilter.powerLessThanSource`. */
   'powerLessThanSource',
+  /** "With power less than or equal to ~'s power" (The Master, Mesmerist, CR 208.1): the engine's `ObjectFilter.powerAtMostSource`. */
+  'powerAtMostSource',
+  /** "Creatures with a name chosen for ~" (Day of the Moon, CR 607.2d): the engine's `ObjectFilter.nameChosenBySource`. */
+  'nameChosenBySource',
   /** "That creature has greater power than this creature" (Conformer Shuriken, CR 208.1): the engine's `ObjectFilter.powerGreaterThanSource`. */
   'powerGreaterThanSource',
   /** "Creatures the monarch controls" (CR 725.1): the engine's `ObjectFilter.controller` 'monarch'. */
@@ -4898,6 +5015,8 @@ export const SELECTOR_KINDS = [
   'eachPlus',
   /** "Target creature and each other creature that shares a color with it" (radiance, CR 105.1): the engine's `each.sharingColorWith`. */
   'eachSharingColor',
+  /** "... shares a creature type with it" (CR 205.3m): the engine's `each.sharingCreatureTypeWith`. */
+  'eachSharingCreatureType',
   /** "Creatures attacking you" (CR 508.1b, D-131): the engine's `ObjectFilter.attackingYou`. */
   'attackingYou',
   /** "Creatures attacking your opponents and/or planeswalkers they control" (D-218): the engine's `ObjectFilter.attackingOpponents`. */
@@ -5047,6 +5166,8 @@ export const SELECTOR_KINDS = [
   'sharesColorWithTriggerMana',
   /** "With power equal to the amount of {E} paid this way" (CR 107.3f, 208.1, 608.2c, issue 114): the engine's `ObjectFilter.powerX`, the X of the resolving spell or ability. */
   'powerX',
+  /** "With power X or less" of a target (Aryel, CR 107.3a, 208.1): the engine's `ObjectFilter.powerAtMostX`. */
+  'powerAtMostX',
   /** "Whose controller was dealt combat damage by this creature this turn" (CR 510.2, D-139): the engine's `ObjectFilter.controllerDealtDamageBySource`. */
   'controllerDamagedBySource',
   /** "Deals X damage to the player or planeswalker it's attacking" (CR 508.1b, D-139): the engine's `dealDamage.to` `attackedBy`. */
@@ -5112,6 +5233,8 @@ export const CONDITION_KINDS = [
   'revealedOrControlledAsCast',
   /** "If you sacrificed one or more creatures to cast it" (CR 118.8, D-491): the engine's `sacrificedAsCost`. */
   'sacrificedAsCost',
+  /** "If this creature's emerge cost was paid" (CR 702.119a): the engine's `emergeCostPaid`. */
+  'emergeCostPaid',
   /** "If you control a commander" (CR 903.3d): the engine's `controlCommander`. */
   'controlCommander',
   /** "If it had no -1/-1 counters on it" (CR 702.79a, as `not` of this): the engine's `sourceHasCounter`. */
@@ -5345,6 +5468,12 @@ export const CONDITION_KINDS = [
   'blockingOrBlockedBy',
   /** "As long as enchanted creature is attacking alone" (CR 506.5, Security Bypass): the engine's `attackingAlone`. */
   'attackingAlone',
+  /** "If it was attacking or blocking alone" (CR 506.5, Thijarian Witness): the engine's `subjectWasAloneInCombat`. */
+  'subjectWasAloneInCombat',
+  /** "If you haven't added mana with this ability this turn" (Carpet of Flowers): the engine's `notAddedManaWithThisAbility`. */
+  'notAddedManaWithThisAbility',
+  /** "Equipped creature is attacking" (CR 508.1, Ace's Baseball Bat). */
+  'attachedIsAttacking',
   /** "As long as another player controls enchanted creature" (CR 303.4e, 613.1b, Dog Umbra): the engine's `attachedControlledByAnother`. */
   'attachedControlledByAnother',
   /** "Mayhem {cost}" (CR 702.187b): "As long as you discarded this card this turn", the engine's `thisDiscardedThisTurn`. */
@@ -5367,6 +5496,8 @@ export const CONDITION_KINDS = [
   'clashWon',
   /** "If you win the flip" after "flip a coin" (CR 705.2): the engine's `coinFlipWon`. */
   'coinFlipWon',
+  /** At least this many were chosen under a choice of this resolution (Fugitive of the Judoon, CR 608.2c). */
+  'chosenAtLeast',
   /** "If you win all the flips" (Squee's Revenge, CR 705.2): the engine's `coinFlipsAllWon`. */
   'coinFlipsAllWon',
   /** "If you won five flips this way" (Yusri, CR 705.2): the engine's `coinFlipsWonAtLeast`. */
@@ -5434,6 +5565,8 @@ export type ConditionKind = (typeof CONDITION_KINDS)[number];
 export const DURATION_KINDS = [
   'untilEndOfTurn',
   'untilYourNextTurn',
+  /** "For as long as that creature remains tapped" (CR 611.2b): `becomeCopy.duration`. */
+  'whileCopiedRemainsTapped',
   /** "For as long as that creature has a shadow counter on it" (CR 611.2b): `setTypes.whileHasCounter`. */
   'whileHasCounter',
   'untilEndOfNextTurn',
@@ -5503,6 +5636,8 @@ export const STATIC_KINDS = [
   'lookAtTopOfLibrary',
   /** "Play with the top card of your library revealed." (CR 401.5): the engine's `revealTopOfLibrary`. */
   'revealTopOfLibrary',
+  /** "You draw cards from the bottom of your library rather than the top." (CR 121.1). */
+  'drawFromBottom',
   /** "You may play lands from the top of your library." (CR 305.1, 401.5): the engine's `playLandsFromTopOfLibrary`. */
   'playLandsFromTopOfLibrary',
   /** "Creatures can't attack you unless their controller pays {M} for each creature they control that's attacking you." (CR 508.1h, D-125). */
@@ -5549,6 +5684,8 @@ export const STATIC_KINDS = [
   'setPt',
   /** "Juggernauts you control can't be blocked by Walls" (CR 509.1b, D-139): the engine's `cantBeBlockedBy`. */
   'cantBeBlockedBy',
+  /** "Must be blocked by a Dalek if able" (CR 509.1c, Ace's Baseball Bat). */
+  'mustBeBlockedBy',
   /** "... has the power, toughness, and creature types of the last creature card exiled with it" (CR 607.2a, D-139). */
   'takeFromLinkedExile',
   /** "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card" (CR 613.1f, issue 144): the engine's `grantActivatedAbilitiesOfTopCard`. */
@@ -5569,6 +5706,8 @@ export const STATIC_KINDS = [
   'creatureOffBattlefield',
   /** "~ is all colors" (CR 105.1, 604.3, 613.1e, 613.3): the engine's `allColors`. */
   'allColors',
+  /** "If ~ is your commander, choose a color before the game begins. ~ is the chosen color" (CR 604.3, 607.2p, 903.4b): the engine's `chosenCommanderColor`. */
+  'chosenCommanderColor',
   /** "Can't attack or block unless you control another creature with power 4 or greater" (CR 508.1a, D-145): the engine's `restrictionUnless`. */
   'restrictionUnless',
   /** "Enchanted creature loses all abilities" (CR 613.1f, D-145): the engine's static `loseAllAbilities`. */
@@ -5674,8 +5813,12 @@ export const STATIC_KINDS = [
   'surveilLookAdditional',
   /** "While voting, you may vote an additional time." (CR 701.38d, Tivit, Seller of Secrets): `extraVote`. */
   'extraVote',
+  /** "If an opponent would face a villainous choice, they face that choice an additional time." (CR 701.55c): `extraVillainousChoice`. */
+  'extraVillainousChoice',
   /** "You may cast creature spells with power 4 or greater from the top of your library" (CR 601.3, D-151): `castFromTopOfLibrary`. */
   'castFromTopOfLibrary',
+  /** The Fourth Doctor: the engine's `playFromLibraryTopOnceEachTurn`. */
+  'playFromLibraryTopOnceEachTurn',
   /** "Once during each of your turns, you may cast an artifact spell from your graveyard" (CR 601.2a, 305.1, D-232): `playFromGraveyardOnceEachTurn`. */
   'playFromGraveyardOnceEachTurn',
   /** "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn ... you pay life equal to its mana value" (CR 701.25a, 601.2a, 118.9, Eye of Duskmantle): `playSurveiledFromGraveyard`. */
@@ -5726,6 +5869,8 @@ export const STATIC_KINDS = [
   'cantBeTargetedBySources',
   /** "The \"legend rule\" doesn't apply to Slivers you control" (CR 704.5j): the engine's `legendRuleDoesntApply`. */
   'legendRuleDoesntApply',
+  /** "Triggered abilities you control can't cause you to sacrifice or exile creature tokens you control" (CR 101.2): the engine's `creatureTokensSafeFromOwnTriggers`. */
+  'creatureTokensSafeFromOwnTriggers',
   /** "Space sculptor" (Space Beleren): the engine's `spaceSculptor`. */
   'spaceSculptor',
   /** "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types" (CR 613.1d): the engine's `giveChosenCreatureType`. */
@@ -5734,6 +5879,8 @@ export const STATIC_KINDS = [
   'giveTypesToCardsOffBattlefield',
   /** "Nonland permanents you control and permanent spells you control are enchantments in addition to their other types" (CR 613.1d, 205.1b, Secret Arcade): the engine's `giveTypesToPermanentSpells`. */
   'giveTypesToPermanentSpells',
+  /** "Its name and creature type are the last chosen name and creature type" (CR 612.8, 613.1d, 607.2d, Psychic Paper): the engine's `nameAndTypeAsChosen`. */
+  'nameAndTypeAsChosen',
   /** "Each Sliver creature card in your graveyard has encore {X}, where X is its mana value" (CR 702.141a): the engine's `grantEncoreToGraveyardCards`. */
   'grantEncoreToGraveyardCards',
   /** "Each creature card in your graveyard that's a Cleric has unearth {1}{B}" (CR 702.84a): the engine's `grantUnearthToGraveyardCards`. */
@@ -5848,6 +5995,8 @@ export const AMOUNT_KINDS = [
   'aggregate',
   /** "The greatest power among those creatures" of an attack batch trigger (CR 508.1): the engine's `attackersGreatestPower`. */
   'attackersGreatestPower',
+  /** "Their total power" of an attack batch trigger (Vulpine Harvester, CR 508.1): the engine's amount `attackersTotalPower`. */
+  'attackersTotalPower',
   /** "The greatest power among creatures sacrificed this way" (CR 701.21a, Shadowgrange Archfiend): the engine's `greatestAmongSacrificed`. */
   'greatestAmongSacrificed',
   /** "Your devotion to black" (CR 700.5, D-131): the engine's `devotion`. */
@@ -6022,6 +6171,8 @@ export const AMOUNT_KINDS = [
   'damagedExcessThisTurn',
   /** "The number of creatures in your party" (CR 700.8): the engine's `partySize`, an effect's amount, a cost reduction's, a condition's (a full party) or a characteristic-defining ability's. */
   'partySize',
+  /** "Each suspended card you own" (CR 702.62b): the engine's `suspendedCards`. */
+  'suspendedCards',
   /** "~'s power is equal to the greatest number noted for it this turn" (CR 604.3, Bell Borca): the engine's `greatestNoted`, a characteristic-defining ability's. */
   'greatestNoted',
   /** "The number of instant and sorcery spells you've cast this turn" (CR 601.2i, D-638): the engine's `spellsCastThisTurn`. */
@@ -6032,6 +6183,8 @@ export const AMOUNT_KINDS = [
   'cardsToGraveyardThisTurn',
   /** "For each creature sacrificed this way" for the additional cost of a spell (CR 118.8, D-491) or the cost of an activated ability (CR 602.2b, D-583): the engine's `sacrificedAsCost`. */
   'sacrificedAsCost',
+  /** "The sacrificed creature's toughness" of an emerge cost (CR 702.119a): the engine's `emergeSacrificedToughness`. */
+  'emergeSacrificedToughness',
   /** The creatures sacrificed for the casualty cost of a spell (CR 702.153a): the engine's `casualtyPaid`. */
   'casualtyPaid',
   /** The conspire costs paid for a spell (CR 702.78a, 702.78b): the engine's `conspirePaid`. */
@@ -6294,7 +6447,9 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   castFreeDiscardInstead: true,
   castFreeEnergyForMana: true,
   castFreeLifeForMana: true,
+  castSuspendCost: true,
   castFreeTotalManaValue: true,
+  castFreeManaValueBelow: true,
   castFreeFromHand: true,
   lookRevealCastFree: true,
   mayPlayOneLifeForMana: true,
@@ -6316,6 +6471,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersManaSpent: true,
   populateTapped: true,
   copyEntersFromGraveyard: true,
+  copyEntersFromExile: true,
   becomeCopyWithThisAbility: true,
   copyEntersExilesTwo: true,
   copyEntersAddsStatics: true,
@@ -6426,6 +6582,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   sequence: true,
   chooseObjects: true,
   grantPlayerHexproof: true,
+  playerCantLose: true,
   grantCastAsThoughFlash: true,
   grantInstantSpeedLoyalty: true,
   grantPlayFromLibraryTop: true,
@@ -6442,6 +6599,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   manifest: true,
   turnFaceUp: true,
   turnFaceDown: true,
+  putTopFaceDown: true,
   dealDamage: true,
   destroy: true,
   exile: true,
@@ -6463,6 +6621,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   splitCostExiled: true,
   returnGraveyardPair: true,
   phaseOut: true,
+  phaseIn: true,
   gainLevel: true,
   solve: true,
   becomeForetold: true,
@@ -6496,6 +6655,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   putCountersOf: true,
   moveCounter: true,
   removeChosenCounters: true,
+  addChosenCounters: true,
   removeCounters: true,
   removeAllPlayerCounters: true,
   removeAllRadCounters: true,
@@ -6622,6 +6782,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   encore: true,
   cumulativeUpkeep: true,
   becomeMonarch: true,
+  planechase: true,
   takeInitiative: true,
   earthbend: true,
   venture: true,
@@ -6687,6 +6848,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   lookAtTop: true,
   revealUntil: true,
   dealDividedDamage: true,
+  preventDividedDamage: true,
   distributeCounters: true,
   dealDamageToSelf: true,
   dealDamageFromEach: true,
@@ -6700,6 +6862,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   castCard: true,
   reselectAttack: true,
   assignControlToOpponents: true,
+  villainousChoice: true,
   chooseOne: true,
   chooseCreatureType: true,
   chooseColor: true,
@@ -6708,6 +6871,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   chooseNumber: true,
   addManaCombination: true,
   vote: true,
+  secretNumberGuess: true,
   voteFor: true,
   eachPlayerChooses: true,
   ringTempts: true,
@@ -6735,7 +6899,11 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileIfDiesThisTurn: true,
   exileInsteadOfGraveyardThisTurn: true,
   exileYourCardsInsteadOfGraveyardThisTurn: true,
+  shuffleEnteringFromExileThisTurn: true,
   proliferate: true,
+  timeTravel: true,
+  changeChosenCounter: true,
+  removeSuspendedTime: true,
   eachPlayerChoosesDestroy: true,
   eachPlayerChoosesCounter: true,
   eachPlayerGainsChosenFromRight: true,
@@ -6808,6 +6976,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   exiledFromLibraryOrGraveyard: true,
   commanderToCommandZone: true,
   exiledBatch: true,
+  phasedOutBatch: true,
   putIntoGraveyard: true,
   doorUnlocked: true,
   roomFullyUnlocked: true,
@@ -6863,6 +7032,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   scries: true,
   ownShuffle: true,
   surveils: true,
+  searchesLibrary: true,
   milled: true,
   rollsHighest: true,
   rollsAtLeast: true,
@@ -7122,6 +7292,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   energyGainBonus: true,
   millPlus: true,
   rollDiceExtraIgnoreLowest: true,
+  planechaseReplacement: true,
   copySpellExtra: true,
   proliferateDouble: true,
   coinFlipTwice: true,
@@ -7135,6 +7306,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   tokensInstead: true,
   groupEntersUntapped: true,
   groupEntersTapped: true,
+  groupEntersAsCreature: true,
   othersEnterAsCopyOfAttached: true,
   entersAsCopy: true,
   redirectDamage: true,

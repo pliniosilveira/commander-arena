@@ -36,6 +36,7 @@
 import type { Ability, Cost, TargetSpec } from '../ast/types';
 import type { CardFace } from '../cards/definition';
 import { CARD_TYPES, type CardType, COLORS } from '../characteristics';
+import { isHistoric } from '../data/historic';
 import { isOutlaw } from '../data/outlaw';
 import type { ObjectId, SeatId } from '../ids';
 import type { ManaColor, ManaRider } from '../mana/types';
@@ -139,6 +140,7 @@ import {
   isFaceDown,
   nextFaceDownNumber,
 } from './face-down';
+import { flashbackGrantData } from './flashback-grant';
 import { freeCastSlotToUse } from './free-cast';
 import { graveyardPlayPermission, markGraveyardPlay, riderOf, slotOf } from './graveyard-play';
 import { graveyardPermissionAnyColor, graveyardSpellPermissionUse } from './graveyard-spell-grants';
@@ -164,6 +166,7 @@ import {
   targetSpecsOf,
   targetsPossible,
 } from './legality';
+import { libraryOnceTriggers } from './library-once';
 import { gainLife } from './life-gain';
 import {
   linkedExileCounterCost,
@@ -434,6 +437,8 @@ export function beginCast(
       ...(isNamedAlternative(alternative) ? { alt: alternative } : {}),
       // CR 702.138a: the escape cost an effect gave the card (`gainEscape`), kept for the spell on the stack, which is a new object the effect did not name.
       ...(alternative === 'escape' ? escapeGrantData(state, obj, face) : {}),
+      // CR 702.34a: the flashback cost an effect named, kept for the spell on the stack, which is a new object the effect did not name.
+      ...(alternative === 'flashback' ? flashbackGrantData(state, obj) : {}),
       // CR 702.94a: the miracle cost a permanent gave the card (`grantKeywordFromManaCost`), noted on the card as it was revealed, kept for the spell on the stack.
       ...(alternative === 'miracle' &&
       obj.miracleGrant !== undefined &&
@@ -529,6 +534,13 @@ export function beginCast(
         : {}),
       // CR 601.3 (Galea, Kindler of Hope): the permanent whose permission the spell is cast from the top of the library with, for "When you cast an Equipment spell this way".
       ...(zone === 'library' ? libraryViaField(state, seat, obj) : {}),
+      ...(() => {
+        const use =
+          zone === 'library' && !resolving && alternative === undefined
+            ? libraryCastPermission(state, seat, obj)?.once
+            : undefined;
+        return use === undefined ? {} : { libraryOnce: use };
+      })(),
       // D-232: "Once during each of your turns, you may cast an artifact spell from your graveyard. If you cast a spell this way, that artifact enters tapped":
       // the card's own permission to be cast from the graveyard is used first; otherwise the permanent's, which is used up for this turn.
       ...(graveyardUse === null
@@ -645,6 +657,7 @@ function toModes(state: GameState, events: GameEvent[]): Result {
     state,
     casting,
     withEntwinedSet(state, faceOf(state, spell), modal, ctx, legalModeSets(state, modal, ctx)),
+    modal,
   );
   const only = sets[0];
   if (only === undefined) return fail('That spell has no legal choice of modes');
@@ -656,7 +669,7 @@ function toModes(state: GameState, events: GameEvent[]): Result {
       modes: only,
       automatic: true,
     });
-    return toKicker(setChosenModes(state, casting.object, only), events);
+    return toKicker(withModeX(setChosenModes(state, casting.object, only), modal, only), events);
   }
   return ok(
     setPending(
@@ -699,6 +712,7 @@ function affordableModeSets(
   state: GameState,
   casting: NonNullable<GameState['casting']>,
   sets: readonly (readonly number[])[],
+  modal: ModalText,
 ): readonly (readonly number[])[] {
   const before = casting.snapshot;
   const face = faceOf(before, getObject(state, casting.object));
@@ -708,6 +722,30 @@ function affordableModeSets(
     casting.seat,
     getObject(state, casting.object).face,
   );
+  // CR 107.3, 601.2b (Doomsday Confluence): "choose X": the modes picked are X, which the cost must be paid with; without an X to pay (CR 107.3b) none is chosen.
+  if (modal.choose.countIsX === true) {
+    const x = spellXCostOf(
+      state,
+      getObject(state, casting.object),
+      alternativeOfStack(getObject(state, casting.object).stack),
+    );
+    return sets.filter(
+      (set) =>
+        set.length === 0 ||
+        (hasX(x) &&
+          canPayRequest(before, casting.seat, spell, {
+            seat: casting.seat,
+            spell,
+            ...castOrigin(casting),
+            alternative: alternativeOfStack(getObject(state, casting.object).stack),
+            excluded: casting.from,
+            kicked: false,
+            modes: set.length,
+            modeSet: set,
+            x: set.length,
+          })),
+    );
+  }
   // CR 601.2f, 601.2h: nor is one whose targets do not give the discount the caster needs, or that has only targets taxed beyond what they can pay.
   if (
     escalateCostOf(face) === null &&
@@ -732,6 +770,16 @@ function affordableModeSets(
   );
 }
 
+/** CR 601.2b (Doomsday Confluence): with `countIsX` the number of modes chosen is the X of the spell. */
+function withModeX(state: GameState, modal: ModalText | null, modes: readonly number[]): GameState {
+  const id = state.casting?.object;
+  if (modal?.choose.countIsX !== true || id === undefined) return state;
+  const stack = getObject(state, id).stack;
+  return stack === null || stack === undefined
+    ? state
+    : patchObject(state, id, { stack: { ...stack, x: modes.length } });
+}
+
 /**
  * The answer to the modes question of a spell or an activated ability (CR 601.2b, 602.2b, 700.2a): the
  * modes are kept on the object on the stack in printed order, then the cast goes on to the kicker, X and
@@ -741,7 +789,15 @@ export function answerModes(state: GameState, modes: readonly number[]): Result 
   const casting = state.casting;
   if (casting?.stage !== 'modes') return fail('No modes are being chosen');
   const chosen = printedOrder(modes);
-  const chosenState = setChosenModes({ ...state, pending: null }, casting.object, chosen);
+  const spellModal =
+    casting.activation === null
+      ? modalOfSpellText(faceOf(state, getObject(state, casting.object))?.spell)
+      : null;
+  const chosenState = withModeX(
+    setChosenModes({ ...state, pending: null }, casting.object, chosen),
+    spellModal,
+    chosen,
+  );
   const modal = casting.activation === null ? null : modalOfAbility(casting.activation.ability);
   // CR 700.2d: an activated ability that says "that hasn't been chosen" remembers its modes for its source.
   const next =
@@ -1427,6 +1483,10 @@ function toX(state: GameState, events: GameEvent[]): Result {
   const alternative = alternativeOfStack(stack);
   const perX = spellXCostOf(state, spell, alternative);
   if (!hasX(perX)) return toTargets(state, events);
+  // CR 601.2b (Doomsday Confluence): the modes picked announced X already.
+  if (modalOfSpellText(faceOf(state, spell)?.spell)?.choose.countIsX === true && stack.x !== null) {
+    return toTargets(state, events);
+  }
   // D-386 (CR 601.2b-c): X is announced before the targets, so a slot of "X target ..." offers no X larger than the legal targets it has.
   const targetCap = maxTargetCountX(state, targetSpecsOf(state, spell), {
     controller: casting.seat,
@@ -1770,6 +1830,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
           : cost.returnToHand === undefined
             ? {}
             : { returnToHand: cost.returnToHand }),
+        ...(cost.returnExiles === true ? { returnExiles: true as const } : {}),
         ...(cost.blight === undefined ? {} : { blight: cost.blight }),
         ...(cost.collectEvidence === undefined ? {} : { collectEvidence: cost.collectEvidence }),
       },
@@ -1802,7 +1863,11 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
     events.push(...gained.events);
   }
   // CR 702.51b, 702.126b, 702.66b: Convoke, Improvise and Delve apply after the total cost is determined.
-  return askPayOptions(next, events, payMechanismsOf(next, spell, faceOf(next, spell)));
+  return askPayOptions(
+    next,
+    events,
+    payMechanismsOf(next, spell, faceOf(next, spell), casting.seat),
+  );
 }
 
 /**
@@ -3086,13 +3151,16 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
         // CR 601.2b (Tlincalli Hunter): "once each turn": the permanent whose alternative cost this spell was cast for has been used.
         // CR 601.2b, 601.2i (`castOnceEachTurn`): and the permanent whose "once during each of your turns, you may cast ..." this spell was cast with.
         // CR 118.9 (Tamiyo, Field Researcher's emblem): a permission with no limit records no use.
-        ...(obj.stack.energyGrantOnce === undefined && onceUsed === undefined
+        ...(obj.stack.energyGrantOnce === undefined &&
+        onceUsed === undefined &&
+        obj.stack.libraryOnce === undefined
           ? {}
           : {
               oncePerTurnGrants: [
                 ...(next.turnLog.oncePerTurnGrants ?? []),
                 ...(obj.stack.energyGrantOnce === undefined ? [] : [obj.stack.energyGrantOnce]),
                 ...(onceUsed === undefined ? [] : [onceUsed]),
+                ...(obj.stack.libraryOnce === undefined ? [] : [obj.stack.libraryOnce.source]),
               ],
             }),
         castSpells: [
@@ -3116,6 +3184,10 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
               : {}),
             // CR 708.4, 601.2i (Kadena, Slinking Sorcerer): "the first face-down creature spell you cast each turn".
             ...(isFaceDown(getObject(next, casting.object)) ? { faceDown: true as const } : {}),
+            // CR 700.6, 601.2i (Peri Brown): "your first historic spell each turn".
+            ...(isHistoric(derive(next, getObject(next, casting.object)))
+              ? { historic: true as const }
+              : {}),
             // CR 700.12 (Discreet Retreat): "your first outlaw spell each turn".
             ...(isOutlaw(derive(next, getObject(next, casting.object)).subtypes)
               ? { outlaw: true as const }
@@ -3125,6 +3197,10 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
             // CR 404.1, 108.3 (Sevinne, the Chronoclasm): "your first instant or sorcery spell from your graveyard each turn": a graveyard of the caster's own.
             ...(obj.stack.castFrom === 'graveyard' && obj.owner === casting.seat
               ? { fromOwnGraveyard: true as const }
+              : {}),
+            // Ashad, the Lone Cyberman: "the first nonlegendary artifact spell you cast each turn".
+            ...(derive(next, getObject(next, casting.object)).supertypes.includes('legendary')
+              ? { legendary: true as const }
               : {}),
             // Wild-Magic Sorcerer: "the first spell you cast from exile each turn".
             ...(obj.stack.castFrom === 'exile' ? { fromExile: true as const } : {}),
@@ -3188,6 +3264,10 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
       ? { expend: { before: spentBefore, after: spentBefore + spentOnSpell } }
       : {}),
   });
+  // CR 603.12 (The Fourth Doctor): "When you do, create a Food token", on top of the spell.
+  if (obj.stack?.libraryOnce !== undefined) {
+    next = libraryOnceTriggers(next, casting.seat, obj.stack.libraryOnce);
+  }
   next = { ...next, turn: { ...next.turn, passedInSuccession: [] } };
   // CR 608.2g: a spell cast during resolution is the topmost object of the stack and no player receives
   // priority: the resolution goes on (rules/cascade-cast.ts hands it back), and what this cast triggered goes

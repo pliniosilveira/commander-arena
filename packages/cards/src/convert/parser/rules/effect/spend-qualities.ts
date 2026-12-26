@@ -456,9 +456,11 @@ export const EFFECT_SPEND_ONLY_NONCREATURE = defineRule<Clauses>({
   family: 'effect',
   leading: ['spend'],
   cites: ['CR 106.6 (Mana)', 'CR 205.2a (Card Types)', 'CR 605.1a (Mana Abilities)'],
-  examples: ['spend this mana only to cast a noncreature spell'],
-  rejects: [
+  examples: [
+    'spend this mana only to cast a noncreature spell',
     'spend this mana only to cast noncreature spells',
+  ],
+  rejects: [
     'spend this mana only to cast a nonland spell',
     'spend this mana only to cast a noncreature spell or activate an ability',
     'spend this mana only to cast a noncreature spell and draw a card',
@@ -466,10 +468,9 @@ export const EFFECT_SPEND_ONLY_NONCREATURE = defineRule<Clauses>({
     'spend this mana only to cast a creature spell',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/spend this mana only to cast a noncreature spell(?![\p{L}\p{N}])/iu)(
-      ctx,
-      pos,
-    );
+    const r = pattern(
+      /spend this mana only to cast (?:a noncreature spell|noncreature spells)(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
     if (!r.ok) return r;
     const id = 'effect.spend-only-noncreature';
     const span = { start: pos, end: r.pos };

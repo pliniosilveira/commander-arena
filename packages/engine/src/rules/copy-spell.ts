@@ -347,6 +347,8 @@ function copyObject(
       // CR 707.10: the alternative cost the spell was cast for is copied (overload changes the text, evoke and dash what
       // the permanent does). Flashback, "free" and the suspend cast are about how it was cast, which a copy is not.
       ...(stack.alt === undefined ? {} : { alt: stack.alt }),
+      // CR 707.10: the emerge cost paid is copied with the spell.
+      ...(stack.emergeToughness === undefined ? {} : { emergeToughness: stack.emergeToughness }),
       // Nalfeshnee (CR 707.10f, 613.1f): what the token the copy becomes has.
       ...(gains === undefined ? {} : { permanentGains: gains }),
       // Donal (CR 707.9b, 707.10f): the exceptions are part of the copiable values of the copy.
@@ -439,7 +441,7 @@ export function newTargetSlots(
     if (slot.divide === undefined) return { ...slot, min: kept, max: kept, legal };
     // CR 707.10, 115.7f (D-149): a copy of a spell that divides something keeps the division: the same number of targets, each
     // with the share it has, and no division to announce.
-    const { divide: _divide, divideUpTo: _upTo, ...rest } = slot;
+    const { divide: _divide, divideUpTo: _upTo, dividePrevents: _prevents, ...rest } = slot;
     return { ...rest, min: kept, max: kept, keepsDivision: true as const, legal };
   });
   return slots;

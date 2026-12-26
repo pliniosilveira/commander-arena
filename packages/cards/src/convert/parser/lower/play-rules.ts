@@ -25,10 +25,12 @@ export type PlayRuleEffect = Extract<
       | 'additionalLandDrops'
       | 'lookAtTopOfLibrary'
       | 'revealTopOfLibrary'
+      | 'drawFromBottom'
       | 'playLandsFromTopOfLibrary'
       | 'playLandsFromGraveyard'
       | 'playFromExiledByYou'
       | 'graveyardPlayEachType'
+      | 'playFromTopOnce'
       | 'activateAsThoughHaste'
       | 'loyaltyActivationLimit'
       | 'boastActivationLimit'
@@ -46,10 +48,12 @@ export function isPlayRule(effect: IrStaticEffect): effect is PlayRuleEffect {
     effect.kind === 'additionalLandDrops' ||
     effect.kind === 'lookAtTopOfLibrary' ||
     effect.kind === 'revealTopOfLibrary' ||
+    effect.kind === 'drawFromBottom' ||
     effect.kind === 'playLandsFromTopOfLibrary' ||
     effect.kind === 'playLandsFromGraveyard' ||
     effect.kind === 'playFromExiledByYou' ||
     effect.kind === 'graveyardPlayEachType' ||
+    effect.kind === 'playFromTopOnce' ||
     effect.kind === 'activateAsThoughHaste' ||
     effect.kind === 'loyaltyActivationLimit' ||
     effect.kind === 'boastActivationLimit' ||
@@ -71,6 +75,8 @@ export function playRuleNeeds(effect: PlayRuleEffect): FeatureRef[] {
       return ['static:lookAtTopOfLibrary'];
     case 'revealTopOfLibrary':
       return ['static:revealTopOfLibrary'];
+    case 'drawFromBottom':
+      return ['static:drawFromBottom'];
     case 'playLandsFromTopOfLibrary':
       return effect.alsoLook === true
         ? ['static:lookAtTopOfLibrary', 'static:playLandsFromTopOfLibrary']
@@ -93,6 +99,8 @@ export function playRuleNeeds(effect: PlayRuleEffect): FeatureRef[] {
           : ['static:playFromExiledByYou'];
     case 'graveyardPlayEachType':
       return ['static:playFromGraveyardEachType'];
+    case 'playFromTopOnce':
+      return ['static:playFromLibraryTopOnceEachTurn'];
     case 'activateAsThoughHaste':
       return ['static:activateAsThoughHaste'];
     case 'loyaltyActivationLimit':
@@ -149,6 +157,8 @@ export function lowerPlayRule(
     // "Play with the top card of your library revealed." (Oracle of Mul Daya, CR 401.5).
     case 'revealTopOfLibrary':
       return ok({ kind: 'static', static: { kind: 'revealTopOfLibrary' } });
+    case 'drawFromBottom':
+      return ok({ kind: 'static', static: { kind: 'drawFromBottom' } });
     // "You may play Forests from your graveyard." (Death Toll deck, group D, CR 305.1): the land cards of the named basic land type, or any land.
     case 'playLandsFromGraveyard':
       return ok({
@@ -183,6 +193,33 @@ export function lowerPlayRule(
     // "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (Muldrotha, CR 601.2a, 305.1).
     case 'graveyardPlayEachType':
       return ok({ kind: 'static', static: { kind: 'playFromGraveyardEachType' } });
+    // The Fourth Doctor (CR 700.6): a historic land or a historic spell from the top of the library, once a turn.
+    case 'playFromTopOnce': {
+      const historic = (land: boolean) =>
+        lowerFilter({
+          kind: 'noun',
+          det: 'a',
+          filter: { ...(land ? { types: ['land'] } : {}), historic: true, raw: 'historic' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: at.span,
+          rule: at.rule,
+        });
+      const lands = historic(true);
+      if (!lands.ok) return lands;
+      const spells = historic(false);
+      if (!spells.ok) return spells;
+      return ok({
+        kind: 'static',
+        static: {
+          kind: 'playFromLibraryTopOnceEachTurn',
+          lands: lands.value,
+          spells: spells.value,
+          createsToken: effect.createsToken,
+        },
+      });
+    }
     // "You may play lands from the top of your library." (Oracle of Mul Daya, CR 305.1, 401.5): any land card on top; with `alsoLook`, "You may look at the top card of your library any time" is in the same sentence (issue 345).
     case 'playLandsFromTopOfLibrary': {
       const play: Ability = { kind: 'static', static: { kind: 'playLandsFromTopOfLibrary' } };
@@ -341,6 +378,7 @@ export const PLAY_RULE_NEEDS: readonly FeatureRef[] = [
   'static:additionalLandDrops',
   'static:lookAtTopOfLibrary',
   'static:revealTopOfLibrary',
+  'static:drawFromBottom',
   'static:playLandsFromTopOfLibrary',
   'static:castOnceEachTurn',
   'castAlternative:lifeForMana',

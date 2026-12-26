@@ -65,6 +65,14 @@ export function turnUpPayDetail(name: string): string {
 
 /** The title of the badge on a face-down permanent. */
 export function faceDownBadgeTitle(o: ObjectView): string {
+  // CR 708.2: a face-down permanent the effect made a 2/2 Cyberman artifact creature; a token among them has no card to look at.
+  if (o.faceDownBy === 'cyberman') {
+    const card =
+      o.hiddenFace === undefined
+        ? 'Nobody else can look at the card under it'
+        : `Only you can look at the card (${o.hiddenFace.name}); the preview shows it`;
+    return `This permanent is face down: a 2/2 Cyberman artifact creature with no name, color, mana cost or abilities. ${card}; it is revealed if it leaves the battlefield.${o.turnFaceUpCost === undefined ? '' : ' You may turn it face up any time you have priority by paying its morph cost.'}`;
+  }
   const by =
     o.faceDownBy === 'manifest' ? 'manifested' : o.faceDownBy === 'cloak' ? 'cloaked' : 'face down';
   return isOwnFaceDown(o)

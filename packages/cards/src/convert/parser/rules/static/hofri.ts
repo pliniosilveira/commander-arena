@@ -15,7 +15,7 @@ import {
 } from '../../combinators';
 import type { IrAmount, IrFilter, IrNoun, IrQuotedAbility, IrStatic } from '../../ir/types';
 import { NUMBER_OF_COUNTERS } from '../amount/value';
-import { CREATURE_TYPES } from '../noun/creature-types';
+import { CREATURE_TYPES, readCreatureType } from '../noun/creature-types';
 import {
   CARD_TYPES,
   comparisonSuffix,
@@ -199,6 +199,47 @@ const ANY_SPELL: Parser<IrFilter> = (ctx, pos) => {
   return { ok: true, value: { raw: ANY_SPELL_WORDS }, pos: r.pos };
 };
 
+/** The rest of The Eighth Doctor's permission, after "it gains ": the ability that exiles the permanent if it would leave the battlefield. */
+function historicPlay(ctx: Parameters<Parser<IrStatic>>[0], pos: number, at: number) {
+  const id = 'static.graveyard-play-once-each-turn';
+  const quoted = pattern(
+    /["“]If (?:this permanent|~) would leave the battlefield, exile it instead of putting it anywhere else\.["”]\.?/iu,
+  )(ctx, at);
+  if (!quoted.ok) return quoted;
+  const subject: IrNoun = {
+    kind: 'noun',
+    det: 'you',
+    filter: { raw: 'You' },
+    upTo: false,
+    plural: false,
+    other: false,
+    span: { start: pos, end: pos },
+    rule: id,
+  };
+  const permanents = ['artifact', 'creature', 'enchantment', 'planeswalker', 'battle'];
+  const value: IrStatic = {
+    kind: 'static',
+    subject,
+    effects: [
+      {
+        kind: 'graveyardPlay',
+        cast: {
+          anyOf: permanents.map((t): IrFilter => ({ types: [t], raw: t })),
+          historic: true,
+          raw: 'a historic permanent spell',
+        },
+        land: true,
+        lands: { types: ['land'], historic: true, raw: 'a historic land' },
+        entersTapped: false,
+        exileIfLeaves: true,
+      },
+    ],
+    span: { start: pos, end: quoted.pos },
+    rule: id,
+  };
+  return { ok: true as const, value, pos: quoted.pos };
+}
+
 /**
  * `static.graveyard-play-once-each-turn`: "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from
  * your graveyard. If you do, it gains "When this permanent is put into a graveyard from the battlefield, exile it and you gain 2 life."" (Serra Paragon) and "Once during each
@@ -223,6 +264,7 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     'Once during each of your turns, you may cast an artifact spell from your graveyard. If you cast a spell this way, that artifact enters tapped.',
     'Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard. If you do, it gains "When ~ is put into a graveyard from the battlefield, exile it and you gain 2 life."',
     'Once during each of your turns, you may cast a creature spell from your graveyard.',
+    'Once during each of your turns, you may play a historic land or cast a historic permanent spell from your graveyard. If you do, it gains "If this permanent would leave the battlefield, exile it instead of putting it anywhere else."',
     // Grave Danger (issue 159, Gisa and Geralf): a creature type before "creature".
     'Once during each of your turns, you may cast a Zombie creature spell from your graveyard.',
     'Once during each of your turns, you may play a land from your graveyard.',
@@ -298,6 +340,11 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     const id = 'static.graveyard-play-once-each-turn';
     const head = literal('once during each of your turns, you may ')(ctx, pos);
     if (!head.ok) return head;
+    // The Eighth Doctor (CR 700.6): "play a historic land or cast a historic permanent spell from your graveyard. If you do, it gains ...".
+    const historic = literal(
+      'play a historic land or cast a historic permanent spell from your graveyard. If you do, it gains ',
+    )(ctx, head.pos);
+    if (historic.ok) return historicPlay(ctx, pos, historic.pos);
     const land = literal('play a land from your graveyard')(ctx, head.pos);
     let at = head.pos;
     let hasLand = false;
@@ -524,6 +571,71 @@ export const STATIC_GRAVEYARD_PLAY_UNLIMITED = defineRule<IrStatic>({
 });
 
 /**
+ * `static.graveyard-cast-subtype-spells`: "As long as ~ is on the battlefield, you may cast Knight spells from your graveyard." (Haakon, Stromgald Scourge; CR 601.2a, 404.1, 604.1): the
+ * permanent's controller may cast the Knight cards of their own graveyard, in any turn, any number of times. A static ability of a permanent works only while it is on the battlefield, so
+ * the words "as long as ~ is on the battlefield" add nothing. The engine's `playFromGraveyardOnceEachTurn` with `unlimited` and the subtype. Not read: another condition, a list of types.
+ */
+export const STATIC_GRAVEYARD_CAST_SUBTYPE = defineRule<IrStatic>({
+  id: 'static.graveyard-cast-subtype-spells',
+  family: 'static',
+  leading: ['as', 'you'],
+  cites: [
+    'CR 601.2a (Casting Spells)',
+    'CR 404.1 (Graveyard)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'As long as ~ is on the battlefield, you may cast Knight spells from your graveyard.',
+    'You may cast Zombie spells from your graveyard.',
+  ],
+  rejects: [
+    'As long as ~ is on the battlefield, you may cast Knight spells from your graveyard',
+    'As long as ~ is in your graveyard, you may cast Knight spells from your graveyard.',
+    'As long as ~ is on the battlefield, you may cast creature spells from your graveyard.',
+    'You may cast Knight spells from your hand.',
+    'You may play Knight spells from your graveyard.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.graveyard-cast-subtype-spells';
+    const r = pattern(
+      /(?:[Aa]s long as ~ is on the battlefield, y|[Yy])ou may cast ([A-Z][\p{L}'’-]*) spells from your graveyard\./u,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const reading = readCreatureType(r.value[1] ?? '');
+    if (reading === undefined || reading.plural === true) return fail(ctx, pos);
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'you',
+      filter: { raw: 'You' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'graveyardPlay',
+            cast: { subtypes: [reading.type], raw: `${reading.type} spells` },
+            land: false,
+            entersTapped: false,
+            unlimited: true,
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.graveyard-play-cycling-cards`: "You may cast spells that have a cycling ability from your graveyard." (Abandoned Sarcophagus; CR 601.2a, 702.29a, 404.1): the controller may cast
  * the cards of their own graveyard that have a cycling or typecycling ability, in any turn, any number of times, with no rider (what happens to the card afterwards is another ability).
  * The engine's `playFromGraveyardOnceEachTurn` with `unlimited` and a `hasCycling` filter. Not read: another keyword, "or" a land, the singular, another zone or player's graveyard.
@@ -585,4 +697,5 @@ export const HOFRI_STATIC_RULES = [
   STATIC_GRAVEYARD_PLAY,
   STATIC_GRAVEYARD_PLAY_UNLIMITED,
   STATIC_GRAVEYARD_PLAY_CYCLING,
+  STATIC_GRAVEYARD_CAST_SUBTYPE,
 ].map(quietly);

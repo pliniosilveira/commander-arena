@@ -534,6 +534,27 @@ export const DEAL_DIVIDED_DAMAGE: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Prevent the next 5 damage ... to any number of targets, divided as you choose" (Angel of Salvation, CR 601.2d, 615.7). */
+export const PREVENT_DIVIDED_DAMAGE: Lowering<IrClause, Effects> = {
+  head: 'preventDividedDamage',
+  id: 'lower.prevent-divided-damage',
+  needs: ['effect:preventDividedDamage', 'selector:target'],
+  lower(clause, ctx) {
+    const to = operand(clause, 'to');
+    const amount = arg(clause, 'amount');
+    if (to?.kind !== 'noun' || to.det !== 'target' || amount?.kind !== 'number') {
+      return failure(clause);
+    }
+    const id = declareDividedTarget(to, ctx, amount.value, false, true);
+    if (!id.ok) return id;
+    return {
+      ok: true,
+      value: [{ kind: 'preventDividedDamage', to: { kind: 'target', id: id.value } }],
+      rule: clause.rule,
+    };
+  },
+};
+
 /**
  * "Reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield and attach Shifting Shadow to it, then put all other cards revealed this
  * way on the bottom of your library in a random order." (Shifting Shadow, CR 701.20, 401.4, 401.5, 701.3, 303.4f, 113.6): the engine's `revealUntil` that puts the card found onto the
@@ -575,4 +596,5 @@ export const DINOSAUR_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_UNTIL_ATTACH,
   CAST_FREE,
   DEAL_DIVIDED_DAMAGE,
+  PREVENT_DIVIDED_DAMAGE,
 ];

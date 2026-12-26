@@ -11,6 +11,7 @@ import { activationCount, resolutionCount } from './action-taken';
 import { amountOf, playerStatOf, statOf, thisWayCount } from './amounts';
 import {
   attachedControlledByAnother,
+  attachedIsAttacking,
   attackingAloneHolds,
   blockingOrBlockedByHolds,
 } from './blocked-by';
@@ -33,7 +34,7 @@ import {
 import { controlledSince, controllerOf } from './control';
 import { defendingPlayerOfAbility } from './defending';
 import { derive } from './derive';
-import { designationHolders, hasMaxSpeed } from './designations';
+import { designationHolders, hasMaxSpeed, monarchAsTurnBegan } from './designations';
 import { destroyedThisTurnHolds } from './destroy-log';
 import { opponentHandSizeHolds } from './hand-size';
 import { kickedWith } from './kicks';
@@ -81,6 +82,8 @@ function attackersTotalPower(state: GameState, seat: SeatId): number {
 export interface ConditionContext {
   /** Whose "you": the controller of the permanent that is entering (CR 614.12). */
   readonly controller: SeatId;
+  /** The permanents remembered under each choice of this resolution (`chosenAtLeast`). */
+  readonly chosenObjects?: Readonly<Record<string, readonly ObjectId[]>>;
   /** The card names chosen as the effect resolves (CR 201.4, 608.2d), for a filter's `chosenName` in `objectMatches` (Predict). */
   readonly chosenCardNames?: readonly { readonly seat: SeatId; readonly name: string }[];
   /**
@@ -104,6 +107,8 @@ export interface ConditionContext {
    */
   readonly targets?: readonly ChosenTarget[];
   readonly moved?: readonly ObjectId[];
+  /** The matching creatures of an `attackBatch` trigger, for an `attackersTotalPower` bound (Vulpine Harvester; CR 508.1). */
+  readonly triggerAttackers?: readonly ObjectId[];
   /** The permanents sacrificed to pay the cost of the activated ability that is resolving, for `sacrificedAsCost` (D-584, CR 602.2b). Absent for any other spell or ability. */
   readonly costSacrificed?: readonly ObjectId[];
   /** The cards discarded to pay the cost of the activated ability that is resolving, for `discardedAsCostMatches` (CR 602.2b, 701.9a). Absent for any other spell or ability. */
@@ -169,6 +174,8 @@ export function evaluateCondition(
   ctx: ConditionContext,
 ): boolean {
   switch (condition.kind) {
+    case 'chosenAtLeast':
+      return (ctx.chosenObjects?.[condition.id]?.length ?? 0) >= condition.count;
     case 'controlsAtLeast': {
       // "You control" counts the controller's permanents on the battlefield; a permanent that is
       // still entering is not on the battlefield, so it never counts itself (CR 614.12).
@@ -291,6 +298,11 @@ export function evaluateCondition(
       // CR 702.143a (Foretell): a spell cast for its foretell cost carries the alternative cost on the stack; last-known information says once it has left (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source !== null && source.stack?.alt === 'foretell';
+    }
+    case 'emergeCostPaid': {
+      // CR 702.119a, 608.2h: the permanent (or the resolving spell) remembers the toughness sacrificed for its emerge cost; last-known information once it has left (CR 113.7a).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return (source?.emergeToughness ?? source?.stack?.emergeToughness) !== undefined;
     }
     case 'manaColorSpent': {
       // CR 601.2h, 400.7d (Patagia Viper): mana of the color was spent on the spell the source is (on the stack) or the permanent came from; last-known information once it has left
@@ -458,7 +470,11 @@ export function evaluateCondition(
       const limit = amountOf(
         state,
         condition.amount,
-        { controller: ctx.controller, source: ctx.source },
+        {
+          controller: ctx.controller,
+          source: ctx.source,
+          ...(ctx.triggerAttackers === undefined ? {} : { triggerAttackers: ctx.triggerAttackers }),
+        },
         [],
       );
       return condition.kind === 'manaValueAtLeastAmount' ? value >= limit : value <= limit;
@@ -728,7 +744,10 @@ export function evaluateCondition(
       // D-131, CR 725: whether the holder of the designation is one of the players the selector names. Nobody has
       // it until an effect gives it (CR 725.1).
       // The city's blessing (CR 702.131c, D-264) can be had by several players, so it is any of them.
-      const holders = designationHolders(state, condition.designation);
+      const holders =
+        condition.asTurnBegan === true
+          ? monarchAsTurnBegan(state)
+          : designationHolders(state, condition.designation);
       if (holders.length === 0) return false;
       // (The validator lets a condition name only players that need neither a target nor the trigger subject.)
       const named = resolvePlayers(
@@ -1138,6 +1157,11 @@ export function evaluateCondition(
       const source = ctx.source === null ? undefined : state.objects[ctx.source];
       return source !== undefined && attackingAloneHolds(state, condition, source);
     }
+    case 'attachedIsAttacking': {
+      // CR 508.1 (Ace's Baseball Bat): read for the source of the ability, as a static ability reads it.
+      const source = ctx.source === null ? undefined : state.objects[ctx.source];
+      return source !== undefined && attachedIsAttacking(state, source);
+    }
     case 'attachedControlledByAnother': {
       // CR 303.4e, 613.1b (Dog Umbra): read for the source of the ability, as a static ability reads it.
       const source = ctx.source === null ? undefined : state.objects[ctx.source];
@@ -1357,6 +1381,14 @@ export function evaluateCondition(
         )
       );
     }
+    case 'notAddedManaWithThisAbility':
+      // Carpet of Flowers (CR 603.4): from the turn log of the permanent with the ability.
+      return ctx.source !== null && !(state.turnLog.manaFromAbility ?? []).includes(ctx.source);
+    case 'subjectWasAloneInCombat':
+      // CR 506.5, 603.10a: how it was in combat as it last existed on the battlefield.
+      return (
+        ctx.triggerSubject !== undefined && state.lki[ctx.triggerSubject]?.aloneInCombat === true
+      );
     case 'subjectStat': {
       // CR 603.10a, 113.7a, 208.1: "if its toughness was less than 1": the power or toughness the permanent has now, or had as it left the battlefield.
       if (ctx.triggerSubject === undefined) return false;

@@ -3,7 +3,12 @@
  * deck, and the test of whether a candidate may go into a deck at all. Pure and synchronous.
  */
 import type { ColorLetter, StoredCard } from '../types';
-import { colorIdentityOf, isBasicLand, offIdentityColors } from '../validate/card-facts';
+import {
+  choosesCommanderColor,
+  colorIdentityOf,
+  isBasicLand,
+  offIdentityColors,
+} from '../validate/card-facts';
 import { cardRoles } from './roles';
 
 /** A card the builder may pick, with whether the engine fully supports it (SPEC 7.1). */
@@ -38,6 +43,8 @@ export const DEFAULT_TARGETS: DeckTargets = {
   maxTutors: null,
 };
 
+const ALL_COLORS: readonly ColorLetter[] = ['W', 'U', 'B', 'R', 'G'];
+
 /** Why a candidate cannot go into the deck, or null when it can. */
 export type Ineligibility =
   | 'unsupported'
@@ -60,8 +67,29 @@ export interface EligibilityContext {
   readonly maxTutors: number | null;
 }
 
-export function identityOf(commanders: readonly StoredCard[]): ColorLetter[] {
-  return colorIdentityOf(commanders);
+/**
+ * The color identity to build in. A commander whose color is chosen before the game (CR 903.4b) gives one more color: the one most of the `named` cards need, else the one most of the `pool`
+ * has, else the first the commanders lack.
+ */
+export function identityOf(
+  commanders: readonly StoredCard[],
+  named: readonly StoredCard[] = [],
+  pool: readonly StoredCard[] = [],
+): ColorLetter[] {
+  let identity = colorIdentityOf(commanders);
+  for (const _ of commanders.filter(choosesCommanderColor)) {
+    const lacking = ALL_COLORS.filter((color) => !identity.includes(color));
+    const needing = (cards: readonly StoredCard[], color: ColorLetter) =>
+      cards.filter((card) => offIdentityColors(card, identity).includes(color)).length;
+    const most = (cards: readonly StoredCard[]): ColorLetter | undefined => {
+      const counts = lacking.map((color) => ({ color, count: needing(cards, color) }));
+      return counts.filter((c) => c.count > 0).sort((x, y) => y.count - x.count)[0]?.color;
+    };
+    const chosen = most(named) ?? most(pool) ?? lacking[0];
+    if (chosen === undefined) break;
+    identity = ALL_COLORS.filter((color) => color === chosen || identity.includes(color));
+  }
+  return identity;
 }
 
 export function ineligibility(

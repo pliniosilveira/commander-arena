@@ -344,6 +344,8 @@ export function targetText(spec: TargetSpec | undefined): string {
         return `target spell, ${nounOf(spec.what.filter)}, or card in a graveyard`;
       }
       return `target spell or ${nounOf(spec.what.filter)}`;
+    case 'permanentOrSuspendedCard':
+      return 'target permanent or suspended card';
     case 'objectOrGraveyardCard': {
       // D-270 (CR 115.1): "up to three other target creatures from the battlefield and/or creature cards from graveyards".
       const cards = nounOf(spec.what.card);
@@ -404,6 +406,9 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       return 'it';
     case 'putIntoGraveyardThisWay':
       return 'each permanent put into a graveyard this way';
+    case 'movedMatching':
+      // "All creature cards milled this way" (CR 608.2c).
+      return eachText(what.filter);
     case 'combatPartners':
       // CR 509.1g, 509.1h: "all creatures blocking or blocked by target creature".
       return `all creatures blocking or blocked by ${objectText(what.of, ability, self)}`;
@@ -519,6 +524,7 @@ const FALLBACK_SAYS: ReadonlySet<string> = new Set([
   'toughness',
   'manaValue',
   'manaValueX',
+  'powerAtMostX',
   'colorCount',
   'keywords',
   'notKeywords',
@@ -714,6 +720,7 @@ function recipientText(
     case 'thisSpell':
     case 'moved':
     case 'movedFrom':
+    case 'movedMatching':
     case 'putCountersOn':
     case 'putIntoGraveyardThisWay':
     case 'removedFromCombat':
@@ -770,6 +777,8 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   cantBeBlockedExceptBySixOrMore: "can't be blocked except by six or more creatures",
   cantBeBlockedUnlessAllDefenderCreaturesBlock:
     "can't be blocked unless all creatures defending player controls block it",
+  cantBeBlockedUnlessAttackingOwner:
+    "can't be blocked unless it's attacking its owner or a permanent its owner controls",
   cantBeBlockedByMoreThanOne: "can't be blocked by more than one creature",
   attacksEachCombat: 'attacks if able',
   attacksOpponentWithMostLife: 'attacks the opponent with the most life if able',
@@ -1430,6 +1439,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'phaseOut':
       // CR 702.26 (D-234): "any number of other target creatures you control phase out".
       return `Phase out ${object(effect.objects)}`;
+    case 'phaseIn':
+      return `${object(effect.objects)} phases in`;
     case 'sequence':
       return sequenceText(effect.effects, ability, self, defs);
     case 'forEachPlayer': {
@@ -1706,6 +1717,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
           : '. When you cast it this turn, this creature gains all activated abilities of that card until end of turn'
       }`;
     }
+    case 'shuffleEnteringFromExileThisTurn':
+      return 'shuffle creatures entering from exile into their libraries';
     case 'exileYourCardsInsteadOfGraveyardThisTurn':
       // CR 614.1a: the replacement for the rest of the turn.
       return 'If a card would be put into your graveyard from anywhere this turn, exile that card instead';
@@ -1988,6 +2001,13 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return effect.atRandom === true
         ? 'Choose one of the exiled cards at random and copy it. You may cast the copy without paying its mana cost'
         : 'Copy the exiled card. You may cast the copy without paying its mana cost';
+    case 'playerCantLose': {
+      // Everybody Lives!: what the players can't do this turn.
+      const can = effect.what.map(
+        (w) => ({ life: 'lose life', game: 'lose the game', win: 'win the game' })[w],
+      );
+      return `${effect.player.kind === 'eachPlayer' ? 'Players' : 'You'} can't ${can.join(' or ')} this turn`;
+    }
     case 'grantPlayerHexproof':
       // CR 702.11b (Hylda group 3): "You gain hexproof until end of turn".
       return `${playerVerb(effect.player, ability, 'gain')} hexproof until end of turn`;
@@ -2122,6 +2142,7 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       );
     case 'extraBeginningPhase': {
       // D-356 (CR 500.8): "After this phase, there is an additional beginning phase".
+      if (effect.afterStep === true) return 'You get an additional upkeep step after this step';
       if (effect.upkeepOnly !== true && effect.count === undefined) {
         return EXTRA_BEGINNING_PHASE_TEXT;
       }

@@ -18,10 +18,11 @@ import {
   offspringCostOf,
   replicateCostOf,
 } from './rules/alt-costs';
+import { choosesCommanderColor } from './rules/commander-chosen-color';
 import { derive } from './rules/derive';
 import { effectsOn } from './rules/derive-layers';
 import {
-  choosesColorWhenAttached,
+  attachedChoiceKinds,
   entersChoice,
   entersOptions,
   remembersChosenPlayer,
@@ -31,6 +32,7 @@ import { faceOf } from './rules/legality';
 import { cardsOf, isCommanderCardId, meldCardsIssue } from './rules/melded';
 import { modalOfObject } from './rules/modes';
 import { linkedPartnerOf } from './rules/pairing';
+import { finalChapterOf, hasReadAhead } from './rules/saga';
 import { abilityXCost, definesXByPayment, hasX, NO_X, spellXCost } from './rules/x-value';
 import { definitionOf, printedCard } from './state/ops';
 import type { GameState } from './state/types';
@@ -325,7 +327,7 @@ export function checkInvariants(state: GameState): string[] {
       if (obj.zone !== 'battlefield' && obj.zone !== 'phased' && !downSpell) {
         problems.push(`${id} is face down but is in ${obj.zone}`);
       }
-      if (obj.card === null || obj.token !== null) {
+      if ((obj.card === null || obj.token !== null) && obj.faceDown.by !== 'cyberman') {
         problems.push(`${id} is face down but is not a card`);
       }
       if (!(obj.faceDown.n >= 1))
@@ -513,11 +515,17 @@ export function checkInvariants(state: GameState): string[] {
           e.change.kind === 'copy' ? [e.change.values.abilities] : [],
         ),
       ];
+      // A Saga another permanent gave read ahead (CR 702.155a) keeps the chapter it chose after that permanent is gone.
+      for (const abilities of [...abilityLists]) {
+        if (finalChapterOf(abilities) > 0 && !hasReadAhead(abilities)) {
+          abilityLists.push([...abilities, { kind: 'keyword', keyword: { kind: 'readAhead' } }]);
+        }
+      }
       const kinds = new Set(abilityLists.map(entersChoice));
       // CR 607.2d (Triarch Stalker): "choose an opponent" in a triggered ability, kept by the permanent, is a chosen player too.
       if (abilityLists.some(remembersChosenPlayer)) kinds.add('player');
-      // CR 607.2d (Sanctuary Blade): an Equipment that chooses a color as it becomes attached keeps it.
-      if (abilityLists.some(choosesColorWhenAttached)) kinds.add('color');
+      // CR 607.2d (Sanctuary Blade, Psychic Paper): an Equipment keeps what it chooses as it becomes attached.
+      for (const kind of abilityLists.flatMap(attachedChoiceKinds)) kinds.add(kind);
       if (obj.zone !== 'battlefield' && obj.zone !== 'phased' && obj.emblem !== true) {
         problems.push(`${id} has a choice but is not on the battlefield`);
       }
@@ -716,6 +724,17 @@ export function checkInvariants(state: GameState): string[] {
     for (const card of cardsOf(obj)) objectsPerCard.set(card, (objectsPerCard.get(card) ?? 0) + 1);
   }
   for (const [card, instance] of Object.entries(state.cards)) {
+    // CR 607.2p, 903.4b: only a commander whose text asks for a color before the game begins has one, and it is one of the five colors.
+    if (
+      instance.chosenColor !== undefined &&
+      (!COLORS.includes(instance.chosenColor) ||
+        !instance.isCommander ||
+        !choosesCommanderColor(
+          state.definitions[instance.definition]?.faces.flatMap((f) => f.abilities) ?? [],
+        ))
+    ) {
+      problems.push(`${card} has the chosen color ${instance.chosenColor}, which it cannot have`);
+    }
     const n = objectsPerCard.get(card) ?? 0;
     // CR 800.4a (issue 336): the cards of a player who left a game that goes on have left the game with them. A game that has ended keeps its board.
     if (n === 0 && state.result === null && state.seats[instance.owner]?.hasLost === true) continue;

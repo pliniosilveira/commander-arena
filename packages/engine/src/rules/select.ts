@@ -5,6 +5,7 @@
  * object (CR 400.7), so its old ObjectId no longer exists in the zone it was chosen in and is
  * simply illegal.
  */
+
 import type {
   Ability,
   ObjectFilter,
@@ -54,12 +55,14 @@ import { commanderCardOf, successorsOf } from './melded';
 import { isModified } from './modified';
 import { MUTATE_TARGET_ID } from './mutate-target';
 import { hasNoAbilities, hasNoManaAbilities } from './no-abilities';
+import { partnerOf } from './pairing';
 import { playerCanBeTargetedBy } from './player-protection';
 import { playerStatOf } from './player-stat';
 import { mayHaveStatic } from './printed-statics';
 import { hasProtectionFrom, sourceColors, sourceTypes } from './protection';
 import { ringBearerOf } from './ring-bearer';
 import { objectOrLki } from './source-info';
+import { allSuspendedCards } from './suspended-cards';
 import { unblockedAttackers } from './unblocked';
 import { objectOfOption, seatOfOption } from './vote-options';
 
@@ -328,6 +331,14 @@ export function matchesFilter(
       });
     return aimed && matchesFilter(state, obj, rest, ctx);
   }
+  // CR 702.95b (Donna Noble): "~ or a creature it's paired with".
+  if (filter.selfOrPaired === true) {
+    const { selfOrPaired: _paired, ...rest } = filter;
+    const source = ctx.source === null ? undefined : state.objects[ctx.source];
+    const it =
+      obj.id === ctx.source || (source !== undefined && partnerOf(state, source)?.id === obj.id);
+    return it && matchesFilter(state, obj, rest, ctx);
+  }
   // CR 113.7a (Green Slime): "from an artifact or enchantment source": the ability's source, as it is or as it last was, is an object the inner filter matches.
   if (filter.abilitySource !== undefined) {
     const { abilitySource, ...rest } = filter;
@@ -508,11 +519,15 @@ export function matchesFilter(
           };
         })()
       : {}),
-    ...((filter.powerLessThanSource === true || filter.powerGreaterThanSource === true) &&
+    ...((filter.powerLessThanSource === true ||
+      filter.powerAtMostSource === true ||
+      filter.powerGreaterThanSource === true) &&
     ctx.source !== null
       ? { sourcePower: powerOfObject(state, ctx.source) }
       : {}),
-    ...(filter.manaValueX === true || filter.powerX === true ? xFilterContext(state, ctx) : {}),
+    ...(filter.manaValueX === true || filter.powerX === true || filter.powerAtMostX === true
+      ? xFilterContext(state, ctx)
+      : {}),
     ...(filter.controller === 'defendingPlayer'
       ? (() => {
           const seat = defendingPlayerOfAbility(state, ctx);
@@ -562,7 +577,7 @@ export function matchesFilter(
         }
       : {}),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedUp: state.turnLog.turnedUp ?? [] } : {}),
-    ...(filter.attackedThisTurn === true
+    ...(filter.attackedThisTurn === true || filter.notAttackedThisTurn === true
       ? { attackedObjects: state.turnLog.attackedWith.map((a) => a.object) }
       : {}),
     ...(filter.dealtDamageThisTurn === true
@@ -609,6 +624,9 @@ export function matchesFilter(
     // CR 205.2a, 701.21a (Braids): "shares a card type with it" after a sacrifice reads the permanent sacrificed first in this resolution, as it last was.
     // CR 205.3m, 113.7a (Titan of Littjara): "shares a creature type with it" of an ability about its own source reads the source, as it is or as it last was.
     // CR 205.3m (Descendants' Path): "shares a creature type with a creature you control" reads the creature types of the controller's creatures on the battlefield.
+    ...(readsConvokerTypes(filter)
+      ? { convokerSubtypes: convokerSubtypesOf(state, ctx.source) }
+      : {}),
     ...(readsControlledType(filter)
       ? { subjectSubtypes: creatureTypesControlled(state, ctx.controller) }
       : readsSharedType(filter)
@@ -651,10 +669,12 @@ function readsGame(f: ObjectFilter): boolean {
     f.manaValueAbove !== undefined ||
     f.sameNameAsSource === true ||
     f.powerLessThanSource === true ||
+    f.powerAtMostSource === true ||
     f.powerGreaterThanSource === true ||
     f.sharesColorWithTriggerMana === true ||
     f.manaValueX === true ||
     f.powerX === true ||
+    f.powerAtMostX === true ||
     f.controllerDealtDamageBySource === true ||
     f.controllerDealtCombatDamageByAtLeast !== undefined ||
     f.putFromBattlefieldThisTurn === true ||
@@ -670,12 +690,14 @@ function readsGame(f: ObjectFilter): boolean {
     f.dealtDamageThisTurnBy !== undefined ||
     f.turnedFaceUpThisTurn === true ||
     f.attackedThisTurn === true ||
+    f.notAttackedThisTurn === true ||
     f.dealtDamageToYouThisTurn === true ||
     f.exiledWithSource === true ||
     f.exiledThisWay === true ||
     f.powerAtMostMoved === true ||
     f.sharesCreatureTypeWith !== undefined ||
     f.sharesCardTypeWith !== undefined ||
+    f.noTypeSharedWithConvokers === true ||
     f.sharesColorWith !== undefined ||
     f.notTriggerCard === true ||
     f.otherThanTriggerSubject === true ||
@@ -725,6 +747,27 @@ function creatureTypesControlled(state: GameState, seat: SeatId): readonly Subty
   return [...out];
 }
 
+/** The creatures that convoked the spell `source` is, or the permanent it became (CR 702.51c, 608.2h): read from the spell's stack data, else from the permanent. */
+function convokersOf(state: GameState, source: ObjectId | null): readonly ObjectId[] {
+  const obj = source === null ? null : objectOrLki(state, source);
+  return obj?.stack?.convokedBy ?? obj?.convokedBy ?? [];
+}
+
+/** The subtypes of the creatures that convoked the resolving spell, each as it is or as it last was (CR 608.2h, 702.73a: a changeling has them all). */
+function convokerSubtypesOf(state: GameState, source: ObjectId | null): readonly Subtype[] {
+  const out = new Set<Subtype>();
+  for (const id of convokersOf(state, source)) {
+    const obj = objectOrLki(state, id);
+    if (obj === null) continue;
+    for (const s of describeObject(state, obj).subtypes) out.add(s);
+  }
+  return [...out];
+}
+
+function readsConvokerTypes(f: ObjectFilter): boolean {
+  return f.noTypeSharedWithConvokers === true || (f.anyOf?.some(readsConvokerTypes) ?? false);
+}
+
 /** Whether the filter, or one of its `anyOf` members, asks for a creature type shared with the source of the ability (Titan of Littjara). */
 function readsSourceType(f: ObjectFilter): boolean {
   return f.sharesCreatureTypeWith === 'source' || (f.anyOf?.some(readsSourceType) ?? false);
@@ -747,7 +790,7 @@ function colorsOfMatching(
 }
 
 /** The subtypes of the object a trigger is about, as it is or as it last was; none known when there is no such object. */
-function subjectSubtypesOf(
+export function subjectSubtypesOf(
   state: GameState,
   subject: ObjectId | undefined,
 ): { subjectSubtypes?: readonly Subtype[]; subjectTypes?: readonly CardType[] } {
@@ -1274,6 +1317,16 @@ function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext):
     }
     return out;
   }
+  if (spec.what.kind === 'permanentOrSuspendedCard') {
+    // CR 115.1, 702.62b (Clockspinning): the permanents, then the suspended cards of every player.
+    for (const id of objectsInZone(state, 'battlefield')) {
+      if (canBeTargetedBy(state, getObject(state, id), ctx.controller, ctx.source)) {
+        out.push({ kind: 'object', id, specId });
+      }
+    }
+    for (const id of allSuspendedCards(state)) out.push({ kind: 'object', id, specId });
+    return out;
+  }
   if (spec.what.kind === 'objectOrSpell') {
     // CR 115.1 (issue 81): "target spell or creature": the permanents the filter matches, then the spells on the stack the spell filter matches. A spell never targets itself
     // while it is being put on the stack.
@@ -1511,6 +1564,20 @@ export function resolveObjects(
     case 'moved':
       // CR 400.7j: the new object, found through the effect that moved the old one (CR 400.7).
       return [...(ctx.moved ?? [])];
+    case 'movedMatching':
+      // CR 608.2c, 400.7j: "all creature cards milled this way": of the objects moved, those the filter matches.
+      return (ctx.moved ?? []).filter((id) => {
+        const obj = state.objects[id];
+        return (
+          obj !== undefined &&
+          matchesFilter(
+            state,
+            obj,
+            { ...selector.filter, zone: obj.zone },
+            { controller: ctx.controller, source: ctx.source },
+          )
+        );
+      });
     case 'movedFrom':
       // CR 608.2h, 113.7a: the objects the earlier move effects of this resolution moved, by the ids they had where they were: gone now, so a value of them is read from last-known information.
       return [...(ctx.movedFrom ?? [])];
@@ -1671,8 +1738,8 @@ export function resolveObjects(
     }
     case 'convokers': {
       // CR 702.51a, 400.7: the creatures tapped to cast the resolving spell, only while each is still the creature that was tapped.
-      const spell = ctx.source === null ? undefined : state.objects[ctx.source];
-      return (spell?.stack?.convokedBy ?? []).filter(
+      // CR 603.10a (Venerated Loxodon): for the permanent that came from the spell, the record the permanent kept (as it is or as it last was).
+      return convokersOf(state, ctx.source).filter(
         (id) => state.objects[id]?.zone === 'battlefield',
       );
     }
@@ -1797,12 +1864,20 @@ export function resolveObjects(
           : resolveObjects(state, selector.sharingColorWith, ctx, targets).flatMap(
               (id) => derive(state, getObject(state, id)).colors,
             );
+      // CR 205.3m, 608.2c: the creature types of what `sharingCreatureTypeWith` names, read now.
+      const types =
+        selector.sharingCreatureTypeWith === undefined
+          ? null
+          : resolveObjects(state, selector.sharingCreatureTypeWith, ctx, targets).flatMap((id) =>
+              creatureTypesOfObject(state, id),
+            );
       const matched = objectsInZone(state, zone).filter(
         (id) =>
           !left.includes(id) &&
           matchesFilter(state, getObject(state, id), eachFilter, named) &&
           (sharing === null ||
-            derive(state, getObject(state, id)).colors.some((c) => sharing.includes(c))),
+            derive(state, getObject(state, id)).colors.some((c) => sharing.includes(c))) &&
+          (types === null || creatureTypesOfObject(state, id).some((t) => types.includes(t))),
       );
       if (selector.plus === undefined) return matched;
       // CR 608.2c (Legions to Ashes): "the target and all tokens ... with the same name": the referenced object joins the set, once.
@@ -2229,7 +2304,9 @@ export function resolvePlayers(
       return apnapOrder(
         state,
         resolvePlayers(state, selector.of, ctx, targets).filter(
-          (seat) => !getSeat(state, seat).hasLost && getSeat(state, seat).lifeLostThisTurn > 0,
+          (seat) =>
+            !getSeat(state, seat).hasLost &&
+            getSeat(state, seat).lifeLostThisTurn >= (selector.atLeast ?? 1),
         ),
       );
     case 'lifeBelowHalfStarting':

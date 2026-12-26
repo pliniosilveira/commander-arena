@@ -254,6 +254,15 @@ export const COPY_SPELL: Lowering<IrClause, Effects> = {
       if (missing.length > 0) return failure(clause, missing);
       except = { setPt: { power: 1, toughness: 1 }, addSubtypes: ['Spirit'] };
     }
+    // The Sixth Doctor (CR 707.9b, 205.4a): "except the copy isn't legendary", of the one copy of the spell of the trigger.
+    if (arg(clause, 'exceptNotLegendary') !== undefined) {
+      if (spell.kind !== 'triggerSubject' || count !== undefined || forEach !== undefined) {
+        return failure(clause);
+      }
+      const missing = missingFeatures(['effect:copySpell', 'ability:copySpellExcept']);
+      if (missing.length > 0) return failure(clause, missing);
+      except = { notLegendary: true };
+    }
     // "If you do, those spells gain wither." (Spinerock Tyrant, CR 707.10, 613.1f): the keywords the spell of the trigger and its copy have.
     let bothGain: readonly Keyword[] | undefined;
     const gained = arg(clause, 'bothGain');

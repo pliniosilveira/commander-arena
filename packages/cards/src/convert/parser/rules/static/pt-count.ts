@@ -42,6 +42,8 @@ export const FOR_EACH = family<IrAmount>('amount', {
     // Strata Scythe (CR 201.2, 607.2a): tried before the plain count, which would read "for each land on the battlefield" and leave the rest.
     'amount.for-each-same-name-as-exiled',
     'amount.for-each',
+    // The Third Doctor (CR 111.1): "for each noncreature token you control", the tokens of a controller, which `amount.for-each` does not read.
+    'amount.for-each-token',
     'amount.for-each-color',
     'amount.for-each-commander-cast',
     // Anya, Merciless Angel (CR 119.1, 903.7): the opponents below half the starting life total.

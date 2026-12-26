@@ -574,6 +574,12 @@ const MANA_VALUE_X_OR_LESS: Parser<boolean> = map(
   () => true,
 );
 
+/** " with power X or less" (CR 107.3a, 208.1): the limit of a target's power. */
+const POWER_X_OR_LESS: Parser<boolean> = map(
+  pattern(new RegExp(` with power X or less${BOUNDARY}`, 'u')),
+  () => true,
+);
+
 /**
  * " each with mana value X or less" (Dance of the Manse, CR 202.3): the same limit said of every card of a plural phrase, "up to X target artifact cards each with mana value X or less".
  * Only the plural; "each" is no more than the way English says the limit holds for every one of the cards.
@@ -648,11 +654,17 @@ function basePowerSuffix(plural: boolean): Parser<BasePt> {
 
 /**
  * " with power less than ~'s power" (Auron, Venerated Guardian, CR 208.1): the object's power is less than the power of the permanent with the ability, as it is now (the engine's
- * `powerLessThanSource`). Not read: "or equal to", another object's power ("target creature's power"), a number.
+ * `powerLessThanSource`). "or equal to" is `powerAtMostSource`. Not read: another object's power ("target creature's power"), a number.
  */
-const powerLessThanSelf: Parser<boolean> = map(
-  pattern(new RegExp(` with power less than (?:this creature|~)['’]s power${BOUNDARY}`, 'iu')),
-  () => true,
+const powerLessThanSelf: Parser<'less' | 'atMost'> = map(
+  // The Master, Mesmerist: "or equal to" includes the source's own power.
+  pattern(
+    new RegExp(
+      ` with power less than( or equal to)? (?:this creature|~)['’]s power${BOUNDARY}`,
+      'iu',
+    ),
+  ),
+  (m) => (m[1] === undefined ? 'less' : 'atMost'),
 );
 
 /**
@@ -663,7 +675,8 @@ export function counterSuffix(plural: boolean): Parser<true | string> {
   const kind = '([+-]\\d+\\/[+-]\\d+|[a-z]+)';
   const re = plural
     ? new RegExp(` with (?:${kind} )?counters on them${BOUNDARY}`, 'iu')
-    : new RegExp(` with an? (?:${kind} )?counter on it${BOUNDARY}`, 'iu');
+    : // Slurrk, All-Ingesting: "each creature you control that has a +1/+1 counter on it" says what "with a +1/+1 counter on it" says.
+      new RegExp(` (?:with|that has) an? (?:${kind} )?counter on it${BOUNDARY}`, 'iu');
   return map(pattern(re), (m): true | string => (m[1] === undefined ? true : m[1].toLowerCase()));
 }
 
@@ -673,8 +686,9 @@ export function counterSuffix(plural: boolean): Parser<true | string> {
  */
 export function noCounterSuffix(plural: boolean): Parser<true | string> {
   const kind = '([+-]\\d+\\/[+-]\\d+|[a-z]+)';
+  // Hindervines: "with no +1/+1 counters on them" says what "without +1/+1 counters on them" says, of the plural only.
   const re = plural
-    ? new RegExp(` without (?:${kind} )?counters on them${BOUNDARY}`, 'iu')
+    ? new RegExp(` (?:without|with no) (?:${kind} )?counters on them${BOUNDARY}`, 'iu')
     : new RegExp(` without an? (?:${kind} )?counter on it${BOUNDARY}`, 'iu');
   return map(pattern(re), (m): true | string => (m[1] === undefined ? true : m[1].toLowerCase()));
 }
@@ -883,7 +897,7 @@ export function permanentPhrase(
     noCounter: true | string | undefined;
     aboveBase: 'base' | 'toughness' | false;
     basePower: BasePt | undefined;
-    lessThanSelf: boolean;
+    lessThanSelf: false | 'less' | 'atMost';
     lesser: boolean;
   }> = (ctx, pos) => {
     const control = optional(EVENT_CONTROL_SUFFIX, undefined)(ctx, pos);
@@ -943,7 +957,7 @@ export function permanentPhrase(
     const basePower = optional(quiet(basePowerSuffix(plural)), undefined)(ctx, aboveBase.pos);
     if (!basePower.ok) return basePower;
     // "creature defending player controls with power less than ~'s power" (Auron, Venerated Guardian).
-    const lessThanSelf = optional(quiet(powerLessThanSelf), false)(ctx, basePower.pos);
+    const lessThanSelf = optional(quiet(powerLessThanSelf), false as const)(ctx, basePower.pos);
     if (!lessThanSelf.ok) return lessThanSelf;
     // Clement, the Worrywort (CR 202.3, 603.2): "target creature you control with lesser mana value": less than the mana value of the permanent the trigger is about, which the
     // lowering reads (only in the trigger of a permanent entering).
@@ -1092,7 +1106,8 @@ export function permanentPhrase(
           ...(aboveBase === 'base' ? { powerAboveBase: true as const } : {}),
           ...(aboveBase === 'toughness' ? { toughnessAbovePower: true as const } : {}),
           ...(basePower === undefined ? {} : basePower),
-          ...(lessThanSelf ? { powerLessThanSource: true as const } : {}),
+          ...(lessThanSelf === 'less' ? { powerLessThanSource: true as const } : {}),
+          ...(lessThanSelf === 'atMost' ? { powerAtMostSource: true as const } : {}),
           ...(lesser ? { lesserThanTriggerSubject: true as const } : {}),
         },
         compared,
@@ -1169,15 +1184,18 @@ export function permanentPhrase(
   const subtypeChoice: Parser<IrFilter> = (ctx, pos) => {
     if (subtypes === false) return fail(ctx, pos);
     const r = sequence(
-      satisfy(typeChoice(SUBTYPE_WORD, true), (words) =>
-        words.every((w) => {
-          const found = subtypeOf(w);
-          return (
-            found !== undefined &&
-            found.plural !== true &&
-            (subtypes === 'all' || !isBasicLandType(found.subtype))
-          );
-        }),
+      // Vodalian Wave-Knight: "each other Merfolk and/or Knight you control", the same union said "and/or".
+      satisfy(
+        choice(typeChoice(SUBTYPE_WORD, true), typeChoice(SUBTYPE_WORD, true, 'and/or')),
+        (words) =>
+          words.every((w) => {
+            const found = subtypeOf(w);
+            return (
+              found !== undefined &&
+              found.plural !== true &&
+              (subtypes === 'all' || !isBasicLandType(found.subtype))
+            );
+          }),
       ),
       optional(CONTROL_SUFFIX, undefined),
     )(ctx, pos);
@@ -1373,6 +1391,15 @@ export function permanentPhrase(
   return (ctx, pos) => {
     const r = phrase(ctx, pos);
     if (!r.ok || plural) return r;
+    // "target creature with power X or less" (Aryel): the power is at most the X the ability announced.
+    const power = optional(quiet(POWER_X_OR_LESS), false)(ctx, r.pos);
+    if (power.ok && power.value) {
+      return {
+        ok: true,
+        value: { ...r.value, powerAtMostX: true as const, raw: ctx.text.slice(pos, power.pos) },
+        pos: power.pos,
+      };
+    }
     const atMost = optional(quiet(MANA_VALUE_X_OR_LESS), false)(ctx, r.pos);
     if (!atMost.ok || !atMost.value) return r;
     return {

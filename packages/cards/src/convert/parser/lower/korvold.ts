@@ -2,7 +2,7 @@
  * Lowerings of stage P35 (D-176): "shuffle your graveyard into your library". The other lowerings of the stage extend the ones they belong with
  * (`createToken` for the tokens, `putFromZone` for the card chosen from a graveyard, `return` for "it", `dealDamage` for the controller).
  */
-import type { Ability, CardType, Effect } from '@commander-arena/engine';
+import type { Ability, CardType, Effect, Subtype } from '@commander-arena/engine';
 import type { IrAbility, IrClause, IrStaticEffect } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
 import { lowerCondition } from './conditions';
@@ -65,6 +65,7 @@ type KorvoldStaticEffect = Extract<
     kind:
       | 'groupEntersUntapped'
       | 'groupEntersTapped'
+      | 'groupEntersAsCreature'
       | 'opponentsCantCast'
       | 'spellsCantBeCountered';
   }
@@ -74,6 +75,7 @@ export function isKorvoldStatic(effect: IrStaticEffect): effect is KorvoldStatic
   return (
     effect.kind === 'groupEntersUntapped' ||
     effect.kind === 'groupEntersTapped' ||
+    effect.kind === 'groupEntersAsCreature' ||
     effect.kind === 'opponentsCantCast' ||
     effect.kind === 'spellsCantBeCountered'
   );
@@ -148,6 +150,32 @@ export function lowerKorvoldStatic(
     return {
       ok: true,
       value: [{ kind: 'static', static: { kind: 'spellsCantBeCountered', spells: spells.value } }],
+      rule: ability.rule,
+    };
+  }
+  if (effect.kind === 'groupEntersAsCreature') {
+    // Displaced Dinosaurs (CR 614.12, 613.2a): the permanents of the subject's filter, as they would be on the battlefield.
+    const missing = missingFeatures(['ability:replacement', 'replacement:groupEntersAsCreature']);
+    if (missing.length > 0) return staticFailure(ability, missing);
+    const { zone: _zone, ...filter } = statement.subject.filter;
+    void _zone;
+    const what = lowerFilter({ ...statement.subject, filter });
+    if (!what.ok) return what;
+    if (what.value.controller !== 'you' || statement.subject.other) return staticFailure(ability);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'replacement',
+          replacement: {
+            kind: 'groupEntersAsCreature',
+            what: what.value,
+            power: effect.power,
+            toughness: effect.toughness,
+            subtypes: effect.subtypes as readonly Subtype[],
+          },
+        },
+      ],
       rule: ability.rule,
     };
   }
@@ -265,6 +293,7 @@ export const KORVOLD_NEEDS: readonly FeatureRef[] = [
   'static:spellsCantBeCountered',
   'replacement:groupEntersUntapped',
   'replacement:groupEntersTapped',
+  'replacement:groupEntersAsCreature',
   'condition:objectMatches',
   'selector:attached',
   'effect:chooseOne',

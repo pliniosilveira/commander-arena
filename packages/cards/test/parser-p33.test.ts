@@ -708,7 +708,7 @@ describe('counters put on a permanent, and an ability that triggers once each tu
         { oncePerTurn: true },
       ),
     ]);
-    // Two events, one limit each (CR 603.2c).
+    // Two events of one ability: they share the one limit (CR 603.2, Bill Potts).
     expect(
       abilities(
         'Whenever ~ enters or attacks, draw a card. This ability triggers only once each turn.',
@@ -717,12 +717,12 @@ describe('counters put on a permanent, and an ability that triggers once each tu
       triggered(
         { kind: 'entersBattlefield', what: THIS },
         { kind: 'draw', player: YOU, count: 1 },
-        { oncePerTurn: true },
+        { oncePerTurn: true, sharedOnce: true },
       ),
       triggered(
         { kind: 'attacks', what: THIS },
         { kind: 'draw', player: YOU, count: 1 },
-        { oncePerTurn: true },
+        { oncePerTurn: true, sharedOnce: true },
       ),
     ]);
   });

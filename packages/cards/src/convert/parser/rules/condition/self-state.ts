@@ -84,6 +84,11 @@ const LIFE_COMPARE: Parser<LifeCompare> = choice<LifeCompare>(
     compare: { cmp: 'atLeast' as const, value },
     aboveStarting: false,
   })),
+  // Heaven Sent: "0 or less life" is the player who has no life left (CR 119.1, 704.5a).
+  map(pattern(/0 or less life(?![\p{L}\p{N}])/iu), () => ({
+    compare: { cmp: 'atMost' as const, value: 0 },
+    aboveStarting: false,
+  })),
   map(sequence(POINTS, pattern(/ or (more|less|fewer) life/iu)), ([value, word]) => ({
     compare: {
       cmp: (word[1] ?? '').toLowerCase() === 'more' ? ('atLeast' as const) : ('atMost' as const),
@@ -112,6 +117,7 @@ export const CONDITION_LIFE_TOTAL = defineRule<IrCondition>({
     'you have at least 30 life',
     'you have five or less life',
     'you have 5 or fewer life',
+    'an opponent has 0 or less life',
     'you have at least 7 life more than your starting life total',
     'you have at least seven life more than your starting life total',
   ],

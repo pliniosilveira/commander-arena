@@ -304,6 +304,23 @@ describe('instant-speed plays wait for their window', () => {
     expect(action).toMatchObject({ kind: 'castSpell', object: g.id('Counterspell') });
     expect(lastReason(agent)?.reason).toBe('counter');
   });
+
+  test("a counterspell is not spent on a spell that can't be countered (CR 101.2)", async () => {
+    const g = scenario()
+      .seat(0)
+      .hand('Counterspell')
+      .battlefield('Island', 'Island')
+      .library('Island', { count: 4 })
+      .seat(1)
+      .hand(V3)
+      .battlefield('Forest', 'Forest', 'Forest', 'SYNTHETIC Rhythm of the Wild')
+      .library('Island', { count: 4 })
+      .at('precombatMain', { active: 1 })
+      .build();
+    g.act(1).cast(V3).pay().pass();
+    const action = await askHeuristic(g, new HeuristicAgent({ seed: 1 }));
+    expect(action).toEqual({ kind: 'pass' });
+  });
 });
 
 describe('the mulligan', () => {

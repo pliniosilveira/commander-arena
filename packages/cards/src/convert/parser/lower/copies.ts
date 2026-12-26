@@ -25,6 +25,10 @@ import type { LowerContext, LowerResult } from './types';
 
 /** What a copy is made from; the same readings as any pronoun, plus the triggering permanent. */
 function copySourceOf(noun: IrNoun, ctx: LowerContext): LowerResult<ObjectRef> {
+  // "When you cast this spell, create a token that's a copy of it" (Osgood, CR 603.6, 707.2): "it" is the spell, this object, whose copiable values the token takes.
+  if (noun.det === 'triggerSubject' && ctx.selfCast) {
+    return { ok: true, value: { kind: 'this' }, rule: noun.rule };
+  }
   if (noun.det === 'triggerSubject') {
     const missing = missingFeatures(['selector:triggerSubject']);
     if (missing.length > 0) return { ok: false, needs: missing, at: noun.span, rule: noun.rule };
@@ -151,6 +155,11 @@ export function lowerCopyToken(
     if (missing.length > 0) return { ok: false, needs: missing, ...at };
     if (token.copyName.includes('~') && ctx.selfName === '') return { ok: false, needs: [], ...at };
     exceptions = { ...exceptions, setName: token.copyName.split('~').join(ctx.selfName) };
+  }
+  if (token.copyLegendaryOnly !== undefined) {
+    const missing = missingFeatures(['token:copyExceptions']);
+    if (missing.length > 0) return { ok: false, needs: missing, ...at };
+    exceptions = { ...exceptions, legendary: true, setSubtypes: [token.copyLegendaryOnly] };
   }
   // "..., except it's not legendary and its starting loyalty is 1" (Galadriel deck group 3, CR 707.9b, 205.4a, 306.5b): the supertype and the loyalty of the copy.
   if (token.copyNotLegendary === true || token.copyStartingLoyalty !== undefined) {

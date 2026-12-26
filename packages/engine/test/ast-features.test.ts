@@ -113,6 +113,8 @@ describe('the dimensions', () => {
       'forAsLongAsThisRemains',
       // Immovable Rod (CR 611.2b): "for as long as this artifact remains tapped".
       'forAsLongAsThisRemainsTapped',
+      // Zygon Infiltrator (CR 611.2b): "for as long as that creature remains tapped", `becomeCopy.duration`.
+      'whileCopiedRemainsTapped',
       // D-517: "doesn't untap during its controller's next untap step".
       'untilNextUntapStep',
       'thisCombat',
@@ -252,6 +254,7 @@ describe('the dimensions', () => {
       'wasCast',
       // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
       'manaColorSpent',
+      'emergeCostPaid',
       // D-207: "if it targets a tapped creature".
       'spellTargets',
       'attackersAttackedYou',
@@ -300,6 +303,9 @@ describe('the dimensions', () => {
       'thisInCombat',
       'blockingOrBlockedBy',
       'attackingAlone',
+      'subjectWasAloneInCombat',
+      'notAddedManaWithThisAbility',
+      'attachedIsAttacking',
       // CR 303.4e, 613.1b (Dog Umbra): "as long as another player controls enchanted creature".
       'attachedControlledByAnother',
       'thisDiscardedThisTurn',
@@ -315,6 +321,7 @@ describe('the dimensions', () => {
       // CR 701.30d: "If you win" after a clash.
       'clashWon',
       'coinFlipWon',
+      'chosenAtLeast',
       'coinFlipsAllWon',
       'coinFlipsWonAtLeast',
       'voteMost',
@@ -381,6 +388,7 @@ describe('the dimensions', () => {
       'additionalLandDrops',
       'lookAtTopOfLibrary',
       'revealTopOfLibrary',
+      'drawFromBottom',
       'playLandsFromTopOfLibrary',
       'attackTax',
       'cantRemoveCounters',
@@ -415,6 +423,7 @@ describe('the dimensions', () => {
       'animate',
       'setPt',
       'cantBeBlockedBy',
+      'mustBeBlockedBy',
       'takeFromLinkedExile',
       // Issue 144: "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card."
       'grantActivatedAbilitiesOfTopCard',
@@ -432,6 +441,8 @@ describe('the dimensions', () => {
       'creatureOffBattlefield',
       // Painbow deck, group 1: "~ is all colors."
       'allColors',
+      // "If ~ is your commander, choose a color before the game begins. ~ is the chosen color."
+      'chosenCommanderColor',
       // D-145: "can't attack or block unless ...", "loses all abilities", "is a green ..." (colors).
       'restrictionUnless',
       'loseAllAbilities',
@@ -495,7 +506,10 @@ describe('the dimensions', () => {
       // Enhanced Surveillance: "You may look at an additional two cards each time you surveil."
       'surveilLookAdditional',
       'extraVote',
+      // CR 701.55c (The Valeyard): a villainous choice is faced an additional time.
+      'extraVillainousChoice',
       'castFromTopOfLibrary',
+      'playFromLibraryTopOnceEachTurn',
       'playFromGraveyardOnceEachTurn',
       // Eye of Duskmantle: play lands and cast spells from among the cards you surveilled this turn, for life.
       'playSurveiledFromGraveyard',
@@ -543,10 +557,13 @@ describe('the dimensions', () => {
       'cantBeTargetedBySources',
       // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
       'legendRuleDoesntApply',
+      // The Master, Multiplied (CR 101.2): the creature tokens its own triggered abilities may not sacrifice or exile.
+      'creatureTokensSafeFromOwnTriggers',
       'spaceSculptor',
       'giveChosenCreatureType',
       'giveTypesToCardsOffBattlefield',
       'giveTypesToPermanentSpells',
+      'nameAndTypeAsChosen',
       'grantEncoreToGraveyardCards',
       'grantUnearthToGraveyardCards',
       'grantScavengeToGraveyardCards',

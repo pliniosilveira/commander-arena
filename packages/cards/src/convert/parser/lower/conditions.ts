@@ -936,6 +936,14 @@ export function lowerCondition(
         ? ok({ kind: 'attackingAlone', of: { kind: 'attached' } })
         : failure(c, []);
     }
+    case 'hostAttacking': {
+      // "As long as equipped creature is attacking" (Ace's Baseball Bat, CR 508.1): the combat in progress, read for a static ability of the attachment the word names.
+      const blocked = missingFeatures(['condition:attachedIsAttacking']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.staticCondition !== true) return failure(c, []);
+      if (!(ctx.faceSubtypes ?? []).includes(HOST_KIND[test.via])) return failure(c, []);
+      return ok({ kind: 'attachedIsAttacking' });
+    }
     case 'attachedControlledByAnother': {
       // "As long as another player controls enchanted creature" (Dog Umbra, CR 303.4e, 613.1b): read for a static ability of an Aura or Equipment (the face's own word, `via`).
       const blocked = missingFeatures(['condition:attachedControlledByAnother']);
@@ -1137,6 +1145,7 @@ export function lowerCondition(
         kind: 'playerHasDesignation',
         player: player.value,
         designation: test.designation,
+        ...(test.asTurnBegan === true ? { asTurnBegan: true as const } : {}),
       });
     }
     case 'hasRadCounter': {
@@ -1526,6 +1535,20 @@ export function lowerCondition(
       }
       if (!itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'wasCast' });
+    }
+    case 'notAddedManaWithThisAbility': {
+      // Carpet of Flowers (CR 603.4): the intervening "if" of a triggered ability that may add mana.
+      const blocked = missingFeatures(['condition:notAddedManaWithThisAbility']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      return ok({ kind: 'notAddedManaWithThisAbility' });
+    }
+    case 'wasAloneInCombat': {
+      // Thijarian Witness (CR 506.5, 603.4, 603.10a): the intervening "if" of a trigger about a permanent reads how it was in combat as it left.
+      const blocked = missingFeatures(['condition:subjectWasAloneInCombat']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      return ok({ kind: 'subjectWasAloneInCombat' });
     }
     case 'notCast': {
       // CR 601.2a, 603.4 (Rapid Augmenter): "if it wasn't cast", the intervening "if" of a trigger about another permanent that enters: the permanent did not come from a cast spell
@@ -2271,6 +2294,9 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   // CR 506.4, 509.1g (Sting, the Glinting Dagger): "as long as it's blocking or blocked by a Goblin or Orc".
   'condition:blockingOrBlockedBy',
   'condition:attackingAlone',
+  'condition:subjectWasAloneInCombat',
+  'condition:notAddedManaWithThisAbility',
+  'condition:attachedIsAttacking',
   'condition:attachedControlledByAnother',
   // D-427 (Danitha group 3): "as long as ~ entered this turn".
   'condition:thisEnteredThisTurn',

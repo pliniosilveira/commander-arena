@@ -191,7 +191,7 @@ export function cascadeKind(
   d: Pick<ConfirmOptionalDecision, 'source'>,
   index: Index,
 ): {
-  readonly kind: 'cascade' | 'discover' | 'cast' | 'spell' | 'revealDraw';
+  readonly kind: 'cascade' | 'discover' | 'cast' | 'spell' | 'revealDraw' | 'bottom';
   readonly limit?: number;
 } {
   const source = index.get(d.source);
@@ -209,7 +209,9 @@ export function cascadeKind(
       ? { kind: 'discover', limit: found.foundAtMost }
       : { kind: 'discover' };
   }
-  if (found?.castAtMost !== undefined) return { kind: 'cast', limit: found.castAtMost };
+  // Ryan Sinclair: a card that is not cast goes to the bottom of the library with the others, and the limit is worked out as the ability resolves.
+  if (found?.notCast === 'bottom') return { kind: 'bottom' };
+  if (typeof found?.castAtMost === 'number') return { kind: 'cast', limit: found.castAtMost };
   return { kind: 'spell' };
 }
 
@@ -233,6 +235,8 @@ export function cascadePrompt(
       return `Cast ${card} without paying its mana cost (its mana value is ${ask.limit} or less), or put it into your hand?`;
     case 'spell':
       return `Cast ${card} without paying its mana cost, or put it into your hand?`;
+    case 'bottom':
+      return `Cast ${card} without paying its mana cost? If you don't, it goes to the bottom of your library.`;
     case 'revealDraw':
       return `Cast ${card} without paying its mana cost, or put it onto the battlefield tapped if it is a land? Declining leaves it on top of your library, and you draw it.`;
   }

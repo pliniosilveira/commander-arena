@@ -46,6 +46,7 @@ import { STATION_KEYWORD_RULES } from './station';
 import { TRANSMUTE_KEYWORD_RULES } from './transmute';
 import { TYPECYCLING_RULES } from './typecycling';
 import { UPKEEP_KEYWORD_RULES } from './upkeep';
+import { VANISHING_KEYWORD_RULES } from './vanishing';
 import { plainWard, WARD_CREW_RULES } from './ward-crew';
 
 const KEYWORD = choice(
@@ -239,6 +240,7 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Affinity for artifacts',
     'Affinity for tokens',
     'Affinity for artifact creatures',
+    'Affinity for historic permanents',
     'Affinity for Plains',
     'Affinity for Islands',
     'Affinity for Equipment',
@@ -522,6 +524,7 @@ export const KEYWORD_RULES = [
   ...CREATIVE_ENERGY_F_KEYWORD_RULES,
   ...CASTING_KEYWORD_RULES,
   ...CHAMPION_KEYWORD_RULES,
+  ...VANISHING_KEYWORD_RULES,
   ...ALT_COST_KEYWORD_RULES,
   // Eldrazi Incursion deck, group F (issue 115): "Emerge {5}{U}{U}".
   ...EMERGE_RULES,

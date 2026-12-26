@@ -14,6 +14,7 @@ import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops'
 import type { GameObject, GameState } from '../state/types';
 import {
   attachedControlledByAnother,
+  attachedIsAttacking,
   attackingAloneHolds,
   blockingOrBlockedByHolds,
 } from './blocked-by';
@@ -32,7 +33,7 @@ import { controllerOf } from './control';
 import { countersOfKind } from './counters-of-kind';
 import { cardTypesAmongForSource, countForSource, partySizeForSource } from './derive-count';
 import { typeViewOf } from './derive-view';
-import { designationHolders, hasMaxSpeed } from './designations';
+import { designationHolders, hasMaxSpeed, monarchAsTurnBegan } from './designations';
 import { devotionOf } from './devotion';
 import { matchesFilterWith } from './filter-match';
 import { opponentHandSizeHolds } from './hand-size';
@@ -200,6 +201,8 @@ export function staticConditionHolds(
       return attackingAloneHolds(state, condition, source);
     case 'defendingPlayerControlsMostCreatures':
       return defendingPlayerHasMostCreatures(state, source);
+    case 'attachedIsAttacking': // CR 508.1, 506.4 (Ace's Baseball Bat): the combat in progress, which no layer changes
+      return attachedIsAttacking(state, source);
     case 'attachedControlledByAnother': // CR 303.4e, 613.1b (Dog Umbra): the controllers of the source and its host, after layer 2
       return attachedControlledByAnother(state, source);
     case 'spellsCastThisTurn': // CR 601.2i (Lyse Hext): the turn log, which no layer changes
@@ -248,7 +251,10 @@ export function staticConditionHolds(
     case 'paired': // CR 702.95b (D-286): the pair, which no layer changes (`rules/pairing.ts` reads no characteristic)
       return partnerOf(state, source) !== null;
     case 'playerHasDesignation': {
-      const holders = designationHolders(state, condition.designation);
+      const holders =
+        condition.asTurnBegan === true
+          ? monarchAsTurnBegan(state)
+          : designationHolders(state, condition.designation);
       return playersOf(state, condition.player, source).some((seat) => holders.includes(seat));
     }
     case 'completedDungeon': // CR 309.7: a count of the player's own, which no layer changes

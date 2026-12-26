@@ -53,6 +53,29 @@ export const TRIGGER_SCRY_OR_SURVEIL = defineRule<IrTrigger>({
   ],
   parse: (ctx, pos) => {
     const id = 'trigger.scry-or-surveil';
+    // River Song (CR 701.22, 701.23, 701.25): three events of one player.
+    const triple = pattern(
+      new RegExp(`an opponent scries, surveils, or searches their library${BOUNDARY}`, 'iu'),
+    )(ctx, pos);
+    if (triple.ok) {
+      const actor = makeNoun(id, { start: pos, end: pos + 'an opponent'.length }, 'eachOpponent', {
+        raw: 'an opponent',
+      });
+      const span = { start: pos, end: triple.pos };
+      const one = (event: 'scries' | 'surveils' | 'searchesLibrary'): IrTrigger => ({
+        kind: 'trigger',
+        event,
+        actor,
+        args: {},
+        span,
+        rule: id,
+      });
+      return {
+        ok: true,
+        value: { ...one('scries'), alternatives: [one('surveils'), one('searchesLibrary')] },
+        pos: triple.pos,
+      };
+    }
     const r = pattern(
       new RegExp(
         `(you|an opponent|a player) (?:(scry|scries) or )?(surveil|surveils)${BOUNDARY}`,

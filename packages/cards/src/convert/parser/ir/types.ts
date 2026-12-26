@@ -175,9 +175,11 @@ export interface IrNoun extends IrNode {
     | 'eachPlayerControlling' // "each player who controls a creature with power 4 or greater" (CR 102.1): the players with a battlefield permanent like `of`
     | 'selfAndEnchanted' // "~ and enchanted creature" (a bestow card, CR 702.103): the permanent and the creature it is attached to
     | 'targetAndColorSharers' // "target creature and each other creature that shares a color with it" (radiance, CR 105.1)
+    | 'targetAndTypeSharers' // "target creature and each other creature that shares a creature type with it" (CR 205.3m)
     | 'selfAndGroup' // "~ and land creatures you control" (Sylvan Advocate, CR 611.3a): the permanent itself and the group the filter names
     | 'pair' // "each of those creatures" (D-286, CR 702.95b): the permanent and the creature it is paired with
     | 'graveyardedThisWay' // "each permanent put into a graveyard this way" (Terastodon, CR 608.2c): what the destroy effects before it put into graveyards
+    | 'creaturesDestroyedThisWay' // "each creature destroyed this way" (The Curse of Fenric, CR 608.2c): read per player, as the number each controlled
     | 'resolutionExiled' // "the exiled card" in a quoted ability an effect gives (Timothar, Baron of Bats, CR 400.7, 608.2c): the card the resolution that gave the ability exiled
     | 'granter' // the card's name inside a quoted ability that says "this creature" (Grothama, All-Devouring, CR 113.6): the permanent that grants the ability
     | 'exiledAsCost' // "the exiled card" of an ability whose cost exiled a card from a graveyard (Osgir, CR 400.7): the card the cost exiled, as it is in exile (the engine's `moved`)
@@ -475,6 +477,8 @@ export interface IrFilter {
   readonly manaValueX?: true;
   /** "with mana value X or less" (stage P68, D-230, CR 202.3): at most the X the sentence defines ("..., where X is this creature's power"). Only a target reads it. */
   readonly manaValueAtMostX?: true;
+  /** "with power X or less" of a target (Aryel, CR 107.3a): the X the ability announced; only a target keeps it. */
+  readonly powerAtMostX?: true;
   /** "each creature your opponents control with toughness X or less" (Scourge of Fleets, CR 208.1, 107.3c): at most the X the sentence defines ("..., where X is the number of Islands you control"). Only the group of an effect reads it. */
   readonly toughnessAtMostX?: true;
   /** "with mana value equal to the result" (Bag of Tricks, CR 706.2, 202.3): exactly the result of the die the text rolled before. Only the cards a reveal looks for read it. */
@@ -663,6 +667,8 @@ export interface IrFilter {
   readonly firstXSpellThisTurn?: true;
   /** "the first spell you cast from exile each turn" (Wild-Magic Sorcerer, CR 601.2i): the first spell the caster cast from exile this turn (the engine's `firstCastFromExileThisTurn`). */
   readonly firstCastFromExileThisTurn?: true;
+  /** "the first spell you cast from anywhere other than your hand each turn" (The Twelfth Doctor). */
+  readonly firstCastNotFromHandThisTurn?: true;
   /** "that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2h): the spell was paid in part with mana made by a source of this subtype (the engine's `manaSpentFromSubtype`). */
   readonly manaSpentFromSubtype?: string;
   /** "the first spell you cast each turn that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2i): the first such spell the caster cast this turn (the engine's `firstManaSpentFromSubtypeThisTurn`). */
@@ -671,6 +677,10 @@ export interface IrFilter {
   readonly nthSpellThisTurn?: number;
   /** "the first artifact spell you cast each turn" (Artifact Class, CR 601.2i): the spell is the first of its caster's this turn that has one of `types` (the engine's `firstOfTypeThisTurn`). */
   readonly firstOfTypeThisTurn?: true;
+  /** "The first historic spell you cast each turn" (Peri Brown, CR 700.6, 601.2i): with `historic`, no earlier historic spell this turn (the engine's `firstHistoricThisTurn`). */
+  readonly firstHistoricThisTurn?: true;
+  /** "A planeswalker that was activated this turn" (Cut Short): one of its abilities was activated this turn (the engine's `activatedThisTurn`). */
+  readonly activatedThisTurn?: true;
   /** "target spell with mana value X" (Kozilek, the Great Distortion): X is the mana value of the card the cost of the same ability discards; the lowering of the counter reads it only with that cost. */
   readonly manaValueOfDiscarded?: true;
   /** "with mana cost {0} or {1}" (Urza's Saga, CR 202.1, 107.4a): the card's mana cost is one of these, symbol for symbol, so a card with no mana cost is none of them (the engine's `manaCostOneOf`). */
@@ -683,6 +693,8 @@ export interface IrFilter {
   readonly notEnteredThisTurn?: true;
   /** "that entered the battlefield under your control this turn" (Shaile, CR 400.7): with `enteredThisTurn`, it came in under the ability's controller (the engine's `enteredUnderYourControl`). */
   readonly enteredUnderYourControl?: true;
+  /** "~ or a creature it's paired with" (Donna Noble, CR 702.95b): the engine's `selfOrPaired`. */
+  readonly selfOrPaired?: true;
   /** "that was dealt damage this turn" (Bitter Downfall, CR 120.3): the permanent has been dealt damage this turn (the engine's `dealtDamageThisTurn`). */
   readonly dealtDamageThisTurn?: true;
   /** "a creature dealt damage by ~ this turn" (Vampiric Dragon, CR 120.3): the permanent was dealt damage this turn by the source of the ability (the engine's `dealtDamageBySourceThisTurn`). */
@@ -696,6 +708,8 @@ export interface IrFilter {
   readonly turnedFaceUpThisTurn?: true;
   /** "that attacked this turn" (Own the Day, CR 508.1): the creature was declared as an attacker this turn (the engine's `attackedThisTurn`). */
   readonly attackedThisTurn?: true;
+  /** "that didn't attack or enter this turn" (The Fifth Doctor): with `notEnteredThisTurn` (CR 508.1). */
+  readonly notAttackedThisTurn?: true;
   /** "target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3): the permanent dealt damage to the controller this turn (the engine's `dealtDamageToYouThisTurn`). */
   readonly dealtDamageToYouThisTurn?: true;
   /** "controlled by a player who was dealt combat damage by three or more Pirates this turn" (Ahoy Mateys deck group 7, CR 510.2): the engine's `controllerDealtCombatDamageByAtLeast`. */
@@ -806,6 +820,8 @@ export interface IrFilter {
   readonly controllerOfNamed?: true;
   /** "with power less than ~'s power" (issue 160, D-628, CR 208.1): the engine's `powerLessThanSource`. */
   readonly powerLessThanSource?: true;
+  /** "with power less than or equal to ~'s power" (The Master, Mesmerist): the engine's `powerAtMostSource`. */
+  readonly powerAtMostSource?: true;
   /** "with mana value less than ~'s power" (Pollywog Prodigy, CR 202.3, 208.1): the engine's `manaValueBelow` of the power of the permanent with the ability, as it is when the spell is cast. */
   readonly manaValueBelowSourcePower?: true;
   /** "with mana value less than the revealed card's mana value" (Calamity of the Titans, CR 202.3, 608.2h): the engine's `manaValueBelow` of the amount `revealedCard`. */
@@ -1159,6 +1175,8 @@ export type IrAmount =
       readonly what:
         | 'sacrificed'
         | 'destroyed'
+        // Out of Time (CR 702.26a): "for each creature that phased out this way".
+        | 'phasedOutCreatures'
         | 'destroyedOwnNontoken'
         | 'destroyedOwnCreatures'
         | 'destroyedNontokenCreatures'
@@ -1420,6 +1438,10 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'notPutWithThisAbility' }
     // "it wasn't cast" (Rapid Augmenter, CR 601.2a, 603.4): the intervening "if" of a trigger about another permanent that enters
     | { readonly kind: 'notCast' }
+    // "you haven't added mana with this ability this turn" (Carpet of Flowers).
+    | { readonly kind: 'notAddedManaWithThisAbility' }
+    // "it was attacking or blocking alone" (Thijarian Witness, CR 506.5).
+    | { readonly kind: 'wasAloneInCombat' }
     // "it was enchanted or equipped" (Cass, Hand of Vengeance, CR 303.4, 301.5, 603.4): the intervening "if" of a trigger about a permanent that left the battlefield
     | { readonly kind: 'wasAttached'; readonly enchanted: boolean; readonly equipped: boolean }
     // "if that spell's mana cost or that ability's activation cost contains {X}" (Quandrix Unlimited deck group I, CR 107.3, 603.4): part of the events of the cast-or-activate trigger, read by its lowering
@@ -1594,6 +1616,8 @@ export interface IrCondition extends IrNode {
         readonly who: 'self' | 'it' | 'host';
         readonly via?: 'enchanted' | 'equipped';
       }
+    // "equipped creature is attacking" (Ace's Baseball Bat, CR 508.1)
+    | { readonly kind: 'hostAttacking'; readonly via: 'enchanted' | 'equipped' }
     // "another player controls enchanted creature" (Dog Umbra, CR 303.4e, 613.1b): the permanent the Aura or Equipment is attached to (`via` its word) is controlled by another player
     | { readonly kind: 'attachedControlledByAnother'; readonly via: 'enchanted' | 'equipped' }
     // "~ is attached to a creature" (stage P37, D-180, CR 301.5, 303.4): the permanent this one is attached to, against a filter (`creature`); D-427 (Danitha group 3):
@@ -1701,6 +1725,8 @@ export interface IrCondition extends IrNode {
         readonly kind: 'designation';
         readonly who: IrNoun;
         readonly designation: 'monarch' | 'citysBlessing' | 'initiative' | 'enduringStory';
+        /** "as the turn began" (Knights of the Black Rose). */
+        readonly asTurnBegan?: true;
       }
     // Sarevok's Tome (CR 309.7, 701.49c): "you've completed a dungeon"
     | { readonly kind: 'completedDungeon'; readonly who: IrNoun }
@@ -1933,6 +1959,8 @@ export type IrCost = IrNode &
         readonly x: boolean;
         readonly what: IrNoun | null;
         readonly fromOne: boolean;
+        /** "Remove a +1/+1 counter or a charge counter from a permanent you control": only these kinds may come off. */
+        readonly kinds?: readonly string[];
       }
     | { readonly kind: 'payLife'; readonly amount: IrAmount; readonly definesX?: true }
     // Blight 1 (Danitha deck, D-407, CR 701.68a): `count` -1/-1 counters on a creature the player controls
@@ -2385,6 +2413,11 @@ export interface IrToken extends IrNode {
    */
   readonly copyName?: string;
   /**
+   * "..., except it's a legendary Alien named Prisoner Zero" (The Eleventh Hour, CR 707.9b): with `copyOf` and `copyName`, the copy is legendary and has exactly this subtype
+   * (the engine's `copyOf.legendary` and `copyOf.setSubtypes`).
+   */
+  readonly copyLegendaryOnly?: string;
+  /**
    * "..., except they have \"When ~ enters, it fights up to one target creature you don't control.\"" (Aggressive Biomancy, CR 707.9b): with `copyOf`, the abilities in quotes the
    * copies have besides the ones they copy, part of their copiable values (the engine's `copyOf.abilities`).
    */
@@ -2446,6 +2479,8 @@ export interface IrChoiceArg extends IrNode {
     | 'eachPlayerOption'
     | 'cardType'
     | 'planeswalkerType'
+    // "choose a creature card name and a creature type" as an Equipment becomes attached (Psychic Paper).
+    | 'cardNameAndType'
     | 'lifePaid'
     // CR 614.12a, 607.2d (Sewer Nemesis, Phyrexian Revoker): "As this creature enters, choose a player" and "choose a nonland card name".
     | 'player'
@@ -2506,7 +2541,41 @@ export type IrArg =
   | IrDestinationList
   | IrCostList
   | IrRestrictionArg
-  | IrChoiceArg;
+  | IrChoiceArg
+  | IrVillain;
+
+/** What one option of a villainous choice does (CR 701.55a): the wordings the rule `effect.villainous-choice` reads. */
+export type IrVillainAct =
+  | { readonly kind: 'sacrificeCreature' }
+  | { readonly kind: 'createToken'; readonly clauses: readonly IrClause[] }
+  | { readonly kind: 'youDraw' }
+  | { readonly kind: 'theyDiscard'; readonly count: number }
+  | { readonly kind: 'discardHandDrawLess' }
+  | { readonly kind: 'damageHandSize' }
+  | { readonly kind: 'castFromHand' }
+  | { readonly kind: 'destroyAllOfType'; readonly subtype: string; readonly drain: boolean }
+  | { readonly kind: 'destroyAllNotOfType'; readonly subtype: string }
+  | { readonly kind: 'exileUntilNonlandMayCast' }
+  | { readonly kind: 'exileTopDamageManaValue'; readonly count: number }
+  | { readonly kind: 'gainControlAttacking' }
+  | { readonly kind: 'loseLife'; readonly count: number }
+  | { readonly kind: 'shuffleAnotherCreature' }
+  | { readonly kind: 'becomesHuman' }
+  | { readonly kind: 'copyToken' }
+  | { readonly kind: 'artifactCreaturesDamage' }
+  | { readonly kind: 'youDrawChaos' };
+
+/** The two options of "faces a villainous choice — A, or B": the words of each (the label shown) and what it does. */
+export interface IrVillain extends IrNode {
+  readonly kind: 'villain';
+  readonly options: readonly { readonly label: string; readonly act: IrVillainAct }[];
+  /** Davros: "each opponent who lost N or more life this turn". */
+  readonly lostAtLeast?: number;
+  /** "For each of them, that creature's controller": once for each target creature. */
+  readonly perTarget?: true;
+  /** "Choose an opponent with the most life among your opponents. That player": the player is chosen first. */
+  readonly chooseMostLife?: true;
+}
 
 /** One instruction: a verb with named arguments, plus the modifiers that apply to any verb. */
 export interface IrClause extends IrNode {
@@ -2743,6 +2812,12 @@ export interface IrTrigger extends IrNode {
   readonly exceptFirstInDrawStep?: true;
   /** "... draws your first card during each of your draw steps" (CR 504.1, Wiretapping): the engine's `drawn` trigger `firstInDrawStep`. */
   readonly firstInDrawStep?: true;
+  /** 'becomesUntapped' (The Ninth Doctor, CR 502.3): "during your untap step". */
+  readonly untapStep?: true;
+  /** 'drawn', 'lifeGained' (Wedding Ring): "who controls an artifact named ~ ... during their turn". */
+  readonly actorControlsNamedSelf?: true;
+  /** 'exiledBatch' (The War Doctor, CR 406.1): any other card put into exile from anywhere. */
+  readonly otherCards?: true;
   /** 'cast': only the first spell of the kind the subject names that the actor casts each turn ("your first instant or sorcery spell each turn", CR 601.2i). */
   readonly firstOfKind?: true;
   /** 'cast': only the nth (2 or more) spell of the kind the subject names that the actor casts each turn ("your fourth noncreature spell each turn", CR 601.2i). */
@@ -2796,6 +2871,7 @@ export interface IrTrigger extends IrNode {
     | 'creature'
     | 'playerOrPlaneswalker'
     | 'playerOrBattle' // Furnace Reins: "to a player or battle"
+    | 'owner' // The Beast: "to its owner" (CR 108.3)
     | 'you'
     // 'dealsDamage' (Hellish Rebuke, CR 603.2): "deals damage to the player who cast ¤", the player who cast the spell that gave the ability.
     | 'spellCaster'
@@ -3051,6 +3127,7 @@ export type IrRestrictionKind =
   | 'cantBeBlockedExceptBySixOrMore'
   // "~ can't be blocked unless all creatures defending player controls block it" (Tromokratis, CR 509.1b).
   | 'cantBeBlockedUnlessAllDefenderCreaturesBlock'
+  | 'cantBeBlockedUnlessAttackingOwner'
   | 'mustBeBlocked'
   // "~ must be blocked by exactly one creature if able" (Nacatl War-Pride, CR 509.1c): only of `~` itself.
   | 'mustBeBlockedByExactlyOne'
@@ -3079,6 +3156,8 @@ export type IrRestrictionKind =
   | 'canBlockAnyNumberOfCreatures';
 
 export type IrStaticEffect =
+  // "its name and creature type are the last chosen name and creature type" (Psychic Paper, CR 612.8, 607.2d).
+  | { readonly kind: 'chosenNameAndType' }
   | { readonly kind: 'pt'; readonly power: number; readonly toughness: number }
   /**
    * "gets +1/+1 for each artifact you control", "get -1/-1 for each ..." (stage P20, D-115, CR 611.3a):
@@ -3394,6 +3473,7 @@ export type IrStaticEffect =
   | { readonly kind: 'lookAtTopOfLibrary' }
   /** "Play with the top card of your library revealed." (CR 401.5, Oracle of Mul Daya). The subject is `you`. */
   | { readonly kind: 'revealTopOfLibrary' }
+  | { readonly kind: 'drawFromBottom' }
   /**
    * "You may play lands from the top of your library." (CR 305.1, 401.5, Oracle of Mul Daya). The subject is `you`. `alsoLook` is the sentence "You may look at the top card of
    * your library any time, and you may play lands from the top of your library.", which is both abilities (issue 345).
@@ -3491,9 +3571,13 @@ export type IrStaticEffect =
       readonly exileCreatureCard?: true;
       /** "... from your graveyard or from exile" (Squee, the Immortal): the permission works in exile too. */
       readonly orExile?: true;
+      /** "..., but not from anywhere else" (Haakon, Stromgald Scourge). */
+      readonly onlyFromGraveyard?: true;
     }
   /** "can't be blocked by Walls", "can't be blocked by creatures with power 2 or less" (stage P31, CR 509.1b): the blockers excluded. */
   | { readonly kind: 'cantBeBlockedBy'; readonly blockers: IrFilter }
+  /** "must be blocked by a Dalek if able" (Ace's Baseball Bat, CR 509.1c): a creature of the kind must block the subject when one can. */
+  | { readonly kind: 'mustBeBlockedBy'; readonly blockers: IrFilter }
   /** "have base power and toughness 5/3" (stage P31, CR 613.4b): the subject's power and toughness are set in layer 7b. */
   | { readonly kind: 'basePt'; readonly power: number; readonly toughness: number }
   /**
@@ -3584,6 +3668,8 @@ export type IrStaticEffect =
    */
   | {
       readonly kind: 'grantActivatedAbilitiesOfLinkedExile';
+      /** "has all activated and triggered abilities of the exiled card" (Idris, CR 613.1f). */
+      readonly triggered?: true;
       readonly from: IrFilter;
       /** Trazyn the Infinite: the cards are those of the controller's graveyard, not the exiled ones. */
       readonly yourGraveyard?: true;
@@ -3731,6 +3817,8 @@ export type IrStaticEffect =
   | {
       readonly kind: 'handCycling';
       readonly cardTypes: readonly string[];
+      /** "Each historic card in your hand" (Jo Grant, CR 700.6): artifacts, legendary cards and Sagas; `cardTypes` is then empty. */
+      readonly historic?: true;
       readonly cost: IrCost;
       /** "Each creature card in your hand has ninjutsu {2}{U}{B}." (Satoru Umezawa, CR 702.49a): the keyword given is Ninjutsu, not Cycling. */
       readonly keyword?: 'ninjutsu';
@@ -3911,6 +3999,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantAttackItsOwner' }
   /** "~ is all colors." (Transguild Courier; CR 105.1, 604.3, 613.1e): a characteristic-defining ability of the permanent itself, the engine's `allColors`. The subject is `~`. */
   | { readonly kind: 'allColors' }
+  /** "If ~ is your commander, choose a color before the game begins. ~ is the chosen color." (CR 604.3, 607.2p, 903.4b): said of the card itself, the engine's `chosenCommanderColor`. */
+  | { readonly kind: 'chosenCommanderColor' }
   /** "Note the mana value of each card as it's put into exile." (Bell Borca, Spectral Sergeant; CR 202.3, 604.1). The subject is `~`. */
   | { readonly kind: 'notesExiledManaValue' }
   /** "Room abilities of dungeons you own trigger an additional time." (Hama Pashar, Ruin Seeker; CR 603.2d, 309.4c). The subject is "room abilities", read only for its span. */
@@ -3944,8 +4034,11 @@ export type IrStaticEffect =
   | {
       readonly kind: 'preventDamageAround';
       readonly scope: 'all' | 'combat' | 'noncombat';
+      /** Weeping Angel: the damaged creature's owner shuffles it into their library. */
+      readonly shuffleRecipient?: true;
       readonly events:
         | 'dealtByThis'
+        | 'dealtByThisToCreatures'
         | 'dealtByAttached'
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
@@ -3989,6 +4082,8 @@ export type IrStaticEffect =
       readonly turns?: number;
       /** "You can't cast ~ unless an opponent lost life this turn." (Rakdos, Lord of Riots; CR 101.2, 119.3): the card can be cast only when an opponent has lost life this turn. */
       readonly unlessOpponentLostLife?: true;
+      /** "Cast ~ only if you control two or more Doctors." (Twice Upon a Time; CR 101.2, 601.3): the card can be cast only while the condition holds for the player who would cast it. */
+      readonly onlyIf?: IrCondition;
       /**
        * "Cast ~ only during the declare blockers step on an opponent's turn." (Illusionist's Gambit; CR 101.2, 601.3): the card can be cast only during `step` and, with `opponentsTurn`,
        * only on a turn of an opponent.
@@ -4064,6 +4159,7 @@ export type IrStaticEffect =
   | { readonly kind: 'surveilLookAdditional'; readonly count: number }
   /** "While voting, you may vote an additional time." (Tivit, Seller of Secrets, CR 701.38d): the controller casts one more vote in each vote. The subject is `you`. */
   | { readonly kind: 'extraVote' }
+  | { readonly kind: 'extraVillainousChoice' }
   /**
    * "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn. If you cast a spell this way, you pay life equal to its mana value rather than paying
    * its mana cost." (Eye of Duskmantle, CR 701.25a, 601.2a, 118.9): the controller plays and casts the cards a surveil of theirs put into the graveyard this turn, paying life for the spells.
@@ -4096,6 +4192,11 @@ export type IrStaticEffect =
    * of turn." (stage P34, D-152, CR 601.3, 401.5, 702.10): the controller may cast the top card of their library when it is a spell `spells`
    * describes (as the card it is); `gainsHaste` is the second sentence. The subject is `you`.
    */
+  /** "Once each turn, you may play a historic land or cast a historic spell from the top of your library. When you do, create a Food token." (The Fourth Doctor) */
+  | {
+      readonly kind: 'playFromTopOnce';
+      readonly createsToken: 'Food';
+    }
   | {
       readonly kind: 'castFromTop';
       readonly spells: IrFilter;
@@ -4118,6 +4219,10 @@ export type IrStaticEffect =
    */
   | {
       readonly kind: 'graveyardPlay';
+      /** "a historic land" (The Eighth Doctor): the lands that may be played. */
+      readonly lands?: IrFilter;
+      /** The permanent gains "exile it instead" of leaving the battlefield (The Eighth Doctor). */
+      readonly exileIfLeaves?: true;
       readonly cast?: IrFilter;
       readonly land: boolean;
       readonly entersTapped: boolean;
@@ -4188,6 +4293,13 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'groupEntersUntapped' }
   | { readonly kind: 'groupEntersTapped' }
+  /** "As a historic permanent you control enters, it becomes a 7/7 Dinosaur creature in addition to its other types." (CR 614.1c, 613.2a) */
+  | {
+      readonly kind: 'groupEntersAsCreature';
+      readonly power: number;
+      readonly toughness: number;
+      readonly subtypes: readonly string[];
+    }
   /**
    * "Your opponents can't cast spells during your turn." (stage P37, D-180, CR 101.2, 604.1): no opponent of the controller of the permanent casts a
    * spell in a turn of that controller. The subject is `you`; a condition ("As long as ~ is attached to a creature") may go with it.
@@ -4231,6 +4343,7 @@ export type IrStaticEffect =
    * controller `you`) are not subject to the legend rule while the permanent has the ability.
    */
   | { readonly kind: 'legendRuleDoesntApply' }
+  | { readonly kind: 'tokensSafeFromOwnTriggers' }
   /**
    * "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types. The same is true for creature spells you control and creature
    * cards you own that aren't on the battlefield." (issue 133, CR 613.1d, 607.2d): the subject is the group of permanents (a noun whose filter is the choice of the two groups); the
@@ -4317,6 +4430,8 @@ export interface IrKeyword extends IrNode {
   readonly orCost?: readonly IrCost[];
   /** "Equip Wizard {1}" (stage P67, D-220, CR 702.6c): the creature type of the creature the equip ability attaches to. */
   readonly quality?: string;
+  /** "Escape—{4}{G}{U}, Exile a land you control, Exile five other cards from your graveyard." (Lunar Hatchling): the escape cost also exiles a land the caster controls. */
+  readonly exilesLand?: true;
   /** "Equip commander {3}" (stage P70, D-259, CR 702.6c, 903.3): the equip ability attaches only to a creature that is a commander. */
   readonly commanderOnly?: true;
   /** "Equip legendary creature {3}" (issue 345, CR 702.6c, 205.4): the equip ability attaches only to a legendary creature. */
@@ -4344,6 +4459,8 @@ export interface IrKeyword extends IrNode {
 export interface IrModeChoice {
   readonly min: number;
   readonly max: number | 'all';
+  /** "Choose X" (Doomsday Confluence, CR 107.3): the engine's `ModeChoice.countIsX`. */
+  readonly countIsX?: true;
   /** The wording only fits this many modes ("both"): any other number of bullets is not read. */
   readonly exactly?: number;
   readonly widen?: IrCondition;

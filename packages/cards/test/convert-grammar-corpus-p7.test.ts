@@ -255,7 +255,7 @@ const UNREAD: readonly Line[] = [
   {
     kind: 'instant',
     text: 'Prevent the next X damage that would be dealt to any target this turn.',
-    expect: no('X damage that would be dealt to any target this turn.', 'effect.prevent-next'),
+    expect: no('X damage that would be dealt to any target this turn.', 'effect.prevent-divided'),
     note: 'SYNTHETIC; the engine shield takes a number',
   },
   {

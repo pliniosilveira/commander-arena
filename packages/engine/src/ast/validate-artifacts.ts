@@ -279,6 +279,7 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
       }
       return true;
     case 'cantBeBlockedBy':
+    case 'mustBeBlockedBy':
       checkStaticSubject(s.subject, `${path}.subject`, out);
       if (s.blockers === undefined || s.blockers === null || typeof s.blockers !== 'object') {
         issue(

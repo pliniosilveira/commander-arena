@@ -70,7 +70,7 @@ import { findMonarchTriggers } from './monarch';
 import { findRadTriggers } from './rad';
 import { findRingTriggers } from './ring';
 import { chaptersReached, loreChange, readAheadBlocks } from './saga';
-import { matchesFilter, type SelectContext } from './select';
+import { countMatching, matchesFilter, type SelectContext } from './select';
 import { objectOrLki } from './source-info';
 import { findSpeedTriggers } from './speed';
 import { findStateTriggers } from './state-triggers';
@@ -622,7 +622,7 @@ function occurrences(
     case 'dealsDamage':
       // CR 120.2, 603.2c: damage of any kind to a player (`to: 'any'`: to any object or player), once for each source and each recipient; damage prevented entirely, or 0, has no `damageDealt` event (CR 603.2g).
       return event.kind === 'damageDealt' &&
-        (event.to.kind === 'player' || trigger.to === 'any') &&
+        (event.to.kind === 'player' || trigger.to === 'any' || trigger.to === 'creature') &&
         event.amount > 0
         ? [
             {
@@ -754,6 +754,10 @@ function occurrences(
               damage: event.top + event.bottom,
             },
           ]
+        : [];
+    case 'searchesLibrary':
+      return event.kind === 'librarySearched' && event.of === undefined
+        ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
     case 'surveils':
       // CR 701.25 (Galadriel group 1): the player who surveilled, as for a scry; the cards looked at are those put into the graveyard and those put back on top.
@@ -956,11 +960,20 @@ function occurrences(
       return event.kind === 'commanderMovedToCommandZone'
         ? [{ subject: null, seat: state.cards[event.card]?.owner ?? null }]
         : [];
+    case 'phasedOutBatch':
+      // CR 702.26, 603.2c: each permanent that phased out; `findTriggers` keeps the first.
+      return event.kind === 'phasedOut'
+        ? event.objects.map((card) => ({ subject: null, seat: null, card }))
+        : [];
     case 'exiledBatch': {
       // CR 603.2c, 400.7, 406.1 (Hero of Bretagard, Ranar the Ever-Watchful): a card put into exile from its owner's hand, and a permanent a spell or ability exiled from the battlefield (the seat
       // is the controller of that spell or ability). Every one is an occurrence; `findTriggers` keeps the first and counts them all.
       if (event.kind !== 'zoneChanged' || event.toZone !== 'exile' || event.component === true) {
         return [];
+      }
+      // The War Doctor (CR 406.1): any card, from anywhere.
+      if (trigger.otherCards === true) {
+        return event.card === null ? [] : [{ subject: null, seat: null, card: event.to }];
       }
       if (trigger.fromYourHand === true && event.fromZone === 'hand' && event.card !== null) {
         return [{ subject: null, seat: state.cards[event.card]?.owner ?? null, card: event.to }];
@@ -1338,11 +1351,9 @@ function occurrences(
     case 'chapter':
       // CR 714.2b, 714.2c: once for each chapter number the lore counters newly reached.
       if (event.kind !== 'counterAdded' || lore === null) return [];
-      return chaptersReached(lore, trigger.from, trigger.to).map((chapter) => ({
-        subject: event.object,
-        seat: null,
-        chapter,
-      }));
+      return chaptersReached(lore, trigger.from, trigger.to)
+        .filter((chapter) => trigger.only === undefined || trigger.only.includes(chapter))
+        .map((chapter) => ({ subject: event.object, seat: null, chapter }));
     case 'classLevel':
       return event.kind === 'classLevelReached' && event.level === trigger.level
         ? [{ subject: event.object, seat: null }]
@@ -1529,7 +1540,7 @@ function matchesWhat(
     source: candidate.id,
     // CR 701.40b (Kaust): "a creature you control that was turned face up this turn" reads the turn log.
     ...(what.turnedFaceUpThisTurn === true ? { turnedUp: state.turnLog.turnedUp ?? [] } : {}),
-    ...(what.attackedThisTurn === true
+    ...(what.attackedThisTurn === true || what.notAttackedThisTurn === true
       ? { attackedObjects: state.turnLog.attackedWith.map((a) => a.object) }
       : {}),
   });
@@ -1584,6 +1595,28 @@ function attacksAt(
     permanent !== null &&
     controllerOf(state, permanent) === you &&
     derive(state, permanent).types.includes('planeswalker')
+  );
+}
+
+/** Wedding Ring: "during their turn" and "an opponent who controls an artifact named ~", of the player of a `drawn` or `lifeGained` event. */
+function actorQualifies(
+  state: GameState,
+  trigger: Extract<Trigger, { kind: 'drawn' | 'lifeGained' }>,
+  seat: SeatId | null,
+  candidate: Candidate,
+): boolean {
+  if (trigger.duringTheirTurn !== true && trigger.actorControls === undefined) return true;
+  if (seat === null || (trigger.duringTheirTurn === true && state.turn.activeSeat !== seat)) {
+    return false;
+  }
+  const filter = trigger.actorControls;
+  return (
+    filter === undefined ||
+    countMatching(
+      state,
+      { ...filter, controller: 'you' },
+      { controller: seat, source: candidate.id },
+    ) > 0
   );
 }
 
@@ -1660,8 +1693,11 @@ function matches(
     }
     case 'exiledFromLibraryOrGraveyard':
     case 'commanderToCommandZone':
-    case 'exiledBatch':
       return occ.seat === candidate.controller;
+    case 'exiledBatch':
+      return trigger.otherCards === true || occ.seat === candidate.controller;
+    case 'phasedOutBatch':
+      return occ.card !== candidate.id;
     case 'gainsControlOfThis':
       // CR 603.2 (Risky Move): the permanent with the ability, now under the control of the controller of the ability.
       return subject?.id === candidate.id && occ.seat === candidate.controller;
@@ -1785,6 +1821,7 @@ function matches(
       return trigger.who !== 'opponent' || occ.seat !== candidate.controller;
     case 'scries':
     case 'surveils':
+    case 'searchesLibrary':
     case 'rollsHighest':
     case 'rollsAtLeast':
     case 'rollsDice':
@@ -1824,6 +1861,14 @@ function matches(
       return matchesWhat(state, trigger.what, subject, candidate);
     }
     case 'becomesUntapped':
+      // CR 502.3 (The Ninth Doctor): "during your untap step".
+      if (
+        trigger.untapStep === true &&
+        !(state.turn.step === 'untap' && state.turn.activeSeat === candidate.controller)
+      ) {
+        return false;
+      }
+      return matchesWhat(state, trigger.what, subject, candidate);
     case 'becomesMonstrous':
     case 'becomesRenowned':
     case 'becomesCrewed':
@@ -1898,6 +1943,16 @@ function matches(
       ) {
         return false;
       }
+      // CR 115.9c (Bill Potts): the ability has targets, and each one is this permanent.
+      if (trigger.kind === 'activatesAbility' && trigger.targetsOnlyThis === true) {
+        const targets = subject?.stack?.chosenTargets ?? [];
+        if (
+          targets.length === 0 ||
+          !targets.every((t) => t.kind === 'object' && t.id === candidate.id)
+        ) {
+          return false;
+        }
+      }
       // CR 602.2b, 118.3, 701.21a, 603.4 (Ashnod the Uncaring): "if one or more permanents were sacrificed to activate it": a sacrifice paid as a cost of the ability itself (a permanent
       // sacrificed for the mana of a mana ability, such as a Treasure, is a cost of that mana ability, CR 605.3a, and is not recorded here).
       if (
@@ -1969,6 +2024,9 @@ function matches(
       return true;
     case 'lifeGained':
     case 'investigated':
+      if (trigger.kind === 'lifeGained' && !actorQualifies(state, trigger, occ.seat, candidate)) {
+        return false;
+      }
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       return trigger.firstEachTurn !== true || occ.gainNth === 1;
@@ -2171,6 +2229,8 @@ function matches(
       if (subject === null) return false;
       // CR 702.85a (D-120): "When you cast this spell" is the spell's own ability, for that spell only.
       if (trigger.self === true && subject.id !== candidate.id) return false;
+      // CR 601.2a: the zone the spell was cast from.
+      if (trigger.notFromExile === true && subject.stack?.castFrom === 'exile') return false;
       // CR 601.3, 603.2 (Galea, Kindler of Hope): "When you cast an Equipment spell this way": cast from the top of the library with the permission of this very permanent.
       if (trigger.viaSource === true && occ.viaLibrary !== candidate.id) return false;
       if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;
@@ -2246,6 +2306,7 @@ function matches(
       }
       return trigger.whose === 'each' || occ.seat !== candidate.controller;
     case 'drawn':
+      if (!actorQualifies(state, trigger, occ.seat, candidate)) return false;
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       // CR 303.4m, 121.1, 603.2 (Curse of Fool's Wisdom): "Whenever enchanted player draws a card": the player this Aura is attached to; attached to no player, no trigger.
@@ -2278,6 +2339,8 @@ function matches(
       }
       if (trigger.to === 'opponent')
         return to.kind === 'player' && to.seat !== candidate.controller;
+      // CR 108.3 (The Beast): the player damaged owns the source, as it is or as it last was.
+      if (trigger.to === 'owner') return to.kind === 'player' && to.seat === subject?.owner;
       // CR 113.7a (Teysa, Envoy of Ghosts): "deals combat damage to you": the player damaged is the controller of the ability.
       if (trigger.to === 'you') return to.kind === 'player' && to.seat === candidate.controller;
       // A creature: the filter, when there is one, narrows it. It has not left yet (state-based
@@ -2302,6 +2365,12 @@ function matches(
       const damaged = occ.damaged;
       if (damaged === undefined) return false;
       if (trigger.to === 'any') return true;
+      // CR 120.3: a creature, read as it is or as it last was (state-based actions come after the damage).
+      if (trigger.to === 'creature') {
+        if (damaged.kind !== 'object') return false;
+        const hit = objectOrLki(state, damaged.id);
+        return hit !== null && derive(state, hit).types.includes('creature');
+      }
       if (damaged.kind !== 'player') return false;
       // CR 113.7a: "an opponent" is an opponent of the controller of the ability (of the host's controller, for an ability the Aura grants); "you" is that controller.
       if (trigger.to === 'you') return damaged.seat === candidate.controller;
@@ -2420,6 +2489,8 @@ function isRelevant(event: GameEvent): boolean {
   switch (event.kind) {
     case 'permanentLeftGame':
       return true; // CR 603.6c: a permanent left the game with its owner
+    case 'phasedOut':
+      return true; // CR 702.26, 603.2 (The War Doctor): "whenever one or more other permanents phase out"
     case 'zoneChanged':
       // Entering (CR 603.6a) or leaving (CR 603.6c) the battlefield; D-229: leaving a graveyard, or exiled from a library or a graveyard.
       return (
@@ -2427,6 +2498,8 @@ function isRelevant(event: GameEvent): boolean {
         event.fromZone === 'battlefield' ||
         (event.fromZone === 'graveyard' && event.toZone !== 'graveyard') ||
         (event.toZone === 'exile' && event.fromZone === 'library') ||
+        // CR 406.1 (The War Doctor): a card put into exile from anywhere, the stack too.
+        (event.toZone === 'exile' && event.fromZone === 'stack') ||
         // CR 603.2c (Hero of Bretagard): a card put into exile from a hand.
         (event.toZone === 'exile' && event.fromZone === 'hand') ||
         // CR 603.2 (Skola Grovedancer): a card put into a graveyard from anywhere.
@@ -2438,6 +2511,7 @@ function isRelevant(event: GameEvent): boolean {
       return true; // CR 615.6 (Selfless Squire): "whenever damage that would be dealt to you is prevented"
     case 'scried':
     case 'surveiled':
+    case 'librarySearched': // CR 701.23 (River Song): "whenever an opponent searches their library"
     case 'libraryShuffled': // CR 701.24 (Widespread Panic): "causes its controller to shuffle their library"
     case 'dieRolled': // CR 706.2 (Galadriel group 3): "whenever you roll a die's highest natural result"
     case 'diceRolled': // CR 706.1 (Vrondiss): "whenever you roll one or more dice"
@@ -2927,6 +3001,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             (ability.trigger.kind === 'leftGraveyard' && ability.trigger.each !== true) ||
             ability.trigger.kind === 'exiledFromLibraryOrGraveyard' ||
             ability.trigger.kind === 'exiledBatch' ||
+            ability.trigger.kind === 'phasedOutBatch' ||
             (ability.trigger.kind === 'putIntoGraveyard' && ability.trigger.batch === true)
           ) {
             const key = `${id}:${index}`;
@@ -3004,6 +3079,16 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
                     controller: trigController,
                     source: id,
                   }).length,
+                  // CR 508.1, 603.2c (Vrestin): "each of them" are the creatures counted (`triggerSources`).
+                  // Only for an ability that reads them: otherwise the triggers of several players stay identical and are not ordered (CR 603.3b).
+                  ...(JSON.stringify(ability.effect ?? null).includes('"triggerSources"')
+                    ? {
+                        cards: attackBatchMembers(state, ability.trigger, occ, trigController, id, {
+                          controller: trigController,
+                          source: id,
+                        }),
+                      }
+                    : {}),
                 }
               : {}),
             ...(occ.targetCount === undefined ? {} : { targetCount: occ.targetCount }),
@@ -3047,7 +3132,9 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
               ? {}
               : {
                   attackers:
-                    ability.trigger.attackingYourOpponents === true
+                    ability.trigger.attackingYourOpponents === true ||
+                    // Vulpine Harvester: "their total power" is that of the creatures the batch counts, not of every creature declared.
+                    JSON.stringify(ability.effect).includes('"attackersTotalPower"')
                       ? attackBatchMembers(state, ability.trigger, occ, trigController, id, {
                           controller: trigController,
                           source: id,
@@ -3549,13 +3636,44 @@ function limitOncePerTurn(
   for (const t of afterAction) {
     if (t.ability.oncePerTurn === true && t.source !== null) {
       const source = t.source;
-      const ability = abilityKey(t.ability);
+      // CR 603.2: "A or B, once each turn" is one ability, whichever of its events is read.
+      const ability =
+        t.ability.sharedOnce === true
+          ? abilityKey({
+              ...t.ability,
+              trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+            })
+          : abilityKey(t.ability);
       if (seen.some((s) => s.object === source && s.ability === ability)) continue;
       seen.push({ object: source, ability });
     }
     kept.push(t);
   }
   return { found: kept, state: { ...state, turnLog: { ...state.turnLog, triggered: seen } } };
+}
+
+/**
+ * Danny Pink (CR 122.6, 603.2): "for the first time each turn" keeps the trigger of a permanent that had no counter put on it before these events (`recorded`, before they are logged),
+ * once for that permanent however many kinds were put at once.
+ */
+function firstCountersOnly(
+  recorded: GameState,
+  found: readonly PendingTrigger[],
+): readonly PendingTrigger[] {
+  const first = (t: PendingTrigger): boolean =>
+    t.ability.trigger.kind === 'countersAdded' && t.ability.trigger.firstTimeEachTurn === true;
+  if (!found.some(first)) return found;
+  const seen = new Set<string>();
+  return found.filter((t) => {
+    if (!first(t)) return true;
+    const object = t.subject;
+    if (object === null) return false;
+    if ((recorded.turnLog.countersPutOn ?? []).some((e) => e.object === object)) return false;
+    const key = `${t.source} ${abilityKey(t.ability)} ${object}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /**
@@ -3616,7 +3734,7 @@ function recordTapped(state: GameState, events: readonly GameEvent[]): GameState
 /** Adds the triggers the events cause to the pending list (CR 603.2, 603.3). */
 export function collectTriggers(recorded: GameState, events: readonly GameEvent[]): GameState {
   const input = recordCountersPut(recorded, events);
-  const limited = limitOncePerTurn(input, findTriggers(input, events));
+  const limited = limitOncePerTurn(input, firstCountersOnly(recorded, findTriggers(input, events)));
   // CR 702.179d: the inherent speed ability, which belongs to no object; its once-each-turn count is in the turn log.
   const speeding = findSpeedTriggers(recordTapped(limited.state, events), events);
   const state = speeding.state;

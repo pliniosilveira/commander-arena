@@ -24,7 +24,7 @@ import { derive } from './derive';
 import { moveInstructions } from './effect-support';
 import { kindPrompt, runSplit } from './look-take-split';
 import { manaValueOfCost } from './mana-value';
-import { matchesFilter } from './select';
+import { matchesFilter, subjectSubtypesOf } from './select';
 import { done, type StepOutcome } from './step-outcome';
 import { isCommanderCard, moveObject } from './zones';
 
@@ -129,6 +129,10 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
         {
           controller: seat,
           source: res.source,
+          // Conjurer's Mantle (CR 205.3m, 113.7a, 608.2h): "a card that shares a creature type with that creature": the creature the trigger is about, as it is or as it last was.
+          ...(ins.filter.sharesCreatureTypeWith === 'triggerSubject'
+            ? subjectSubtypesOf(state, res.triggerSubject)
+            : {}),
           ...(res.chosenCreatureType === undefined
             ? {}
             : { sourceChosen: { creatureType: res.chosenCreatureType } }),

@@ -135,8 +135,10 @@ export function spellXCost(
   grantedEscape: readonly Cost[] | null = null,
   /** A miracle cost of its own that a permanent gave the card ("miracle {0}", CR 702.94a): paid rather than the mana cost, with no {X}. */
   fixedMiracle = false,
+  /** A flashback cost an effect named (`gainFlashbackToTarget` with `cost`, CR 702.34a): paid rather than the mana cost, with no {X}. */
+  fixedFlashback = false,
 ): XCost {
-  const base = spellXCostOfMana(face, alternative, grantedEscape, fixedMiracle);
+  const base = spellXCostOfMana(face, alternative, grantedEscape, fixedMiracle, fixedFlashback);
   const kickerX = kicked ? xSymbolCount(manaSymbolsOf(kickerCostOf(face) ?? [])) : 0;
   return kickerX === 0 ? base : { ...base, mana: base.mana + kickerX };
 }
@@ -146,6 +148,7 @@ function spellXCostOfMana(
   alternative: CastAlternativeKind | undefined,
   grantedEscape: readonly Cost[] | null,
   fixedMiracle: boolean,
+  fixedFlashback: boolean,
 ): XCost {
   if (face === null) return NO_X;
   const life = (face.additionalCosts ?? []).filter((c) => c.kind === 'payXLife').length;
@@ -216,6 +219,7 @@ function spellXCostOfMana(
     if (flashbackX > 0) return { mana: flashbackX, life, ...extra };
   }
   // CR 702.34a, 107.3a: a flashback cost equal to the mana cost (a card given flashback, not one that prints it) has the {X} of the mana cost, which is announced as for any cast.
+  if (fixedFlashback && flashbackCostOf(face) === null) return NO_X;
   const flashbackOfManaCost = alternative === 'flashback' && flashbackCostOf(face) === null;
   if (flashbackOfManaCost) return { mana: printed, life, ...extra };
   // CR 702.152a, 107.3a: a blitz cost equal to the mana cost (a card given blitz, not one that prints it) has the {X} of the mana cost, which is announced as for any cast.

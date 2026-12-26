@@ -205,7 +205,7 @@ function nodesOfKind(
  * (CR 603.12, Blaster Hulk) is put on the stack as a triggered ability is, so it divides among its own targets, checked on its own. A mode of an ability and a
  * static ability have no division.
  */
-const DIVIDING = ['dealDividedDamage', 'distributeCounters'] as const;
+const DIVIDING = ['dealDividedDamage', 'preventDividedDamage', 'distributeCounters'] as const;
 const dividing = (node: unknown) => DIVIDING.flatMap((kind) => nodesOfKind(node, kind));
 /** The dividing effects of this value outside its reflexive abilities, and those reflexive abilities (the outermost ones). */
 function splitReflexive(

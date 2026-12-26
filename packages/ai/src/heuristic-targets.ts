@@ -8,6 +8,9 @@
  *  - a destroy or damage spell (or a shrink) cannot kill it: it is indestructible (CR 702.12), it has
  *    more toughness than the damage, or it will come back (persist without a -1/-1 counter, undying
  *    without a +1/+1 counter, CR 702.79, 702.93);
+ *  - it can't be aimed at: hexproof (CR 702.11) or shroud (CR 702.18). The agent once cast a spell for an attacker
+ *    with hexproof and then had to aim it at a creature that stayed home;
+ *  - its controller gets a creature for it ("Its controller creates a 3/3 ...") worth half of it or more;
  *  - it has ward (CR 702.21) with a cost the agent cannot pay with the mana left after the spell.
  * Exile and bounce ignore the "will come back" and indestructible filters (they do not destroy).
  *
@@ -41,6 +44,8 @@ const KINDS: readonly [RemovalKind, RegExp][] = [
   ['bounce', /\breturn target [^.]*? to (?:its|their) owner'?s? hand\b/i],
   ['shrink', /\btarget creature gets -\d+\/-\d+\b/i],
 ];
+
+const GIVES_TOKEN = /its controller creates an? (\d+)\/(\d+) [^.]*creature token/i;
 
 /** What kind of removal the rules text of a spell is, or null when it is not one. */
 export function removalKindOf(text: string): RemovalKind | null {
@@ -100,6 +105,8 @@ export interface RemovalContext {
   /** Mana the agent can still spend after the spell, for ward. */
   readonly spare: number;
   readonly spellId: string | undefined;
+  /** The value of the creature token the spell gives the target's controller, else 0. */
+  readonly givesBack: number;
   readonly weights: AgentWeights;
 }
 
@@ -108,6 +115,8 @@ export function isWorthTarget(view: GameView, o: ObjectView, ctx: RemovalContext
   if (o.controller === view.viewer || threatValue(view, o, ctx.weights) <= 0) return false;
   if (isCreature(o) && o.damage >= toughnessOf(o) && toughnessOf(o) > 0) return false;
   if (dyingOnStack(view, o, ctx.spellId)) return false;
+  if (hasKeyword(o, 'hexproof') || hasKeyword(o, 'shroud')) return false;
+  if (ctx.givesBack * 2 >= threatValue(view, o, ctx.weights)) return false;
   const ward = wardCost(o);
   if (ward === null || ward > ctx.spare) return false;
   const destroys = ctx.kind === 'destroy' || ctx.kind === 'damage' || ctx.kind === 'shrink';
@@ -118,6 +127,17 @@ export function isWorthTarget(view: GameView, o: ObjectView, ctx: RemovalContext
     if (hasKeyword(o, 'undying') && (o.counters['+1/+1'] ?? 0) === 0) return false;
   }
   return true;
+}
+
+/** The value of the token of "Its controller creates a 3/3 green Beast creature token" (Beast Within), else 0. */
+function tokenGiven(spell: ObjectView, weights: AgentWeights): number {
+  const m = GIVES_TOKEN.exec(spell.oracleText);
+  if (m === null) return 0;
+  const body = { power: Number(m[1]), toughness: Number(m[2]), damage: 0, keywords: [] };
+  return creatureValue(
+    { ...spell, ...body, isToken: true, tapped: false, summoningSick: false },
+    weights,
+  );
 }
 
 /** The spell's context: its kind, damage and the mana the agent keeps after paying for it. */
@@ -134,6 +154,7 @@ export function removalContext(
     damage: damageOf(spell.oracleText),
     spare: Math.max(ownUnits(view).length - cost, 0),
     spellId: spell.id,
+    givesBack: tokenGiven(spell, weights),
     weights,
   };
 }

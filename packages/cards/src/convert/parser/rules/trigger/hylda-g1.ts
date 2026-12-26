@@ -102,7 +102,7 @@ export const TRIGGER_SCRY = defineRule<IrTrigger>({
       pos,
     );
     if (!r.ok) return r;
-    if (/^ (?:\d|or\b|and\b)/iu.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    if (/^(?: (?:\d|or\b|and\b)|, surveils\b)/iu.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
     const words = (r.value[1] ?? '').replace(/ scr(?:y|ies)$/iu, '');
     const lower = words.toLowerCase();
     const det = lower === 'you' ? 'you' : lower === 'a player' ? 'eachPlayer' : 'eachOpponent';

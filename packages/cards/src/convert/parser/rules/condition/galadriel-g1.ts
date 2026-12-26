@@ -18,7 +18,7 @@ const ORDINALS: Readonly<Record<string, number>> = { first: 1, second: 2, third:
 export const CONDITION_RESOLVED_TIMES = defineRule<IrCondition>({
   id: 'condition.resolved-times',
   family: 'condition',
-  leading: ['this'],
+  leading: ['this', 'it', 'it’s', "it's"],
   cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 603.4 (Handling Triggered Abilities)'],
   examples: [
     'this is the second time this ability has resolved this turn',
@@ -27,9 +27,14 @@ export const CONDITION_RESOLVED_TIMES = defineRule<IrCondition>({
     'this is the first time this ability has resolved this turn',
     // Rose Room Treasurer (CR 608.2c): either of two counts.
     'this is the first or second time this ability has resolved this turn',
+    // Saint Traft and Rem Karolus: the words after "it's" are left out, after a sentence that said them.
+    "it's the second time",
+    'it’s the third time',
   ],
   rejects: [
     'this is the second or first time this ability has resolved this turn',
+    "it's the fifth time",
+    "it's the second time this ability has resolved this turn",
     'this is the second or second time this ability has resolved this turn',
     'this is the first or fifth time this ability has resolved this turn',
     'this is the first or second time this ability has resolved',
@@ -45,6 +50,21 @@ export const CONDITION_RESOLVED_TIMES = defineRule<IrCondition>({
     'this is the fifth time this ability has resolved this turn',
   ],
   parse: (ctx, pos) => {
+    const short = pattern(/it['’]s the (second|third) time(?=,|$)/iu)(ctx, pos);
+    if (short.ok) {
+      const again = ORDINALS[(short.value[1] ?? '').toLowerCase()];
+      if (again === undefined) return fail(ctx, pos);
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: { kind: 'abilityResolvedTimes', times: again },
+          span: { start: pos, end: short.pos },
+          rule: 'condition.resolved-times',
+        },
+        pos: short.pos,
+      };
+    }
     const r = pattern(
       new RegExp(
         `this is the (first|second|third|fourth)(?: or (first|second|third|fourth))? time this ability has resolved this turn${BOUNDARY}(?! and\\b)`,

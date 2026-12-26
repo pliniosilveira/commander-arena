@@ -146,6 +146,46 @@ const asChapter = permanent((e) => `${e} — You gain 1 life.`);
 const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
+  'effect.exile-one-of-each': permanent((e) => `III — You may ${e}. If you do, draw a card.`),
+  'trigger.cast-or-activate-self': whenever,
+  'static.draw-from-bottom': asIs,
+  'static.first-spell-from-elsewhere-has-demonstrate': asIs,
+  // The Sagas and Missy group.
+  'noun.target-token-that-entered': spell((e) => `Create a token that's a copy of ${e}.`),
+  'noun.each-destroyed-creature-controller': spell(
+    (e) =>
+      `Destroy all creatures. ${cap(e)} creates a 3/3 green Mutant creature token with deathtouch.`,
+  ),
+  'noun.target-named': spell((e) => `Target creature fights ${e}.`),
+  'noun.library-card-list': spell(
+    (e) =>
+      `Reveal cards from the top of your library until you reveal ${e}. Put that card into your hand and the rest on the bottom of your library in a random order.`,
+  ),
+  // The goad, copy and shuffle cards of the Masters of Evil group.
+  'replacement.enchanted-deals-double-combat': asIs,
+  'replacement.enters-as-copy-artifact-myriad': asIs,
+  'replacement.enters-as-copy-of-exiled-takeover': asIs,
+  'static.prevent-and-shuffle': asIs,
+  'static.creature-tokens-safe-from-own-triggers': asIs,
+  'noun.target-face-up-card-they-own-in-exile': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, put ${e} on the bottom of their library.`,
+  ),
+  'static.play-historic-from-top-once': asIs,
+  // Time Travel themes (Donna Noble, The Eleventh Hour).
+  'keyword.vanishing-unnumbered': asIs,
+  'static.self-exiled-card-abilities-and-bonus': asIs,
+  'effect.untap-phase-out-while-tapped': permanent(
+    (e) => `{T}: ${e.charAt(0).toUpperCase()}${e.slice(1)}.`,
+  ),
+  'effect.exile-until-legendary-play-while-remains': permanent((e) => `When ~ enters, ${e}.`),
+  'effect.choose-up-to-then-exile-others': permanent((e) => `When ~ enters, ${e}.`),
+  'effect.delayed-combat-time-travel': permanent((e) => `When ~ enters, ${e}.`),
+  'trigger.opponent-with-named-acts': whenever,
+  'trigger.phase-out-or-exiled-batch': whenever,
+  'trigger.self-becomes-untapped-in-untap-step': whenever,
+  'replacement.enters-as-copy-vanishing': asIs,
+  'trigger.self-or-paired-dealt-damage': whenever,
+  'token.copy-except-legendary-named': permanent((e) => `Whenever you attack, create ${e}.`),
   'keyword.enchant-creature-planeswalker-or-clue': asIs,
   'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,
@@ -160,6 +200,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.energy-gain-double': asIs,
   'replacement.energy-gain-bonus': asIs,
   'replacement.mill-plus': asIs,
+  'replacement.planechase': asIs,
   'replacement.exile-instead-of-your-graveyard': asIs,
   'replacement.roll-dice-extra-ignore-lowest': asIs,
   'replacement.copy-spell-extra': asIs,
@@ -392,6 +433,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.you-control-attached': asIs,
   'static.group-then-conditional-also': asIs,
   'static.attached-then-conditional-more': asIs,
+  'static.attached-chosen-name-and-type': asIs,
   'static.group-also-conditional-suffix': asIs,
   // Seht's Tiger (issue 147): the clauses are read inside an enters trigger.
   'effect.you-gain-protection-from-chosen-color': permanent((e) => `When ~ enters, ${e}.`),
@@ -1622,6 +1664,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Revenant Recon deck, surveil group: Enhanced Surveillance and Eye of Duskmantle say the whole ability, and the two triggers are those of Unshakable Tail and Watcher of Hours.
   'static.surveil-look-additional': asIs,
   'static.extra-vote': asIs,
+  'static.extra-villainous-choice': asIs,
   'static.space-sculptor': asIs,
   'static.play-surveiled-graveyard': asIs,
   'static.play-cards-from-graveyard-your-turn': asIs,
@@ -1851,6 +1894,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.it-was-attacking': permanent(
     (e) => `Whenever a creature you control dies, you gain 1 life if ${e}.`,
   ),
+  'condition.not-added-mana-with-this': permanent(
+    (e) => `At the beginning of your upkeep, if ${e}, you gain 1 life.`,
+  ),
+  'condition.it-was-alone': permanent(
+    (e) => `Whenever another creature dies, if ${e}, you gain 1 life.`,
+  ),
   'condition.it-was-attached': permanent(
     (e) => `Whenever another creature you control dies, if ${e}, you gain 1 life.`,
   ),
@@ -1989,6 +2038,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.opponents-cant-cast-during-combat': asIs,
   'static.group-enters-untapped': asIs,
   'static.group-enters-tapped': asIs,
+  'static.group-enters-as-creature': asIs,
   'static.spells-cant-be-countered': asIs,
   // Stage P43 (D-193): the damage that stays and the redirection of Ancient Adamantoise, lines of their own.
   'static.keeps-damage': asIs,
@@ -1999,6 +2049,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-activate-typed-abilities': asIs,
   // Stage P39 (D-184): the mana spent to cast a spell. The trigger follows "When"; the amount follows a quantity of counters.
   'trigger.cast-self': permanent((e) => `When ${e}, you gain 1 life.`),
+  'trigger.cast-self-not-from-exile': permanent((e) => `When ${e}, you gain 1 life.`),
   // Gluttonous Hellkite: the sentence after the sacrifice of the cast trigger that it counts.
   'effect.self-enters-with-counters-for-each': permanent(
     (e) => `When you cast this spell, each player sacrifices a creature. ${e}.`,
@@ -2203,6 +2254,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.crew-bonus': asIs,
   'static.spells-you-cast-have-keyword': asIs,
   'static.spells-you-control-have-split-second': asIs,
+  'static.first-historic-spell-has-convoke': asIs,
+  'noun.target-activated-planeswalker-or-tapped-creature': spell((e) => `Destroy ${e}.`),
+  'effect.owners-put-linked-exile-on-bottom': permanent((e) => `Whenever ~ attacks, ${e}.`),
   'static.spells-you-control-have-deathtouch': asIs,
   'static.first-spell-from-exile-has-cascade': asIs,
   'static.first-spell-with-treasure-mana-has-cascade': asIs,
@@ -2245,6 +2299,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.permanent-left-under-control': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
+  'condition.subtype-died': permanent(
+    (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
+  'trigger.cast-subtype-or-artifact-creature': whenever,
   'condition.this-is-ring-bearer': permanent(
     (e) => `Whenever ~ attacks, draw a card. Then if ${e}, scry 1.`,
   ),
@@ -2258,6 +2316,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.n-or-more-kind-attack': whenever,
   'trigger.you-attack-player-with-one-or-more': whenever,
   'static.pt-counters-on-source': asIs,
+  'static.self-pt-counters-on-it': asIs,
   'static.pt-counters-on-affected': asIs,
   'condition.not-declared-attacker': permanent(
     (e) => `Whenever a creature becomes tapped, if ${e}, you gain 1 life.`,
@@ -2461,6 +2520,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
   'static.is-all-colors': asIs,
+  'static.chosen-commander-color': asIs,
   'static.pt-for-each-of-its-colors': asIs,
   'static.notes-exiled-mana-value': asIs,
   'amount.greatest-noted': permanent((e) => `~'s power is ${e}.`),
@@ -2696,6 +2756,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Security Bypass (CR 506.5): the creature an Aura enchants, while it is attacking alone.
   'condition.attacking-alone': permanent((e) => `As long as ${e}, it can't be blocked.`),
+  'condition.host-is-attacking': permanent((e) => `As long as ${e}, it has first strike.`),
   'condition.another-player-controls-host': permanent((e) => `As long as ${e}, it can't block.`),
   'condition.host-is-color': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),
@@ -2778,6 +2839,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Echoing Return: the target card and the cards with its name, returned together.
   'noun.target-card-and-same-name': spell((e) => `Return ${e} to your hand.`),
   'noun.target-and-color-sharers': spell((e) => `~ deals 2 damage to ${e}.`),
+  'noun.target-and-type-sharers': spell((e) => `~ deals 2 damage to ${e}.`),
   'noun.target-permanent-and-same-name-tokens': spell((e) => `Exile ${e}.`),
   'noun.target-permanent-and-same-name-permanents': spell((e) => `Destroy ${e}.`),
   'noun.target-permanent-and-same-name-others': spell((e) => `Exile ${e}.`),
@@ -2977,6 +3039,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.graveyard-play-once-each-turn': asIs,
   'static.graveyard-play-unlimited': asIs,
   'static.graveyard-play-cycling-cards': asIs,
+  'static.graveyard-cast-subtype-spells': asIs,
   // Group 4 (D-208): the rider of the mana a land adds follows the "Add" sentence of its mana ability.
   'effect.mana-rider-scry': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
   // Group 3-c (D-354): the cast of a card of a graveyard is read in the body of a trigger (a second rider sentence is joined to the first).
@@ -3132,6 +3195,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.player-adds-chosen-color-mana': permanent(
     (e) => `{T}, Sacrifice one or more artifacts: Choose a color. ${cap(e)}.`,
   ),
+  'effect.player-adds-any-one-color': permanent((e) => `{T}: ${cap(e)}.`),
+  'effect.their-next-spell-has-cascade': permanent(
+    (e) => `{T}: Target player adds two mana of any one color. ${cap(e)}.`,
+  ),
+  'effect.secret-number-guess': permanent((e) => `At the beginning of your upkeep, ${e}.`),
   'keyword.partner-with': asIs,
   'keyword.deck-limit': asIs,
   'keyword.champion': asIs,
@@ -3240,6 +3308,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.remove-counters-among': permanent((e) => `{2}, ${e}: Draw a card.`),
   // Counter Intelligence deck, group 2: counters of any kind, from ~, from among permanents, or from one.
   'cost.remove-any-counters': permanent((e) => `{2}, ${e}: Draw a card.`),
+  'cost.remove-counter-of-kinds': permanent((e) => `{2}, ${e}: Draw a card.`),
   'condition.it-has-greater-power': permanent(
     (e) => `Whenever another creature you control enters, if ${e}, put a +1/+1 counter on ~.`,
   ),

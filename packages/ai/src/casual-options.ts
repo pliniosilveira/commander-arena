@@ -15,6 +15,8 @@ import {
   choosePlayerOption,
   chooseResolvingCardName,
 } from './casual-chosen-subject';
+import { chooseCommanderColor } from './casual-commander-color';
+import { chooseCounterChangeOption } from './casual-counter-change';
 import { chooseCounterKindOption } from './casual-counter-kind';
 import { chooseCounterPick } from './casual-counter-pick';
 import { chooseDirection } from './casual-direction';
@@ -32,6 +34,7 @@ import { chooseSuccessionDirection } from './casual-succession';
 import { chooseTwoColors } from './casual-two-colors';
 import { chooseTwoPlayers, drainsOtherChosenPlayer } from './casual-two-players';
 import { isLand, ownCommandZone, ownHand } from './casual-view';
+import { chooseVillainous } from './casual-villainous';
 import { chooseColorWord, chooseVote } from './casual-vote';
 import { chooseWalkerType } from './casual-walker-type';
 import { chooseDrawOrder } from './draw-order';
@@ -159,6 +162,15 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   // Crosis (CR 105.1): the color an opponent's hand is discarded of (casual-draconic.ts).
   const discardColor = chooseDiscardColor(view, d) ?? chooseBouncedColor(view, d);
   if (discardColor !== null) return discardColor;
+  // The Toymaker's Trap: a number that changes with the turn, so it is not the same one every upkeep; the guess is the lowest number not revealed yet, the cheapest one to be wrong with.
+  if (d.purpose === 'secretNumber') {
+    return { kind: 'chooseOption', option: d.options[view.turn % d.options.length] ?? '' };
+  }
+  if (d.purpose === 'numberGuess') {
+    const used = view.battlefield.find((p) => p.name === d.sourceName)?.numbersChosen ?? [];
+    const option = d.options.find((o) => !used.includes(Number(o))) ?? d.options[0] ?? '';
+    return { kind: 'chooseOption', option };
+  }
   // CR 701.38a (D-194): a vote, from the words and the votes so far.
   if (d.purpose === 'vote') return chooseColorWord(view, d) ?? chooseVote(d);
   // Issue 81 (Dack Fayden): which opponent gains control of a permanent. Nothing in the agent's plans reads it, so the first opponent left, deterministic and always legal.
@@ -191,6 +203,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   }
   // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard): the kind of counter to put on the agent's own permanents (casual-counter-kind.ts).
   if (d.purpose === 'resolvingCounterKind') return chooseCounterKindOption(d);
+  // CR 122.1, 608.2d (Clockspinning): remove a counter or put another (casual-counter-change.ts).
+  if (d.purpose === 'resolvingCounterChange') return chooseCounterChangeOption(view, d);
   // CR 903.3, 608.2d (Stinging Study): draw X and lose X, so the greatest mana value that leaves the agent with more than 5 life, else the least.
   if (d.purpose === 'resolvingValue') {
     const life = view.seats.find((s) => s.id === d.seat)?.life ?? 0;
@@ -226,6 +240,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   }
   // CR 105.2, 614.12a (Seal of the Guildpact): the two colors its own cards have most of (casual-two-colors.ts).
   if (d.purpose === 'twoColors') return chooseTwoColors(view, d);
+  // CR 903.4b: the color of its commander, before the game begins: the one most cards of its deck have among those offered (casual-commander-color.ts).
+  if (d.purpose === 'commanderColor') return chooseCommanderColor(d);
   // CR 106.1b (Spectral Searchlight): the color of the one mana the agent gets; any of the five does.
   if (d.purpose === 'manaColor') return chooseFirstReplacement(d);
   // CR 701.49b, 309.5a: the room to move a venture marker into (casual-dungeon.ts).
@@ -233,6 +249,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   // CR 701.49a, 701.49c: the dungeon to enter (casual-dungeon.ts).
   if (d.purpose === 'dungeon') return chooseDungeon(d);
   if (d.purpose === 'attackTarget') return chooseAttackTargetAnswer(view, d);
+  // CR 701.55a: the two options of a villainous choice (casual-villainous.ts).
+  if (d.purpose === 'villainousChoice') return chooseVillainous(view, d);
   // CR 608.2d: "+2/-2 or -2/+2" (casual-pump-choice.ts).
   if (d.purpose === 'effect')
     return (
@@ -266,7 +284,7 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'player') return choosePlayerOption(view, d);
   if (d.purpose === 'cardName') return chooseCardNameOption(view, d);
   // CR 201.4 (Predict, Conundrum Sphinx): "choose a card name" as an effect resolves, the name most of its own cards have (casual-chosen-subject.ts).
-  if (d.purpose === 'resolvingCardName') return chooseResolvingCardName(d);
+  if (d.purpose === 'resolvingCardName') return chooseResolvingCardName(view, d);
   // D-451 (CR 702.16, 608.2d): "gains protection from the color of your choice", the color that threatens the protected permanents (casual-protection.ts).
   if (d.purpose === 'protectionColor') return chooseProtectionColor(view, d);
   // D-514 (CR 702.16a, 608.2d): "gains protection from the card type of your choice", the card type that threatens the protected permanents (casual-protection.ts).

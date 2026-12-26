@@ -273,3 +273,47 @@ describe('validateDeck: edge cases', () => {
     expect(codes(result)).toEqual(['banned']);
   });
 });
+
+describe('a commander whose color is chosen before the game (CR 607.2p, 903.4b)', () => {
+  const text = (name: string) =>
+    `If ${name} is your commander, choose a color before the game begins. ${name} is the chosen color.`;
+  const piper = legend('Synthetic Piper', [], { text: text('Synthetic Piper') });
+  const spell = (name: string, ...identity: ('W' | 'U' | 'B' | 'R' | 'G')[]) =>
+    ONE(card(name, { identity, typeLine: 'Instant' }));
+  const check = (...cards: ReturnType<typeof spell>[]) =>
+    validateDeck({ commanders: [piper], main: fullMain(1, cards) });
+
+  test('a colorless deck and a deck of any one color are legal', () => {
+    expect(check().ok).toBe(true);
+    for (const color of ['W', 'U', 'B', 'R', 'G'] as const) {
+      expect(check(spell('A', color), spell('B', color)).issues).toEqual([]);
+    }
+  });
+
+  test('two colors are one too many: the message names the commander and only the cards the best choice leaves out', () => {
+    const result = check(spell('Red One', 'R'), spell('Red Two', 'R'), spell('Blue One', 'U'));
+    expect(codes(result)).toEqual(['color-identity']);
+    const [issue] = result.issues;
+    expect(issue?.cards).toEqual(['Blue One']);
+    expect(issue?.message).toContain('Synthetic Piper adds one color of your choice');
+    expect(issue?.message).toContain('Blue One (U)');
+    expect(check(spell('Gold', 'R', 'U')).ok).toBe(false);
+  });
+
+  test('the same card in the 99 gives no color', () => {
+    const result = validateDeck({
+      commanders: [legend('Synthetic Red Commander', ['R'])],
+      main: fullMain(1, [ONE(piper), spell('Blue One', 'U')]),
+    });
+    expect(result.issues[0]?.message).toContain("Outside the commander's color identity (R)");
+  });
+
+  test('the sentences alone or about something else are not the ability', () => {
+    const only = legend('Synthetic Half', [], {
+      text: 'If Synthetic Half is your commander, choose a color before the game begins.',
+    });
+    expect(validateDeck({ commanders: [only], main: fullMain(1, [spell('A', 'R')]) }).ok).toBe(
+      false,
+    );
+  });
+});

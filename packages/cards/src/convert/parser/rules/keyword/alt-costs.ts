@@ -17,7 +17,7 @@
  * reported as text the grammar does not read, never half-executed. A hybrid symbol is not read either
  * (`cost.mana` does not read it).
  */
-import { literal, map, pattern, satisfy, sequence } from '../../combinators';
+import { literal, map, optional, pattern, satisfy, sequence } from '../../combinators';
 import type { IrCost, IrKeyword, Span } from '../../ir/types';
 import { defineRule, family, node, spanned } from '../registry';
 
@@ -434,6 +434,7 @@ export const KEYWORD_ESCAPE = defineRule<readonly IrKeyword[]>({
     'Escape—{3}{R}, Exile two other cards from your graveyard.',
     'Escape—{2}{B}, Exile one other card from your graveyard.',
     'escape—{R}{R}, exile eight other cards from your graveyard.',
+    'Escape—{4}{G}{U}, Exile a land you control, Exile five other cards from your graveyard.',
   ],
   rejects: [
     'Escape',
@@ -450,20 +451,32 @@ export const KEYWORD_ESCAPE = defineRule<readonly IrKeyword[]>({
     'Escape—{B}{B}, Exile three other creature cards from your graveyard.',
     'Escape—{B}{B}, Exile one other cards from your graveyard.',
     'Escape—{B}{B}, Exile three other card from your graveyard.',
+    'Escape—{B}{B}, Exile a creature you control, Exile three other cards from your graveyard.',
+    'Escape—{B}{B}, Exile a land you control.',
     'Escaped—{B}{B}, Exile three other cards from your graveyard.',
   ],
   parse: map(
-    node<{ cost: IrCost; count: { value: number; span: Span } }, IrKeyword>(
+    node<{ cost: IrCost; land: boolean; count: { value: number; span: Span } }, IrKeyword>(
       'keyword.escape',
       map(
-        sequence(literal('escape—'), MANA_COST, literal(', exile '), spanned(ESCAPE_CARDS)),
-        ([, cost, , count]) => ({ cost, count }),
+        sequence(
+          literal('escape—'),
+          MANA_COST,
+          optional(
+            map(literal(', exile a land you control'), () => true),
+            false,
+          ),
+          literal(', exile '),
+          spanned(ESCAPE_CARDS),
+        ),
+        ([, cost, land, , count]) => ({ cost, land, count }),
       ),
-      ({ cost, count }) => ({
+      ({ cost, land, count }) => ({
         kind: 'keyword',
         name: 'escape',
         params: [{ kind: 'number', value: count.value, span: count.span }],
         cost: [cost],
+        ...(land ? { exilesLand: true as const } : {}),
       }),
     ),
     (keyword): readonly IrKeyword[] => [keyword],

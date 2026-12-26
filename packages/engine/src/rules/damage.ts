@@ -42,12 +42,13 @@ import { turnUpMasked } from './masked';
 import { commanderCardOf } from './melded';
 import { millCards } from './mill';
 import { givePoisonCounters } from './player-counters';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { damageCausesNoLifeLoss, playerHasProtectionFrom } from './player-protection';
 import { hasProtectionFrom } from './protection';
 import { gainRadCounters } from './rad';
 import { REFLEXIVE_TRIGGER } from './reflexive-trigger';
 import { commanderDamageKey } from './sba';
+import { shuffleIntoOwnersLibrary } from './shuffle-recipient';
 import { createTokens } from './tokens';
 
 interface SourceInfo {
@@ -251,12 +252,22 @@ export function dealDamageWithExcess(
  */
 export interface LifelinkTally {
   readonly gains: { readonly source: ObjectId; readonly controller: SeatId; amount: number }[];
+  /** The permanents a prevention shuffles into their owners' libraries once the batch is dealt (CR 510.2, 615.5). */
+  readonly shuffles: {
+    readonly object: ObjectId;
+    readonly commandZone: boolean;
+    readonly by?: SeatId;
+  }[];
   /** The preventions that have already taken their counter for this batch (CR 510.2): each takes one, however many sources. */
   readonly countersTaken: Set<string>;
 }
 
 /** An empty tally, for a batch of damage dealt at the same time. */
-export const lifelinkTally = (): LifelinkTally => ({ gains: [], countersTaken: new Set() });
+export const lifelinkTally = (): LifelinkTally => ({
+  gains: [],
+  shuffles: [],
+  countersTaken: new Set(),
+});
 
 /** The life gain events of a batch once all its damage is dealt (CR 702.15b, 702.15e): one for each source in the tally, through `gainLife`, which may ask (CR 616.1). */
 export function gainTalliedLife(
@@ -266,6 +277,11 @@ export function gainTalliedLife(
 ): Dealt | Asked {
   let state = input;
   const events: GameEvent[] = [];
+  for (const s of tally.shuffles) {
+    const moved = shuffleIntoOwnersLibrary(state, s.object, s.commandZone, s.by);
+    state = moved.state;
+    events.push(...moved.events);
+  }
   for (const gain of tally.gains) {
     const gained = gainLife(state, gain.controller, gain.amount, flow, gain.source);
     if (gained.kind === 'asked') return { kind: 'asked', decision: gained.decision };
@@ -349,6 +365,21 @@ export function dealDamageAsking(
   // CR 615.5: the additional effect of a prevention effect happens as the damage is prevented ("for each 1 damage prevented this way, create a token").
   let made: { state: GameState; events: GameEvent[] } = { state: shielded.state, events: [] };
   for (const rider of shielded.riders) {
+    if ('shuffle' in rider) {
+      // CR 510.2, 615.5: with other damage dealt at once, the creature leaves after all of it is dealt.
+      const by = sourceInfo(made.state, source)?.controller;
+      if (tally !== undefined) {
+        tally.shuffles.push({
+          object: rider.shuffle,
+          commandZone: rider.commandZone,
+          ...(by === undefined ? {} : { by }),
+        });
+        continue;
+      }
+      const moved = shuffleIntoOwnersLibrary(made.state, rider.shuffle, rider.commandZone, by);
+      made = { state: moved.state, events: [...made.events, ...moved.events] };
+      continue;
+    }
     if ('gainLife' in rider) {
       // CR 615.5, 119.9 (Chant of Vitu-Ghazi): "You gain life equal to the damage prevented this way": one life gain event as the damage is prevented.
       const gained = gainLife(made.state, rider.seat, rider.count, flow, rider.origin);
@@ -562,7 +593,7 @@ export function dealDamageAsking(
       const poisoned = givePoisonCounters(state, to.seat, amount, info.controller);
       state = poisoned.state;
       events.push(...poisoned.events);
-    } else if (!lifeTotalIsLocked(state, to.seat) && !damageCausesNoLifeLoss(state, to.seat)) {
+    } else if (!lifeLossIsLocked(state, to.seat) && !damageCausesNoLifeLoss(state, to.seat)) {
       // CR 120.3a: the damage causes life loss, unless an effect says it doesn't (Archon of Coronation); every other result of the damage still happens.
       // CR 614.1a (Bloodletter of Aclazotz): "If an opponent would lose life during your turn, they lose twice that much life instead": the loss is replaced, not the damage.
       const lost = lifeLossAfterReplacements(state, to.seat, amount);

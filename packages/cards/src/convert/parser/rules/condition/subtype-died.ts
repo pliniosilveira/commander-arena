@@ -126,7 +126,61 @@ export const CONDITION_NON_SUBTYPE_CREATURE_DIED = defineRule<IrCondition>({
   },
 });
 
+const A_ID = 'condition.subtype-died';
+
+/**
+ * `condition.subtype-died`: "a Phyrexian died under your control this turn" (Brimaz, Blight of Oreskos; CR 700.4, 205.3, 603.4). As `condition.another-subtype-died`, but any
+ * creature of the type counts, the permanent of the ability included. Not read: a creature type in the plural or more than one word, "a creature", another controller, "last turn".
+ */
+export const CONDITION_SUBTYPE_DIED = defineRule<IrCondition>({
+  id: A_ID,
+  family: 'condition',
+  leading: ['a', 'an'],
+  cites: ['CR 700.4 (Dies)', 'CR 205.3 (Subtypes)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: [
+    'a Phyrexian died under your control this turn',
+    'an Angel died under your control this turn',
+  ],
+  rejects: [
+    'a Phyrexians died under your control this turn',
+    'a Phyrexian died this turn',
+    'a Phyrexian died under your control last turn',
+    'a Phyrexian creature died under your control this turn',
+    'a creature died under your control this turn',
+    'a phyrexian died under your control this turn',
+    'another Human died under your control this turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/an? ([A-Z][\p{L}'’-]*) died under your control this turn(?![\p{L}\p{N}.])/u)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const reading = readCreatureType(r.value[1] ?? '');
+    if (reading === undefined || reading.plural === true) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    const amount: IrAmount = {
+      kind: 'diedThisTurn',
+      controller: 'you',
+      types: ['creature'],
+      subtype: reading.type,
+      span,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'amountIs', amount, compare: { cmp: 'atLeast', value: 1 } },
+        span,
+        rule: A_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const SUBTYPE_DIED_CONDITION_RULES = [
+  CONDITION_SUBTYPE_DIED,
   CONDITION_ANOTHER_SUBTYPE_DIED,
   CONDITION_NON_SUBTYPE_CREATURE_DIED,
 ];

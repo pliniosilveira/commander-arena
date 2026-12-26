@@ -241,7 +241,9 @@ export function planBlocks(
   if (blocks.length === 0 || d.blockCost !== undefined || d.maxBlockers !== undefined) return null;
   // Block requirements (CR 509.1c) are left to the executor, which knows them.
   if (
-    d.attackers.some((a) => a.mustBeBlocked || a.mustBeBlockedByAll) ||
+    d.attackers.some(
+      (a) => a.mustBeBlocked || a.mustBeBlockedByAll || a.mustBeBlockedBy !== undefined,
+    ) ||
     d.candidates.some((c) => c.mustBlock)
   ) {
     return null;

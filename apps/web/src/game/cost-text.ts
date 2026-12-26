@@ -309,7 +309,11 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
       // Gavel of the Righteous, Tekuthal, Moxite Refinery: no kind named, an X announced, all from one permanent.
       if (cost.among !== undefined) {
         const taken =
-          cost.countX === true ? 'X counters' : countersTaken(cost.counter, cost.count, true);
+          cost.countX === true
+            ? 'X counters'
+            : cost.kinds !== undefined
+              ? cost.kinds.map((kind) => countersTaken(kind, cost.count, true)).join(' or ')
+              : countersTaken(cost.counter, cost.count, true);
         return cost.fromOne === true
           ? `Remove ${taken} from ${oneOfWhat(cost.among)}`
           : `Remove ${taken} from among ${amongWhat(cost.among)}`;

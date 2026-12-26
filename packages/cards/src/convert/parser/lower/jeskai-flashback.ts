@@ -2,10 +2,11 @@
  * Lowerings of the cards that give the instants and sorceries of a graveyard flashback with the cost equal to their mana cost (CR 702.34a, 118.9): the static ability of a permanent
  * (`grantFlashbackToGraveyardCards`, CR 613.1f) and the effect of a spell that does it until end of turn (`gainFlashbackFromManaCost`, CR 611.2a, 611.2c).
  */
-import type { Ability, Condition, ObjectFilter } from '@commander-arena/engine';
+import type { Ability, Condition, Cost, ObjectFilter } from '@commander-arena/engine';
 import type { IrAbility, IrClause, IrNoun, IrStaticEffect } from '../ir/types';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
 import { lowerCondition } from './conditions';
+import { lowerCost } from './costs';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerFilter } from './nouns';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
@@ -140,9 +141,22 @@ const GAIN_FLASHBACK_TO_TARGET: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const objects = operand(clause, 'objects');
     if (objects?.kind !== 'noun' || objects.det !== 'target') return failure(clause);
+    const named = arg(clause, 'cost');
+    let cost: readonly Cost[] | undefined;
+    if (named !== undefined) {
+      // The Fugitive Doctor (CR 702.34a): the flashback cost the effect names.
+      if (named.kind !== 'costList' || named.costs.length !== 1) return failure(clause);
+      const [only] = named.costs;
+      const lowered = only === undefined ? null : lowerCost(only);
+      if (lowered === null) return failure(clause);
+      if (!lowered.ok) return lowered;
+      if (lowered.value.kind !== 'mana') return failure(clause);
+      cost = [lowered.value];
+    }
     return eachObject(clause, ctx, (selected) => ({
       kind: 'gainFlashbackToTarget',
       objects: selected,
+      ...(cost === undefined ? {} : { cost }),
       duration: 'untilEndOfTurn',
     }));
   },

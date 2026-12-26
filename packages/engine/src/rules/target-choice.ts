@@ -259,6 +259,9 @@ export function targetChoiceSpecs(
       ),
       ...(total === null ? {} : { divide: total }),
       ...(total !== null && spec.divide?.upTo === true ? { divideUpTo: true as const } : {}),
+      ...(total !== null && spec.divide?.prevents === true
+        ? { dividePrevents: true as const }
+        : {}),
       ...(spec.onePerOpponent === true || spec.differentControllers === true
         ? { onePerGroup: true as const }
         : {}),

@@ -55,6 +55,7 @@ import { LOSE_GAME_INSTEAD_REPLACEMENT_RULES } from './lose-game-instead';
 import { MANA_DOUBLE_REPLACEMENT_RULES } from './mana-double';
 import { MILL_PLUS_REPLACEMENT_RULES } from './mill-plus';
 import { PAY_LIFE_REPLACEMENT_RULES } from './pay-life';
+import { PLANECHASE_REPLACEMENT_RULES } from './planechase';
 import { REDIRECT_SOURCE_CONTROLLER_REPLACEMENT_RULES } from './redirect-source-controller';
 import { REVEAL_REPLACEMENT_RULES } from './reveal';
 import { ROLL_DICE_REPLACEMENT_RULES } from './roll-dice';
@@ -62,6 +63,7 @@ import { countersTail, ENTERS, replacement } from './shared';
 import { SHUFFLE_INSTEAD_REPLACEMENT_RULES } from './shuffle-instead';
 import { SKIP_DRAW_REPLACEMENT_RULES } from './skip-draw';
 import { SQUIRREL_G1_REPLACEMENT_RULES } from './squirrel-g1';
+import { TEN_MASTERS_REPLACEMENT_RULES } from './ten-masters';
 import { TOKEN_COPY_CHOSEN_REPLACEMENT_RULES } from './token-copy-chosen';
 import { TOKEN_EACH_OF_REPLACEMENT_RULES } from './token-each-of';
 import { TOKEN_PLUS_PREDEFINED_REPLACEMENT_RULES } from './token-plus-predefined';
@@ -627,10 +629,12 @@ export const REPLACEMENT_RULES = [
   ...EXILE_PAIR_COPY_REPLACEMENT_RULES,
   // Stage P43 (D-193): "All damage that would be dealt to you and other permanents you control is dealt to ~ instead."
   ...ADAMANTOISE_REPLACEMENT_RULES,
+  ...PLANECHASE_REPLACEMENT_RULES,
   // Tannuk deck (issue 347): "If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."
   ...DAMAGE_BONUS_REPLACEMENT_RULES,
   // Solphim, Fiery Emancipation, Twinflame Tyrant: the damage of "a source you control", doubled, tripled or increased, to any recipient or to the opponents' side.
   ...DAMAGE_YOUR_SOURCES_REPLACEMENT_RULES,
+  ...TEN_MASTERS_REPLACEMENT_RULES,
   // Teenage Mutant Ninja Turtles Commander deck (Raphael, the Muscle): "Double all damage that creatures you control with counters on them would deal."
   ...DAMAGE_DOUBLE_COUNTERS_REPLACEMENT_RULES,
   // Undead Unleashed deck (Undead Alchemist): "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards."

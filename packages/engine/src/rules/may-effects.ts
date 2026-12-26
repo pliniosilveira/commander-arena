@@ -48,6 +48,9 @@ export function runReflexive(
     ) {
       return done(state);
     }
+  } else if (effect.chosenAsTriggerPlayer === true) {
+    // Strax (CR 603.12, 701.13): "When you do" after "choose a player at random": a player was chosen.
+    if (res.chosenPlayer === undefined) return done(state);
   } else if (effect.afterPayment !== true && (res.performed ?? 0) <= 0) return done(state);
   // CR 603.4 (Earthbender Ascension): the intervening "if" of the reflexive ability decides whether it is created at all, then is read again as it resolves.
   if (
@@ -115,6 +118,10 @@ export function runReflexive(
     subject: null,
     // CR 603.12, 608.2h (Kitt Kanto, Mayhem Diva): "that player" of the ability that creates it is the player of its event, which the reflexive ability reads as well.
     ...(res.triggerPlayer === undefined ? {} : { player: res.triggerPlayer }),
+    // Strax (CR 701.13): the player chosen at random is "that player" of the reflexive ability.
+    ...(effect.chosenAsTriggerPlayer === true && res.chosenPlayer !== undefined
+      ? { player: res.chosenPlayer }
+      : {}),
     // D-231: "put that many +1/+1 counters": what this resolution counted, fixed as the ability is created.
     ...(effect.ifThisWay === undefined || res.thisWay === undefined
       ? {}

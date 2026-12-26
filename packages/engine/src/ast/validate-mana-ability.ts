@@ -868,7 +868,19 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           issue(out, `${path}.spendOnly`, 'spendOnly anySpell names nothing else');
         }
       }
+      // Nardole (CR 106.6, 205.2a): "cast noncreature spells": the card types the spell must not have, and nothing else.
       if (
+        only.notTypes !== undefined &&
+        (!Array.isArray(only.notTypes) ||
+          only.notTypes.length === 0 ||
+          Object.keys(only).length !== 1)
+      ) {
+        issue(out, `${path}.spendOnly.notTypes`, 'notTypes is a list of card types alone');
+      } else if (only.notTypes !== undefined) {
+        checkEnumList(out, `${path}.spendOnly.notTypes`, only.notTypes, CARD_TYPES, 'card type');
+      }
+      if (
+        only.notTypes === undefined &&
         only.types === undefined &&
         only.subtypes === undefined &&
         only.noSpellsWithout === undefined &&

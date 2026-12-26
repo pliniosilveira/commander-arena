@@ -3,6 +3,7 @@
  * understands more than the engine runs; `needs` is what turns the difference into a precise
  * "recognised, not runnable" diagnostic (D-063, D-068).
  */
+
 import type {
   Ability,
   Amount,
@@ -51,6 +52,7 @@ import { BARD_MISC_LOWERINGS } from './bard-misc';
 import { BECOME_COPY_EXCEPT_TYPES_LOWERINGS } from './become-copy-except-types';
 import { BECOME_COPY_EXILED_LOWERINGS } from './become-copy-exiled';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
+import { BECOMES_NAMED_CREATURE } from './becomes-named';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
 import { BERSERKER_LOWERINGS } from './berserker';
 import { BLIGHT_LOWERINGS } from './blight';
@@ -122,6 +124,7 @@ import {
 } from './control';
 import { CONTROLLER_DAMAGE_LOWERINGS } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_LOWERINGS } from './controllers-may-exile';
+import { CONVOKE_LOWERINGS } from './convoke';
 import { lowerCopyToken } from './copies';
 import { COPIES_BLOCKING_ATTACKERS_LOWERINGS } from './copies-blocking-attackers';
 import { COPY_CAST_PAYING_LOWERINGS } from './copy-cast-paying';
@@ -152,6 +155,7 @@ import { COUNTER_KIND_CHOICE_LOWERINGS } from './counter-kind-choice';
 import { COUNTER_KINDS_LOWERINGS } from './counter-kinds';
 import { counterYourChoiceLowerings } from './counter-your-choice';
 import { CREATURES_SHARE_KEYWORDS } from './creatures-share-keywords';
+import { CYBERMAN_LOWERINGS } from './cyberman';
 import { DACK_LOWERINGS } from './dack';
 import { DAMAGE_BATCH_LOWERINGS } from './damage-batch';
 import { DAMAGE_COUNT_OF_PLAYER_LOWERINGS } from './damage-count-of-player';
@@ -235,6 +239,7 @@ import { GISA_G4_LOWERINGS } from './gisa-g4';
 import { GRAND_LARCENY_B_LOWERINGS } from './grand-larceny-b';
 import { GRAND_LARCENY_C_LOWERINGS } from './grand-larceny-c';
 import {
+  COMBAT_DAMAGE_TRIGGER_THIS_TURN,
   GAIN_ACTIVATED_ABILITIES,
   GRANT_ABILITY,
   GRANT_ABILITY_PERMANENTLY,
@@ -255,6 +260,7 @@ import { GRAVEYARD_CHOICE_LOWERINGS } from './graveyard-choice';
 import { GRAVEYARD_COPY_LOWERINGS } from './graveyard-copy';
 import { GRAVEYARD_GREATEST_LOWERINGS } from './graveyard-greatest';
 import { GROUP_BECOMES_COPY_LOWERINGS } from './group-becomes-copy';
+import { GUESS_ARTIFACTS_CAST } from './guess-hand-card';
 import { GUFF_LOWERINGS } from './guff';
 import { GUIDED_NATURE_LOWERINGS } from './guided-nature';
 import { GYCAST_LOWERINGS } from './gycast';
@@ -345,6 +351,7 @@ import { peaceOfferingLowerings } from './peace-offering';
 import { lookTopMayRevealCreateLowering } from './peace-offering-fisher';
 import { PHASE_OUT_SOME_LOWERINGS } from './phase-out-some';
 import { PILES_LOWERINGS } from './piles';
+import { PLANECHASE_LOWERINGS } from './planechase';
 import { PLANESWALKER_LOWERINGS } from './planeswalker';
 import { PLAYER_CHOICES_LOWERINGS, perChooserYouAndThatPlayerEachLowering } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_LOWERINGS } from './player-chooses-attacker';
@@ -404,10 +411,12 @@ import { RIDERS_B_LOWERINGS } from './riders-b';
 import { ROLL_DICE_COUNT_LOWERINGS } from './roll-dice-count';
 import { SAME_COUNTERS_LOWERINGS } from './same-counters';
 import { SEARCH_INSTEAD_EVIDENCE_LOWERINGS } from './search-instead-evidence';
+import { SEARCH_KICKED_LOWERINGS } from './search-kicked';
 import { SEARCH_OPPONENT_LIBRARY_LOWERINGS } from './search-opponent-library';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
+import { SECRET_NUMBER_GUESS_LOWERINGS } from './secret-number-guess';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
 import { SEIZE_CONTROL_LOWERINGS } from './seize-control';
@@ -423,8 +432,13 @@ import { STACK_SPELLS_D_LOWERINGS } from './stack-spells-d';
 import { SUSPECT_LOWERINGS } from './suspect';
 import { SUSPEND_GRANT_LOWERINGS } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT } from './tap-for-each-opponent';
+import { TEN_MASTERS_LOWERINGS } from './ten-masters';
+import { TEN_MOM_LOWERINGS } from './ten-mom';
 import { THE_TOKEN_LOWERINGS } from './the-token';
+import { THEIR_NEXT_SPELL_LOWERINGS } from './their-next-spell';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
+import { TIME_LOWERINGS } from './time';
+import { TIMEY_LOWERINGS } from './timey';
 import { TOKEN_CONTROL_LOWERINGS } from './token-control';
 import { lowerTokenAbilities, tokenRulesText } from './tokens';
 import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
@@ -443,6 +457,7 @@ import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
 import { VAULT_112_LOWERINGS } from './vault-112';
 import { VEHICLE_ANIMATE_LOWERINGS } from './vehicle-animate';
 import { VELOCI_B_LOWERINGS } from './veloci-b';
+import { villainousLowerings } from './villainous';
 import { VOTE_CREATURE_OR_DRAW_LOWERINGS } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
@@ -2649,6 +2664,31 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // Carpet of Flowers (CR 106.1b, 107.3c, 608.2d): "add X mana of any one color, where X is ..." as the instruction of an ability that is no mana ability: the color is chosen as it
+    // resolves (the engine's `chooseOne` of the five colors), each option adding that many mana of it.
+    if (spec.what.kind === 'anyOneColorX') {
+      if (arg(clause, 'times') !== undefined || ctx.xIs === null) return failure(clause);
+      const blocked = missingFeatures(['effect:chooseOne']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      const amount = lowerAmount({ kind: 'x', span: spec.span }, ctx, clause.rule);
+      if (!amount.ok) return amount;
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'chooseOne',
+            options: (['W', 'U', 'B', 'R', 'G'] as const).map((color) => ({
+              label: `{${color}}`,
+              effect: {
+                kind: 'addMana',
+                mana: { kind: 'fixed', mana: [color], times: amount.value, ...keeps },
+              },
+            })),
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // "Add {R} for each tapped land your opponents control." (stage P34, D-152, CR 106.1): the fixed mana once for each of an amount read
     // as the effect runs; a spell or a triggered ability only (a mana ability fixes its production before it resolves, CR 605.1a).
     if (arg(clause, 'times') !== undefined) {
@@ -3344,6 +3384,10 @@ const LOOK_TAKE: Lowering<IrClause, Effects> = {
     const take = arg(clause, 'take');
     const toGraveyard = arg(clause, 'toGraveyard');
     if (take?.kind !== 'noun' || toGraveyard?.kind !== 'flag') return failure(clause);
+    // Conjurer's Mantle: "that creature" is the trigger's creature only where the ability has no targets for it to name instead.
+    if (take.filter.sharesCreatureTypeWithIt === true && ctx.targets.length > 0) {
+      return failure(clause);
+    }
     const filter = lowerFilter(take);
     if (!filter.ok) return filter;
     // Stage P32 (D-147, CR 401.2, 701.20a): the card taken may go onto the battlefield ("and put it onto the battlefield"), and may
@@ -4186,6 +4230,40 @@ const CREATE_TOKEN_INSTEAD_WITH_TREASURE: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Create a 2/2 white Alien creature token. If ~'s emerge cost was paid, instead create X of those tokens, where X is the sacrificed creature's toughness." (Adipose Offspring, CR
+ * 702.119a, 608.2c): the token once, or as many times as the toughness when the emerge cost was paid.
+ */
+const CREATE_TOKEN_EMERGE_INSTEAD: Lowering<IrClause, Effects> = {
+  head: 'createTokenEmergeInstead',
+  id: 'lower.create-token-emerge-instead',
+  needs: [
+    'effect:createToken',
+    'effect:conditional',
+    'condition:emergeCostPaid',
+    'amount:emergeSacrificedToughness',
+  ],
+  lower(clause, ctx) {
+    const made = lowerCreateToken({ ...clause, verb: 'createToken' }, ctx);
+    if (!made.ok) return made;
+    const [token, ...rest] = made.value;
+    if (token?.kind !== 'createToken' || rest.length > 0 || token.count !== 1)
+      return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'conditional',
+          condition: { kind: 'emergeCostPaid' },
+          effect: { ...token, count: { kind: 'emergeSacrificedToughness' } },
+          else: token,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Roll a six-sided die plus an additional six-sided die for each mana from Treasures spent to activate this ability." (Mr. House, CR 706.1, 602.2b): the engine's `rollDie` of one die and
  * one more for each mana a Treasure made of the cost of the ability.
  */
@@ -4319,6 +4397,26 @@ function lowerCreateToken(clause: IrClause, ctx: LowerContext): LowerResult<Effe
 function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<Effects> {
   const token = arg(clause, 'token');
   if (token?.kind !== 'token') return failure(clause);
+  // "For each creature destroyed this way, its controller creates a ... token" (The Curse of Fenric, CR 608.2c): each player gets as many as the creatures they controlled that died.
+  const creator = arg(clause, 'player');
+  if (creator?.kind === 'noun' && creator.of?.det === 'creaturesDestroyedThisWay') {
+    const { player: _player, ...args } = clause.args;
+    const inner = lowerCreateToken({ ...clause, args }, ctx);
+    if (!inner.ok) return inner;
+    const [made, ...rest] = inner.value;
+    if (made?.kind !== 'createToken' || rest.length > 0 || made.count !== 1) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          ...made,
+          controller: { kind: 'eachPlayer' },
+          count: { kind: 'thisWay', what: 'destroyedCreaturesOfAffected' },
+        },
+      ],
+      rule: clause.rule,
+    };
+  }
   // "Create a tapped and attacking X/X ... creature token" (CR 508.4, Ghalta and Mavren): the tokens are created tapped, then the engine's `enterAttacking` of what was just made
   // puts them in the combat, never declared as attackers. A custom creature token only; whether the ability is one of an attack is the engine's check (`validateCard`).
   if (token.attacking === true) {
@@ -4668,6 +4766,18 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
       });
       continue;
     }
+    // "with ward {2}" (Fugitive of the Judoon, CR 702.21a): a ward of plain mana.
+    const ward = /^ward ((?:\{[^}]+\})+)$/.exec(word);
+    if (ward?.[1] !== undefined) {
+      const unsupportedWard = missingFeatures(['ability:keyword', 'keyword:ward']);
+      if (unsupportedWard.length > 0) return { ok: false, needs: unsupportedWard, ...at };
+      const symbols = [...ward[1].matchAll(/\{([^}]+)\}/gu)].map((m) => m[1] ?? '');
+      abilities.push({
+        kind: 'keyword',
+        keyword: { kind: 'ward', cost: [{ kind: 'mana', symbols }] },
+      });
+      continue;
+    }
     // "with flying and devour 2" (stage P40, D-186, CR 702.82a): the one keyword of a token that takes a number.
     const devour = /^devour ([1-9]\d*)$/.exec(word);
     if (devour !== null) {
@@ -4682,6 +4792,17 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
       const unsupportedCrew = missingFeatures(['ability:keyword', 'keyword:crew']);
       if (unsupportedCrew.length > 0) return { ok: false, needs: unsupportedCrew, ...at };
       abilities.push({ kind: 'keyword', keyword: { kind: 'crew', power: Number(crew[1]) } });
+      continue;
+    }
+    // "with vanishing 3" (CR 702.63a): the token has the number of time counters and loses one each of its controller's upkeeps.
+    const vanishing = /^vanishing ([1-9]\d*)$/.exec(word);
+    if (vanishing !== null) {
+      const unsupportedVanishing = missingFeatures(['ability:keyword', 'keyword:vanishing']);
+      if (unsupportedVanishing.length > 0) return { ok: false, needs: unsupportedVanishing, ...at };
+      abilities.push({
+        kind: 'keyword',
+        keyword: { kind: 'vanishing', count: Number(vanishing[1]) },
+      });
       continue;
     }
     const toxic = /^toxic ([1-9]\d*)$/.exec(word);
@@ -4891,6 +5012,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CREATE_TOKEN,
   CREATE_TOKEN_CHOICE,
   CREATE_TOKEN_INSTEAD_WITH_TREASURE,
+  CREATE_TOKEN_EMERGE_INSTEAD,
   ROLL_DIE_PLUS_PER_TREASURE_MANA,
   {
     // "Each opponent may create X 1/1 ... tokens. For each opponent who does, create X 1/1 ... tokens." (Tempt with Vengeance, issue 101, CR 101.4, 111.2, 608.2d): each opponent is
@@ -5032,6 +5154,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GOAD_COUNTERED,
   PLAYERS_WHO_DID_CANT_ATTACK_YOU,
   THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS,
+  GUESS_ARTIFACTS_CAST,
   HELD_BY_COUNTER,
   REMOVE_FROM_COMBAT,
   ATTACK_RANDOM_OPPONENT,
@@ -5108,6 +5231,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GRANT_ABILITY,
   GRANT_MANA_ABILITY,
   GRANT_TRIGGERED_UNTIL_NEXT_TURN,
+  COMBAT_DAMAGE_TRIGGER_THIS_TURN,
+  BECOMES_NAMED_CREATURE,
   GRANT_ABILITY_PERMANENTLY,
   GRANT_CANT_BE_SACRIFICED,
   GAIN_ACTIVATED_ABILITIES,
@@ -5141,6 +5266,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PREVENT_DAMAGE_COUNTERS,
   ATTACH,
   ...DINOSAUR_LOWERINGS,
+  ...villainousLowerings((clause, ctx) => lowerClause(clause, ctx)),
+  ...CYBERMAN_LOWERINGS,
   // Quandrix Unlimited deck, group G: "Distribute X +1/+1 counters among any number of target creatures you control".
   ...QUANDRIX_G_LOWERINGS,
   ...DISTRIBUTE_AMONG_LOWERINGS,
@@ -5371,6 +5498,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...VEHICLE_ANIMATE_LOWERINGS,
   ...QUANDRIX_LOWERINGS,
   ...BOTTOM_GRAVEYARD_LOWERINGS,
+  ...TEN_MASTERS_LOWERINGS,
   ...ELVEN_COUNCIL_LOWERINGS,
   // Quandrix Unlimited deck, group D2: reveal X cards or until X cards of a kind, the cards of the kind onto the battlefield tapped.
   ...QUANDRIX_D2_LOWERINGS,
@@ -5398,6 +5526,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...GAIN_KEYWORD_CHOICE_LOWERINGS,
   ...PARTY_LOWERINGS,
   ...NEXT_SPELL_LOWERINGS,
+  ...PLANECHASE_LOWERINGS,
+  ...CONVOKE_LOWERINGS,
+  ...THEIR_NEXT_SPELL_LOWERINGS,
+  ...SECRET_NUMBER_GUESS_LOWERINGS,
   ...KENRITH_LOWERINGS,
   ...JUDITH_MANA_LOWERINGS,
   ...PUT_MILLED_LOWERINGS,
@@ -5418,6 +5550,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COUNTER_BLITZ_E_LOWERINGS,
   ...REPEAT_UNLESS_LOWERINGS,
   ...SEARCH_INSTEAD_EVIDENCE_LOWERINGS,
+  ...SEARCH_KICKED_LOWERINGS,
   ...REVEAL_CHOSEN_TYPE_LOWERINGS,
   ...RETURNED_LAND_LOWERINGS,
   ...DEATH_TOLL_C_LOWERINGS,
@@ -5432,6 +5565,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...LOREHOLD_G1_LOWERINGS,
   ...EXILE_COUNTERS_LOWERINGS,
   ...SUSPEND_GRANT_LOWERINGS,
+  ...TIME_LOWERINGS,
+  ...TIMEY_LOWERINGS,
   // Issue 279 (Rakdos Charm): "each creature deals 1 damage to its controller".
   ...CONTROLLER_DAMAGE_LOWERINGS,
   ...RANDOM_OPPONENT_LOWERINGS,
@@ -5476,6 +5611,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
+  ...TEN_MOM_LOWERINGS,
   ...SHARE_KEYWORDS_LOWERINGS,
   // Symbiotic Swarm deck (issue 200, Majestic Myriarch): "~ gains flying until end of turn if you control a creature with flying. The same is true for ...".
   ...SELF_GAINS_KEYWORDS_LOWERINGS,
@@ -5695,6 +5831,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'enteredFromGraveyard' ||
         kind === 'notPutWithThisAbility' ||
         kind === 'notCast' ||
+        kind === 'wasAloneInCombat' ||
         kind === 'wasAttached' ||
         kind === 'discardedCardHasKeyword' ||
         kind === 'costContainsX' ||
@@ -5713,7 +5850,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'coinFlipLost' ||
         kind === 'selfOnBattlefield' ||
         kind === 'controlsNamed' ||
-        kind === 'castThisWay'
+        kind === 'castThisWay' ||
+        kind === 'hostAttacking'
         ? []
         : kind === 'ownEarlyTurn'
           ? missingFeatures(['condition:ownTurnNumber'])

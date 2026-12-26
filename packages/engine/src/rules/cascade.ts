@@ -216,12 +216,17 @@ function bottomExiled(
     );
   }
   // Descendants' Path: "If you don't cast it, put it on the bottom of your library."
-  const toHand =
-    variant?.revealTop?.bottom === true
+  // Ryan Sinclair: the card found goes to the bottom with the rest, in the random order.
+  const bottomFound = variant?.notCast === 'bottom';
+  const toHand = bottomFound
+    ? []
+    : variant?.revealTop?.bottom === true
       ? moveInstructions(notCast, 'library', 'bottom')
       : moveInstructions(notCast, 'hand');
   if (variant?.rest === 'stayExiled') return done(state, [], toHand);
-  const left = ins.exiled.filter((id) => state.objects[id]?.zone === 'exile' && id !== ins.found);
+  const left = ins.exiled.filter(
+    (id) => state.objects[id]?.zone === 'exile' && (bottomFound || id !== ins.found),
+  );
   const commanders = left.filter((id) => {
     const card = state.objects[id];
     return card !== undefined && isCommanderCard(state, card);
