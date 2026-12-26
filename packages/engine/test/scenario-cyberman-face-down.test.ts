@@ -54,7 +54,7 @@ describe('turning a creature face down as a Cyberman', () => {
     });
   });
 
-  test('a morph card can still be turned face up for its morph cost, and is itself again', () => {
+  test('a morph card is still offered its morph cost to turn face up', () => {
     const g = turned(MORPH);
     const [id] = faceDown(g);
     expect(view(g, id as string, 1)?.turnFaceUpCost).toBeDefined();
