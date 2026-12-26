@@ -343,6 +343,40 @@ export const EFFECT_PREVENT_ALL = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.prevent-all-target-spell`: "prevent all damage target instant or sorcery spell would deal this turn" (Dromoka's Command; CR 615.1, 615.6, 609.7a): a shield of all the damage of
+ * the targeted spell, the engine's `preventDamage` by that source. Not read: "that would be dealt" (that is `effect.prevent-all`), a number, another noun, another duration.
+ */
+export const EFFECT_PREVENT_ALL_TARGET_SPELL = defineRule<Clauses>({
+  id: 'effect.prevent-all-target-spell',
+  family: 'effect',
+  leading: ['prevent'],
+  cites: ['CR 615.1 (Prevention Effects)', 'CR 609.7a (Damage)', 'CR 514.2 (Cleanup Step)'],
+  examples: [
+    'prevent all damage target instant or sorcery spell would deal this turn',
+    'prevent all damage target spell would deal this turn',
+  ],
+  rejects: [
+    'prevent all damage target creature would deal this turn',
+    'prevent all damage target instant or sorcery spell would deal',
+    'prevent all damage two target spells would deal this turn',
+  ],
+  parse: single(
+    'effect.prevent-all-target-spell',
+    sequence(
+      spanned(literal('prevent all damage ')),
+      strict(family<IrNoun>('noun', { only: ['noun.target-spell'] }), (noun) => !noun.plural),
+      literal(' would deal'),
+      thisTurn('effect.prevent-all-target-spell'),
+    ),
+    ([head, by, , duration]) => ({
+      verb: 'preventDamage',
+      args: { scope: scopeNode('effect.prevent-all-target-spell', head.span, 'all', 'all'), by },
+      duration,
+    }),
+  ),
+});
+
 /** The number of "the next N damage": a positive whole number (CR 615.7). */
 const AMOUNT: Parser<IrAmount> = satisfy(
   family<IrAmount>('amount', { only: ['amount.number'] }),
@@ -700,6 +734,7 @@ export const PREVENT_RULES = [
   EFFECT_PREVENT_DAMAGE_PUT_COUNTERS,
   EFFECT_PREVENT_ALL_CREATE_TOKENS,
   EFFECT_PREVENT_ALL_GAIN_LIFE,
+  EFFECT_PREVENT_ALL_TARGET_SPELL,
   EFFECT_PREVENT_ALL,
   EFFECT_PREVENT_NEXT,
   EFFECT_PREVENT_ALL_BY_COLOR,

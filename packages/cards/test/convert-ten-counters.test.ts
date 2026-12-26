@@ -38,6 +38,7 @@ const UNREST = real('Uncivil Unrest');
 const ROSE = real('Knights of the Black Rose');
 const WURM = real('Emergent Woodwurm');
 const HAAKON = real('Haakon, Stromgald Scourge');
+const COMMAND = real('Dromoka\'s Command');
 
 const BEARS = 'Grizzly Bears';
 const LIB = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -45,7 +46,7 @@ const PLAINS = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
 
 const table = () => {
   let s = scenario({ seats: 3 });
-  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM, UNREST, ROSE, WURM, HAAKON]) s = s.define(card);
+  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM, UNREST, ROSE, WURM, HAAKON, COMMAND]) s = s.define(card);
   return s;
 };
 
@@ -499,6 +500,35 @@ describe('Haakon, Stromgald Scourge', () => {
     g.act(0).cast(KNIGHT.name, { pay: true });
     g.passAll();
     expect(g.find({ name: KNIGHT.name })[0]?.zone).toBe('battlefield');
+    g.expect.invariants();
+  });
+});
+
+describe('Dromoka\'s Command', () => {
+  test('prevents the damage of an instant and puts a counter', () => {
+    const g = table()
+      .seat(0)
+      .hand(COMMAND.name)
+      .library(...LIB)
+      .battlefield('Forest', 'Plains')
+      .battlefield(BEARS, { label: 'bears' })
+      .seat(1)
+      .hand('Lightning Bolt')
+      .library(...LIB)
+      .battlefield('Mountain')
+      .seat(2)
+      .library(...LIB)
+      .at('precombatMain', { active: 1, turn: 3 })
+      .build();
+    g.act(1).cast('Lightning Bolt', { targets: ['bears'], pay: true });
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).cast(COMMAND.name, { modes: [0, 2], targets: ['Lightning Bolt', 'bears'], pay: true });
+    g.passAll();
+    g.passAll();
+    expect(g.object('bears').zone).toBe('battlefield');
+    expect(g.object('bears').counters['+1/+1']).toBe(1);
+    expect(g.object('bears').damage).toBe(0);
     g.expect.invariants();
   });
 });
