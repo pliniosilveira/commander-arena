@@ -3120,6 +3120,7 @@ describe('unmatched abilities', () => {
       'static.look-and-play-lands-from-top',
       'static.play-lands-and-cast-from-top',
       'static.play-lands-and-cast-from-top-for-life',
+      'static.play-historic-from-top-once',
       'static.activate-as-though-haste',
       'static.loyalty-activation-limit',
       'static.attack-tax',

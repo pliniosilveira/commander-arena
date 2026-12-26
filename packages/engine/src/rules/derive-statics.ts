@@ -26,6 +26,7 @@ import type {
   ObjectFilter,
   Restriction,
   StaticEffect,
+  TokenPreset,
 } from '../ast/types';
 import type { Color } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
@@ -254,6 +255,9 @@ export interface LibraryCastSource {
   readonly condition?: Condition;
   /** The permanent sacrificed as an additional cost of a spell cast this way ("by sacrificing a nonland permanent"); absent for none. */
   readonly sacrifice?: ObjectFilter;
+  /** `playFromLibraryTopOnceEachTurn` (The Fourth Doctor): one use a turn (`TurnLog.oncePerTurnGrants`), and the token the use creates. */
+  readonly once?: true;
+  readonly createsToken?: TokenPreset;
   /** "If you cast a spell this way, you may cast it as though it had flash" (Elsha of the Infinite, CR 601.3b). */
   readonly asThoughFlash: boolean;
 }
@@ -801,6 +805,16 @@ function flashesOf(object: GameObject, abilities: readonly Ability[]): FlashPerm
 function libraryCastsOf(object: GameObject, abilities: readonly Ability[]): LibraryCastSource[] {
   const out: LibraryCastSource[] = [];
   for (const a of abilities) {
+    if (a.kind === 'static' && a.static.kind === 'playFromLibraryTopOnceEachTurn') {
+      out.push({
+        object,
+        spells: a.static.spells,
+        gainsHaste: false,
+        asThoughFlash: false,
+        once: true,
+        ...(a.static.createsToken === undefined ? {} : { createsToken: a.static.createsToken }),
+      });
+    }
     if (a.kind === 'static' && a.static.kind === 'castFromTopOfLibrary') {
       out.push({
         object,

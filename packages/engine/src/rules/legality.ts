@@ -59,6 +59,7 @@ import { hasGrantedJumpStart } from './jump-start-grant';
 import { hasKeyword } from './keywords';
 import { asFace, castableFaces, choosesFace, hasFuse, isOmenFace } from './layouts';
 import { libraryLandPermission } from './library-play';
+import type { LibraryOnceUse } from './library-once';
 import { anyLibraryTopGrant } from './library-top-grant';
 import { linkedExilePlayPermitted } from './linked-exile-play';
 import { madnessCostOf } from './madness';
@@ -592,14 +593,23 @@ export function libraryCastPermission(
   readonly source: ObjectId;
   /** CR 601.3b (Elsha of the Infinite): a permission that matches says "you may cast it as though it had flash". */
   readonly asThoughFlash: boolean;
+  /** The Fourth Doctor: only a once-each-turn permission matches, so the cast uses it. */
+  readonly once?: LibraryOnceUse;
 } | null {
   if (obj.zone !== 'library' || obj.owner !== seat || obj.card === null) return null;
   if (getSeat(state, seat).library[0] !== obj.id) return null;
   let gainsHaste = false;
   let asThoughFlash = false;
   let allowed: ObjectId | null = null;
+  let once: LibraryOnceUse | undefined;
   for (const source of libraryCastSources(state)) {
     if (controllerOf(state, source.object) !== seat) continue;
+    if (
+      source.once === true &&
+      (state.turnLog.oncePerTurnGrants ?? []).includes(source.object.id)
+    ) {
+      continue;
+    }
     if (
       source.condition !== undefined &&
       !evaluateCondition(state, source.condition, { controller: seat, source: source.object.id })
@@ -607,11 +617,19 @@ export function libraryCastPermission(
       continue;
     }
     if (!librarySpellMatches(state, seat, obj, source.spells, source.object.id, x)) continue;
+    if (source.once === true) {
+      once ??= {
+        source: source.object.id,
+        ...(source.createsToken === undefined ? {} : { createsToken: source.createsToken }),
+      };
+      continue;
+    }
     allowed ??= source.object.id;
     if (source.gainsHaste) gainsHaste = true;
     if (source.asThoughFlash) asThoughFlash = true;
   }
-  return allowed === null ? null : { gainsHaste, source: allowed, asThoughFlash };
+  if (allowed !== null) return { gainsHaste, source: allowed, asThoughFlash };
+  return once === undefined ? null : { gainsHaste, source: once.source, asThoughFlash, once };
 }
 
 /** The greatest X tried for a mana-value filter of a permission to cast from the top of a library (the engine's own bound on X, `MAX_X`, is far above it). */

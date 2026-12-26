@@ -1205,6 +1205,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'playLandsFromGraveyard':
     case 'playFromExiledByYou':
     case 'graveyardPlayEachType':
+    case 'playFromTopOnce':
     case 'activateAsThoughHaste':
     case 'loyaltyActivationLimit':
     case 'boastActivationLimit':

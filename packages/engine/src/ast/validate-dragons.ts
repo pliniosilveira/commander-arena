@@ -1372,6 +1372,32 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
         }
       }
       return true;
+    case 'playFromLibraryTopOnceEachTurn':
+      checkFilter(s.lands, `${path}.lands`, out);
+      checkFilter(s.spells, `${path}.spells`, out);
+      for (const [key, filter] of [
+        ['lands', s.lands],
+        ['spells', s.spells],
+      ] as const) {
+        if (
+          filterSome(
+            filter,
+            (f) =>
+              f.zone !== undefined ||
+              f.owner !== undefined ||
+              f.controller !== undefined ||
+              f.stackKind !== undefined ||
+              readsCombatOrSource(f),
+          )
+        ) {
+          issue(
+            out,
+            `${path}.${key}`,
+            'a card on top of your library: no zone, owner, controller, stackKind, or anything read from the game',
+          );
+        }
+      }
+      return true;
     case 'castFromTopOfLibrary':
       // CR 601.3 (D-151): the spells the top card may be: a filter describing the card as it is in the library.
       checkFilter(s.spells, `${path}.spells`, out);

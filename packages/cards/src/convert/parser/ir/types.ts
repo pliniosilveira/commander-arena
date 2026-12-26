@@ -4147,6 +4147,11 @@ export type IrStaticEffect =
    * of turn." (stage P34, D-152, CR 601.3, 401.5, 702.10): the controller may cast the top card of their library when it is a spell `spells`
    * describes (as the card it is); `gainsHaste` is the second sentence. The subject is `you`.
    */
+  /** "Once each turn, you may play a historic land or cast a historic spell from the top of your library. When you do, create a Food token." (The Fourth Doctor) */
+  | {
+      readonly kind: 'playFromTopOnce';
+      readonly createsToken: 'Food';
+    }
   | {
       readonly kind: 'castFromTop';
       readonly spells: IrFilter;

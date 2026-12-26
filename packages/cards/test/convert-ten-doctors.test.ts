@@ -37,6 +37,7 @@ const BAT = real("Ace's Baseball Bat");
 const NYSSA = real('Nyssa of Traken');
 const DINOS = real('Displaced Dinosaurs');
 const EIGHTH = real('The Eighth Doctor');
+const FOURTH = real('The Fourth Doctor');
 
 const synthetic = (name: string, typeLine: string, oracleText = ''): CardDefinition =>
   importCard(
@@ -456,5 +457,37 @@ describe('The Eighth Doctor', () => {
     const g = start();
     g.act(0).playLand('SYNTHETIC Ruins');
     expect(() => g.act(0).cast('SYNTHETIC Hero', { pay: true })).toThrow();
+  });
+});
+
+describe('The Fourth Doctor', () => {
+  const hero = synthetic('SYNTHETIC Hero', 'Legendary Creature — Human', '');
+  const ruins = synthetic('SYNTHETIC Ruins', 'Legendary Land', '');
+
+  const start = (...library: string[]) => {
+    const s = scenario({ seats: 3 }).define(FOURTH).define(hero).define(ruins);
+    for (let seat = 1; seat < 3; seat += 1) s.seat(seat as 0).library(...LIB);
+    s.seat(0)
+      .battlefield('The Fourth Doctor', 'Plains', 'Plains')
+      .library(...library);
+    return s.at('precombatMain').build();
+  };
+
+  test('a historic spell from the top, once a turn, makes a Food', () => {
+    const g = start('SYNTHETIC Hero', 'SYNTHETIC Ruins', BEARS);
+    g.act(0).cast('SYNTHETIC Hero', { pay: true });
+    g.passAll();
+    expect(names(g)).toContain('Food');
+    expect(() => g.act(0).playLand('SYNTHETIC Ruins')).toThrow();
+  });
+
+  test('a historic land from the top makes a Food; a plain card is not playable', () => {
+    const g = start('SYNTHETIC Ruins', 'SYNTHETIC Hero');
+    g.act(0).playLand('SYNTHETIC Ruins');
+    g.passAll();
+    expect(names(g)).toContain('Food');
+    expect(() => g.act(0).cast('SYNTHETIC Hero', { pay: true })).toThrow();
+    const h = start(BEARS);
+    expect(() => h.act(0).cast(BEARS, { pay: true })).toThrow();
   });
 });

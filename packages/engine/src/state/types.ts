@@ -5,6 +5,7 @@
  * Zones (CR 400): each seat owns library, hand, graveyard and command zone; battlefield, stack
  * and exile are shared. Every list holds ObjectIds. Library lists are ordered top first.
  */
+import type { LibraryOnceUse } from '../rules/library-once';
 import type {
   Ability,
   Condition,
@@ -755,6 +756,8 @@ export interface StackData {
    * spell becomes cast. With it the spell's X is 0 (CR 107.3b).
    */
   readonly castOnce?: ObjectId;
+  /** The once-each-turn permission to cast from the top of the library the spell uses (The Fourth Doctor), recorded as the spell becomes cast. */
+  readonly libraryOnce?: LibraryOnceUse;
   /**
    * The opponent the caster promised a gift to as the spell was cast (CR 702.174a, 702.174k, D-135): "the chosen player". Absent
    * when the spell has no gift or the gift was not promised. A copy of the spell has it too (CR 707.10), which makes no

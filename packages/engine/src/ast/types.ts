@@ -17093,6 +17093,17 @@ export type StaticEffect =
    * card only through another ability (`lookAtTopOfLibrary`): casting does not reveal it before it is cast, and every player may see the spell on the
    * stack. Several such abilities each give the permission.
    */
+  /**
+   * "Once each turn, you may play a historic land or cast a historic spell from the top of your library. When you do, create a Food token." (The Fourth Doctor; CR 305.1, 401.5,
+   * 601.3, 603.12): one use a turn of the permanent, shared by the land play and the spell, in any turn (the timing of the card's types applies). Using it creates the reflexive
+   * ability that creates one token of the preset `createsToken`. A permission to cast or play the same card with no limit is used first, and then no use is recorded.
+   */
+  | {
+      readonly kind: 'playFromLibraryTopOnceEachTurn';
+      readonly lands: ObjectFilter;
+      readonly spells: ObjectFilter;
+      readonly createsToken?: TokenPreset;
+    }
   | {
       readonly kind: 'castFromTopOfLibrary';
       readonly spells: ObjectFilter;

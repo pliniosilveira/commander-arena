@@ -3220,6 +3220,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'extraVillainousChoice',
     // D-151: "You may cast creature spells with power 4 or greater from the top of your library."
     'castFromTopOfLibrary',
+  /** The Fourth Doctor: the engine's `playFromLibraryTopOnceEachTurn`. */
+  'playFromLibraryTopOnceEachTurn',
+    'playFromLibraryTopOnceEachTurn',
     // D-232: "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell ... from your graveyard."
     'playFromGraveyardOnceEachTurn',
     // Eye of Duskmantle: "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn. ... you pay life equal to its mana value".
@@ -5704,6 +5707,8 @@ export const STATIC_KINDS = [
   'extraVillainousChoice',
   /** "You may cast creature spells with power 4 or greater from the top of your library" (CR 601.3, D-151): `castFromTopOfLibrary`. */
   'castFromTopOfLibrary',
+  /** The Fourth Doctor: the engine's `playFromLibraryTopOnceEachTurn`. */
+  'playFromLibraryTopOnceEachTurn',
   /** "Once during each of your turns, you may cast an artifact spell from your graveyard" (CR 601.2a, 305.1, D-232): `playFromGraveyardOnceEachTurn`. */
   'playFromGraveyardOnceEachTurn',
   /** "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn ... you pay life equal to its mana value" (CR 701.25a, 601.2a, 118.9, Eye of Duskmantle): `playSurveiledFromGraveyard`. */
