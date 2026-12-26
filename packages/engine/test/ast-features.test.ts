@@ -254,6 +254,7 @@ describe('the dimensions', () => {
       'wasCast',
       // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
       'manaColorSpent',
+      'emergeCostPaid',
       // D-207: "if it targets a tapped creature".
       'spellTargets',
       'attackersAttackedYou',

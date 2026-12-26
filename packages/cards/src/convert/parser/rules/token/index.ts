@@ -237,6 +237,12 @@ const DEVOUR_WORD: Parser<string> = map(
   (m) => `devour ${m[1] ?? ''}`,
 );
 
+/** "vanishing 3" (CR 702.63a): the Human Noble token of The Girl in the Fireplace; written "vanishing N" in the keywords of the token. */
+const VANISHING_WORD: Parser<string> = map(
+  pattern(/vanishing ([1-9]\d*)(?![\p{L}\p{N}])/iu),
+  (m) => `vanishing ${m[1] ?? ''}`,
+);
+
 /** "toxic N" (CR 702.164): a numbered keyword a token may have alongside a quoted ability. */
 const TOXIC_WORD: Parser<string> = map(
   pattern(/toxic ([1-9]\d*)(?![\p{L}\p{N}])/iu),
@@ -278,12 +284,18 @@ const TOKEN_KEYWORD_WORDS: Parser<string[]> = keywordWordsOf(TOKEN_KEYWORD_WORD)
 const TOKEN_KEYWORDS: Parser<string[]> = choice(
   map(
     satisfy(
-      sequence(TOKEN_KEYWORD_WORDS, literal(' and '), choice(DEVOUR_WORD, TOXIC_WORD, CREW_WORD)),
+      sequence(
+        TOKEN_KEYWORD_WORDS,
+        literal(' and '),
+        choice(DEVOUR_WORD, TOXIC_WORD, CREW_WORD, VANISHING_WORD),
+      ),
       ([words]) => words.length === 1,
     ),
     ([words, , numbered]): string[] => [...words, numbered],
   ),
-  map(choice(DEVOUR_WORD, TOXIC_WORD, CREW_WORD), (numbered): string[] => [numbered]),
+  map(choice(DEVOUR_WORD, TOXIC_WORD, CREW_WORD, VANISHING_WORD), (numbered): string[] => [
+    numbered,
+  ]),
   TOKEN_KEYWORD_WORDS,
 );
 

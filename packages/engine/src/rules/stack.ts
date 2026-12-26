@@ -498,6 +498,14 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                         (res.thisWay?.landCardsToGraveyard ?? 0) +
                         (out.thisWay.landCardsToGraveyard ?? 0),
                     }),
+                ...(res.thisWay?.phasedOutCreatures === undefined &&
+                out.thisWay.phasedOutCreatures === undefined
+                  ? {}
+                  : {
+                      phasedOutCreatures:
+                        (res.thisWay?.phasedOutCreatures ?? 0) +
+                        (out.thisWay.phasedOutCreatures ?? 0),
+                    }),
                 ...(res.thisWay?.returnedToHand === undefined &&
                 out.thisWay.returnedToHand === undefined
                   ? {}

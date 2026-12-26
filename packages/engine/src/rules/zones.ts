@@ -96,6 +96,7 @@ import {
   copyCandidates,
   copyPairOthers,
   copySourceZone,
+  vanishingException,
 } from './enters-copy';
 import { attachedCopySources, COPY_OF_ATTACHED } from './enters-copy-attached';
 import { entersDiscardCandidates, entersDiscardDecision, entersDiscardOf } from './enters-discard';
@@ -146,7 +147,7 @@ import { manaSpentOf } from './mana-spent';
 import { commanderCardOf, isCommanderCardId, meldPairIssue } from './melded';
 import { isModified } from './modified';
 import { gainRadCounters } from './player-counters';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { becomePrepared, dropPrepareCopy } from './prepare';
 import { rollDie } from './roll-die';
 import { recordSacrificed } from './sacrifice-log';
@@ -872,6 +873,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           ...(copyRule.addStatics ?? []),
           ...(copyRule.addActivated ?? []),
           ...(copyRule.addTriggered ?? []),
+          ...(copiedNow === undefined ? [] : vanishingException(state, copyRule, copiedNow)),
         ];
   const entering = copyAbilities === null ? ownEntering : { abilities: copyAbilities };
   // CR 614.12: the permanent as it would be on the battlefield, for the replacement effects that read it there.
@@ -968,7 +970,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     request.tapped !== true &&
     !entersTapped(before, entering.abilities, enterCtx) &&
     (lifeOf(payment) <= 0 ||
-      (!lifeTotalIsLocked(state, enterController) &&
+      (!lifeLossIsLocked(state, enterController) &&
         getSeat(state, enterController).life >= lifeOf(payment)));
   // D-208 (CR 614.12, 701.20, 701.4): "you may reveal a Mountain or Plains card from your hand. If you don't, it enters tapped": the same question as a shock
   // land's, with nothing to pay. Nothing is asked when it enters tapped anyway or when no card (or permanent) qualifies.
@@ -1097,7 +1099,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           entering === null ? [] : entersOptions(entering.abilities),
           entering === null ? undefined : entersColorExcept(entering.abilities),
           // CR 119.4, 119.8: a player whose life total cannot change can pay only 0.
-          lifeTotalIsLocked(before, enterController) ? 0 : getSeat(before, enterController).life,
+          lifeLossIsLocked(before, enterController) ? 0 : getSeat(before, enterController).life,
           { state: before, seat: asked },
         ),
         source: old.id,
@@ -1621,6 +1623,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     // CR 107.3m (Hylda group 3): an enters-the-battlefield trigger that refers to X reads the X of the spell the permanent resolved from.
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && (old.stack.x ?? 0) > 0
       ? { castX: old.stack.x ?? 0 }
+      : {}),
+    // CR 702.119a, 608.2h (Adipose Offspring): "if this creature's emerge cost was paid".
+    ...(to === 'battlefield' &&
+    old.stack?.kind === 'spell' &&
+    old.stack.emergeToughness !== undefined
+      ? { emergeToughness: old.stack.emergeToughness }
       : {}),
     // CR 400.7d, 601.2h (Patagia Viper): "unless {U} was spent to cast it": a permanent remembers the colors of the mana spent on the spell it came from.
     ...(to === 'battlefield' &&

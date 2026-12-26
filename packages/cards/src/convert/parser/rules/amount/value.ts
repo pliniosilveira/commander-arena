@@ -1889,6 +1889,7 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
     'for each card returned this way',
     // Communal Brewing (CR 121.1, 608.2c): the cards a draw before it drew.
     'for each card drawn this way',
+    'for each creature that phased out this way',
   ],
   rejects: [
     'for each card returned',
@@ -2076,6 +2077,22 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
           span: { start: pos, end: landsToGraveyard.pos },
         },
         pos: landsToGraveyard.pos,
+      };
+    }
+    // Out of Time (CR 702.26a, 608.2c): "for each creature that phased out this way": the creatures the phasing before it phased out.
+    const phased = spanned(
+      pattern(new RegExp(`for each creature that phased out this way${BOUNDARY}`, 'iu')),
+    )(ctx, pos);
+    if (phased.ok) {
+      return {
+        ok: true,
+        value: {
+          kind: 'thisWay',
+          what: 'phasedOutCreatures',
+          words: ['creature'],
+          span: phased.value.span,
+        },
+        pos: phased.pos,
       };
     }
     // Devout Invocation (CR 701.26a, 608.2c): "for each creature tapped this way": the permanents the `tap` of a chosen set before it tapped.

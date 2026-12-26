@@ -24,6 +24,8 @@ export type CopyExceptions = Pick<
   | 'startingLoyalty'
   | 'abilities'
   | 'setName'
+  | 'setSubtypes'
+  | 'legendary'
 >;
 
 /**
@@ -43,7 +45,8 @@ function copiedAbilities(abilities: readonly Ability[], exceptions: CopyExceptio
     }
     if (
       ability.kind === 'keyword' &&
-      ((ability.keyword.kind === 'changeling' && exceptions.setCreatureTypes !== undefined) ||
+      ((ability.keyword.kind === 'changeling' &&
+        (exceptions.setCreatureTypes !== undefined || exceptions.setSubtypes !== undefined)) ||
         (ability.keyword.kind === 'devoid' && exceptions.setColors !== undefined))
     ) {
       continue;
@@ -91,19 +94,21 @@ function withCopyExceptionsTo(values: CopiableValues, exceptions: CopyExceptions
   const losesCreatureTypes =
     exceptions.setTypes !== undefined && !exceptions.setTypes.includes('creature');
   const subtypes =
-    exceptions.setCreatureTypes !== undefined
-      ? [
-          ...new Set([
-            ...original.subtypes.filter((s) => isNonCreatureSubtype(s)),
-            ...exceptions.setCreatureTypes,
-          ]),
-        ]
-      : [
-          ...new Set([
-            ...original.subtypes.filter((s) => !losesCreatureTypes || isNonCreatureSubtype(s)),
-            ...(exceptions.addSubtypes ?? []),
-          ]),
-        ];
+    exceptions.setSubtypes !== undefined
+      ? [...exceptions.setSubtypes]
+      : exceptions.setCreatureTypes !== undefined
+        ? [
+            ...new Set([
+              ...original.subtypes.filter((s) => isNonCreatureSubtype(s)),
+              ...exceptions.setCreatureTypes,
+            ]),
+          ]
+        : [
+            ...new Set([
+              ...original.subtypes.filter((s) => !losesCreatureTypes || isNonCreatureSubtype(s)),
+              ...(exceptions.addSubtypes ?? []),
+            ]),
+          ];
   // CR 707.9b (issue 103): "except it's a 4/4 Dragon creature ... in addition to its other types": the card types the exception adds.
   const addedTypes = (exceptions.addTypes ?? []).filter((t) => !original.types.includes(t));
   return {
@@ -125,6 +130,10 @@ function withCopyExceptionsTo(values: CopiableValues, exceptions: CopyExceptions
       // CR 707.9b, 205.4a (Galadriel group 3): "except it's not legendary": the other supertypes stay.
       ...(exceptions.notLegendary === true
         ? { supertypes: original.supertypes.filter((s) => s !== 'legendary') }
+        : {}),
+      // CR 707.9b, 205.4a (The Eleventh Hour): "except it's a legendary Alien".
+      ...(exceptions.legendary === true && !original.supertypes.includes('legendary')
+        ? { supertypes: [...original.supertypes, 'legendary' as const] }
         : {}),
       // CR 707.9b, 306.5b (Galadriel group 3): "except its starting loyalty is 1": only a copy of a planeswalker has a loyalty to set.
       ...(exceptions.startingLoyalty !== undefined && original.loyalty !== null

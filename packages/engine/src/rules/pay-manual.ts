@@ -13,7 +13,7 @@ import { getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
 import { withLifeForMana } from './life-for-mana';
 import { activateManaAbility, applyPaymentPlan } from './mana-engine';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 
 /** What a payment may spend: a spell's own restrictions apply, or an ability's (CR 106.6, 605.3a). */
 export type PaymentUse = SpendTarget;
@@ -86,7 +86,7 @@ export function payByTapping(
     x: 0,
     pool: getSeat(working, seat).manaPool,
     sources: [],
-    lifeAvailable: lifeTotalIsLocked(working, seat)
+    lifeAvailable: lifeLossIsLocked(working, seat)
       ? 0
       : Math.max(0, getSeat(working, seat).life - 1),
     ...withLifeForMana(working, seat),

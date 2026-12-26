@@ -55,6 +55,7 @@ import { commanderCardOf, successorsOf } from './melded';
 import { isModified } from './modified';
 import { MUTATE_TARGET_ID } from './mutate-target';
 import { hasNoAbilities, hasNoManaAbilities } from './no-abilities';
+import { partnerOf } from './pairing';
 import { playerCanBeTargetedBy } from './player-protection';
 import { playerStatOf } from './player-stat';
 import { mayHaveStatic } from './printed-statics';
@@ -329,6 +330,14 @@ export function matchesFilter(
         return target !== null && matchesFilter(state, target, targetsObject, ctx);
       });
     return aimed && matchesFilter(state, obj, rest, ctx);
+  }
+  // CR 702.95b (Donna Noble): "~ or a creature it's paired with".
+  if (filter.selfOrPaired === true) {
+    const { selfOrPaired: _paired, ...rest } = filter;
+    const source = ctx.source === null ? undefined : state.objects[ctx.source];
+    const it =
+      obj.id === ctx.source || (source !== undefined && partnerOf(state, source)?.id === obj.id);
+    return it && matchesFilter(state, obj, rest, ctx);
   }
   // CR 113.7a (Green Slime): "from an artifact or enchantment source": the ability's source, as it is or as it last was, is an object the inner filter matches.
   if (filter.abilitySource !== undefined) {

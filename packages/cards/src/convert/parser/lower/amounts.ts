@@ -1895,6 +1895,14 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 607.2a, 202.3, 613.4c (Idris): "gets +X/+X, where X is the exiled card's mana value": the engine's `linkedExileManaValue`; the step is one.
+  if (count.kind === 'manaValueOf' && count.of.det === 'linkedExile' && count.total !== true) {
+    const missing = missingFeatures(['amount:linkedExileManaValue']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return step === 1
+      ? { ok: true, value: { kind: 'linkedExileManaValue' }, rule }
+      : { ok: false, needs: [], at: count.span, rule };
+  }
   // CR 201.2, 607.2a (Strata Scythe): "+1/+1 for each land on the battlefield with the same name as the exiled card": the engine's `linkedExileNameCount`, one bonus of +1 (or none) per permanent.
   if (count.kind === 'linkedExileNameCount') {
     const missing = missingFeatures(['amount:linkedExileNameCount']);

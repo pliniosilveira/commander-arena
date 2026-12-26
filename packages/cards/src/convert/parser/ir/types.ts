@@ -690,6 +690,8 @@ export interface IrFilter {
   readonly notEnteredThisTurn?: true;
   /** "that entered the battlefield under your control this turn" (Shaile, CR 400.7): with `enteredThisTurn`, it came in under the ability's controller (the engine's `enteredUnderYourControl`). */
   readonly enteredUnderYourControl?: true;
+  /** "~ or a creature it's paired with" (Donna Noble, CR 702.95b): the engine's `selfOrPaired`. */
+  readonly selfOrPaired?: true;
   /** "that was dealt damage this turn" (Bitter Downfall, CR 120.3): the permanent has been dealt damage this turn (the engine's `dealtDamageThisTurn`). */
   readonly dealtDamageThisTurn?: true;
   /** "a creature dealt damage by ~ this turn" (Vampiric Dragon, CR 120.3): the permanent was dealt damage this turn by the source of the ability (the engine's `dealtDamageBySourceThisTurn`). */
@@ -1170,6 +1172,8 @@ export type IrAmount =
       readonly what:
         | 'sacrificed'
         | 'destroyed'
+        // Out of Time (CR 702.26a): "for each creature that phased out this way".
+        | 'phasedOutCreatures'
         | 'destroyedOwnNontoken'
         | 'destroyedOwnCreatures'
         | 'destroyedNontokenCreatures'
@@ -2402,6 +2406,11 @@ export interface IrToken extends IrNode {
    */
   readonly copyName?: string;
   /**
+   * "..., except it's a legendary Alien named Prisoner Zero" (The Eleventh Hour, CR 707.9b): with `copyOf` and `copyName`, the copy is legendary and has exactly this subtype
+   * (the engine's `copyOf.legendary` and `copyOf.setSubtypes`).
+   */
+  readonly copyLegendaryOnly?: string;
+  /**
    * "..., except they have \"When ~ enters, it fights up to one target creature you don't control.\"" (Aggressive Biomancy, CR 707.9b): with `copyOf`, the abilities in quotes the
    * copies have besides the ones they copy, part of their copiable values (the engine's `copyOf.abilities`).
    */
@@ -2792,6 +2801,12 @@ export interface IrTrigger extends IrNode {
   readonly exceptFirstInDrawStep?: true;
   /** "... draws your first card during each of your draw steps" (CR 504.1, Wiretapping): the engine's `drawn` trigger `firstInDrawStep`. */
   readonly firstInDrawStep?: true;
+  /** 'becomesUntapped' (The Ninth Doctor, CR 502.3): "during your untap step". */
+  readonly untapStep?: true;
+  /** 'drawn', 'lifeGained' (Wedding Ring): "who controls an artifact named ~ ... during their turn". */
+  readonly actorControlsNamedSelf?: true;
+  /** 'exiledBatch' (The War Doctor, CR 406.1): any other card put into exile from anywhere. */
+  readonly otherCards?: true;
   /** 'cast': only the first spell of the kind the subject names that the actor casts each turn ("your first instant or sorcery spell each turn", CR 601.2i). */
   readonly firstOfKind?: true;
   /** 'cast': only the nth (2 or more) spell of the kind the subject names that the actor casts each turn ("your fourth noncreature spell each turn", CR 601.2i). */
@@ -3638,6 +3653,8 @@ export type IrStaticEffect =
    */
   | {
       readonly kind: 'grantActivatedAbilitiesOfLinkedExile';
+      /** "has all activated and triggered abilities of the exiled card" (Idris, CR 613.1f). */
+      readonly triggered?: true;
       readonly from: IrFilter;
       /** Trazyn the Infinite: the cards are those of the controller's graveyard, not the exiled ones. */
       readonly yourGraveyard?: true;

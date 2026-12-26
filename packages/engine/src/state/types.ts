@@ -227,6 +227,8 @@ export interface GameObject {
   readonly phasedUntil?: ObjectId;
   /** "Tap that creature as it phases in this way" (Oubliette): the permanent is tapped as it phases in. Only with `phasedUntil`. */
   readonly phasesInTapped?: true;
+  /** The Pandorica: `phasedUntil` holds only while that permanent stays tapped on the battlefield. Only with `phasedUntil`. */
+  readonly phasedWhileTapped?: true;
   /**
    * The level of the permanent (CR 716.2a-d, D-235): a designation, set by "[Cost]: Level N"; absent means level 1 (CR 716.2d). It is not a copiable value and stays as long as the
    * object does (it is a new object, at level 1, when it changes zones, CR 400.7).
@@ -353,6 +355,11 @@ export interface GameObject {
    * itself is 0. Present only when X was at least 1; absent for a permanent that was not cast, for one cast with X 0 and for a token (CR 107.3g).
    */
   readonly castX?: number;
+  /**
+   * The toughness of the creature sacrificed for the emerge cost of the spell this permanent came from (CR 702.119a, 608.2h: "if this creature's emerge cost was paid ... the sacrificed
+   * creature's toughness"). Absent for a permanent that did not come from a spell cast for an emerge cost.
+   */
+  readonly emergeToughness?: number;
   /**
    * The colors of the mana spent to cast the spell this permanent came from (CR 400.7d, 601.2h: "unless {U} was spent to cast it" reads it), in the order W, U, B, R, G. Present only
    * when mana of at least one color was spent; absent for a permanent that was not cast, for one that came from a copy of a spell (CR 707.10) and for a token.
@@ -795,6 +802,8 @@ export interface StackData {
    * cost, and it is the permanent sacrificed as the cost is paid (CR 601.2h). Absent until the choice is made, and for a spell not cast for an emerge cost.
    */
   readonly emergeSacrifice?: ObjectId;
+  /** The toughness of the creature sacrificed for the emerge cost, as it last was on the battlefield (CR 702.119a, 608.2h: Adipose Offspring). Absent until it is sacrificed. */
+  readonly emergeToughness?: number;
   /** The permanent chosen to be sacrificed for the offering of the spell (CR 702.48a, 702.48b): its mana cost is taken off the total cost and it is sacrificed as the cost is paid. Absent until chosen, and when none is. */
   readonly offeringSacrifice?: ObjectId;
   /**
@@ -1365,6 +1374,11 @@ export interface TurnState {
    * the phase after that one, and an effect that adds a phase "after this phase" in the added one adds it after the added one.
    */
   readonly addedAfter?: PhaseId;
+  /**
+   * Upkeep steps added after the upkeep step that is going on, not begun yet (CR 500.9, The Ninth Doctor: "you get an additional upkeep step after this step"): as an upkeep step
+   * ends, another begins while this is above zero. Absent when none is waiting.
+   */
+  readonly extraUpkeeps?: number;
   /** Present while an added phase with `upkeepOnly` goes on (CR 500.10, 500.11): its draw step is skipped, so the phase ends with its upkeep step. */
   readonly upkeepOnly?: true;
   /**
@@ -3905,6 +3919,8 @@ export interface ThisWayCounts {
   readonly exiledNonland?: number;
   /** The cards a `moveToZone` of a `choose` selector really put from a graveyard onto the battlefield (CR 608.2c: "for each card returned this way"). */
   readonly returned?: number;
+  /** The creatures a `phaseOut` phased out directly (Out of Time: "for each creature that phased out this way", CR 702.26a, 608.2c); left out until there is one. */
+  readonly phasedOutCreatures?: number;
   /** The nontoken creatures the controller of the effect controlled that a `destroy` destroyed (D-230). */
   readonly destroyedOwnNontoken?: number;
   /** The creatures, tokens included, the controller of the effect controlled that a `destroy` destroyed (CR 701.8, 608.2h: "the number of creatures you controlled that were destroyed this way"). */
@@ -4369,6 +4385,8 @@ export type ContinuousChange =
   | { readonly kind: 'playerCantCastSpells'; readonly spellTypes?: readonly CardType[] }
   /** The players of the effect can't gain life until the effect ends (`playerCantGainLife`, CR 119.7): read by `cannotGainLife`. */
   | { readonly kind: 'playerCantGainLife' }
+  /** The players of the effect can't lose life, lose the game or win it, as `what` says, until the effect ends (`playerCantLose`): read by `hasCantLose`. */
+  | { readonly kind: 'playerCantLose'; readonly what: readonly ('life' | 'game' | 'win')[] }
   /** The players of the effect have no maximum hand size until the effect ends (`noMaxHandSizeUntilYourNextTurn`, CR 402.2, 514.1): read by `maximumHandSizeOf`, ordered by the effect's timestamp (CR 613.11). */
   | { readonly kind: 'playerNoMaxHandSize' }
   /**

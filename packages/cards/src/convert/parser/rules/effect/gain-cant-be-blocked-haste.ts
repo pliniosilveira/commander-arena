@@ -93,7 +93,53 @@ export const EFFECT_GAIN_KEYWORD_TARGETS_CANT_BE_BLOCKED_HASTE = defineRule<Clau
   },
 });
 
+const THOSE_RULE = 'effect.restrict-those-except-haste';
+
+/**
+ * `effect.restrict-those-except-haste`: "They can't be blocked this turn except by creatures with haste." (Run for Your Life; CR 509.1b, 611.2c, 702.10): the second sentence
+ * after the targets were given haste. The same restriction as above, on the creatures the earlier sentence named. Only the words "creatures with haste".
+ */
+export const EFFECT_RESTRICT_THOSE_EXCEPT_HASTE = defineRule<Clauses>({
+  id: THOSE_RULE,
+  family: 'effect',
+  leading: ['they'],
+  cites: ['CR 509.1b (Declare Blockers Step)', 'CR 702.10 (Haste)', 'CR 514.2 (Cleanup Step)'],
+  examples: [
+    "They can't be blocked this turn except by creatures with haste",
+    'They can’t be blocked this turn except by creatures with haste',
+  ],
+  rejects: [
+    "They can't be blocked this turn except by creatures with flying",
+    "They can't be blocked except by creatures with haste",
+    "They can't be blocked this turn except by creatures with haste and draw a card",
+    "It can't be blocked this turn except by creatures with haste",
+  ],
+  parse: (ctx, pos) => {
+    const subject = family<IrNoun>('noun', { only: ['noun.they'] })(ctx, pos);
+    if (!subject.ok) return subject;
+    const blocked = spanned(
+      pattern(/ can['’]t be blocked this turn except by creatures with haste(?![\p{L}\p{N}])/iu),
+    )(ctx, subject.pos);
+    if (!blocked.ok) return blocked;
+    const { span } = blocked.value;
+    const restriction: IrArg = {
+      kind: 'restrictionKind',
+      restriction: 'cantBeBlocked',
+      blockers: { types: ['creature'], notKeywords: ['haste'], raw: 'creatures with haste' },
+      span,
+      rule: THOSE_RULE,
+    };
+    const forTurn: IrDuration = { kind: 'duration', scope: 'thisTurn', span, rule: THOSE_RULE };
+    const restrict = {
+      ...makeClause(THOSE_RULE, 'restrict', { objects: subject.value, restriction }, span),
+      duration: forTurn,
+    };
+    return { ok: true, value: [restrict], pos: blocked.pos };
+  },
+});
+
 /** Quiet: a line this rule does not read stops where it always did. */
 export const GAIN_CANT_BE_BLOCKED_HASTE_EFFECT_RULES = [
   quietly(EFFECT_GAIN_KEYWORD_TARGETS_CANT_BE_BLOCKED_HASTE),
+  quietly(EFFECT_RESTRICT_THOSE_EXCEPT_HASTE),
 ];

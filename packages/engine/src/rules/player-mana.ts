@@ -15,7 +15,7 @@ import type { ManaColor, ManaObject } from '../mana/types';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, getSeat, loseLifeBy, patchSeat } from '../state/ops';
 import type { ChosenTarget, GameState } from '../state/types';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -80,7 +80,7 @@ export function playerManaGrants(state: GameState, seat: SeatId): readonly Playe
 
 /** Whether the player could pay the life of the grant now (CR 118.3, 119.4: a player can't pay more life than they have; a locked life total pays none). */
 export function canPayGrantLife(state: GameState, seat: SeatId, grant: PlayerManaGrant): boolean {
-  return !lifeTotalIsLocked(state, seat) && getSeat(state, seat).life >= grant.life;
+  return !lifeLossIsLocked(state, seat) && getSeat(state, seat).life >= grant.life;
 }
 
 /** The grants that can be activated now, for the legal actions. */
@@ -94,7 +94,7 @@ export function activatablePlayerMana(state: GameState, seat: SeatId): readonly 
  */
 export function playerManaSources(state: GameState, seat: SeatId): PaymentSource[] {
   const grants = playerManaGrants(state, seat);
-  if (grants.length === 0 || lifeTotalIsLocked(state, seat)) return [];
+  if (grants.length === 0 || lifeLossIsLocked(state, seat)) return [];
   const out: PaymentSource[] = [];
   const spare = Math.max(0, getSeat(state, seat).life - 1);
   for (const g of grants) {

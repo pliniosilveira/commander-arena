@@ -3840,6 +3840,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   sacrificed: 'a sacrifice effect',
   sacrificedOwn: 'a sacrifice effect',
   destroyed: 'a destroy effect',
+  phasedOutCreatures: 'a phaseOut effect',
   destroyedOwnNontoken: 'a destroy effect',
   destroyedOwnCreatures: 'a destroy effect',
   destroyedNontokenCreatures: 'a destroy effect',
@@ -3916,6 +3917,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'destroyedCreaturesOfAffected',
     ];
   if (e?.kind === 'exileOwnGraveyardCard') return ['exiledNonland'];
+  if (e?.kind === 'phaseOut') return ['phasedOutCreatures'];
   if (e?.kind === 'eachPlayerMayPutFromHand') return ['playersPut'];
   if (
     e?.kind === 'moveToZone' &&
@@ -5092,6 +5094,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'conspirePaid':
       // CR 702.78a (Conspire): the conspire costs paid for the spell; the keyword expands to the ability that reads it.
       break;
+    case 'emergeSacrificedToughness':
+      // CR 702.119a (Adipose Offspring): no extra fields.
+      break;
     case 'sacrificedAsCost':
       // D-491 (CR 118.8): what the spell sacrificed for its additional cost; the face is checked as a whole (`checkSacrificedAsCost`: only a spell's own cast trigger and text).
       break;
@@ -5729,15 +5734,8 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
-  // CR 607.2a, 202.3, 604.3 (Living Lore): "the exiled card's mana value": a characteristic-defining ability's amount only.
+  // CR 607.2a, 202.3 (Living Lore's characteristic-defining ability, and Idris's "+X/+X, where X is the exiled card's mana value").
   if (amount?.kind === 'linkedExileManaValue') {
-    if (plain) {
-      issue(
-        out,
-        path,
-        'a linked exile mana value is the amount of a characteristic-defining ability',
-      );
-    }
     return;
   }
   // CR 607.2a, 613.4c (Drach'Nyen): "the exiled card's power": plain (+X/+X) only.
@@ -7363,6 +7361,9 @@ export function checkCondition(
       if (Object.keys(c).some((key) => key !== 'kind')) {
         issue(out, path, 'the cast-another-spell-of-the-same-name condition has no extra fields');
       }
+      break;
+    case 'emergeCostPaid':
+      // Adipose Offspring (CR 702.119a): no extra fields.
       break;
     case 'manaColorSpent':
       // Patagia Viper (CR 601.2h): one of the five colors.
@@ -9184,6 +9185,22 @@ function checkCopyExceptions(
   }
   if (spec.noManaCost !== undefined && spec.noManaCost !== true) {
     issue(out, `${path}.noManaCost`, 'noManaCost must be true when present');
+  }
+  // The Eleventh Hour: "except it's a legendary Alien": exactly these subtypes, and the supertype.
+  if (spec.setSubtypes !== undefined) {
+    if (!Array.isArray(spec.setSubtypes) || spec.setSubtypes.length === 0) {
+      issue(out, `${path}.setSubtypes`, 'setSubtypes is a non-empty list of subtypes');
+    }
+    if (spec.addSubtypes !== undefined || spec.setCreatureTypes !== undefined) {
+      issue(
+        out,
+        `${path}.setSubtypes`,
+        'setSubtypes gives all the subtypes, with no other change of them',
+      );
+    }
+  }
+  if (spec.legendary !== undefined && (spec.legendary !== true || spec.notLegendary === true)) {
+    issue(out, `${path}.legendary`, 'legendary must be true when present, without notLegendary');
   }
   // Galadriel group 3: "except it's not legendary and its starting loyalty is 1".
   if (spec.notLegendary !== undefined && spec.notLegendary !== true) {
@@ -12033,6 +12050,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'playerCantLose': {
+      // CR 101.2 (Everybody Lives!): players named by a selector, one or more of life, game and win, until end of turn.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'a player is restricted until end of turn only');
+      }
+      if (!Array.isArray(e.what) || e.what.length === 0) {
+        issue(out, `${path}.what`, 'needs at least one of life, game and win');
+      } else {
+        checkEnumList(out, `${path}.what`, e.what, ['life', 'game', 'win'], 'restriction');
+      }
+      break;
+    }
     case 'playerCantGainLife':
       // CR 119.7: the players named can't gain life for the rest of the turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
@@ -16362,8 +16392,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'phaseOut':
       // CR 702.26 (D-234): the permanents an object selector names phase out.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
-      if (e.until !== undefined && (e.until !== 'sourceLeaves' || scope.owner !== 'ability')) {
-        issue(out, `${path}.until`, "until is 'sourceLeaves' in an ability of a permanent");
+      if (
+        e.until !== undefined &&
+        ((e.until !== 'sourceLeaves' && e.until !== 'whileSourceTapped') ||
+          scope.owner !== 'ability')
+      ) {
+        issue(
+          out,
+          `${path}.until`,
+          "until is 'sourceLeaves' or 'whileSourceTapped' in an ability of a permanent",
+        );
       }
       if (
         e.tappedWhenPhasedIn !== undefined &&
@@ -16371,6 +16409,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       ) {
         issue(out, `${path}.tappedWhenPhasedIn`, 'tappedWhenPhasedIn is true, with until');
       }
+      break;
+    case 'phaseIn':
+      // The Pandorica (CR 702.26c): the permanents a delayed ability was made about.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       break;
     case 'becomeCopyOfCard':
       // D-232: the cards a `leftGraveyard` trigger is about, one of which the permanents become a copy of until end of turn.

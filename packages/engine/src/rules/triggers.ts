@@ -70,7 +70,7 @@ import { findMonarchTriggers } from './monarch';
 import { findRadTriggers } from './rad';
 import { findRingTriggers } from './ring';
 import { chaptersReached, loreChange, readAheadBlocks } from './saga';
-import { matchesFilter, type SelectContext } from './select';
+import { countMatching, matchesFilter, type SelectContext } from './select';
 import { objectOrLki } from './source-info';
 import { findSpeedTriggers } from './speed';
 import { findStateTriggers } from './state-triggers';
@@ -956,11 +956,20 @@ function occurrences(
       return event.kind === 'commanderMovedToCommandZone'
         ? [{ subject: null, seat: state.cards[event.card]?.owner ?? null }]
         : [];
+    case 'phasedOutBatch':
+      // CR 702.26, 603.2c: each permanent that phased out; `findTriggers` keeps the first.
+      return event.kind === 'phasedOut'
+        ? event.objects.map((card) => ({ subject: null, seat: null, card }))
+        : [];
     case 'exiledBatch': {
       // CR 603.2c, 400.7, 406.1 (Hero of Bretagard, Ranar the Ever-Watchful): a card put into exile from its owner's hand, and a permanent a spell or ability exiled from the battlefield (the seat
       // is the controller of that spell or ability). Every one is an occurrence; `findTriggers` keeps the first and counts them all.
       if (event.kind !== 'zoneChanged' || event.toZone !== 'exile' || event.component === true) {
         return [];
+      }
+      // The War Doctor (CR 406.1): any card, from anywhere.
+      if (trigger.otherCards === true) {
+        return event.card === null ? [] : [{ subject: null, seat: null, card: event.to }];
       }
       if (trigger.fromYourHand === true && event.fromZone === 'hand' && event.card !== null) {
         return [{ subject: null, seat: state.cards[event.card]?.owner ?? null, card: event.to }];
@@ -1585,6 +1594,28 @@ function attacksAt(
   );
 }
 
+/** Wedding Ring: "during their turn" and "an opponent who controls an artifact named ~", of the player of a `drawn` or `lifeGained` event. */
+function actorQualifies(
+  state: GameState,
+  trigger: Extract<Trigger, { kind: 'drawn' | 'lifeGained' }>,
+  seat: SeatId | null,
+  candidate: Candidate,
+): boolean {
+  if (trigger.duringTheirTurn !== true && trigger.actorControls === undefined) return true;
+  if (seat === null || (trigger.duringTheirTurn === true && state.turn.activeSeat !== seat)) {
+    return false;
+  }
+  const filter = trigger.actorControls;
+  return (
+    filter === undefined ||
+    countMatching(
+      state,
+      { ...filter, controller: 'you' },
+      { controller: seat, source: candidate.id },
+    ) > 0
+  );
+}
+
 function matches(
   state: GameState,
   trigger: Trigger,
@@ -1658,8 +1689,11 @@ function matches(
     }
     case 'exiledFromLibraryOrGraveyard':
     case 'commanderToCommandZone':
-    case 'exiledBatch':
       return occ.seat === candidate.controller;
+    case 'exiledBatch':
+      return trigger.otherCards === true || occ.seat === candidate.controller;
+    case 'phasedOutBatch':
+      return occ.card !== candidate.id;
     case 'gainsControlOfThis':
       // CR 603.2 (Risky Move): the permanent with the ability, now under the control of the controller of the ability.
       return subject?.id === candidate.id && occ.seat === candidate.controller;
@@ -1822,6 +1856,14 @@ function matches(
       return matchesWhat(state, trigger.what, subject, candidate);
     }
     case 'becomesUntapped':
+      // CR 502.3 (The Ninth Doctor): "during your untap step".
+      if (
+        trigger.untapStep === true &&
+        !(state.turn.step === 'untap' && state.turn.activeSeat === candidate.controller)
+      ) {
+        return false;
+      }
+      return matchesWhat(state, trigger.what, subject, candidate);
     case 'becomesMonstrous':
     case 'becomesRenowned':
     case 'becomesCrewed':
@@ -1967,6 +2009,9 @@ function matches(
       return true;
     case 'lifeGained':
     case 'investigated':
+      if (trigger.kind === 'lifeGained' && !actorQualifies(state, trigger, occ.seat, candidate)) {
+        return false;
+      }
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       return trigger.firstEachTurn !== true || occ.gainNth === 1;
@@ -2246,6 +2291,7 @@ function matches(
       }
       return trigger.whose === 'each' || occ.seat !== candidate.controller;
     case 'drawn':
+      if (!actorQualifies(state, trigger, occ.seat, candidate)) return false;
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       // CR 303.4m, 121.1, 603.2 (Curse of Fool's Wisdom): "Whenever enchanted player draws a card": the player this Aura is attached to; attached to no player, no trigger.
@@ -2422,6 +2468,8 @@ function isRelevant(event: GameEvent): boolean {
   switch (event.kind) {
     case 'permanentLeftGame':
       return true; // CR 603.6c: a permanent left the game with its owner
+    case 'phasedOut':
+      return true; // CR 702.26, 603.2 (The War Doctor): "whenever one or more other permanents phase out"
     case 'zoneChanged':
       // Entering (CR 603.6a) or leaving (CR 603.6c) the battlefield; D-229: leaving a graveyard, or exiled from a library or a graveyard.
       return (
@@ -2429,6 +2477,8 @@ function isRelevant(event: GameEvent): boolean {
         event.fromZone === 'battlefield' ||
         (event.fromZone === 'graveyard' && event.toZone !== 'graveyard') ||
         (event.toZone === 'exile' && event.fromZone === 'library') ||
+        // CR 406.1 (The War Doctor): a card put into exile from anywhere, the stack too.
+        (event.toZone === 'exile' && event.fromZone === 'stack') ||
         // CR 603.2c (Hero of Bretagard): a card put into exile from a hand.
         (event.toZone === 'exile' && event.fromZone === 'hand') ||
         // CR 603.2 (Skola Grovedancer): a card put into a graveyard from anywhere.
@@ -2929,6 +2979,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             (ability.trigger.kind === 'leftGraveyard' && ability.trigger.each !== true) ||
             ability.trigger.kind === 'exiledFromLibraryOrGraveyard' ||
             ability.trigger.kind === 'exiledBatch' ||
+            ability.trigger.kind === 'phasedOutBatch' ||
             (ability.trigger.kind === 'putIntoGraveyard' && ability.trigger.batch === true)
           ) {
             const key = `${id}:${index}`;

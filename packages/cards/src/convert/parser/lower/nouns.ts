@@ -211,6 +211,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:enteredThisTurn',
   'selector:notEnteredThisTurn',
   'selector:enteredUnderYourControl',
+  'selector:selfOrPaired',
   'selector:dealtDamageThisTurn',
   'selector:dealtDamageBySourceThisTurn',
   'selector:dealtDamageThisTurnBy',
@@ -619,6 +620,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:enteredThisTurn');
     if (filter.enteredUnderYourControl === true) parts.push('selector:enteredUnderYourControl');
+  }
+  // Donna Noble: "~ or a creature it's paired with" (CR 702.95b).
+  if (filter.selfOrPaired === true) {
+    if (inner) return bad([]);
+    parts.push('selector:selfOrPaired');
   }
   // Let the Galaxy Burn: "that didn't enter this turn" (CR 400.7), read where the filter is matched against the game.
   if (filter.notEnteredThisTurn === true) {
@@ -1114,6 +1120,7 @@ function lowerFilterAt(
     ...(filter.activatedThisTurn === true ? { activatedThisTurn: true as const } : {}),
     ...(filter.notEnteredThisTurn === true ? { notEnteredThisTurn: true as const } : {}),
     ...(filter.enteredUnderYourControl === true ? { enteredUnderYourControl: true as const } : {}),
+    ...(filter.selfOrPaired === true ? { selfOrPaired: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
     ...(filter.dealtDamageBySourceThisTurn === true
       ? { dealtDamageBySourceThisTurn: true as const }
@@ -2781,7 +2788,7 @@ function selectorOf(
       void _t;
       eachNoun = { ...eachNoun, filter: rest };
     }
-    // "Destroy each nonland permanent with mana value equal to the number of charge counters on ~" (Blast Zone, CR 202.3, 122.1, 113.7a): the exact mana value is the counters of that
+    // "Destroy each nonland permanent with mana value (less than or) equal to the number of charge counters on ~" (Blast Zone, The Moment, CR 202.3, 122.1, 113.7a): the mana value is compared with the counters of that
     // kind on the permanent with the ability, as it is or as it last was (it is sacrificed as a cost); no other amount is the limit of a group.
     let eachExact = false;
     const eachAmount = noun.filter.manaValueAtMostAmount;
@@ -2796,13 +2803,12 @@ function selectorOf(
         eachAmount.kind !== 'countersOn' ||
         eachAmount.of.det !== 'self' ||
         eachAmount.counter === undefined ||
-        noun.filter.manaValueExact !== true ||
         eachLimit !== undefined
       ) {
         return failure(noun, []);
       }
       eachLimit = { kind: 'countersOn', of: { kind: 'this' }, counter: eachAmount.counter };
-      eachExact = true;
+      eachExact = noun.filter.manaValueExact === true;
       const { manaValueAtMostAmount: _amount, manaValueExact: _exact, ...rest } = eachNoun.filter;
       void _amount;
       void _exact;

@@ -152,6 +152,11 @@ export function lowerCopyToken(
     if (token.copyName.includes('~') && ctx.selfName === '') return { ok: false, needs: [], ...at };
     exceptions = { ...exceptions, setName: token.copyName.split('~').join(ctx.selfName) };
   }
+  if (token.copyLegendaryOnly !== undefined) {
+    const missing = missingFeatures(['token:copyExceptions']);
+    if (missing.length > 0) return { ok: false, needs: missing, ...at };
+    exceptions = { ...exceptions, legendary: true, setSubtypes: [token.copyLegendaryOnly] };
+  }
   // "..., except it's not legendary and its starting loyalty is 1" (Galadriel deck group 3, CR 707.9b, 205.4a, 306.5b): the supertype and the loyalty of the copy.
   if (token.copyNotLegendary === true || token.copyStartingLoyalty !== undefined) {
     const missing = missingFeatures(['token:copyExceptions']);

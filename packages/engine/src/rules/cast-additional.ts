@@ -370,6 +370,14 @@ function sacrificeChosen(
     purpose: 'sacrifice',
     automatic,
   });
+  // CR 702.119a, 608.2h (Emerge): the toughness of the creature as it last was on the battlefield, which the permanent remembers.
+  const emergeId = state.objects[casting.object]?.stack?.emergeSacrifice;
+  const emerged =
+    casting.activation === null && emergeId !== undefined && chosen.includes(emergeId)
+      ? next.objects[emergeId]
+      : undefined;
+  const emergeToughness =
+    emerged === undefined ? undefined : (derive(next, emerged).toughness ?? 0);
   // D-283 (CR 603.10a): permanents sacrificed together keep the last-known information recorded before the first leaves.
   next = recordObjectsTogether(next, chosen);
   for (const id of chosen) {
@@ -381,7 +389,13 @@ function sacrificeChosen(
   // CR 118.8, 608.2h, 113.7a ("the sacrificed creature's power"): the spell remembers what was sacrificed for it, which `sacrificedCost` reads from last-known information.
   const stack = next.objects[casting.object]?.stack;
   if (stack !== undefined && stack !== null && casting.activation === null) {
-    next = patchObject(next, casting.object, { stack: { ...stack, sacrificedAsCost: chosen } });
+    next = patchObject(next, casting.object, {
+      stack: {
+        ...stack,
+        sacrificedAsCost: chosen,
+        ...(emergeToughness === undefined ? {} : { emergeToughness }),
+      },
+    });
   }
   return payOptionalSacrifice(next, events, finish);
 }

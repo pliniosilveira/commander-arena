@@ -91,6 +91,7 @@ type StateAmount = Extract<
       | 'greatestManaValueCast'
       | 'cardsToGraveyardThisTurn'
       | 'sacrificedAsCost'
+      | 'emergeSacrificedToughness'
       | 'casualtyPaid'
       | 'conspirePaid'
       | 'tappedAsCostPower'
@@ -208,6 +209,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'greatestManaValueCast' ||
     amount.kind === 'cardsToGraveyardThisTurn' ||
     amount.kind === 'sacrificedAsCost' ||
+    amount.kind === 'emergeSacrificedToughness' ||
     amount.kind === 'casualtyPaid' ||
     amount.kind === 'conspirePaid' ||
     amount.kind === 'tappedAsCostPower' ||
@@ -1234,6 +1236,11 @@ export function stateAmountOf(
     case 'countersRemovedAsCost':
       // CR 602.2b, 608.2h: the counters the cost of the ability that is resolving took off its source, as it was paid.
       return ctx.costCountersRemoved ?? 0;
+    case 'emergeSacrificedToughness': {
+      // CR 702.119a, 608.2h (Adipose Offspring): the toughness of the creature sacrificed for the emerge cost, which the permanent remembers.
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return source?.emergeToughness ?? source?.stack?.emergeToughness ?? 0;
+    }
     case 'sacrificedAsCost': {
       // CR 602.2b, 701.21a (D-584): "for each artifact sacrificed this way" in an activated ability whose cost sacrificed one or more permanents: the ability on the stack carries
       // them, and its resolution reads them (`ResolutionContext.costSacrificed`, which an ability without such a cost does not have).

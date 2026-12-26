@@ -926,6 +926,11 @@ export type Amount =
    */
   | { readonly kind: 'sacrificedAsCost' }
   /**
+   * "The sacrificed creature's toughness" of an emerge cost (Adipose Offspring; CR 702.119a, 608.2h): the toughness the creature had as it was sacrificed to cast the permanent
+   * the ability is on; 0 when its emerge cost was not paid.
+   */
+  | { readonly kind: 'emergeSacrificedToughness' }
+  /**
    * CR 702.153a (Casualty): the number of creatures sacrificed for the casualty cost of the spell the effect belongs to (one for each instance that was paid), read from the spell on the
    * stack or from its last-known information once it has left (CR 113.7a). 0 when none was. Only in the abilities of a spell that name `castSpell` with `self`.
    */
@@ -962,6 +967,8 @@ export type ThisWayKind =
   | 'sacrificedOwn'
   | 'destroyed'
   // D-230: "for each nontoken creature you controlled that was destroyed this way" (Ceaseless Conflict): the creatures the controller of the effect controlled as they were destroyed.
+  // CR 702.26a, 608.2c (Out of Time): "for each creature that phased out this way": the creatures a `phaseOut` of this resolution phased out directly (not what phased out indirectly with them).
+  | 'phasedOutCreatures'
   | 'destroyedOwnNontoken'
   // CR 701.8, 608.2h (Kaya's Wrath): "the number of creatures you controlled that were destroyed this way": the creatures the controller of the effect controlled as they were destroyed, tokens included.
   | 'destroyedOwnCreatures'
@@ -1667,6 +1674,10 @@ export interface ObjectFilter {
    * who controls the ability (who controlled it as it entered, not who controls it now). Needs `enteredThisTurn`.
    */
   readonly enteredUnderYourControl?: true;
+  /**
+   * "~ or a creature it's paired with" (Donna Noble; CR 702.95b): the permanent is the source of the ability or the creature paired with it now. Not in a static ability.
+   */
+  readonly selfOrPaired?: true;
   /**
    * "Destroy target creature that was dealt damage this turn", "~ costs {3} less to cast if it targets a creature that was dealt damage this turn" (Bitter Downfall, CR 120.3, 400.7): the
    * permanent has been dealt damage this turn (any source, any kind, damage that was prevented excluded) and is still the same object. Read from the turn log where the filter is matched
@@ -2556,7 +2567,7 @@ export type ObjectRef =
        * Surge to Victory's delayed ability is about the card it exiled, `exile`. `graveyard` and `stack` (Endless Detour: the owner of a card of a graveyard or of a spell chooses where it goes) name
        * the object the effect was about where it is as the effect runs.
        */
-      readonly zone?: 'exile' | 'library' | 'graveyard' | 'stack';
+      readonly zone?: 'exile' | 'library' | 'graveyard' | 'stack' | 'phased';
     }
   /**
    * "That creature", "it" for the permanent an earlier `sacrifice` effect of the same resolution sacrificed (D-177, CR 701.21, 603.12, 608.2h): in
@@ -4178,6 +4189,13 @@ export type TokenSpec =
        * the counters its own abilities give it. A replacement effect of its entry, so no copy of the token has it (it is not a copiable value). `count` is at least 1.
        */
       readonly entersWithCounters?: { readonly counter: string; readonly count: number };
+      /**
+       * "..., except it's a legendary Alien" (The Eleventh Hour; CR 707.9b, 205.3, 205.4a): the copy has exactly these subtypes, of every card type it keeps, so it loses its other
+       * subtypes (Human, Vehicle). Never empty, and not with `addSubtypes` or `setCreatureTypes`.
+       */
+      readonly setSubtypes?: readonly Subtype[];
+      /** "..., except it's a legendary ..." (CR 707.9b, 205.4a): the copy has the supertype legendary besides the ones it copies. Only `true`; not with `notLegendary`. */
+      readonly legendary?: true;
       /** "... and it has \"When this token leaves the battlefield, return the exiled card to its owner's graveyard\"" (D-230, CR 707.9b): the abilities the token has besides the ones it copies. */
       readonly abilities?: readonly Ability[];
       /**
@@ -5941,10 +5959,16 @@ export type Effect =
        * as the permanent with the ability leaves the battlefield (immediately after, as the second one-shot effect of CR 610.3 does), with what phased out indirectly with them. An ability
        * of a permanent only. Nothing phases out when the permanent has already left the battlefield as the effect resolves.
        */
-      readonly until?: 'sourceLeaves';
+      readonly until?: 'sourceLeaves' | 'whileSourceTapped';
       /** "Tap that creature as it phases in this way" (Oubliette): each permanent is tapped as it phases in. Only with `until`. */
       readonly tappedWhenPhasedIn?: true;
     }
+  /**
+   * "That permanent phases in" (The Pandorica, CR 702.26, 603.7): each phased-out permanent `objects` names phases in, with what phased out indirectly with it. Made by the delayed
+   * abilities of a `phaseOut` `until` `whileSourceTapped` ("It can't phase in for as long as ~ remains tapped. When ~ becomes untapped or leaves the battlefield, that permanent
+   * phases in."): it can't phase in while the permanent with the ability stays tapped on the battlefield.
+   */
+  | { readonly kind: 'phaseIn'; readonly objects: ObjectSelector }
   /**
    * "..., then you may have this creature become a copy of an artifact or creature card from among those cards until end of turn" (Spirit of Resilience; CR 707.2, 613.2a,
    * 400.7, D-232): the cards that made the trigger trigger ("Whenever one or more cards leave your graveyard": those cards, as they are in the zones they went to) that have one
@@ -6040,6 +6064,11 @@ export type Effect =
        * get"). Also in a triggered ability of combat damage (`dealsCombatDamage`), which resolves in the combat phase.
        */
       readonly upkeepOnly?: true;
+      /**
+       * "You get an additional upkeep step after this step." (The Ninth Doctor; CR 500.9, 500.10a): with `upkeepOnly`, resolving in an upkeep step, the added upkeep step comes
+       * right after it, before the draw step.
+       */
+      readonly afterStep?: true;
       /** "That many": how many phases are added, worked out as the effect resolves (each one directly after this phase, CR 500.8). One when absent; nothing for 0 or less. */
       readonly count?: Amount;
     }
@@ -8663,6 +8692,16 @@ export type Effect =
    * `duration` is `untilEndOfTurn`.
    */
   | {
+      readonly kind: 'playerCantLose';
+      /**
+       * "Players can't lose life this turn and players can't lose the game or win the game this turn" (Everybody Lives!; CR 101.2, 104.2b, 104.3, 119.8): what the players named
+       * can't do until end of turn. A player who is the last one left still wins (CR 104.2a), and a player may still concede (CR 104.3a).
+       */
+      readonly player: PlayerSelector;
+      readonly what: readonly ('life' | 'game' | 'win')[];
+      readonly duration: 'untilEndOfTurn';
+    }
+  | {
       readonly kind: 'playerCantGainLife';
       readonly player: PlayerSelector;
       readonly duration: 'untilEndOfTurn';
@@ -11171,6 +11210,10 @@ export type Trigger =
        * draw step, whether or not it is the turn-based one. Not with `nth` or `exceptFirstInDrawStep`.
        */
       readonly firstInDrawStep?: true;
+      /** "... during their turn" (Wedding Ring): only a draw made while the player who draws is the active player. */
+      readonly duringTheirTurn?: true;
+      /** "An opponent who controls an artifact named ~ draws a card" (Wedding Ring): the player who draws controls at least one permanent matching this. */
+      readonly actorControls?: ObjectFilter;
     }
   /**
    * "Whenever [a creature] deals combat damage [to a player | to a creature]" (CR 120.2a, 510.2, 603.2,
@@ -11515,7 +11558,12 @@ export type Trigger =
    * "Whenever this artifact becomes untapped" (CR 701.26a, 603.2e, D-206): a permanent that untaps, in the untap step or by an effect. A permanent that a
    * stun counter keeps tapped (CR 122.1d) does not untap, so it triggers nothing; a permanent that enters untapped does not "become" untapped.
    */
-  | { readonly kind: 'becomesUntapped'; readonly what: TriggerSubject }
+  | {
+      readonly kind: 'becomesUntapped';
+      readonly what: TriggerSubject;
+      /** "... during your untap step" (The Ninth Doctor; CR 502.3): only as it untaps in the untap step of the controller of the ability. */
+      readonly untapStep?: true;
+    }
   /**
    * "When this creature becomes monstrous" (CR 701.37a, 701.37b, 603.2): a permanent that becomes monstrous by the monstrosity action (the event `becameMonstrous`); it triggers
    * once each time, and a permanent that is monstrous already does nothing when told to become monstrous, so it triggers nothing.
@@ -11759,7 +11807,17 @@ export type Trigger =
       readonly kind: 'exiledBatch';
       readonly fromYourHand?: true;
       readonly permanentsByYou?: true;
+      /**
+       * "Whenever one or more other cards are put into exile from anywhere" (The War Doctor; CR 603.2c, 406.1): every card, of any player, put into exile from any zone, once
+       * for the events. Tokens are not cards. Alone: without `fromYourHand` and `permanentsByYou`.
+       */
+      readonly otherCards?: true;
     }
+  /**
+   * "Whenever one or more other permanents phase out" (The War Doctor; CR 702.26, 603.2c): once for the permanents that phase out together. A permanent that phases out
+   * itself is treated as though it does not exist (CR 702.26b) and triggers nothing.
+   */
+  | { readonly kind: 'phasedOutBatch' }
   /**
    * "Whenever one or more artifact creatures you control deal combat damage to a player" (CR 510.2, 603.2c, D-139): a batch trigger. All
    * combat damage in a step is dealt at once, and the ability triggers once for each player damaged in it, however many of the sources
@@ -11860,6 +11918,9 @@ export type Trigger =
       readonly kind: 'lifeGained';
       readonly who: 'you' | 'opponent' | 'any';
       readonly firstEachTurn?: true;
+      /** As for `drawn` (Wedding Ring): only while the player who gains is the active player, and only one who controls a permanent matching `actorControls`. */
+      readonly duringTheirTurn?: true;
+      readonly actorControls?: ObjectFilter;
     }
   /**
    * "Whenever you investigate for the first time each turn" (CR 701.16a, 603.2, issue 128, Erdwal Illuminator): once for each time the player `who` names (relative to the controller of this
@@ -14067,6 +14128,11 @@ export type Condition =
    */
   | { readonly kind: 'manaColorSpent'; readonly color: Color }
   /**
+   * "If this creature's emerge cost was paid" (Adipose Offspring; CR 702.119a, 608.2h): the permanent (or the spell that is resolving) was cast for its emerge cost. Read from
+   * the toughness of the creature sacrificed, which it remembers (`GameObject.emergeToughness`). Only on a face with an emerge cost.
+   */
+  | { readonly kind: 'emergeCostPaid' }
+  /**
    * "If at least three colorless mana was spent to cast this spell" (Desecrate Reality, CR 106.1, 601.2h, 608.2c): the source, a spell on the stack (or what it was as it left it), was
    * cast with at least `count` colorless mana among the mana spent on its cost (`StackData.manaSpent.colorless`: mana that was paid as {C}, a colorless mana of a land or any other source;
    * the mana of Convoke, Improvise and Delve and life paid for Phyrexian mana are not counted). A copy was not cast and has none (CR 707.10). Read in the effect of the spell itself.
@@ -15088,6 +15154,11 @@ export type Replacement =
        * Only `true`.
        */
       readonly notLegendary?: true;
+      /**
+       * "..., except it has vanishing 3 if that creature doesn't have vanishing" (Flesh Duplicate; CR 707.9a, 707.9b, 702.63a): the permanent copied has no vanishing as it is when
+       * the copy is made, so the copy has vanishing with this number as one of its copiable values, and enters with that many time counters. A positive whole number.
+       */
+      readonly vanishingUnlessHas?: number;
       /**
        * "..., except it enters with an additional +1/+1 counter on it if it's a creature, it enters with an additional loyalty counter on it if it's a planeswalker" (Spark Double; CR
        * 707.9b, 614.12, 122.6): for each entry whose card type the permanent has as the copy (a creature that is also a planeswalker gets both), one more counter of the kind as
@@ -16740,6 +16811,11 @@ export type StaticEffect =
    */
   | {
       readonly kind: 'grantActivatedAbilitiesOfLinkedExile';
+      /**
+       * "has all activated and triggered abilities of the exiled card" (Idris, Soul of the TARDIS; CR 613.1f, 607.2a): the triggered abilities of the cards are given too. Only with
+       * the cards exiled with the permanent (no graveyard, counter or battlefield variant).
+       */
+      readonly triggered?: true;
       readonly subject: StaticSubject;
       readonly from: ObjectFilter;
       /**

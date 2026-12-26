@@ -293,6 +293,11 @@ export function evaluateCondition(
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source !== null && source.stack?.alt === 'foretell';
     }
+    case 'emergeCostPaid': {
+      // CR 702.119a, 608.2h: the permanent (or the resolving spell) remembers the toughness sacrificed for its emerge cost; last-known information once it has left (CR 113.7a).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return (source?.emergeToughness ?? source?.stack?.emergeToughness) !== undefined;
+    }
     case 'manaColorSpent': {
       // CR 601.2h, 400.7d (Patagia Viper): mana of the color was spent on the spell the source is (on the stack) or the permanent came from; last-known information once it has left
       // (CR 113.7a). A permanent that was not cast remembers no mana, so the condition does not hold for it.

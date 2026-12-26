@@ -1142,6 +1142,16 @@ export function lowerKeyword(
   if (ability.name === 'bushido' && ability.params[0]?.kind !== 'number') {
     return lowerBushidoX(ability);
   }
+  // CR 702.63b: "Vanishing" with no number.
+  if (ability.name === 'vanishing' && ability.params.length === 0) {
+    const blockedVanishing = gate(ability, ['ability:keyword', 'keyword:vanishing']);
+    if (blockedVanishing !== null) return blockedVanishing;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'vanishing' } }],
+      rule: ability.rule,
+    };
+  }
   if (
     ability.name === 'toxic' ||
     ability.name === 'annihilator' ||
@@ -2212,6 +2222,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         : {}),
       ...(event.args.notLegendary?.kind === 'flag' && event.args.notLegendary.value
         ? { notLegendary: true as const }
+        : {}),
+      // CR 707.9a (Flesh Duplicate): "except it has vanishing 3 if that creature doesn't have vanishing".
+      ...(event.args.vanishingUnlessHas?.kind === 'number'
+        ? { vanishingUnlessHas: event.args.vanishingUnlessHas.value }
         : {}),
       // CR 707.9b, 107.3m: "except it enters with X additional +1/+1 counters on it".
       ...(event.args.withX?.kind === 'flag' && event.args.withX.value

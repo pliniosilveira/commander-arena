@@ -47,7 +47,7 @@ import {
 } from './enters-remove-counters';
 import { canReveal, revealChoices, revealEvents, revealQuestion } from './enters-reveal';
 import { entersTurnFaceDownOf, turnDownCandidates } from './enters-turn-face-down';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
 import { tokenControllerOf } from './token-control';
@@ -232,7 +232,7 @@ export function runEnterToken(
         what,
         entersOptions(definition.abilities),
         entersColorExcept(definition.abilities),
-        lifeTotalIsLocked(state, seat) ? 0 : getSeat(state, seat).life,
+        lifeLossIsLocked(state, seat) ? 0 : getSeat(state, seat).life,
         { state, seat: chooser ?? seat },
       ),
       // Nothing exists yet: the question is about the token that the resolving spell or ability makes.
@@ -266,7 +266,7 @@ export function runEnterToken(
     if (
       payment !== null &&
       (lifeOf(payment) <= 0 ||
-        (!lifeTotalIsLocked(state, seat) && getSeat(state, seat).life >= lifeOf(payment)))
+        (!lifeLossIsLocked(state, seat) && getSeat(state, seat).life >= lifeOf(payment)))
     ) {
       return asked({
         kind: 'confirmOptional',
@@ -286,7 +286,7 @@ export function runEnterToken(
     const askedPay =
       payment !== null &&
       (lifeOf(payment) <= 0 ||
-        (!lifeTotalIsLocked(state, seat) && getSeat(state, seat).life >= lifeOf(payment))) &&
+        (!lifeLossIsLocked(state, seat) && getSeat(state, seat).life >= lifeOf(payment))) &&
       !askedReveal;
     if (answered === true && askedReveal && reveal !== null) {
       // D-225 (CR 701.20a): with more than one card to reveal the player chooses which.

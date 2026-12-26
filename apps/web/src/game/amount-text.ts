@@ -231,6 +231,8 @@ function thisWayPhrase(what: ThisWayKind): string {
       return 'the number of permanents sacrificed this way';
     case 'sacrificedOwn':
       return 'the number of permanents you sacrificed this way';
+    case 'phasedOutCreatures':
+      return 'the number of creatures that phased out this way';
     case 'destroyed':
       return 'the number of permanents destroyed this way';
     case 'destroyedOwnCreatures':

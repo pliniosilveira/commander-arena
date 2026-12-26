@@ -970,6 +970,11 @@ export function checkDragonsEffect(
     case 'extraBeginningPhase':
       // CR 500.8 (D-356): "after this phase": the postcombat main phase the trigger is about; the phase added is a beginning phase, which ends in the draw step.
       // Obeka (CR 500.10): an added upkeep step follows the combat phase a combat damage trigger resolves in.
+      // The Ninth Doctor (CR 500.9): "after this step" is an added upkeep step, wherever the ability resolves.
+      if (e.afterStep !== undefined && (e.afterStep !== true || e.upkeepOnly !== true)) {
+        issue(out, `${path}.afterStep`, 'afterStep must be true, on an added upkeep step');
+      }
+      if (e.afterStep === true) return true;
       if (
         e.upkeepOnly === true
           ? scope.combatDamageTrigger !== true

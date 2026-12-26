@@ -985,6 +985,25 @@ const TRIGGER_CHOOSE_ODD_OR_EVEN = /^whenever [^,.]*, choose odd or even\.$/i;
 const PHASE_OUT_UNTIL_LEAVES_SENTENCE =
   /^(?:when [^,.]*enters, )?target creature phases out until [^.]* leaves the battlefield\.$/i;
 const TAP_AS_IT_PHASES_IN = /^tap that creature as it phases in this way\.$/i;
+/** "... create a token. If ~'s emerge cost was paid, instead create X of those tokens, ..." (Adipose Offspring): kept together for `effect.create-token-emerge-instead`. */
+const CREATE_TOKEN_SENTENCE = /^(?:when [^,.]*enters, )?create [^.]* token\.$/i;
+const EMERGE_PAID_INSTEAD_SENTENCE = /^if [^.]* emerge cost was paid, instead create [^.]*\.$/i;
+/** The three sentences of The Day of the Doctor's chapters, each kept together for its rule. */
+const EXILE_UNTIL_LEGENDARY_SENTENCE =
+  /^exile cards from the top of your library until you exile a legendary card\.$/i;
+const PLAY_WHILE_REMAINS_SENTENCE =
+  /^you may play that card for as long as ~ remains on the battlefield\.$/i;
+const REST_TO_BOTTOM_SENTENCE =
+  /^put the rest of those exiled cards on the bottom of your library in a random order\.$/i;
+const CHOOSE_UP_TO_SUBTYPE = /^choose up to (?:one|two|three|four|five) \p{L}+s\.$/iu;
+const MAY_EXILE_OTHERS = /^you may exile all other creatures\.$/i;
+const IF_DO_DAMAGE_YOU = /^if you do, ~ deals \d+ damage to you\.$/i;
+/** The three sentences of The Pandorica's ability (`effect.untap-phase-out-while-tapped`). */
+const UNTAP_THEN_PHASES_OUT =
+  /^(?:\{[^:]*: )?untap another target nonland permanent, then it phases out\.$/i;
+const CANT_PHASE_IN_WHILE_TAPPED = /^it can['’]t phase in for as long as ~ remains tapped\.$/i;
+const UNTAPPED_OR_LEAVES_PHASES_IN =
+  /^when ~ becomes untapped or leaves the battlefield, that permanent phases in\.$/i;
 const EXILE_CHOSEN_PARITY = /^exile each creature with mana value of the chosen quality\.$/i;
 const CHOSEN_PARITY_CANT_BLOCK =
   /^creatures with mana value of that quality can['’]t block this turn\.$/i;
@@ -1197,7 +1216,8 @@ const PUT_THAT_CARD_BATTLEFIELD_SHUFFLE = /^put that card onto the battlefield, 
  * "~ deals 3 damage to target creature or planeswalker. If a permanent dealt damage this way would die this turn, exile it instead." (Chandra, Awakened Inferno, CR 614.1a): the damage
  * and the replacement of what it kills are one instruction, kept together for `effect.damage-exile-if-dies`.
  */
-const DEALS_DAMAGE_TO_TARGET = /^~ deals [^.]*?damage[^.]* to (?:(?:any )?target|each)\b[^.]*\.$/i;
+const DEALS_DAMAGE_TO_TARGET =
+  /^(?:~|it) deals [^.]*?damage[^.]* to (?:(?:any )?target|each)\b[^.]*\.$/i;
 /** "Target creature gets -5/-5 until end of turn. If that creature would die this turn, exile it instead." (Ob Nixilis's Cruelty): the change and the replacement, one instruction (`effect.pump-exile-if-dies`). */
 const TARGET_GETS_UNTIL_EOT = /^target creature gets [^.]* until end of turn\.$/i;
 /** "~ deals 5 damage to target creature. Add {U}{R}{W}. If that creature would die this turn, exile it instead." (Narset's Rebuke): a fixed mana sentence between the two, kept with them. */
@@ -2445,6 +2465,25 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 4;
       continue;
     }
+    // The Day of the Doctor: its two chapters of three sentences each.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      ((said(a, EXILE_UNTIL_LEGENDARY_SENTENCE) &&
+        said(b, PLAY_WHILE_REMAINS_SENTENCE) &&
+        said(c, REST_TO_BOTTOM_SENTENCE)) ||
+        (said(a, CHOOSE_UP_TO_SUBTYPE) && said(b, MAY_EXILE_OTHERS) && said(c, IF_DO_DAMAGE_YOU)) ||
+        (said(a, UNTAP_THEN_PHASES_OUT) &&
+          said(b, CANT_PHASE_IN_WHILE_TAPPED) &&
+          said(c, UNTAPPED_OR_LEAVES_PHASES_IN)) ||
+        (said(a, UNTAP_THEN_PHASES_OUT) &&
+          said(b, CANT_PHASE_IN_WHILE_TAPPED) &&
+          said(c, UNTAPPED_OR_LEAVES_PHASES_IN)))
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
     // Sin Prodder: the reveal, the opponents' choice, the damage and the hand.
     if (
       a !== undefined &&
@@ -3605,6 +3644,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, EXILE_CHOSEN_PARITY)) ||
         (said(a, PHASE_OUT_UNTIL_LEAVES_SENTENCE) && said(b, TAP_AS_IT_PHASES_IN)) ||
+        (said(a, CREATE_TOKEN_SENTENCE) && said(b, EMERGE_PAID_INSTEAD_SENTENCE)) ||
         (said(a, CHOOSE_UP_TO_CREATURES) && said(b, DESTROY_THE_REST)) ||
         ((said(a, CHOOSE_ODD_OR_EVEN) || said(a, TRIGGER_CHOOSE_ODD_OR_EVEN)) &&
           said(b, CHOSEN_PARITY_CANT_BLOCK)) ||

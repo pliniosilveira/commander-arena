@@ -3,14 +3,15 @@
  * 707.2, D-151, D-225): the permanent a replacement effect `entersAsCopy` lets the entering permanent become a copy of, and the copy effect itself. A card
  * asks as it is moved to the battlefield (`zones.ts`); a token that is a copy of such a permanent asks as it is created (`enter-token.ts`), the same question.
  */
-import type { ObjectFilter, Replacement, Zone } from '../ast/types';
+import type { Ability, ObjectFilter, Replacement, Zone } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, patchObject, seatsInOrderAll } from '../state/ops';
-import type { CopiableValues, GameState } from '../state/types';
+import type { CopiableValues, GameObject, GameState } from '../state/types';
 import { copiableValues, valuesToCopy } from './copiable';
 import { alsoOnFlip, withCopyExceptions } from './copy-exceptions';
 import { counterBlocked } from './counter-prevention';
+import { derive } from './derive';
 import { layoutParts } from './layouts';
 import { copyReflexive } from './reflexive-trigger';
 import { matchesFilter } from './select';
@@ -21,6 +22,22 @@ export type CopyRule = Extract<Replacement, { kind: 'entersAsCopy' }>;
 export function copySourceZone(rule: CopyRule): Zone {
   if (rule.fromExile === true) return 'exile';
   return copiesFromGraveyard(rule) ? 'graveyard' : 'battlefield';
+}
+
+/**
+ * CR 707.9a, 707.9b (Flesh Duplicate): vanishing as an exception of the copy, only when the permanent copied has none as it is now (its derived abilities, not only the printed ones).
+ */
+export function vanishingException(
+  state: GameState,
+  rule: Extract<Replacement, { kind: 'entersAsCopy' }>,
+  original: GameObject,
+): Ability[] {
+  const count = rule.vanishingUnlessHas;
+  if (count === undefined) return [];
+  const has = derive(state, original).abilities.some(
+    (a) => a.kind === 'keyword' && a.keyword.kind === 'vanishing',
+  );
+  return has ? [] : [{ kind: 'keyword', keyword: { kind: 'vanishing', count } }];
 }
 
 /** Whether what is copied is a card in a graveyard rather than a permanent on the battlefield (Federation Fleet: the controller's own; The Mimeoplasm: any). */
@@ -158,6 +175,7 @@ export function becomeCopyAsItEnters(
         ...(rule.addActivated ?? []),
         // CR 707.9b (Phantasmal Image): "except ... it has \"When this creature becomes the target ...\"": triggered abilities of the exception, copiable values as well.
         ...(rule.addTriggered ?? []),
+        ...vanishingException(state, rule, original),
       ],
       ...layoutParts(excepted),
     };

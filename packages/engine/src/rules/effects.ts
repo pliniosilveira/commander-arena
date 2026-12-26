@@ -246,7 +246,7 @@ import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-ch
 import { partyInstruction, runChooseParty } from './party-choice';
 import { runPayLifeOrPutOnTop } from './pay-or-top';
 import { runPermanentPiles, startPermanentPiles } from './permanent-piles';
-import { phaseOut } from './phasing';
+import { phaseInObjects, phaseOut } from './phasing';
 import { runPileSeparate, startMovedPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
 import { grantExilePlay } from './player-control';
@@ -257,6 +257,7 @@ import {
   runNoMaxHandSizeUntilNextTurn,
   runPlayerCantCast,
   runPlayerCantGainLife,
+  runPlayerCantLose,
   runPlayerLock,
   runPlayerProtectionFromChosen,
   runPlayerProtectionFromChosenColor,
@@ -5462,6 +5463,11 @@ function runEffect(
         return done(state);
       const count = effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets);
       if (count <= 0) return done(state);
+      // CR 500.9 (The Ninth Doctor): "after this step", in an upkeep step, is before the draw step of the same phase.
+      if (effect.afterStep === true && state.turn.step === 'upkeep') {
+        const extraUpkeeps = (state.turn.extraUpkeeps ?? 0) + count;
+        return done({ ...state, turn: { ...state.turn, extraUpkeeps } });
+      }
       const after = state.turn.addedAfter ?? state.turn.phase;
       // CR 500.10, 500.11: an added upkeep step is a beginning phase whose untap and draw steps are skipped (`rules/flow.ts`).
       const phase: AddedPhase =
@@ -7056,19 +7062,70 @@ function runEffect(
       if (holder !== null && state.objects[holder]?.zone !== 'battlefield') {
         return { ...done(state, []), performed: 0 };
       }
+      // The Pandorica: with the permanent gone the permanents phase out anyway ("then it phases out"); only the restriction and the delayed abilities need it.
+      const keeper = effect.until === 'whileSourceTapped' ? ctx.source : null;
+      const keeping = keeper !== null && state.objects[keeper]?.zone === 'battlefield';
       const phased = phaseOut(
         state,
         ids,
-        holder === null
-          ? undefined
-          : { source: holder, tapped: effect.tappedWhenPhasedIn === true },
+        keeping && state.objects[keeper]?.tapped === true
+          ? { source: keeper, tapped: false, whileTapped: true }
+          : holder === null
+            ? undefined
+            : { source: holder, tapped: effect.tappedWhenPhasedIn === true },
       );
       const before = new Set(state.phased ?? []);
       const moved = (phased.phased ?? []).filter((id) => !before.has(id));
+      // "For each creature that phased out this way" (Out of Time): the ones named and on the battlefield, read before they left; not what phased out with them.
+      const creatures = ids.filter(
+        (id) =>
+          moved.includes(id) && derive(state, getObject(state, id)).types.includes('creature'),
+      ).length;
+      // "When ~ becomes untapped or leaves the battlefield, that permanent phases in" (CR 603.7): one delayed ability for each of the two events, about the permanent.
+      const waiting =
+        keeping && keeper !== null && moved.length > 0
+          ? {
+              ...phased,
+              delayedTriggers: [
+                ...phased.delayedTriggers,
+                ...(['becomesUntapped', 'leavesBattlefield'] as const).map((event) => ({
+                  source: res.source,
+                  controller: res.controller,
+                  watched: keeper,
+                  ability: {
+                    kind: 'triggered' as const,
+                    trigger: { kind: event, what: {} },
+                    effect: {
+                      kind: 'phaseIn' as const,
+                      objects: {
+                        kind: 'boundObjects' as const,
+                        ids: ids.filter((id) => moved.includes(id)),
+                        zone: 'phased' as const,
+                      },
+                    },
+                  },
+                })),
+              ],
+            }
+          : phased;
       return {
-        ...done(phased, moved.length > 0 ? [{ kind: 'phasedOut', objects: moved }] : []),
+        ...done(waiting, moved.length > 0 ? [{ kind: 'phasedOut', objects: moved }] : []),
+        ...(creatures === 0 ? {} : { thisWay: { phasedOutCreatures: creatures } }),
         performed: ids.length > 0 ? 1 : 0,
       };
+    }
+
+    case 'phaseIn': {
+      // CR 702.26c, 603.7: the delayed ability's permanents phase in; the other delayed ability of the pair goes with it (they are one "when ... or ...").
+      const ids = resolveObjects(state, effect.objects, ctx, targets);
+      const same = JSON.stringify(effect);
+      const next = phaseInObjects(state, ids);
+      return done({
+        ...next,
+        delayedTriggers: next.delayedTriggers.filter(
+          (d) => JSON.stringify(d.ability.kind === 'triggered' ? d.ability.effect : null) !== same,
+        ),
+      });
     }
 
     case 'becomeCopyOfCard':
@@ -8623,6 +8680,10 @@ function runEffect(
     case 'grantPlayerProtectionFromChosenColor':
       // CR 702.16, 608.2d (Seht's Tiger): protection from the color a `chooseColor` of this resolution chose (`rules/player-lock.ts`).
       return runPlayerProtectionFromChosenColor(state, effect, ctx, targets);
+
+    case 'playerCantLose':
+      // CR 101.2, 611.2a (Everybody Lives!): the players can't lose life, lose or win this turn (`rules/player-lock.ts`).
+      return runPlayerCantLose(state, effect, ctx, targets);
 
     case 'playerCantGainLife':
       // CR 119.7, 611.2a: the players can't gain life until end of turn (`rules/player-lock.ts`).

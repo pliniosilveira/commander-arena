@@ -1437,6 +1437,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'phaseOut':
       // CR 702.26 (D-234): "any number of other target creatures you control phase out".
       return `Phase out ${object(effect.objects)}`;
+    case 'phaseIn':
+      return `${object(effect.objects)} phases in`;
     case 'sequence':
       return sequenceText(effect.effects, ability, self, defs);
     case 'forEachPlayer': {
@@ -1997,6 +1999,13 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return effect.atRandom === true
         ? 'Choose one of the exiled cards at random and copy it. You may cast the copy without paying its mana cost'
         : 'Copy the exiled card. You may cast the copy without paying its mana cost';
+    case 'playerCantLose': {
+      // Everybody Lives!: what the players can't do this turn.
+      const can = effect.what.map(
+        (w) => ({ life: 'lose life', game: 'lose the game', win: 'win the game' })[w],
+      );
+      return `${effect.player.kind === 'eachPlayer' ? 'Players' : 'You'} can't ${can.join(' or ')} this turn`;
+    }
     case 'grantPlayerHexproof':
       // CR 702.11b (Hylda group 3): "You gain hexproof until end of turn".
       return `${playerVerb(effect.player, ability, 'gain')} hexproof until end of turn`;
@@ -2131,6 +2140,7 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       );
     case 'extraBeginningPhase': {
       // D-356 (CR 500.8): "After this phase, there is an additional beginning phase".
+      if (effect.afterStep === true) return 'You get an additional upkeep step after this step';
       if (effect.upkeepOnly !== true && effect.count === undefined) {
         return EXTRA_BEGINNING_PHASE_TEXT;
       }

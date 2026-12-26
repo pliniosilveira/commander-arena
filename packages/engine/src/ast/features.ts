@@ -645,6 +645,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'returnGraveyardPair',
     // D-234: "Any number of other target creatures you control phase out." (CR 702.26).
     'phaseOut',
+    'phaseIn',
     // D-235: the level bar of a Class (CR 716) and "exile a card from your graveyard at random".
     'gainLevel',
     // CR 719.3a: "this Case becomes solved".
@@ -786,6 +787,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerCantCastSpells',
     // CR 119.7: "Your opponents can't gain life this turn."
     'playerCantGainLife',
+    // Everybody Lives!: "Players can't lose life this turn and players can't lose the game or win the game this turn."
+    'playerCantLose',
     // D-179: "Until your next turn, creatures your opponents control attack each combat if able and attack a player other than you if able".
     'requireAttack',
     // CR 508.1d, 701.26a: "choose an opponent at random that this creature didn't attack during your last combat ... attacks that player this combat if able".
@@ -1289,6 +1292,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 903.9 (Myth Unbound): "Whenever your commander is put into the command zone from anywhere".
     'commanderToCommandZone',
     'exiledBatch',
+    // The War Doctor: "whenever one or more other permanents phase out".
+    'phasedOutBatch',
     // CR 603.2, 603.2c: "Whenever a land card is put into your graveyard from anywhere" (once for each card, or a batch "for the first time each turn").
     'putIntoGraveyard',
     // CR 709.5h: "When you unlock this door" (Room).
@@ -2232,6 +2237,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'notEnteredThisTurn',
     // Shaile: "each creature that entered the battlefield under your control this turn" (`ObjectFilter.enteredUnderYourControl`).
     'enteredUnderYourControl',
+    // Donna Noble: "~ or a creature it's paired with" (`ObjectFilter.selfOrPaired`).
+    'selfOrPaired',
     // Bitter Downfall: "a creature that was dealt damage this turn" (`ObjectFilter.dealtDamageThisTurn`).
     'dealtDamageThisTurn',
     // Vampiric Dragon: "a creature dealt damage by this creature this turn dies" (`ObjectFilter.dealtDamageBySourceThisTurn`).
@@ -2901,6 +2908,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'wasCast',
     // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
     'manaColorSpent',
+    // Adipose Offspring: "if this creature's emerge cost was paid".
+    'emergeCostPaid',
     'spellTargets',
     // D-149: "if none of those creatures attacked you" (`not` of `attackersAttackedYou`), "during your first, second, or third turn",
     // "you control three or more lands with the same name".
@@ -3578,6 +3587,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cardsToGraveyardThisTurn',
     // D-491: "for each creature sacrificed this way" for the additional cost of a spell (CR 118.8).
     'sacrificedAsCost',
+    // Adipose Offspring: the toughness of the creature sacrificed for the emerge cost (CR 702.119a).
+    'emergeSacrificedToughness',
     // CR 702.153a: the creatures sacrificed for the casualty of a spell.
     'casualtyPaid',
     // CR 702.78a, 702.78b: the conspire costs paid for a spell, one for each instance.
@@ -4623,6 +4634,8 @@ export const SELECTOR_KINDS = [
   'notEnteredThisTurn',
   /** "That entered the battlefield under your control this turn" (CR 400.7, Shaile): the engine's `ObjectFilter.enteredUnderYourControl`. */
   'enteredUnderYourControl',
+  /** "~ or a creature it's paired with" (CR 702.95b, Donna Noble): the engine's `ObjectFilter.selfOrPaired`. */
+  'selfOrPaired',
   /** "A creature that was dealt damage this turn" (CR 120.3, Bitter Downfall): the engine's `ObjectFilter.dealtDamageThisTurn`. */
   'dealtDamageThisTurn',
   /** "A creature dealt damage by this creature this turn" (CR 120.3, Vampiric Dragon): the engine's `ObjectFilter.dealtDamageBySourceThisTurn`. */
@@ -5195,6 +5208,8 @@ export const CONDITION_KINDS = [
   'revealedOrControlledAsCast',
   /** "If you sacrificed one or more creatures to cast it" (CR 118.8, D-491): the engine's `sacrificedAsCost`. */
   'sacrificedAsCost',
+  /** "If this creature's emerge cost was paid" (CR 702.119a): the engine's `emergeCostPaid`. */
+  'emergeCostPaid',
   /** "If you control a commander" (CR 903.3d): the engine's `controlCommander`. */
   'controlCommander',
   /** "If it had no -1/-1 counters on it" (CR 702.79a, as `not` of this): the engine's `sourceHasCounter`. */
@@ -6129,6 +6144,8 @@ export const AMOUNT_KINDS = [
   'cardsToGraveyardThisTurn',
   /** "For each creature sacrificed this way" for the additional cost of a spell (CR 118.8, D-491) or the cost of an activated ability (CR 602.2b, D-583): the engine's `sacrificedAsCost`. */
   'sacrificedAsCost',
+  /** "The sacrificed creature's toughness" of an emerge cost (CR 702.119a): the engine's `emergeSacrificedToughness`. */
+  'emergeSacrificedToughness',
   /** The creatures sacrificed for the casualty cost of a spell (CR 702.153a): the engine's `casualtyPaid`. */
   'casualtyPaid',
   /** The conspire costs paid for a spell (CR 702.78a, 702.78b): the engine's `conspirePaid`. */
@@ -6525,6 +6542,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   sequence: true,
   chooseObjects: true,
   grantPlayerHexproof: true,
+  playerCantLose: true,
   grantCastAsThoughFlash: true,
   grantInstantSpeedLoyalty: true,
   grantPlayFromLibraryTop: true,
@@ -6563,6 +6581,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   splitCostExiled: true,
   returnGraveyardPair: true,
   phaseOut: true,
+  phaseIn: true,
   gainLevel: true,
   solve: true,
   becomeForetold: true,
@@ -6916,6 +6935,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   exiledFromLibraryOrGraveyard: true,
   commanderToCommandZone: true,
   exiledBatch: true,
+  phasedOutBatch: true,
   putIntoGraveyard: true,
   doorUnlocked: true,
   roomFullyUnlocked: true,
