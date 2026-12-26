@@ -627,6 +627,11 @@ export function matchesFilterWith(
     const chosen = ctx.chosenCardNames?.find((c) => c.seat === ctx.controller)?.name;
     if (chosen === undefined || d.name === '' || d.name !== chosen) return false;
   }
+  // CR 607.2d, 201.2 (Day of the Moon): a name the source of the ability chose and keeps.
+  if (filter.nameChosenBySource === true) {
+    const chooser = ctx.source === null ? undefined : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
+    if (!d.name || chooser?.chosen?.cardNames?.includes(d.name) !== true) return false;
+  }
   if (filter.types && !filter.types.every((t) => d.types.includes(t))) return false;
   if (filter.notTypes?.some((t) => d.types.includes(t))) return false;
   if (filter.supertypes && !filter.supertypes.every((t) => d.supertypes.includes(t))) return false;

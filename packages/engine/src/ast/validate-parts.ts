@@ -653,6 +653,7 @@ export function checkFilter(
     'powerLessThanSource',
     'powerAtMostSource',
     'powerGreaterThanSource',
+    'nameChosenBySource',
     'sharesColorWithTriggerMana',
     'powerAboveBase',
     'toughnessAbovePower',

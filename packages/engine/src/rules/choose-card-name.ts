@@ -3,6 +3,7 @@
  * instruction at the head of the resolution records the name under the player who chose it (`ResolutionContext.chosenCardNames`), which the filter `chosenName` reads.
  */
 import type { GameEvent } from '../state/events';
+import { patchObject } from '../state/ops';
 import type { GameState, Instruction } from '../state/types';
 import { chosenFromOption } from './chosen';
 import { continueResolution, type ResolveOutcome } from './stack';
@@ -32,9 +33,19 @@ export function answerResolutionCardName(state: GameState, option: string): Reso
     purpose: d.purpose,
     option,
   };
+  const source = state.objects[res.source];
+  const remembered =
+    head.remember === true && source?.zone === 'battlefield'
+      ? patchObject(state, res.source, {
+          chosen: {
+            ...source.chosen,
+            cardNames: [...(source.chosen?.cardNames ?? []), option],
+          },
+        })
+      : state;
   return continueResolution(
     {
-      ...state,
+      ...remembered,
       pending: null,
       resolution: {
         ...res,

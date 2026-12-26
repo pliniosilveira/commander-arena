@@ -439,3 +439,28 @@ describe('The Rani', () => {
     expect(getView(g.state, 0).battlefield.map((o) => o.name)).toContain('Mark of the Rani');
   });
 });
+
+describe('Day of the Moon', () => {
+  test('keeps each name chosen and goads every creature with one of them', () => {
+    const s = table(['Day of the Moon']);
+    s.seat(0).hand('Day of the Moon').battlefield('Mountain', 'Mountain', 'Mountain');
+    s.seat(1).battlefield('Grizzly Bears', 'Raging Goblin');
+    s.seat(2).battlefield('Grizzly Bears', 'Serra Angel');
+    const g = s.at('precombatMain').build();
+    const goaded = () =>
+      getView(g.state, 0)
+        .battlefield.filter((o) => (o.goadedBy ?? []).length > 0)
+        .map((o) => o.name)
+        .sort();
+    g.act(0).cast('Day of the Moon', { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('Grizzly Bears');
+    g.passAll();
+    expect(goaded()).toEqual(['Grizzly Bears', 'Grizzly Bears']);
+    g.advanceTo('precombatMain', { turn: 6 });
+    g.passAll();
+    g.act(0).chooseOption('Serra Angel');
+    g.passAll();
+    expect(goaded()).toEqual(['Grizzly Bears', 'Grizzly Bears', 'Serra Angel']);
+  });
+});

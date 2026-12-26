@@ -566,6 +566,8 @@ export interface ChosenValues {
   readonly controlOpponent?: SeatId;
   /** The card name "As this enters, choose a nonland card name" chose (CR 201.2): any non-empty text, as the engine has no list of every card. */
   readonly cardName?: string;
+  /** The card names a permanent's abilities have chosen and kept (`chooseCardName.remember`, CR 607.2d). */
+  readonly cardNames?: readonly string[];
   /** A name chosen from a list the card gives (D-151: "choose Khans or Dragons"). */
   readonly option?: string;
   /** What each player chose of the names the card gives ("each player chooses war or peace", CR 101.4, 614.12a, 607.2d), by seat. */
@@ -1976,6 +1978,8 @@ export type Instruction =
       readonly kind: 'chooseCardName';
       readonly seat: SeatId;
       readonly chosen: string | null;
+      readonly creature?: true;
+      readonly remember?: true;
     }
   /**
    * `attachNow` (Sanctuary Blade, CR 701.3): attaches `object` to `host`. With `asked`, the instruction before it was a `chooseColor` the object's own "As this Equipment becomes

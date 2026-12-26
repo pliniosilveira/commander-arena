@@ -80,7 +80,7 @@ import { runChooseEach } from './choose-each';
 import { runChooseNumber } from './choose-number';
 import { runChooseOne } from './choose-one';
 import { askBeforeEffect, opponentOf, runChooseOpponent } from './choose-opponent';
-import { ownedCardNames } from './chosen';
+import { creatureCardNames, ownedCardNames } from './chosen';
 import { newClash, runClash } from './clash';
 import { flipCoinReplaced } from './coin-flip';
 import { enterCombatAttacking } from './combat-enter';
@@ -521,7 +521,10 @@ export function runInstruction(
         kind: 'chooseOption',
         seat: instruction.seat,
         purpose: 'resolvingCardName',
-        options: ownedCardNames(state, instruction.seat),
+        options:
+          instruction.creature === true
+            ? creatureCardNames(state, instruction.seat)
+            : ownedCardNames(state, instruction.seat),
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
@@ -1907,7 +1910,13 @@ function runEffect(
         (effect.players === undefined
           ? [res.controller]
           : apnapOrder(state, resolvePlayers(state, effect.players, ctx, targets))
-        ).map((seat) => ({ kind: 'chooseCardName' as const, seat, chosen: null })),
+        ).map((seat) => ({
+          kind: 'chooseCardName' as const,
+          seat,
+          chosen: null,
+          ...(effect.creature === true ? { creature: true as const } : {}),
+          ...(effect.remember === true ? { remember: true as const } : {}),
+        })),
       );
     case 'chooseCounterKind':
       return done(

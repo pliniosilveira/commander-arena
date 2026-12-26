@@ -106,6 +106,36 @@ export const EFFECT_OFFER_CONTROL_AND_GOAD = defineRule<Clauses>({
   ),
 });
 
+const NAME_GOAD_ID = 'effect.choose-name-then-goad';
+
+/**
+ * `effect.choose-name-then-goad`: "choose a creature card name, then goad all creatures with a name chosen for ~." (Day of the Moon; CR 201.4a, 608.2d, 607.2d, 701.15a): the
+ * name joins those the permanent keeps, and every creature with one of them is goaded. Not read: another kind of name, a different group, another action on the group.
+ */
+export const EFFECT_CHOOSE_NAME_THEN_GOAD = defineRule<Clauses>({
+  id: NAME_GOAD_ID,
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 201.4a (Name)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 607.2d (Linked Abilities)',
+    'CR 701.15a (Goad)',
+  ],
+  examples: ['choose a creature card name, then goad all creatures with a name chosen for ~'],
+  rejects: [
+    'choose a card name, then goad all creatures with a name chosen for ~',
+    'choose a creature card name, then goad all creatures with that name',
+  ],
+  parse: single(
+    NAME_GOAD_ID,
+    pattern(
+      /choose a creature card name, then goad all creatures with a name chosen for ~(?![\p{L}\p{N}])/iu,
+    ),
+    () => ({ verb: 'chooseNameThenGoad', args: {} }),
+  ),
+});
+
 const NOT_CREATURE_ID = 'effect.self-isnt-creature';
 
 /**
@@ -138,4 +168,9 @@ export const EFFECT_SELF_ISNT_CREATURE = defineRule<Clauses>({
   },
 });
 
-export const TEN_MASTERS_EFFECT_RULES = [EFFECT_OWNER_SHUFFLES_TARGET, EFFECT_SELF_ISNT_CREATURE, EFFECT_OFFER_CONTROL_AND_GOAD];
+export const TEN_MASTERS_EFFECT_RULES = [
+  EFFECT_OWNER_SHUFFLES_TARGET,
+  EFFECT_SELF_ISNT_CREATURE,
+  EFFECT_OFFER_CONTROL_AND_GOAD,
+  EFFECT_CHOOSE_NAME_THEN_GOAD,
+];

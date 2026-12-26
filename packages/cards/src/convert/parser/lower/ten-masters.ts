@@ -82,9 +82,33 @@ const OFFER_CONTROL_AND_GOAD: Lowering<IrClause, Effects> = {
 };
 
 
+/** "Choose a creature card name, then goad all creatures with a name chosen for ~." (Day of the Moon). */
+const CHOOSE_NAME_THEN_GOAD: Lowering<IrClause, Effects> = {
+  head: 'chooseNameThenGoad',
+  id: 'lower.choose-name-then-goad',
+  needs: ['effect:chooseCardName', 'effect:goad', 'selector:nameChosenBySource'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        { kind: 'chooseCardName', creature: true, remember: true },
+        {
+          kind: 'goad',
+          objects: {
+            kind: 'each',
+            filter: { zone: 'battlefield', types: ['creature'], nameChosenBySource: true },
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TEN_MASTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   OWNER_SHUFFLES_TARGET,
   SELF_ISNT_CREATURE,
   OFFER_CONTROL_AND_GOAD,
+  CHOOSE_NAME_THEN_GOAD,
 ];
 

@@ -2456,6 +2456,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unblocked',
     'powerLessThanSource',
     'powerAtMostSource',
+    'nameChosenBySource',
     // Conformer Shuriken: `ObjectFilter.powerGreaterThanSource`, "that creature has greater power than this creature".
     'powerGreaterThanSource',
     // CR 725.1 (monarch): `ObjectFilter.controller` 'monarch', "creatures the monarch controls"; and CR 509.1b: `restrict.blockers`, "can't be blocked this turn except by Spirits".
@@ -3273,8 +3274,6 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantBeTargetedBySources',
     // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
     'legendRuleDoesntApply',
-  /** "Triggered abilities you control can't cause you to sacrifice or exile creature tokens you control" (CR 101.2): the engine's `creatureTokensSafeFromOwnTriggers`. */
-  'creatureTokensSafeFromOwnTriggers',
     // The Master, Multiplied.
     'creatureTokensSafeFromOwnTriggers',
     // Space Beleren (Unfinity): "Space sculptor", the sectors alpha, beta and gamma.
@@ -4865,6 +4864,8 @@ export const SELECTOR_KINDS = [
   'powerLessThanSource',
   /** "With power less than or equal to ~'s power" (The Master, Mesmerist, CR 208.1): the engine's `ObjectFilter.powerAtMostSource`. */
   'powerAtMostSource',
+  /** "Creatures with a name chosen for ~" (Day of the Moon, CR 607.2d): the engine's `ObjectFilter.nameChosenBySource`. */
+  'nameChosenBySource',
   /** "That creature has greater power than this creature" (Conformer Shuriken, CR 208.1): the engine's `ObjectFilter.powerGreaterThanSource`. */
   'powerGreaterThanSource',
   /** "Creatures the monarch controls" (CR 725.1): the engine's `ObjectFilter.controller` 'monarch'. */
@@ -5747,6 +5748,8 @@ export const STATIC_KINDS = [
   'cantBeTargetedBySources',
   /** "The \"legend rule\" doesn't apply to Slivers you control" (CR 704.5j): the engine's `legendRuleDoesntApply`. */
   'legendRuleDoesntApply',
+  /** "Triggered abilities you control can't cause you to sacrifice or exile creature tokens you control" (CR 101.2): the engine's `creatureTokensSafeFromOwnTriggers`. */
+  'creatureTokensSafeFromOwnTriggers',
   /** "Space sculptor" (Space Beleren): the engine's `spaceSculptor`. */
   'spaceSculptor',
   /** "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types" (CR 613.1d): the engine's `giveChosenCreatureType`. */

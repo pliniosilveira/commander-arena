@@ -1753,6 +1753,8 @@ export interface ObjectFilter {
    * resolving effect after such a choice.
    */
   readonly chosenName?: true;
+  /** "Creatures with a name chosen for this enchantment" (Day of the Moon, CR 607.2d, 201.2): the name is one the source of the ability keeps (`chooseCardName.remember`). */
+  readonly nameChosenBySource?: true;
   /**
    * "Token" (`true`) or "nontoken" (`false`) (D-133, CR 111.1): a token is a permanent that is not represented by a
    * card, and so is a copy of a permanent spell that became one (CR 707.10f). Read from the object as it is or, for
@@ -4642,7 +4644,14 @@ export type Effect =
    * the options only suggestions: the names of the cards the chooser owns, CR 201.4 lets them name any card). Each answer is kept for the rest of the resolution under the player who
    * chose it; the filter `chosenName` reads the name the player it is read for chose.
    */
-  | { readonly kind: 'chooseCardName'; readonly players?: PlayerSelector }
+  | {
+      readonly kind: 'chooseCardName';
+      readonly players?: PlayerSelector;
+      /** "Choose a creature card name" (Day of the Moon, CR 201.4a): the suggested names are those of creatures, the opponents' first. */
+      readonly creature?: true;
+      /** The permanent keeps the name, with those it kept before (`ChosenValues.cardNames`, CR 607.2d), for the filter `nameChosenBySource`. */
+      readonly remember?: true;
+    }
   /**
    * "The mana value of a commander you own on the battlefield or in the command zone" (Stinging Study, CR 903.3, 108.3, 202.3, 608.2d): the controller chooses one of the mana values
    * their commanders in those zones have (a `chooseOption` decision of purpose `resolvingValue`, the options the distinct values, least first); nothing is asked with one value, and with
