@@ -6,6 +6,7 @@
  * path: a card using any other kind is rejected by validateCard before it can be supported.
  */
 
+import { hasSuspend } from './later-triggers';
 import type {
   CountersAmount,
   Effect,
@@ -5975,6 +5976,7 @@ function runEffect(
                 amountOf(state, effect.count, { ...ctx, eachObject: id }, targets)
               : count;
         if (own <= 0) continue;
+        if (effect.ifSuspend === true && (obj === undefined || !hasSuspend(state, obj))) continue;
         const put = putCountersOn(
           state,
           next,

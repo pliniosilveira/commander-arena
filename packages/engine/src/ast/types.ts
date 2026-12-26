@@ -8059,6 +8059,8 @@ export type Effect =
        * for each object that got one. Only the expansion of the Evolve keyword sets it; `counter` is `+1/+1`.
        */
       readonly evolves?: true;
+      /** "... on each of those cards that has suspend" (Ecstatic Beauty, CR 702.62a): only the objects that have suspend get counters. */
+      readonly ifSuspend?: true;
     }
   /**
    * "For each kind of counter on target permanent or player, give that permanent or player another counter of that kind", "for each kind of counter among creatures you control, put a counter of that

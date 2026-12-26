@@ -23,6 +23,12 @@ export const SUSPEND_GRANT_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, Reg
     /^for each nonland card exiled this way, put a number of time counters on that card equal to its mana value\.$/i,
     IF_NO_SUSPEND_GAINS,
   ],
+  // Ecstatic Beauty (CR 702.62a).
+  [
+    /(?:^|, )exile the top (?:two|three|four|\d+) cards of your library\.$/i,
+    /^you may play those cards until end of turn\.$/i,
+    /^put (?:two|three|four|five|\d+) time counters on each of those cards that has suspend\.$/i,
+  ],
   // The Wedding of River Song (CR 121.1, 608.2c).
   [
     /(?:^|, )draw (?:two|three|four|\d+) cards, then you may exile a nonland card from your hand with a number of time counters on it equal to its mana value\.$/i,

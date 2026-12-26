@@ -1,6 +1,7 @@
 /** Lowerings of time travel and of the time counters of the Doctor Who cards (CR 701.56a, 702.62b). */
-import type { IrClause } from '../ir/types';
+
 import type { Effect, ObjectFilter } from '@commander-arena/engine';
+import type { IrClause } from '../ir/types';
 import { withoutZone } from '../rules/noun/phrases';
 import { amountArg, arg, type Effects, failure } from './clauses';
 import { lowerFilter, objectSelectorOf } from './nouns';
@@ -200,6 +201,48 @@ const DRAW_MAY_EXILE_HAND_BOTH: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Exile the top three cards of your library. You may play those cards until end of turn. Put four time counters on each of those cards that has suspend." (Ecstatic Beauty). */
+const EXILE_TOP_PLAY_TIME_ON_SUSPEND: Lowering<IrClause, Effects> = {
+  head: 'exileTopPlayTimeOnSuspend',
+  id: 'lower.exile-top-play-time-on-suspend',
+  needs: ['effect:exileTop', 'effect:mayPlay', 'effect:addCounters', 'selector:moved'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    const time = amountArg(clause, 'time', ctx);
+    if (!time.ok) return time;
+    return {
+      ok: true,
+      value: [
+        { kind: 'exileTop', count: count.value },
+        { kind: 'mayPlay', objects: { kind: 'moved' }, lasts: 'endOfTurn' },
+        {
+          kind: 'addCounters',
+          objects: { kind: 'moved' },
+          counter: 'time',
+          count: time.value,
+          ifSuspend: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "Choose a suspended card you own and remove that many time counters from it." (Amy Pond): as many as the combat damage that made the trigger; `validateCard` checks the trigger has damage. */
+const REMOVE_THAT_MANY_TIME_FROM_SUSPENDED: Lowering<IrClause, Effects> = {
+  head: 'removeThatManyTimeFromSuspended',
+  id: 'lower.remove-that-many-time-from-suspended',
+  needs: ['effect:removeSuspendedTime', 'amount:triggerDamage'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [{ kind: 'removeSuspendedTime', count: { kind: 'triggerDamage' } }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TIME_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   TIME_TRAVEL,
   TIME_COUNTER_FOR_SUSPENDED_AND_TIMED,
@@ -208,4 +251,6 @@ export const TIME_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_TOP_TIME_BY_MANA_VALUE,
   MAY_EXILE_HAND_TIME_SUSPEND,
   DRAW_MAY_EXILE_HAND_BOTH,
+  EXILE_TOP_PLAY_TIME_ON_SUSPEND,
+  REMOVE_THAT_MANY_TIME_FROM_SUSPENDED,
 ];

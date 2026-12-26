@@ -3,7 +3,7 @@
  * counters, the attack that counts suspended cards, the shuffle of graveyard and hand and the creature that loses a block and becomes a type. The reminder text is stripped before the parser reads.
  */
 import { choice, literal, map, pattern, quiet, sequence } from '../../combinators';
-import type { IrAmount, IrManaSpec, IrNoun } from '../../ir/types';
+import type { IrAmount, IrManaSpec, IrNoun, Span } from '../../ir/types';
 import { positiveCount } from '../amount/index';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
@@ -441,6 +441,81 @@ export const EFFECT_WEDDING = defineRule<Clauses>({
   ),
 });
 
+const BEAUTY_ID = 'effect.exile-top-play-time-counters-on-suspend';
+
+/**
+ * `effect.exile-top-play-time-counters-on-suspend`: "exile the top three cards of your library. You may play those cards until end of turn. Put four time counters on each of those cards that
+ * has suspend." (Ecstatic Beauty; CR 701.13, 601.2, 122.1, 702.62a).
+ */
+export const EFFECT_EXILE_TOP_PLAY_TIME_ON_SUSPEND = defineRule<Clauses>({
+  id: BEAUTY_ID,
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 701.13 (Exile)', 'CR 122.1 (Counters)', 'CR 702.62a (Suspend)'],
+  examples: [
+    'exile the top three cards of your library. you may play those cards until end of turn. put four time counters on each of those cards that has suspend',
+  ],
+  rejects: [
+    'exile the top three cards of your library. you may play those cards until end of turn. put four time counters on each of those cards',
+    'exile the top three cards of your library. you may play those cards until your next turn. put four time counters on each of those cards that has suspend',
+  ],
+  parse: single(
+    BEAUTY_ID,
+    sequence(
+      literal('exile the top '),
+      spanned(positiveCount),
+      literal(' cards of your library. you may play those cards until end of turn. put '),
+      spanned(positiveCount),
+      spanned(
+        pattern(
+          new RegExp(` time counters on each of those cards that has suspend${BOUNDARY}`, 'iu'),
+        ),
+      ),
+    ),
+    ([, count, , time]) => {
+      const amount = (v: { value: number; span: Span }): IrAmount => ({
+        kind: 'number',
+        value: v.value,
+        span: v.span,
+      });
+      return {
+        verb: 'exileTopPlayTimeOnSuspend',
+        args: { count: amount(count), time: amount(time) },
+      };
+    },
+  ),
+});
+
+const REMOVE_ID = 'effect.remove-that-many-time-counters-suspended';
+
+/**
+ * `effect.remove-that-many-time-counters-suspended`: "choose a suspended card you own and remove that many time counters from it" (Amy Pond; CR 702.62b, 122.1): in a trigger of combat damage,
+ * "that many" is the damage dealt.
+ */
+export const EFFECT_REMOVE_THAT_MANY_TIME_FROM_SUSPENDED = defineRule<Clauses>({
+  id: REMOVE_ID,
+  family: 'effect',
+  leading: ['choose'],
+  cites: ['CR 702.62b (Suspend)', 'CR 122.1 (Counters)'],
+  examples: ['choose a suspended card you own and remove that many time counters from it'],
+  rejects: [
+    'choose a suspended card you own and remove a time counter from it',
+    'choose a suspended card and remove that many time counters from it',
+  ],
+  parse: single(
+    REMOVE_ID,
+    spanned(
+      pattern(
+        new RegExp(
+          `choose a suspended card you own and remove that many time counters from it${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    () => ({ verb: 'removeThatManyTimeFromSuspended', args: {} }),
+  ),
+});
+
 export const TIME_EFFECT_RULES = [
   EFFECT_TIME_TRAVEL,
   EFFECT_ADD_MANA_TIME_COUNTERS,
@@ -453,4 +528,6 @@ export const TIME_EFFECT_RULES = [
   EFFECT_EXILE_TOP_TIME_BY_MANA_VALUE,
   EFFECT_MAY_EXILE_HAND_TIME_SUSPEND,
   EFFECT_WEDDING,
+  EFFECT_EXILE_TOP_PLAY_TIME_ON_SUSPEND,
+  EFFECT_REMOVE_THAT_MANY_TIME_FROM_SUSPENDED,
 ];

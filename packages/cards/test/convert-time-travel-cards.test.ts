@@ -309,3 +309,45 @@ describe('cards that exile with time counters', () => {
     g.expect.invariants();
   });
 });
+
+const BEAUTY = real('Ecstatic Beauty');
+const AMY = real('Amy Pond');
+
+describe('Ecstatic Beauty and Amy Pond', () => {
+  test('Ecstatic Beauty counts time counters only onto the exiled cards that have suspend', () => {
+    const g = table(BEAUTY)
+      .seat(0)
+      .library(BEARS, BEAUTY.name, 'Plains', 'Plains')
+      .hand(BEAUTY.name)
+      .battlefield('Mountain', { count: 8 })
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(BEAUTY.name, { pay: true });
+    g.passAll();
+    expect(
+      exiled(g)
+        .map((o) => o.counters.time ?? 0)
+        .sort(),
+    ).toEqual([0, 0, 4]);
+    g.expect.invariants();
+  });
+
+  test('Amy Pond removes as many time counters as she dealt damage', () => {
+    const g = table(AMY)
+      .define(BEAUTY)
+      .seat(0)
+      .library(...LIBRARY)
+      .exile(BEAUTY.name, { label: 'waiting', counters: { time: 4 } })
+      .battlefield(AMY.name, { label: 'amy' })
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    const power = AMY.faces[0]?.power ?? 0;
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('amy', { player: 1 });
+    g.passAll();
+    g.advanceTo('combatDamage');
+    g.passAll();
+    expect(exiled(g).map((o) => o.counters.time)).toEqual([4 - Number(power)]);
+    g.expect.invariants();
+  });
+});
