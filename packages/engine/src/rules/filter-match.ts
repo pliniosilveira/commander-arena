@@ -1004,6 +1004,12 @@ export function matchesFilterWith(
     if (before.some((e) => e.historic === true && e.seat === controllerOf(state, obj)))
       return false;
   }
+  // CR 602.2, 606.1 (Cut Short): an ability of this very object was activated this turn.
+  if (
+    filter.activatedThisTurn === true &&
+    !state.turnLog.activated.some((a) => a.object === obj.id)
+  )
+    return false;
   // CR 400.7: "that entered this turn" is the same object that entered the battlefield during this turn.
   if (filter.enteredThisTurn === true && !(ctx.entered ?? []).includes(obj.id)) return false;
   // CR 400.7: "that didn't enter this turn": not an object that entered the battlefield during this turn. The log is read by the caller; absent, nothing is known and the flag fails closed.

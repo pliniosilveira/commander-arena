@@ -1,7 +1,7 @@
 /**
  * Effect rule of the Multiverse Reforged deck (issue 81, Plan for All Outcomes): the owner of a permanent puts it on the top or the bottom of their library.
  */
-import { literal, pattern, sequence } from '../../combinators';
+import { choice, literal, map, pattern, sequence } from '../../combinators';
 import type { IrAmount, IrNoun } from '../../ir/types';
 import { defineRule, family } from '../registry';
 import { type Clauses, single } from './operands';
@@ -19,6 +19,7 @@ export const EFFECT_OWNER_PUTS_ON_LIBRARY = defineRule<Clauses>({
   leading: ['the'],
   cites: ['CR 108.3 (Objects)', 'CR 401.4 (Library)', 'CR 111.7 (Tokens)'],
   examples: [
+    'the owner of target nonland permanent puts it into their library second from the top or on the bottom',
     'the owner of up to one other target nonland permanent puts it on their choice of the top or bottom of their library',
     'the owner of target creature puts it on their choice of the top or bottom of their library',
     'the owner of target spell, nonland permanent, or card in a graveyard puts it on their choice of the top or bottom of their library',
@@ -31,6 +32,8 @@ export const EFFECT_OWNER_PUTS_ON_LIBRARY = defineRule<Clauses>({
     'the owner of target creature shuffles it into their library',
     'the owner of target creature puts it on their choice of the top or bottom of their library and draws a card',
     'the owner of each creature puts it on their choice of the top or bottom of their library',
+    'the owner of target creature puts it into their library third from the top or on the bottom',
+    'the owner of target creature puts it into their library second from the top',
   ],
   parse: single(
     ID,
@@ -40,9 +43,19 @@ export const EFFECT_OWNER_PUTS_ON_LIBRARY = defineRule<Clauses>({
       family<IrNoun>('noun', {
         only: ['noun.target-permanent', 'noun.target-spell-permanent-or-graveyard-card'],
       }),
-      literal(' puts it on their choice of the top or bottom of their library'),
+      choice<number | null>(
+        map(literal(' puts it on their choice of the top or bottom of their library'), () => null),
+        // Temporal Cleansing (CR 401.7): the owner chooses second from the top or the bottom.
+        map(literal(' puts it into their library second from the top or on the bottom'), () => 2),
+      ),
     ),
-    ([, objects]) => ({ verb: 'ownerPutsOnLibrary', args: { objects } }),
+    ([, objects, nth]) => ({
+      verb: 'ownerPutsOnLibrary',
+      args:
+        nth === null
+          ? { objects }
+          : { objects, nth: { kind: 'number', value: nth, span: objects.span } },
+    }),
   ),
 });
 

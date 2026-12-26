@@ -2205,6 +2205,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spells-you-cast-have-keyword': asIs,
   'static.spells-you-control-have-split-second': asIs,
   'static.first-historic-spell-has-convoke': asIs,
+  'noun.target-activated-planeswalker-or-tapped-creature': spell((e) => `Destroy ${e}.`),
   'static.spells-you-control-have-deathtouch': asIs,
   'static.first-spell-from-exile-has-cascade': asIs,
   'static.first-spell-with-treasure-mana-has-cascade': asIs,

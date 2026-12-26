@@ -60,6 +60,7 @@ export const UNDER_CONTROL: Parser<'you' | 'owner'> = choice(
 /** The noun rules a verb about permanents accepts as its operand. */
 export const PERMANENT_OPERANDS = [
   'noun.target-commander',
+  'noun.target-activated-planeswalker-or-tapped-creature',
   'noun.target-permanent',
   'noun.all-permanents',
   // CR 111.1: "all creature tokens".

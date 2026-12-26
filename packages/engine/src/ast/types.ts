@@ -2209,6 +2209,11 @@ export interface ObjectFilter {
    */
   readonly firstHistoricThisTurn?: true;
   /**
+   * "A planeswalker that was activated this turn" (Cut Short, CR 602.2, 606.1): an activated ability of the permanent, loyalty abilities and others, was activated this turn
+   * (`TurnLog.activated`). An ability of an emblem is the emblem's, not the planeswalker's.
+   */
+  readonly activatedThisTurn?: true;
+  /**
    * "Each other attacking creature that shares a creature type with it" (CR 508.1, 205.3m, Shared Animosity): the permanent the trigger is about (`triggerSubject`, a creature that
    * attacks) is not matched, whoever controls it: "other" is besides that creature, not besides the permanent with the ability. Only in a count read by a trigger about a permanent
    * (`validateCard`); a trigger that kept no subject on the stack would not know it.
@@ -9210,7 +9215,12 @@ export type Effect =
    * of target spell, nonland permanent, or card in a graveyard puts it on their choice of the top or bottom of their library", CR 108.3, 401.4, 400.3): the object named, wherever it is
    * (the battlefield, the stack as a spell, a graveyard), goes into its owner's library, the owner choosing; a copy of a spell ceases to exist.
    */
-  | { readonly kind: 'ownerPutsOnLibrary'; readonly objects: ObjectSelector }
+  | {
+      readonly kind: 'ownerPutsOnLibrary';
+      readonly objects: ObjectSelector;
+      /** "Second from the top or on the bottom" (Temporal Cleansing, CR 401.7): the top choice puts the object that far from the top (2 or more) instead of on top. */
+      readonly nth?: number;
+    }
   /** CR 701.24 (Shuffle): each player `player` names shuffles their library ("Its controller shuffles"). */
   | { readonly kind: 'shuffle'; readonly player: PlayerSelector }
   /**

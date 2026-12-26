@@ -2271,6 +2271,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'noTypeSharedWithConvokers',
     // Peri Brown (CR 700.6): `firstHistoricThisTurn`.
     'firstHistoricThisTurn',
+    'activatedThisTurn',
     // Joyful Stormsculptor: a battle an opponent protects (`protectedByOpponent`).
     'protectedByOpponent',
     // CR 205.3m (Titan of Littjara, Descendants' Fury): `sharesCreatureTypeWith` of the source of the ability, or of the creature an earlier sacrifice sacrificed.
@@ -4633,6 +4634,8 @@ export const SELECTOR_KINDS = [
   'noTypeSharedWithConvokers',
   /** "The first historic spell you cast each turn" (CR 700.6, 601.2i): `firstHistoricThisTurn`. */
   'firstHistoricThisTurn',
+  /** Cut Short: `activatedThisTurn`. */
+  'activatedThisTurn',
   /** "Each battle they protect" (CR 310.9): `protectedByOpponent`. */
   'protectedByOpponent',
   /** "Each other creature you control that shares a creature type with it" of an ability about its own source (CR 205.3m, Titan of Littjara): `ObjectFilter.sharesCreatureTypeWith: 'source'`. */

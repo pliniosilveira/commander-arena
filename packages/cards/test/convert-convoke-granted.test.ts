@@ -1,5 +1,6 @@
 // Cards that give a spell convoke, read which spells have it and which creatures convoked a spell, with the REAL Oracle text of the corpus's golden.jsonl, played through applyAction
-// with three seats: Wand of the Worldsoul, Flockchaser Phantom, Kasla, Joyful Stormsculptor, Saint Traft and Rem Karolus, Venerated Loxodon, Everything Comes to Dust and Peri Brown.
+// with three seats: Wand of the Worldsoul, Flockchaser Phantom, Kasla, Joyful Stormsculptor, Saint Traft and Rem Karolus, Venerated Loxodon, Everything Comes to Dust Peri Brown, Cut Short
+// and Temporal Cleansing.
 // Pins CR 702.51a-c (convoke and the creatures that convoked a spell), 608.2h (as they last were), 700.6 (historic), 310.9 (battles and their protectors).
 import { readFileSync } from 'node:fs';
 import { type CardDefinition, validateCard } from '@commander-arena/engine';
@@ -29,7 +30,9 @@ const TRAFT = 'Saint Traft and Rem Karolus';
 const LOXODON = 'Venerated Loxodon';
 const DUST = 'Everything Comes to Dust';
 const PERI = 'Peri Brown';
-const NAMES = [WAND, PHANTOM, KASLA, SCULPTOR, TRAFT, LOXODON, DUST, PERI];
+const CUT = 'Cut Short';
+const CLEANSING = 'Temporal Cleansing';
+const NAMES = [WAND, PHANTOM, KASLA, SCULPTOR, TRAFT, LOXODON, DUST, PERI, CUT, CLEANSING];
 const CARDS = new Map(NAMES.map((n) => [n, real(n)]));
 
 const FILLER = Array.from({ length: 12 }, () => 'Plains');
@@ -58,7 +61,8 @@ const id = (g: Game, name: string, nth = 0) => g.id({ name, zone: 'battlefield',
 
 /** Answers convoke with the creatures named (in order, same names counted), then pays the rest with lands. */
 function convoke(g: Game, creatures: readonly ReturnType<typeof id>[]): void {
-  g.act(0).choose({ kind: 'choosePayOptions', objects: [...creatures] });
+  if (g.state.pending?.kind === 'choosePayOptions')
+    g.act(0).choose({ kind: 'choosePayOptions', objects: [...creatures] });
   if (g.state.pending?.kind === 'payMana') g.act(0).payAuto();
 }
 
@@ -215,5 +219,80 @@ describe('Joyful Stormsculptor (CR 310.9, 702.51a)', () => {
     ]);
     expect(battle(0)?.counters.defense).toBe((before[0] ?? 0) - 1);
     expect(battle(1)?.counters.defense).toBe(before[1]);
+  });
+});
+
+describe('Cut Short (CR 602.2, 606.1)', () => {
+  const WALKER = 'SYNTHETIC Loyalty Walker';
+
+  test('a planeswalker activated this turn and a tapped creature are legal; others are not', () => {
+    const g = table([CUT, CUT], [WALKER, ...many('Plains', 8), 'Grizzly Bears']);
+    const cast = (target: string) =>
+      g.act(0).cast({ name: CUT, zone: 'hand', nth: 0 }, { targets: [target] });
+    expect(() => cast(WALKER)).toThrow();
+    expect(() => cast('Grizzly Bears')).toThrow();
+    g.act(0).activate(WALKER, { ability: 0 });
+    g.passAll();
+    cast(WALKER);
+    convoke(g, []);
+    g.passAll();
+    g.expect.zone(WALKER, 'graveyard', { seat: 0 });
+  });
+
+  test('a tapped creature is a legal target', () => {
+    let b = scenario({ seats: 3 });
+    for (const c of CARDS.values()) b = b.define(c);
+    const g = b
+      .seat(0)
+      .life(20)
+      .hand(CUT)
+      .battlefield(...many('Plains', 3))
+      .library(...FILLER)
+      .seat(1)
+      .life(20)
+      .battlefield('Grizzly Bears', { tapped: true })
+      .library(...FILLER)
+      .seat(2)
+      .life(20)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(CUT, { targets: ['Grizzly Bears'] });
+    convoke(g, []);
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 1 });
+  });
+});
+
+describe('Temporal Cleansing (CR 108.3, 401.7)', () => {
+  test('the owner, not the caster, chooses second from the top', () => {
+    let b = scenario({ seats: 3 });
+    for (const c of CARDS.values()) b = b.define(c);
+    const bears = b
+      .seat(0)
+      .life(20)
+      .hand(CLEANSING)
+      .battlefield(...many('Island', 4))
+      .library(...FILLER)
+      .seat(1)
+      .life(20)
+      .battlefield('Grizzly Bears')
+      .library(...FILLER)
+      .seat(2)
+      .life(20)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    bears.act(0).cast(CLEANSING, { targets: ['Grizzly Bears'] });
+    convoke(bears, []);
+    bears.passAll();
+    expect(bears.state.pending).toMatchObject({ seat: 1 });
+    const d = bears.state.pending;
+    if (d?.kind !== 'chooseOption') throw new Error(`asked ${d?.kind}`);
+    bears.act(1).choose({ kind: 'chooseOption', option: d.options[0] as string });
+    const library = bears.state.seats[1]?.library ?? [];
+    const second = bears.state.objects[library[1] as keyof typeof bears.state.objects];
+    expect(second?.zone).toBe('library');
+    expect(bears.id({ name: 'Grizzly Bears', zone: 'library', seat: 1 })).toBe(library[1]);
   });
 });

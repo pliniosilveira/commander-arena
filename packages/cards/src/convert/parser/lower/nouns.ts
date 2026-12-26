@@ -612,6 +612,7 @@ function lowerFilterAt(
     parts.push('selector:manaValueParity');
   }
   // Group 4 of the Vraska deck: "that entered this turn" (CR 400.7), read where the filter is matched against the game (a target slot, an `each` selector).
+  if (filter.activatedThisTurn === true) parts.push('selector:activatedThisTurn');
   if (filter.enteredThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:enteredThisTurn');
@@ -1101,6 +1102,7 @@ function lowerFilterAt(
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.firstHistoricThisTurn === true ? { firstHistoricThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
+    ...(filter.activatedThisTurn === true ? { activatedThisTurn: true as const } : {}),
     ...(filter.notEnteredThisTurn === true ? { notEnteredThisTurn: true as const } : {}),
     ...(filter.enteredUnderYourControl === true ? { enteredUnderYourControl: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),

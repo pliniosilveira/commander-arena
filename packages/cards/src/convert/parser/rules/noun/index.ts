@@ -3,6 +3,7 @@
  * graveyard cards before permanents ("target creature card from a graveyard" starts like a
  * permanent phrase), the player nouns and "any target" first because they cannot be permanents.
  */
+
 import {
   choice,
   fail,
@@ -21,6 +22,7 @@ import { NUMBER_OF_ANY_COUNTERS, NUMBER_OF_COUNTERS } from '../amount/value';
 import { defineRule, family, node, spanned } from '../registry';
 import { ABZAN_ARMOR_NOUN_RULES } from './abzan-armor';
 import { ABZAN_SPELLS_NOUN_RULES } from './abzan-spells';
+import { NOUN_ACTIVATED_PLANESWALKER_OR_TAPPED_CREATURE } from './activated-planeswalker';
 import { AHOY_G4_NOUN_RULES } from './ahoy-g4';
 import { AHOY_G7_NOUN_RULES } from './ahoy-g7';
 import { AHOY_G10_NOUN_RULES } from './ahoy-g10';
@@ -1955,6 +1957,8 @@ export const NOUN_COMMANDER_CREATURES_YOU_OWN = defineRule<IrNoun>({
 export const NOUN_RULES = [
   // Issue 77 (Own the Day): "all creatures that attacked this turn", before `noun.all-permanents` stops at "all creatures".
   ...KLINGON_FURY_NOUN_RULES,
+  // Cut Short, before `noun.target-permanent` stops at "target planeswalker".
+  NOUN_ACTIVATED_PLANESWALKER_OR_TAPPED_CREATURE,
   NOUN_COMMANDER_CREATURES_YOU_OWN,
   NOUN_ANY_TARGET,
   // Stage P37 (D-180): "target player or planeswalker" and "each creature that player controls", whose first words are those of `noun.player`

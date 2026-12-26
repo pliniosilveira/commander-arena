@@ -18181,6 +18181,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'ownerPutsOnLibrary':
       // CR 108.3 (issue 81): the permanents named are put into their owners' libraries; they are a selector of permanents.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.nth !== undefined && (!Number.isInteger(e.nth) || e.nth < 2)) {
+        issue(out, `${path}.nth`, 'the place from the top is a whole number of 2 or more');
+      }
       break;
     case 'spellEntersWithCounters':
       // CR 614.1c, 122.6 (Yuna, Grand Summoner): a counter kind and a positive whole number; the effect is only the body of a delayed cast trigger (`isDelayedCastBody`).

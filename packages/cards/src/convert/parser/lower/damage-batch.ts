@@ -49,8 +49,15 @@ const OWNER_PUTS_ON_LIBRARY: Lowering<IrClause, Effects> = {
   head: 'ownerPutsOnLibrary',
   id: 'lower.owner-puts-on-library',
   needs: ['effect:ownerPutsOnLibrary'],
-  lower: (clause, ctx) =>
-    eachObject(clause, ctx, (objects) => ({ kind: 'ownerPutsOnLibrary', objects })),
+  lower: (clause, ctx) => {
+    const nth = arg(clause, 'nth');
+    if (nth !== undefined && nth.kind !== 'number') return failure(clause);
+    return eachObject(clause, ctx, (objects) => ({
+      kind: 'ownerPutsOnLibrary',
+      objects,
+      ...(nth === undefined ? {} : { nth: nth.value }),
+    }));
+  },
 };
 
 /**

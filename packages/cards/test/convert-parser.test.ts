@@ -2673,6 +2673,7 @@ describe('unmatched abilities', () => {
       'token.copy-card-exiled-with-self',
       'token.copies-of-self-tapped',
       'noun.all-attacked-this-turn',
+      'noun.target-activated-planeswalker-or-tapped-creature',
       'noun.commander-creatures-you-own',
       'noun.any-target',
       'noun.that-permanent-or-player',

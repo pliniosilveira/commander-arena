@@ -8267,7 +8267,11 @@ function runEffect(
 
     case 'ownerPutsOnLibrary':
       // CR 108.3, 401.4: the owner of each permanent chooses the top or the bottom of their library (rules/owner-library-choice.ts).
-      return runOwnerLibraryChoice(state, resolveObjects(state, effect.objects, ctx, targets));
+      return runOwnerLibraryChoice(
+        state,
+        resolveObjects(state, effect.objects, ctx, targets),
+        effect.nth,
+      );
 
     case 'explore':
       // CR 701.44 (issue 81): the permanents explore one at a time (rules/explore.ts).
