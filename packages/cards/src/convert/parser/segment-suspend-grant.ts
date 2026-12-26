@@ -61,6 +61,11 @@ export const SUSPEND_GRANT_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] = 
     /(?:^|, )exile target [^.,]+ card from your graveyard with (?:a|an|one|two|three|four|five|\d+) time counters? on it\.$/i,
     IF_NO_SUSPEND_GAINS,
   ],
+  // Rory Williams (CR 122.1, 702.62a).
+  [
+    /(?:^|, )exile it with (?:a|an|one|two|three|four|five|\d+) time counters? on it\.$/i,
+    /^it gains suspend\.$/i,
+  ],
   // The Eleventh Doctor (CR 702.62a).
   [
     /(?:^|, )you may exile a card from your hand with a number of time counters on it equal to its mana value\.$/i,

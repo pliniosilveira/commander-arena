@@ -516,6 +516,35 @@ export const EFFECT_REMOVE_THAT_MANY_TIME_FROM_SUSPENDED = defineRule<Clauses>({
   ),
 });
 
+const SELF_EXILE_ID = 'effect.exile-it-time-counters-suspend';
+
+/**
+ * `effect.exile-it-time-counters-suspend`: "exile it with three time counters on it. It gains suspend." (Rory Williams; CR 701.13, 122.1, 702.62a): in the cast trigger of the spell
+ * itself, "it" is the spell.
+ */
+export const EFFECT_EXILE_IT_TIME_SUSPEND = defineRule<Clauses>({
+  id: SELF_EXILE_ID,
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 701.13 (Exile)', 'CR 122.1 (Counters)', 'CR 702.62a (Suspend)'],
+  examples: ['exile it with three time counters on it. it gains suspend'],
+  rejects: ['exile it with three time counters on it', 'exile it. it gains suspend'],
+  parse: single(
+    SELF_EXILE_ID,
+    sequence(
+      literal('exile '),
+      family<IrNoun>('noun', { only: ['noun.it'] }),
+      literal(' with '),
+      spanned(positiveCount),
+      spanned(pattern(new RegExp(` time counters? on it\\. it gains suspend${BOUNDARY}`, 'iu'))),
+    ),
+    ([, target, , count]) => {
+      const amount: IrAmount = { kind: 'number', value: count.value, span: count.span };
+      return { verb: 'exileSelfSpellTimeSuspend', args: { target, count: amount } };
+    },
+  ),
+});
+
 export const TIME_EFFECT_RULES = [
   EFFECT_TIME_TRAVEL,
   EFFECT_ADD_MANA_TIME_COUNTERS,
@@ -530,4 +559,5 @@ export const TIME_EFFECT_RULES = [
   EFFECT_WEDDING,
   EFFECT_EXILE_TOP_PLAY_TIME_ON_SUSPEND,
   EFFECT_REMOVE_THAT_MANY_TIME_FROM_SUSPENDED,
+  EFFECT_EXILE_IT_TIME_SUSPEND,
 ];

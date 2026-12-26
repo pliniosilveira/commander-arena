@@ -243,6 +243,31 @@ const REMOVE_THAT_MANY_TIME_FROM_SUSPENDED: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Exile it with three time counters on it. It gains suspend." (Rory Williams): "it" is the spell of the cast trigger. */
+const EXILE_SELF_SPELL_TIME_SUSPEND: Lowering<IrClause, Effects> = {
+  head: 'exileSelfSpellTimeSuspend',
+  id: 'lower.exile-self-spell-time-suspend',
+  needs: ['effect:exile', ...SUSPEND_FEATURES],
+  lower(clause, ctx) {
+    // "it" is bound to the spell of its own cast trigger.
+    const target = arg(clause, 'target');
+    if (target?.kind !== 'noun' || target.det !== 'triggerSubject' || !ctx.selfCast) {
+      return failure(clause);
+    }
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    if (typeof count.value !== 'number' || count.value < 1) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        { kind: 'exile', objects: { kind: 'triggerSubject' } },
+        ...timeAndSuspend(count.value),
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TIME_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   TIME_TRAVEL,
   TIME_COUNTER_FOR_SUSPENDED_AND_TIMED,
@@ -253,4 +278,5 @@ export const TIME_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   DRAW_MAY_EXILE_HAND_BOTH,
   EXILE_TOP_PLAY_TIME_ON_SUSPEND,
   REMOVE_THAT_MANY_TIME_FROM_SUSPENDED,
+  EXILE_SELF_SPELL_TIME_SUSPEND,
 ];

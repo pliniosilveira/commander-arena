@@ -351,3 +351,36 @@ describe('Ecstatic Beauty and Amy Pond', () => {
     g.expect.invariants();
   });
 });
+
+const RORY = real('Rory Williams');
+
+describe('Rory Williams', () => {
+  test('cast from the hand he is exiled with three time counters, gains suspend and investigates', () => {
+    const g = table(RORY)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(RORY.name)
+      .battlefield('Plains', { count: 4 })
+      .battlefield('Island', { count: 4 })
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(RORY.name, { pay: true });
+    g.passAll();
+    const cards = exiled(g);
+    expect(cards.map((o) => o.counters.time)).toEqual([3]);
+    // Eight lands and the Clue.
+    expect(g.state.battlefield.length).toBe(9);
+    // Cast from exile by suspend three upkeeps later: the trigger does not fire again, so he stays on the battlefield.
+    for (let turn = 0; turn < 12 && exiled(g).length > 0; turn++) {
+      g.passAll();
+      g.advanceTo('end');
+      g.advanceTo('upkeep');
+      g.passAll();
+      const d = g.state.pending;
+      if (d?.kind === 'confirmOptional') g.act(0).accept();
+      g.passAll();
+    }
+    g.expect.zone(RORY.name, 'battlefield');
+    g.expect.invariants();
+  });
+});

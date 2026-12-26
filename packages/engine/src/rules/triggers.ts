@@ -2171,6 +2171,8 @@ function matches(
       if (subject === null) return false;
       // CR 702.85a (D-120): "When you cast this spell" is the spell's own ability, for that spell only.
       if (trigger.self === true && subject.id !== candidate.id) return false;
+      // CR 601.2a: the zone the spell was cast from.
+      if (trigger.notFromExile === true && subject.stack?.castFrom === 'exile') return false;
       // CR 601.3, 603.2 (Galea, Kindler of Hope): "When you cast an Equipment spell this way": cast from the top of the library with the permission of this very permanent.
       if (trigger.viaSource === true && occ.viaLibrary !== candidate.id) return false;
       if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;

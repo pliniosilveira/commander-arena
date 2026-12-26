@@ -1056,7 +1056,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:castSpell']);
       return blocked.length > 0
         ? failure(t, blocked)
-        : ok({ kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you', self: true });
+        : ok({
+            kind: 'castSpell',
+            filter: { stackKind: 'spell' },
+            by: 'you',
+            self: true,
+            ...(t.args.notFromExile === undefined ? {} : { notFromExile: true as const }),
+          });
     }
     case 'becomesTarget': {
       // "an opponent controls" and "you control" say whose spell or ability, relative to this ability's

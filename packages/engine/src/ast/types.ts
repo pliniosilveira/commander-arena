@@ -10718,6 +10718,8 @@ export type Trigger =
        * battlefield.
        */
       readonly self?: true;
+      /** "When you cast this spell from anywhere other than exile" (Rory Williams, CR 601.2a, 603.2): only a spell cast from a zone that is not exile. Only with `self`. */
+      readonly notFromExile?: true;
       /**
        * "Whenever you cast or copy an instant or sorcery spell" (Magecraft, D-218, CR 707.10, 603.2): also a copy of a spell put onto the stack under the
        * control of the player `by` names, which is not cast. The copy is the subject (`triggerSubject`). Not with `self`.
