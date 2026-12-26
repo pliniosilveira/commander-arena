@@ -179,7 +179,7 @@ Unbuilt designs: decision log D-117.
 - **"Sacrifice two creatures" in an additional-cost choice** ("... or pay {2}"): a count is read only as a spell's one fixed sacrifice cost; in a choice the line is unread.
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
-- **Color chosen as it becomes attached.** Sanctuary Blade asks only when an attach effect (equip, `attach`, `attachChosen`) moves it; one put onto the battlefield attached asks nothing and keeps its last color.
+- **Psychic Paper**: any typed card name is accepted, creature or not; another permanent's effect on a group by name doesn't see a name set by an effect.
 - **Keywords of graveyard cards.** Cairn Wanderer, Soulflayer and Rayami (`grantKeywordsOfCards`) read the keyword abilities the cards print: a keyword another effect gave a card in a graveyard or in exile is not counted.
 - **Hexproof variants.** Hexproof from [quality] is no keyword here: it gives Kathril no counter (the ruling of 2020-06-23 for each variant is not built) and Selective Adaptation's hexproof choice never takes it.
 - **Exiler record.** `exiledBy` is set by an effect's exile only (not by a cost, a rule, an Adventure or foretell), so `playFromExiledByYou` (Haldan) does not cover cards exiled those ways.
