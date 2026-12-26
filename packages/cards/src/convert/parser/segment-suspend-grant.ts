@@ -78,7 +78,7 @@ export const SUSPEND_GRANT_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] = 
   ],
   // The Eleventh Doctor (CR 702.62a).
   [
-    /(?:^|, )you may exile a card from your hand with a number of time counters on it equal to its mana value\.$/i,
+    /(?:^|, )(?:you may )?exile a card from your hand with a number of time counters on it equal to its mana value\.$/i,
     IF_NO_SUSPEND_GAINS,
   ],
   // Jhoira of the Ghitu (CR 122.1, 702.62a, 400.7): "...: Put four time counters on the exiled card. If it doesn't have suspend, it gains suspend." (`effect.put-time-counters-exiled-card-suspend`)
