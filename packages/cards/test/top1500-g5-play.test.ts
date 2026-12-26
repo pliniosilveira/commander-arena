@@ -56,7 +56,22 @@ const zap = (name: string, manaCost: string) =>
 const VOID = zap('SYNTHETIC Void Zap', '{1}');
 const RED = zap('SYNTHETIC Red Zap', '{R}');
 
-const CARDS = [GLEAM, HALIYA, SUNBORN, ARDENT, MUSTER, GIVER, VOID, RED];
+const SKRELV = real('Skrelv, Defector Mite');
+// SYNTHETIC: a red creature to block with.
+const BRUTE = importCard(
+  syntheticCard({
+    name: 'SYNTHETIC Red Brute',
+    manaCost: '{2}{R}',
+    typeLine: 'Creature — Giant',
+    oracleText: '',
+    power: '3',
+    toughness: '3',
+  }),
+  undefined,
+  NO_OVERRIDES,
+).definition;
+
+const CARDS = [GLEAM, HALIYA, SUNBORN, ARDENT, MUSTER, GIVER, VOID, RED, SKRELV, BRUTE];
 const LIBRARY = Array.from({ length: 20 }, () => 'Plains');
 
 function table(
@@ -230,5 +245,38 @@ describe('Giver of Runes', () => {
     g.act(2).cast(allowed, { targets: ['bear'], pay: true });
     settle(g);
     expect(onBattlefield(g)).not.toContain('Grizzly Bears');
+  });
+});
+
+describe('Skrelv, Defector Mite', () => {
+  test('the chosen color: toxic, hexproof from it and no blockers of it', () => {
+    const g = table((b) =>
+      b
+        .seat(0)
+        .battlefield(SKRELV.name, 'Plains')
+        .battlefield('Grizzly Bears', { label: 'bear' })
+        .seat(1)
+        .hand(RED.name)
+        .battlefield('Mountain')
+        .battlefield(BRUTE.name, { label: 'giant' }),
+    );
+    g.act(0).activate(SKRELV.name, { targets: ['bear'], pay: true });
+    g.passAll();
+    g.act(0).chooseOption('R');
+    g.act(0).pass();
+    expect(() => g.act(1).cast(RED.name, { targets: ['bear'], pay: true })).toThrow();
+    g.act(1).choose({ kind: 'cancel' });
+    g.act(1).pass();
+    g.act(2).pass();
+    expect(() =>
+      g.playCombat({
+        attack: [{ attacker: 'bear', target: { player: 1 } }],
+        block: [{ blocker: 'giant', attacker: 'bear' }],
+      }),
+    ).toThrow();
+    g.advanceTo('postcombatMain');
+    expect(seat(g, 1).life).toBe(38);
+    expect(seat(g, 1).poison).toBe(1);
+    expect(checkInvariants(g.state)).toEqual([]);
   });
 });

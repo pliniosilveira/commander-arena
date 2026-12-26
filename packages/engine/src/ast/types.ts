@@ -12470,7 +12470,15 @@ export type Keyword =
    * control, nor of abilities those opponents control from a source of one of these colors (`canBeTargetedBy`). It is a hexproof ability (CR 702.11e): what makes a permanent lose
    * hexproof takes it away too. Only given by an effect for the turn (`grantKeyword`); "from a quality" other than colors is not built.
    */
-  | { readonly kind: 'hexproofFrom'; readonly colors: readonly Color[] }
+  | {
+      readonly kind: 'hexproofFrom';
+      readonly colors: readonly Color[];
+      /**
+       * "... and hexproof from that color" (Skrelv; CR 608.2d): only in a `grantKeyword` effect after a `chooseColor` of the same resolution, whose color is fixed into `colors`
+       * (then empty as written) as the effect is made. With no color chosen nothing is given.
+       */
+      readonly chosenColor?: true;
+    }
   | { readonly kind: 'shroud' }
   | { readonly kind: 'indestructible' }
   | { readonly kind: 'lifelink' }

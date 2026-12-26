@@ -82,6 +82,7 @@ import { CHOOSE_ONE_OF_THEM_LOWERINGS } from './choose-one-of-them';
 import { CHOOSE_PER_OPPONENT_LOWERINGS } from './choose-per-opponent';
 import { CHOOSE_PER_OPPONENT_COPY_LOWERINGS } from './choose-per-opponent-copy';
 import { CHOSEN_COLOR_MANA_LOWERINGS } from './chosen-color-mana';
+import { EVADE_CHOSEN_COLOR, SHIELD_FROM_CHOSEN_COLOR } from './chosen-color-shield';
 import { CLASH_DEFENDING_LOWERINGS } from './clash-defending';
 import { amountArg, arg, type Effects, eachObject, failure, operand } from './clauses';
 import { CLOAK_LOWERINGS } from './cloak';
@@ -5232,6 +5233,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   LOOK_TAKE_ONE_BOTTOM,
   PUMP,
   BECOME_CHOSEN_COLOR,
+  SHIELD_FROM_CHOSEN_COLOR,
+  EVADE_CHOSEN_COLOR,
   PUMP_EITHER,
   GRANT_KEYWORD,
   GRANT_ABILITY,

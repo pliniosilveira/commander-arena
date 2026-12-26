@@ -3772,6 +3772,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'prowess',
   // D-110: read straight from the abilities `derive` leaves (not an expansion), so a grant works.
   'infect',
+  // Skrelv: "gains toxic 1"; read straight from the derived abilities by the damage (CR 702.164c).
+  'toxic',
   'wither',
   // D-120: read straight from the derived abilities by the blocker check.
   'skulk',

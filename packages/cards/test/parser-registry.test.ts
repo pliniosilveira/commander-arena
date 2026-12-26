@@ -286,6 +286,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.evoke': asIs,
   'keyword.evoke-exile': asIs,
   'keyword.dash': asIs,
+  'keyword.warp': asIs,
   'keyword.bestow': asIs,
   'keyword.mutate': asIs,
   // Eldrazi Incursion deck, group F (Elder Deep-Fiend).
@@ -3217,6 +3218,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Gisa deck, group 3 (D-486, D-488, D-490): the subject "any number of target players each", the cost "Sacrifice X creatures" and "Partner with [name]".
   'noun.any-number-target-players': spell((e) => `${cap(e)} lose 2 life.`),
+  'noun.two-target-players': spell((e) => `${cap(e)} draw a card.`),
   'noun.x-permanents': permanent((e) => `{T}, Sacrifice ${e}: Draw X cards.`),
   // Issue 258 (D-585): the sentence after "Choose a color." in an ability that sacrifices one or more artifacts.
   'effect.player-adds-chosen-color-mana': permanent(
