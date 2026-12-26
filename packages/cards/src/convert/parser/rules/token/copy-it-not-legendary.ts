@@ -31,6 +31,7 @@ export const TOKEN_COPY_IT_NOT_LEGENDARY = defineRule<IrToken>({
     'a token that’s a copy of another target creature you control, except it isn’t legendary',
     "a token that's a copy of another target creature you control, except it isn't legendary",
     "a token that's a copy of target creature you control, except it isn't legendary",
+    "a token that's a copy of it, except it isn't legendary",
   ],
   rejects: [
     "a token that's a copy of another target creature you control",
@@ -49,7 +50,7 @@ export const TOKEN_COPY_IT_NOT_LEGENDARY = defineRule<IrToken>({
       sequence(
         ONE,
         pattern(/token that['’]s a copy of /i),
-        family<IrNoun>('noun', { only: ['noun.self', 'noun.target-permanent'] }),
+        family<IrNoun>('noun', { only: ['noun.self', 'noun.target-permanent', 'noun.it'] }),
         pattern(/, except it isn['’]t legendary(?![\p{L}\p{N}'’,])(?!\s+and(?![\p{L}\p{N}]))/iu),
       ),
       ([count, , copyOf]): Bare => ({

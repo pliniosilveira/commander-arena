@@ -25,6 +25,10 @@ import type { LowerContext, LowerResult } from './types';
 
 /** What a copy is made from; the same readings as any pronoun, plus the triggering permanent. */
 function copySourceOf(noun: IrNoun, ctx: LowerContext): LowerResult<ObjectRef> {
+  // "When you cast this spell, create a token that's a copy of it" (Osgood, CR 603.6, 707.2): "it" is the spell, this object, whose copiable values the token takes.
+  if (noun.det === 'triggerSubject' && ctx.selfCast) {
+    return { ok: true, value: { kind: 'this' }, rule: noun.rule };
+  }
   if (noun.det === 'triggerSubject') {
     const missing = missingFeatures(['selector:triggerSubject']);
     if (missing.length > 0) return { ok: false, needs: missing, at: noun.span, rule: noun.rule };
