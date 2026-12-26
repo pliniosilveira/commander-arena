@@ -6,7 +6,8 @@
 // (tools/ai/blunders/) about two answers to it: the move the report is about, followed by the AI seat's own
 // recorded actions for as long as the engine accepts them, and the move this tree's HeuristicAgent makes there now.
 //   an attack declaration: a win missed, a suicidal attack, an attacker lost for nothing;
-//   a block declaration: a fatal block (it loses in this combat, and another block survives);
+//   a block declaration: a fatal block (it loses in this combat, and another block survives) and a dominated
+//   block (another block ends the turn the same with more left for the agent);
 //   a play at priority (a spell, an ability, a land): a play that only cost something, or was wasted by the end of the turn.
 // Nothing is played out to a result and no evaluator is read: a verdict is a line of play the engine carried
 // through, or "undecided". Any other kind of decision (a target, a mode) has no detector: the coach
@@ -109,6 +110,7 @@ if (kind === 'declareAttackers') {
     lines.push(
       `${label}: ${row.summary}`,
       `  fatal block: ${row.block}`,
+      `  dominated block: ${row.dominated}`,
       ...(row.proof === undefined ? [] : [`  proof: ${row.proof}`]),
     );
   }

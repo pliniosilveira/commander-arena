@@ -45,7 +45,10 @@ const gone = (state: GameState, id: ObjectId): boolean => state.objects[id]?.zon
 
 /** Everything a combat can change for either player, without the creature `without`. */
 function fingerprint(state: GameState, viewer: SeatId, without: ObjectId): string {
-  const seats = state.seats.map((s) => `${s.id}:${s.life}:${s.poison}:${s.hand.length}`);
+  // The library and the exile zone too: a trigger that exiles the top card ("you may play it") is not nothing.
+  const seats = state.seats.map(
+    (s) => `${s.id}:${s.life}:${s.poison}:${s.hand.length}:${s.library.length}`,
+  );
   const permanents = getView(state, viewer)
     .battlefield.filter((o) => o.id !== without)
     .map(
@@ -53,7 +56,7 @@ function fingerprint(state: GameState, viewer: SeatId, without: ObjectId): strin
         `${o.id}|${o.controller}|${o.power}/${o.toughness}|${o.tapped}|${JSON.stringify(o.counters)}`,
     )
     .sort();
-  return JSON.stringify([state.result, seats, permanents]);
+  return JSON.stringify([state.result, seats, permanents, state.exile.length]);
 }
 
 /** After a declaration of attackers: every player passes up to the declaration of blockers of another seat, or to the end of combat. */
