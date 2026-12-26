@@ -70,4 +70,45 @@ export const TRIGGER_SELF_UNTAPPED_IN_UNTAP_STEP = defineRule<IrTrigger>({
   ),
 });
 
-export const TIMEY_TRIGGER_RULES = [TRIGGER_SELF_OR_PAIRED_DEALT_DAMAGE];
+/**
+ * `trigger.phase-out-or-exiled-batch`: "one or more other permanents phase out and whenever one or more other cards are put into exile from anywhere" (The War Doctor; CR 603.2,
+ * 603.2c, 702.26, 406.1): two trigger events of one ability. Not read: one half alone, another player's, another zone.
+ */
+export const TRIGGER_PHASE_OUT_OR_EXILED_BATCH = defineRule<IrTrigger>({
+  id: 'trigger.phase-out-or-exiled-batch',
+  family: 'trigger',
+  leading: ['one'],
+  cites: ['CR 603.2c (Handling Triggered Abilities)', 'CR 702.26 (Phasing)', 'CR 406.1 (Exile)'],
+  examples: [
+    'one or more other permanents phase out and whenever one or more other cards are put into exile from anywhere',
+  ],
+  rejects: [
+    'one or more other permanents phase out',
+    'one or more other cards are put into exile from anywhere',
+    'one or more permanents phase out and whenever one or more cards are put into exile from anywhere',
+  ],
+  parse: map(
+    spanned(
+      sequence(
+        pattern(
+          /one or more other permanents phase out and whenever one or more other cards are put into exile from anywhere(?![\p{L}\p{N}])/iu,
+        ),
+      ),
+    ),
+    ({ span }): IrTrigger => {
+      const rule = 'trigger.phase-out-or-exiled-batch';
+      const part = { kind: 'trigger' as const, args: {}, span, rule };
+      return {
+        ...part,
+        event: 'exiledBatch',
+        otherCards: true,
+        alternatives: [{ ...part, event: 'phasedOutBatch' }],
+      };
+    },
+  ),
+});
+
+export const TIMEY_TRIGGER_RULES = [
+  TRIGGER_PHASE_OUT_OR_EXILED_BATCH,
+  TRIGGER_SELF_OR_PAIRED_DEALT_DAMAGE,
+];

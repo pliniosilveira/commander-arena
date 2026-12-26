@@ -1200,7 +1200,8 @@ const PUT_THAT_CARD_BATTLEFIELD_SHUFFLE = /^put that card onto the battlefield, 
  * "~ deals 3 damage to target creature or planeswalker. If a permanent dealt damage this way would die this turn, exile it instead." (Chandra, Awakened Inferno, CR 614.1a): the damage
  * and the replacement of what it kills are one instruction, kept together for `effect.damage-exile-if-dies`.
  */
-const DEALS_DAMAGE_TO_TARGET = /^~ deals [^.]*?damage[^.]* to (?:(?:any )?target|each)\b[^.]*\.$/i;
+const DEALS_DAMAGE_TO_TARGET =
+  /^(?:~|it) deals [^.]*?damage[^.]* to (?:(?:any )?target|each)\b[^.]*\.$/i;
 /** "Target creature gets -5/-5 until end of turn. If that creature would die this turn, exile it instead." (Ob Nixilis's Cruelty): the change and the replacement, one instruction (`effect.pump-exile-if-dies`). */
 const TARGET_GETS_UNTIL_EOT = /^target creature gets [^.]* until end of turn\.$/i;
 /** "~ deals 5 damage to target creature. Add {U}{R}{W}. If that creature would die this turn, exile it instead." (Narset's Rebuke): a fixed mana sentence between the two, kept with them. */

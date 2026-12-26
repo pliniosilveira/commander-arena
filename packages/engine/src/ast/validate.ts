@@ -2778,9 +2778,26 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.permanentsByYou !== undefined && t.permanentsByYou !== true) {
         issue(out, `${path}.permanentsByYou`, 'permanentsByYou must be true when present');
       }
-      if (t.fromYourHand !== true && t.permanentsByYou !== true) {
-        issue(out, path, 'exiledBatch names nothing: set fromYourHand or permanentsByYou');
+      if (t.otherCards !== undefined) {
+        if (
+          t.otherCards !== true ||
+          t.fromYourHand !== undefined ||
+          t.permanentsByYou !== undefined
+        ) {
+          issue(out, `${path}.otherCards`, 'otherCards must be true, alone');
+        }
+        break;
       }
+      if (t.fromYourHand !== true && t.permanentsByYou !== true) {
+        issue(
+          out,
+          path,
+          'exiledBatch names nothing: set fromYourHand, permanentsByYou or otherCards',
+        );
+      }
+      break;
+    case 'phasedOutBatch':
+      // The War Doctor (CR 702.26): no fields.
       break;
     case 'commanderToCommandZone':
       // CR 903.9 (Myth Unbound): the commanders of the controller of the ability.

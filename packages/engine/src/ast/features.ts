@@ -1282,6 +1282,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 903.9 (Myth Unbound): "Whenever your commander is put into the command zone from anywhere".
     'commanderToCommandZone',
     'exiledBatch',
+    // The War Doctor: "whenever one or more other permanents phase out".
+    'phasedOutBatch',
     // CR 603.2, 603.2c: "Whenever a land card is put into your graveyard from anywhere" (once for each card, or a batch "for the first time each turn").
     'putIntoGraveyard',
     // CR 709.5h: "When you unlock this door" (Room).
@@ -6864,6 +6866,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   exiledFromLibraryOrGraveyard: true,
   commanderToCommandZone: true,
   exiledBatch: true,
+  phasedOutBatch: true,
   putIntoGraveyard: true,
   doorUnlocked: true,
   roomFullyUnlocked: true,

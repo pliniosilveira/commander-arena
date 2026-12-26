@@ -1595,7 +1595,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // "one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield" (Hero of Bretagard, CR 603.2c).
       const missing = missingFeatures([`trigger:${t.event}`]);
       if (missing.length > 0) return failure(t, missing);
-      return ok({ kind: 'exiledBatch', fromYourHand: true, permanentsByYou: true });
+      // The War Doctor: "one or more other cards are put into exile from anywhere".
+      return ok(
+        t.otherCards === true
+          ? { kind: 'exiledBatch', otherCards: true }
+          : { kind: 'exiledBatch', fromYourHand: true, permanentsByYou: true },
+      );
+    }
+    case 'phasedOutBatch': {
+      const missing = missingFeatures(['trigger:phasedOutBatch']);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({ kind: 'phasedOutBatch' });
     }
     case 'putIntoGraveyard': {
       // "Whenever a land card is put into your graveyard from anywhere" (Death Toll deck, group B, CR 603.2, 603.2c): the kind of card is a filter on the card in the graveyard.
@@ -3907,6 +3917,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:exiledFromLibraryOrGraveyard',
   'trigger:commanderToCommandZone',
   'trigger:exiledBatch',
+  'trigger:phasedOutBatch',
   'trigger:putIntoGraveyard',
   'trigger:castNth',
   'trigger:castFirstOfKind',

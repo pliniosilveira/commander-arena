@@ -32,6 +32,7 @@ const EVERYBODY = real('Everybody Lives!');
 const ELEVENTH = real('The Eleventh Hour');
 const FIREPLACE = real('The Girl in the Fireplace');
 const NINTH = real('The Ninth Doctor');
+const WAR = real('The War Doctor');
 
 const BEARS = 'Grizzly Bears';
 const LIBRARY = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -473,5 +474,56 @@ describe('The Ninth Doctor', () => {
     g.advanceTo('precombatMain');
     expect(g.state.seats[0]?.hand.length).toBe((hand ?? 0) + 1);
     g.expect.invariants();
+  });
+});
+
+describe('The War Doctor', () => {
+  test('a permanent phasing out gives a counter, and the attack deals that much damage and exiles', () => {
+    const g = table(MOMENT, WAR)
+      .seat(0)
+      .battlefield(WAR.name, { label: 'war' })
+      .battlefield(MOMENT.name, { label: 'moment' })
+      .battlefield(BEARS, { label: 'mine', tapped: true })
+      .battlefield('Plains', { count: 3 })
+      .library(...LIBRARY)
+      .seat(1)
+      .battlefield(BEARS, { label: 'theirs' })
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).activate('moment', { ability: 1, targets: ['mine'], pay: true });
+    g.passAll();
+    g.passAll();
+    expect(g.object('war').counters.time).toBe(1);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(['war'], { player: 2 });
+    // One counter is one damage; a 2/2 does not die, but at two counters it would be exiled.
+    g.act(0).chooseTargets('theirs');
+    g.passAll();
+    expect(g.object('theirs').zone).toBe('battlefield');
+    g.expect.invariants();
+  });
+
+  test('a creature that would die of it is exiled, and the exile gives another counter', () => {
+    const g = table(WAR)
+      .seat(0)
+      .battlefield(WAR.name, { label: 'war', counters: { time: 2 } })
+      .library(...LIBRARY)
+      .seat(1)
+      .battlefield(BEARS, { label: 'theirs' })
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(['war'], { player: 2 });
+    g.act(0).chooseTargets('theirs');
+    g.passAll();
+    g.passAll();
+    expect(g.object('theirs').zone).toBe('exile');
+    expect(g.object('war').counters.time).toBe(3);
   });
 });

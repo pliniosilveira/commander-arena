@@ -11704,7 +11704,17 @@ export type Trigger =
       readonly kind: 'exiledBatch';
       readonly fromYourHand?: true;
       readonly permanentsByYou?: true;
+      /**
+       * "Whenever one or more other cards are put into exile from anywhere" (The War Doctor; CR 603.2c, 406.1): every card, of any player, put into exile from any zone, once
+       * for the events. Tokens are not cards. Alone: without `fromYourHand` and `permanentsByYou`.
+       */
+      readonly otherCards?: true;
     }
+  /**
+   * "Whenever one or more other permanents phase out" (The War Doctor; CR 702.26, 603.2c): once for the permanents that phase out together. A permanent that phases out
+   * itself is treated as though it does not exist (CR 702.26b) and triggers nothing.
+   */
+  | { readonly kind: 'phasedOutBatch' }
   /**
    * "Whenever one or more artifact creatures you control deal combat damage to a player" (CR 510.2, 603.2c, D-139): a batch trigger. All
    * combat damage in a step is dealt at once, and the ability triggers once for each player damaged in it, however many of the sources
