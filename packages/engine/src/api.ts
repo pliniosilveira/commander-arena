@@ -663,7 +663,8 @@ function answerConfirm(
     head === 'playerMay' ||
     head === 'anyOpponentMay' ||
     head === 'graveyardPair' ||
-    head === 'exileAnyNumber'
+    head === 'exileAnyNumber' ||
+    head === 'exileTopOrTake'
   ) {
     return finishResolutionAnswer(answerResolutionOptional(state, accept));
   }

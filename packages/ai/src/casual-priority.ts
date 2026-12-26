@@ -52,6 +52,7 @@ import { chooseTurnFaceUp } from './casual-face-down';
 import { fightWorthCasting } from './casual-fight';
 import { creaturesToHelp, isHelpfulSpell } from './casual-helpful';
 import { chooseSpecialAction } from './casual-later';
+import { nameSearchWorthCasting, SEARCHES_BY_NAME } from './casual-library-exile';
 import { lifeForManaWorthIt } from './casual-life-for-mana';
 import { hasWorthwhileMode, isModalText } from './casual-modes';
 import { PAY_LIFE_ABOVE } from './casual-permanents';
@@ -145,6 +146,8 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
   }
   if (!isNonPermanentSpell(spell)) return championWorthCasting(view, spell);
   if (isPreventionSpell(spell)) return worthCastingPrevention(view, spell);
+  // Demonic Consultation: exiles cards of its own library, and all of it when the name is missed (casual-library-exile.ts).
+  if (SEARCHES_BY_NAME.test(spell.oracleText)) return nameSearchWorthCasting(view);
   // A modal spell (D-114): worth casting when some mode is worth choosing now; the other modes' targets
   // do not matter (the engine offers it only when a legal set of modes exists).
   if (isModalText(spell.oracleText)) return hasWorthwhileMode(view, spell.oracleText);

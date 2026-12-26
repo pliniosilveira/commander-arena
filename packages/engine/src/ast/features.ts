@@ -336,6 +336,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'revealUntilGraveyard',
     // Treasure Hunt (CR 701.20a, 608.2c): "Reveal cards ... until you reveal a nonland card, then put all cards revealed this way into your hand" (`revealUntil` with `rest: 'hand'`).
     'revealUntilRestHand',
+    // Demonic Consultation (CR 701.13, 701.20a): "... and exile all other cards revealed this way" (`revealUntil` with `rest: 'exile'`).
+    'revealUntilRestExile',
     // Issue 102 (Consuming Aberration): "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (`revealUntil` with `perPlayer`).
     'revealUntilEachPlayer',
     // CR 401.4, 608.2d: "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (`putFromHandOnBottom` with `anyNumber`).
@@ -983,6 +985,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyCardByIdAndCast',
     // D-660: "each player exiles cards from the top of their library until they exile a nonland card" and "an opponent chooses a nonland card exiled this way".
     'exileUntilFound',
+    // Tainted Pact (CR 701.13): exile the top card, take it or go on (`exileTopOrTake`).
+    'exileTopOrTake',
     'opponentChoosesCard',
     // Grand Larceny deck, group B (Extract Brain, Silent-Blade Oni): "target opponent chooses X cards from their hand" and "look at that player's hand".
     'handCards',
@@ -4147,6 +4151,8 @@ export const ABILITY_FEATURES = [
   'revealUntilGraveyard',
   /** "Reveal cards from the top of your library until you reveal a nonland card, then put all cards revealed this way into your hand" (Treasure Hunt, CR 701.20a, 608.2c): the engine's `revealUntil` with `put: 'hand'` and `rest: 'hand'`. */
   'revealUntilRestHand',
+  /** "Put that card into your hand and exile all other cards revealed this way" (CR 701.13, 701.20a): the engine's `revealUntil` with `put: 'hand'` and `rest: 'exile'`. */
+  'revealUntilRestExile',
   /** "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (issue 102, CR 701.20, 101.4): the engine's `revealUntil` with `perPlayer` and `rest: 'graveyard'`. */
   'revealUntilEachPlayer',
   /** "Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one" (CR 401.4, 608.2d): the engine's `putFromHandOnBottom` with `anyNumber`, the cards put being `moved`. */
@@ -6436,6 +6442,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   putOnTopByPlayer: true,
   revealUntilGraveyard: true,
   revealUntilRestHand: true,
+  revealUntilRestExile: true,
   revealUntilEachPlayer: true,
   putFromHandOnBottomAny: true,
   putFromHandOnBottomCount: true,
@@ -6799,6 +6806,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   copyCardAndCast: true,
   copyCardByIdAndCast: true,
   exileUntilFound: true,
+  exileTopOrTake: true,
   opponentChoosesCard: true,
   handCards: true,
   exilePiles: true,

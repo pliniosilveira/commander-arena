@@ -201,6 +201,8 @@ export interface Scope {
   readonly sacrificedEarlier?: boolean;
   /** True after a `revealUntil` effect in the same sequence: `bottomRevealed` has revealed cards to put on the bottom (Gift of Perfection). */
   readonly revealedEarlier?: boolean;
+  /** True after a `chooseCardName` effect in the same sequence: `chosenName` of a `revealUntil` has a name to read (Demonic Consultation). */
+  readonly choseCardName?: boolean;
   /** True after a `chooseNumber` effect in the same sequence: `powerAtLeastChosenNumber` has a number to read (Expel the Interlopers). */
   readonly chosenNumber?: boolean;
   /** True after a `chooseCommanderValue` effect in the same sequence: the amount `chosenValue` has a value to read (Stinging Study). */
@@ -11132,6 +11134,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           if (child?.kind === 'rollDie' && child.dice !== undefined) {
             after = { ...after, diceRolled: true };
           }
+          if (child?.kind === 'chooseCardName') after = { ...after, choseCardName: true };
           // CR 701.20a: after a reveal until, `bottomRevealed` has revealed cards to move.
           if (child?.kind === 'revealUntil' && after.revealedEarlier !== true) {
             after = { ...after, revealedEarlier: true };
@@ -12994,6 +12997,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'assimilate':
       // The reminder text of the Borg cards is the rule: the objects assimilated, a card in a zone or a permanent.
       checkRef(e.what as ObjectRef, 'object', `${path}.what`, scope, out);
+      break;
+    case 'exileTopOrTake':
+      // Tainted Pact: the controller's own library, no parameters (rules/exile-top-or-take.ts).
       break;
     case 'bottomRevealed':
       // CR 701.20a, 608.2c (Gift of Perfection): the cards a `revealUntil` of the same sequence revealed.
@@ -16283,9 +16289,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.rest !== 'stay' &&
         e.rest !== 'bottomChosen' &&
         e.rest !== 'graveyard' &&
-        e.rest !== 'hand'
+        e.rest !== 'hand' &&
+        e.rest !== 'exile'
       ) {
-        issue(out, `${path}.rest`, 'rest is stay, bottomChosen, graveyard or hand when present');
+        issue(
+          out,
+          `${path}.rest`,
+          'rest is stay, bottomChosen, graveyard, hand or exile when present',
+        );
+      }
+      // Demonic Consultation (CR 701.13): "exile all other cards revealed this way" goes with a card found put into the hand, from your own library.
+      if (e.rest === 'exile' && (e.put !== 'hand' || e.from !== undefined)) {
+        issue(
+          out,
+          `${path}.rest`,
+          'rest exile goes with a card found put into the hand, from your own library',
+        );
+      }
+      // CR 201.4, 608.2d: "with the chosen name" reads a name a `chooseCardName` of the same resolution chose; with none it would match nothing.
+      if (e.filter.chosenName === true && scope.choseCardName !== true) {
+        issue(
+          out,
+          `${path}.filter.chosenName`,
+          'chosenName needs a chooseCardName before it in the same sequence',
+        );
       }
       // Treasure Hunt (CR 701.20a, 608.2c): "then put all cards revealed this way into your hand": the card found goes into the hand too, from the controller's own library.
       if (e.rest === 'hand' && (e.put !== 'hand' || e.from !== undefined)) {

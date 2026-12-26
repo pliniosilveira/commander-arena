@@ -10155,7 +10155,11 @@ export type Effect =
        * `hand` (Treasure Hunt, CR 701.20a, 608.2c: "then put all cards revealed this way into your hand"): every card revealed that was not found goes into the hand too. Only with
        * `put: 'hand'` and the controller's own library (no `from`).
        */
-      readonly rest?: 'stay' | 'bottomChosen' | 'graveyard' | 'hand';
+      /**
+       * `exile` (CR 701.13, 701.20a, Demonic Consultation: "Put that card into your hand and exile all other cards revealed this way"): every card revealed that was not found is exiled face up;
+       * a library with no match is revealed to its end and all of it is exiled. Only with `put: 'hand'` and the controller's own library.
+       */
+      readonly rest?: 'stay' | 'bottomChosen' | 'graveyard' | 'hand' | 'exile';
       /**
        * "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (issue 102, Consuming Aberration; CR 701.20,
        * 101.4): the effect is done for every player `from` names, in the order it names them, each with their own library. Only with `from`, `put` `graveyard` and `rest` `graveyard` (no
@@ -10171,6 +10175,12 @@ export type Effect =
    * players in turn order. A card that left its library since (the one that was assimilated) is a new object and is not one of them. Needs a `revealUntil` before it (`validateCard`).
    */
   | { readonly kind: 'bottomRevealed' }
+  /**
+   * "Exile the top card of your library. You may put that card into your hand unless it has the same name as another card exiled this way. Repeat this process until you put a card into your
+   * hand or you exile two cards with the same name, whichever comes first." (Tainted Pact, CR 701.13, 201.2, 608.2d): the controller exiles their top card; if its name is new they may take
+   * it (ending the effect), else the next is exiled; a repeated name or an empty library ends it (`rules/exile-top-or-take.ts`).
+   */
+  | { readonly kind: 'exileTopOrTake' }
   /**
    * "Assimilate that card" (keyword action of the Star Trek Borg cards; the reminder text is the rule: "To assimilate a card, put it onto the battlefield under your control with a +1/+1 counter. It's a Borg
    * artifact creature and loses all other creature types."; for a permanent: "Gain control of it and put a +1/+1 counter on it. ..."): each object `what` names is assimilated by the controller of the

@@ -186,6 +186,7 @@ import { runExilePileShuffleBack } from './exile-pile-shuffle';
 import { runExilePiles, startExilePiles } from './exile-piles';
 import { runExileRandomFromHand } from './exile-random-hand';
 import { startExileThenReveal } from './exile-reveal-until';
+import { runExileTopOrTake } from './exile-top-or-take';
 import { runExileUntilFound } from './exile-until-found';
 import { markExiledBy } from './exiled-by';
 import { runExplore } from './explore';
@@ -520,6 +521,7 @@ export function runInstruction(
       },
     };
   }
+  if (instruction.kind === 'exileTopOrTake') return runExileTopOrTake(state, res, instruction);
   if (instruction.kind === 'chooseCardName') {
     // CR 201.4, 608.2d (Predict, Conundrum Sphinx): the player names a card; the options are only suggestions, the names of the cards the chooser owns (`ownedCardNames`).
     if (instruction.chosen !== null) return done(state);
@@ -7832,6 +7834,10 @@ function runEffect(
     case 'bottomRevealed':
       // CR 401.4, 701.20a (Gift of Perfection): the other cards revealed this way go on the bottom of their libraries in a random order.
       return runBottomRevealed(state, res);
+
+    case 'exileTopOrTake':
+      // CR 701.13, 608.2d (Tainted Pact): the loop is an instruction of its own, which asks its questions (rules/exile-top-or-take.ts).
+      return done(state, [], [{ kind: 'exileTopOrTake', names: [], card: null, answer: null }]);
 
     case 'exileUntilFound':
       // CR 701.13, 101.4 (D-660): each player exiles from the top of their library until a card matches (rules/exile-until-found.ts).

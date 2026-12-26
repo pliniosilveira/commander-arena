@@ -1923,6 +1923,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'exileSpellWithTimeCounters':
       // D-651 (CR 608.2n, 122.1, 702.62b): "Exile this spell with three time counters on it".
       return `Exile this spell with ${effect.count} time counters on it`;
+    case 'exileTopOrTake':
+      // CR 701.13 (Tainted Pact).
+      return 'Exile the top card of your library until you take one or two share a name';
     case 'exileUntilFound':
       // CR 701.13, 101.4 (D-661): each player exiles from their own library until a nonland card.
       return 'Each player exiles cards from the top of their library until they exile a nonland card';

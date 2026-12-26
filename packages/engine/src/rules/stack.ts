@@ -1614,7 +1614,8 @@ export function answerResolutionOptional(state: GameState, accept: boolean): Res
     head.kind !== 'confirmOptional' &&
     head.kind !== 'mayEffect' &&
     head.kind !== 'graveyardPair' &&
-    head.kind !== 'exileAnyNumber'
+    head.kind !== 'exileAnyNumber' &&
+    head.kind !== 'exileTopOrTake'
   ) {
     return null;
   }
@@ -1623,11 +1624,13 @@ export function answerResolutionOptional(state: GameState, accept: boolean): Res
   ];
   // The ability's own "you may" ends the ability when declined (CR 603.5); one inside an effect
   // (`mayEffect`, D-111) only drops that effect.
-  const queue: readonly Instruction[] = accept
-    ? [{ ...head, answer: true }, ...res.queue.slice(1)]
-    : head.kind === 'mayEffect' || head.kind === 'graveyardPair' || head.kind === 'exileAnyNumber'
-      ? res.queue.slice(1)
-      : [];
+  // `exileTopOrTake`: declining goes on to the next card, so the instruction stays with its answer.
+  const queue: readonly Instruction[] =
+    accept || head.kind === 'exileTopOrTake'
+      ? [{ ...head, answer: accept }, ...res.queue.slice(1)]
+      : head.kind === 'mayEffect' || head.kind === 'graveyardPair' || head.kind === 'exileAnyNumber'
+        ? res.queue.slice(1)
+        : [];
   // CR 603.2h (D-256): accepting the ability's own "you may" takes the action of "Do this only once each turn".
   const answered =
     accept && head.kind === 'confirmOptional' ? recordActionTaken(state, res.object) : state;

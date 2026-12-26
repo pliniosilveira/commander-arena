@@ -1197,6 +1197,8 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     // that card's mana value": `seat` is the opponent asked, `subject` the card the controller of the ability (`source`, on the stack) revealed from the top of their library. Accepting puts it
     // into that player's graveyard and deals the damage to `seat`; declining asks the next opponent, and when none accepts the card goes into its owner's hand.
     | 'anyOpponentMay'
+    // CR 701.13, 608.2d (Tainted Pact): "you may put that card into your hand": `subject` is the card just exiled (public), `source` the spell resolving; declining exiles the next card.
+    | 'takeExiled'
     // CR 103.6: "If this card is in your opening hand, you may begin the game with it on the battlefield": `source` is the card in `seat`'s hand; accepting puts it onto the battlefield.
     | 'openingHand'
     | 'searchPut'

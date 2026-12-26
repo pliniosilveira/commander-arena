@@ -686,6 +686,16 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
       cancellable: false,
     };
   }
+  if (d.purpose === 'takeExiled') {
+    // CR 701.13, 608.2d (Tainted Pact): the card just exiled goes into the hand, or the next one is exiled. Nothing is rewound.
+    const card = (d.subject === undefined ? undefined : index.get(d.subject)?.name) ?? 'the card';
+    return {
+      prompt: `${d.sourceName}: you exiled ${card}. Put it into your hand? If not, the next card is exiled.`,
+      yes: 'Put it into my hand',
+      no: 'Exile the next card',
+      cancellable: false,
+    };
+  }
   if (d.purpose === 'repeatProcess') {
     // CR 608.2c (Trade Secrets): "that opponent may repeat this process".
     return {
