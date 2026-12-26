@@ -75,7 +75,7 @@ describe('every card is valid', () => {
 describe('Wand of the Worldsoul: the next spell has convoke (CR 702.51a)', () => {
   test('creatures pay for it, and Kasla sees a spell that has convoke', () => {
     const g = table(['Grizzly Bears'], [WAND, KASLA, 'Grizzly Bears', 'Llanowar Elves']);
-    g.act(0).activate(WAND, 1);
+    g.act(0).activate(WAND);
     g.passAll();
     g.act(0).cast('Grizzly Bears');
     convoke(g, [id(g, 'Llanowar Elves'), id(g, 'Grizzly Bears')]);
@@ -94,7 +94,7 @@ describe('Flockchaser Phantom (CR 702.51a)', () => {
   test('attacking gives the next spell convoke', () => {
     const g = table(['Grizzly Bears'], [PHANTOM, 'Grizzly Bears', 'Llanowar Elves']);
     g.advanceTo('declareAttackers');
-    g.act(0).attack({ attacker: PHANTOM, target: { player: 1 } });
+    g.act(0).declareAttackers([{ attacker: PHANTOM, target: { player: 1 } }]);
     g.passAll();
     g.advanceTo('postcombatMain');
     g.act(0).cast('Grizzly Bears');
@@ -167,7 +167,7 @@ describe('Saint Traft and Rem Karolus: becomes tapped (CR 603.2e, 608.2c)', () =
     const tokens = (): string[] =>
       Object.values(g.state.objects)
         .filter((o) => o.zone === 'battlefield' && o.token !== null)
-        .map((o) => o.token?.definition ?? '?')
+        .map((o) => o.token?.characteristics.name ?? '?')
         .sort();
     const after: string[][] = [];
     for (let i = 0; i < 4; i += 1) {
