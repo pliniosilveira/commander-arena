@@ -368,7 +368,11 @@ export function describeEvent(
         return null;
       }
       // CR 406.3: a card that was exiled face down and goes to a hand (Beseech the Mirror) was never shown, so the log names no card.
-      if (event.toZone === 'hand' && before.objects[event.from]?.exiledFaceDown === true) {
+      if (
+        event.fromZone === 'exile' &&
+        event.toZone === 'hand' &&
+        before.objects[event.from]?.exiledFaceDown === true
+      ) {
         const owner = after.objects[event.to]?.owner;
         return line('major', 'A face-down card is put into a hand.', owner ?? null, [], 'CR 406.3');
       }
