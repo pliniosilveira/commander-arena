@@ -2,7 +2,14 @@
  * Replacement rules of the Masters of Evil deck (issues 1282-1290), group "masters".
  */
 import { pattern } from '../../combinators';
-import type { IrAbility, IrClause, IrFlag, IrNoun } from '../../ir/types';
+import type {
+  IrAbility,
+  IrClause,
+  IrFlag,
+  IrKeywordList,
+  IrNoun,
+  IrTypeList,
+} from '../../ir/types';
 import { defineRule } from '../registry';
 import { replacement } from './shared';
 
@@ -56,4 +63,77 @@ export const REPLACEMENT_ENCHANTED_DEALS_DOUBLE = defineRule<IrAbility>({
   },
 });
 
-export const TEN_MASTERS_REPLACEMENT_RULES = [REPLACEMENT_ENCHANTED_DEALS_DOUBLE];
+const AUTON_ID = 'replacement.enters-as-copy-artifact-myriad';
+
+/**
+ * `replacement.enters-as-copy-artifact-myriad`: "You may have ~ enter as a copy of any creature on the battlefield, except it isn't legendary, is an artifact in addition to its other
+ * types, and has myriad." (Auton Soldier; CR 614.12, 707.2, 707.9a, 707.9b, 205.4a, 702.116a): the engine's `entersAsCopy` with `notLegendary`, the card type artifact added and the
+ * keyword myriad gained, all part of the copiable values. Not read: another quality, a kind of permanent other than a creature, a controller, a duration.
+ */
+export const REPLACEMENT_ENTERS_AS_COPY_ARTIFACT_MYRIAD = defineRule<IrAbility>({
+  id: AUTON_ID,
+  family: 'replacement',
+  leading: ['you'],
+  cites: [
+    'CR 614.12 (Replacement Effects)',
+    'CR 707.2 (Copying Objects)',
+    'CR 707.9a (Copying Objects)',
+    'CR 707.9b (Copying Objects)',
+    'CR 205.4a (Supertypes)',
+    'CR 702.116a (Myriad)',
+  ],
+  examples: [
+    "You may have ~ enter as a copy of any creature on the battlefield, except it isn't legendary, is an artifact in addition to its other types, and has myriad.",
+  ],
+  rejects: [
+    "You may have ~ enter as a copy of any creature on the battlefield, except it isn't legendary and has myriad.",
+    "You may have ~ enter as a copy of any creature you control, except it isn't legendary, is an artifact in addition to its other types, and has myriad.",
+    "You may have ~ enter as a copy of any creature on the battlefield, except it isn't legendary, is an artifact in addition to its other types, and has haste.",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you may have ~ enter as a copy of any creature on the battlefield, except it isn['’]t legendary, is an artifact in addition to its other types, and has myriad\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: { raw: 'creature', types: ['creature'] },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: AUTON_ID,
+    };
+    const flag = (value: boolean): IrFlag => ({ kind: 'flag', value, span, rule: AUTON_ID });
+    const addTypes: IrTypeList = {
+      kind: 'typeList',
+      subtypes: [],
+      cardTypes: ['artifact'],
+      additive: true,
+      span,
+      rule: AUTON_ID,
+    };
+    const gains: IrKeywordList = {
+      kind: 'keywordList',
+      names: ['myriad'],
+      span,
+      rule: AUTON_ID,
+    };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'entersAsCopy',
+      args: { what, duration: flag(false), notLegendary: flag(true), addTypes, gains },
+      optional: true,
+      span,
+      rule: AUTON_ID,
+    };
+    return { ok: true, value: replacement(AUTON_ID, span, event), pos: r.pos };
+  },
+});
+
+export const TEN_MASTERS_REPLACEMENT_RULES = [
+  REPLACEMENT_ENCHANTED_DEALS_DOUBLE,
+  REPLACEMENT_ENTERS_AS_COPY_ARTIFACT_MYRIAD,
+];

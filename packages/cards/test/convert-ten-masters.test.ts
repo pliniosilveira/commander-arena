@@ -375,3 +375,32 @@ describe('Vislor Turlough', () => {
     expect(vislor(g)?.goadedBy).toBeUndefined();
   });
 });
+
+describe('Auton Soldier', () => {
+  test('enters as an artifact copy that has myriad', () => {
+    const s = table(['Auton Soldier']);
+    s.seat(0)
+      .hand('Auton Soldier')
+      .battlefield('Island', 'Island', 'Island', 'Island', 'Island', 'Island');
+    s.seat(1).battlefield('Isamaru, Hound of Konda');
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('Auton Soldier', { pay: true });
+    g.passAll();
+    g.act(0).choosePermanents({ name: 'Isamaru, Hound of Konda', seat: 1 });
+    g.passAll();
+    const mine = () =>
+      getView(g.state, 0).battlefield.filter(
+        (o) => o.controller === 0 && o.name === 'Isamaru, Hound of Konda',
+      );
+    expect(mine()).toHaveLength(1);
+    expect(mine()[0]?.types).toContain('artifact');
+    expect(mine()[0]?.supertypes).not.toContain('legendary');
+    expect(mine()[0]?.keywords).toContain('myriad');
+    g.advanceTo('declareAttackers', { turn: 6 });
+    g.act(0).attack({ name: 'Isamaru, Hound of Konda', seat: 0 }, { player: 1 });
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    expect(mine()).toHaveLength(2);
+  });
+});
