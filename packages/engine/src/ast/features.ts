@@ -1802,6 +1802,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'asTurnedFaceUpAttach',
     // CR 701.27, 712.18 (Ludevic, Necrogenius): "As this creature transforms into ..., it becomes a copy of a creature card exiled with it, except ...".
     'asTransforms',
+    // Sephiroth, One-Winged Angel: "As this creature transforms into ..., you get an emblem with ...".
+    'asTransformsEmblem',
     'asEntersChoose',
     // CR 614.12a (Sanctuary Blade): "As this Equipment becomes attached to a creature, choose a color".
     'asAttachedChoose',
@@ -7336,6 +7338,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asTurnedFaceUp: true,
   asTurnedFaceUpAttach: true,
   asTransforms: true,
+  asTransformsEmblem: true,
   asEntersChoose: true,
   asAttachedChoose: true,
   asEntersRemoveCounters: true,

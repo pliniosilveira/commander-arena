@@ -86,7 +86,35 @@ const TRINKET = importCard(
   NO_OVERRIDES,
 ).definition;
 
+const SEPHIROTH = real('Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel');
+// SYNTHETIC: kills every creature that is not legendary.
+const PURGE = importCard(
+  syntheticCard({
+    name: 'SYNTHETIC Purge',
+    manaCost: '{B}',
+    typeLine: 'Sorcery',
+    oracleText: 'Destroy all nonlegendary creatures.',
+  }),
+  undefined,
+  NO_OVERRIDES,
+).definition;
+
+// SYNTHETIC: kills one creature.
+const KILL = importCard(
+  syntheticCard({
+    name: 'SYNTHETIC Kill',
+    manaCost: '{B}',
+    typeLine: 'Instant',
+    oracleText: 'Destroy target creature.',
+  }),
+  undefined,
+  NO_OVERRIDES,
+).definition;
+
 const CARDS = [
+  KILL,
+  SEPHIROTH,
+  PURGE,
   TEZZERET,
   TRINKET,
   CADUCEUS,
@@ -388,5 +416,46 @@ describe('Tezzeret, Cruel Captain', () => {
     settle(g);
     g.expect.pt(SKRELV.name, 4, 4);
     g.expect.derived(SKRELV.name, { subtypes: ['Phyrexian', 'Mite'] });
+  });
+});
+
+describe('Sephiroth, Fabled SOLDIER', () => {
+  test('the fourth death transforms it, which gives the emblem that drains on any death', () => {
+    const g = table(
+      (b) =>
+        b
+          .seat(0)
+          .hand(PURGE.name, KILL.name)
+          .battlefield(SEPHIROTH.name)
+          .battlefield('Grizzly Bears', 'Grizzly Bears')
+          .battlefield('Swamp', 'Swamp')
+          .seat(1)
+          .battlefield('Grizzly Bears', 'Grizzly Bears'),
+      4,
+    );
+    g.act(0).cast(PURGE.name, { pay: true });
+    const answer = () => {
+      for (let i = 0; i < 80; i += 1) {
+        const d = g.state.pending;
+        if (d?.kind === 'orderTriggers')
+          g.act(d.seat).orderTriggers(...d.triggers.map((_, n) => n));
+        else if (d?.kind === 'targets') g.act(d.seat).chooseTargets({ player: 1 });
+        else if (d?.kind === 'priority' && g.state.stack.length > 0) g.passAll();
+        else return;
+      }
+    };
+    answer();
+    expect(seat(g, 1).life).toBe(36);
+    expect(seat(g, 0).life).toBe(44);
+    const emblems = () =>
+      Object.values(g.state.objects).filter((o) => o.zone === 'command' && o.card === null);
+    expect(emblems()).toHaveLength(1);
+    expect(emblems()[0]?.owner).toBe(0);
+    g.expect.pt('Sephiroth, One-Winged Angel', 5, 5);
+    // The angel has no dies trigger of its own: the drain that follows is the emblem's, and it sees Sephiroth die.
+    g.act(0).cast(KILL.name, { targets: ['Sephiroth, One-Winged Angel'], pay: true });
+    answer();
+    expect(seat(g, 1).life).toBe(35);
+    expect(checkInvariants(g.state)).toEqual([]);
   });
 });

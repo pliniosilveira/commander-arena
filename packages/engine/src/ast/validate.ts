@@ -440,6 +440,23 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
     case 'entersTapped':
       if (r.unless !== undefined) checkCondition(r.unless, `${path}.unless`, out);
       break;
+    case 'asTransformsEmblem':
+      // CR 114.1, 114.4: an emblem has static, triggered and activated abilities.
+      if (!Array.isArray(r.abilities) || r.abilities.length === 0) {
+        issue(out, `${path}.abilities`, 'an emblem has at least one ability');
+      } else {
+        r.abilities.forEach((a, i) => {
+          if (a?.kind !== 'static' && a?.kind !== 'triggered' && a?.kind !== 'activated') {
+            issue(
+              out,
+              `${path}.abilities[${i}]`,
+              'an emblem has static, triggered and activated abilities',
+            );
+          } else checkAbility(a, `${path}.abilities[${i}]`, out);
+        });
+      }
+      if (typeof r.text !== 'string') issue(out, `${path}.text`, 'the emblem needs its text');
+      break;
     case 'asTransforms':
       // CR 701.27, 712.18, 707.9 (Ludevic, Necrogenius): the card types of the cards it may copy, the exceptions of the copy and the counters; the face must be the back of a transforming card.
       if (!Array.isArray(r.cardTypes) || r.cardTypes.length === 0) {

@@ -14792,6 +14792,15 @@ export type Replacement =
    * a transforming double-faced card (`validateCard`).
    */
   | {
+      /**
+       * "Super Nova — As this creature transforms into Sephiroth, One-Winged Angel, you get an emblem with "..."" (CR 701.27, 114.1): the controller of the permanent gets the
+       * emblem as that face turns up, not by a trigger; a permanent that enters with that face up did not transform. Only on the back face of a transforming card (`validateCard`).
+       */
+      readonly kind: 'asTransformsEmblem';
+      readonly abilities: readonly Ability[];
+      readonly text: string;
+    }
+  | {
       readonly kind: 'asTransforms';
       readonly cardTypes: readonly CardType[];
       readonly copy: Pick<

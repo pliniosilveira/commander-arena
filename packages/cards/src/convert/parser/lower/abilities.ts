@@ -45,6 +45,7 @@ import { type FeatureRef, missingFeatures } from './features';
 import { lowerKickerAndOr } from './kicker-and-or';
 import { lowerModes } from './modal';
 import { colorLetter, lowerFilter } from './nouns';
+import { lowerEmblemAbilities } from './planeswalker';
 import { lowerQuotedGrantedAbilities } from './quoted-ability';
 import { lowerSentences } from './sentences';
 import {
@@ -1786,6 +1787,20 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:entersPrepared']);
     if (blocked !== null) return blocked;
     return built({ kind: 'entersPrepared' });
+  }
+  if (event.verb === 'asTransformsEmblem') {
+    // CR 701.27, 114.1: the emblem the controller gets as the permanent turns to this face.
+    const quoted = event.args.emblem;
+    if (quoted?.kind !== 'quoted' || event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:asTransformsEmblem']);
+    if (blocked !== null) return blocked;
+    const abilities = lowerEmblemAbilities(quoted, newContext('ability', []));
+    if (!abilities.ok) return abilities;
+    return built({
+      kind: 'asTransformsEmblem',
+      abilities: [...abilities.value],
+      text: quoted.text ?? '',
+    });
   }
   if (event.verb === 'asTransformsCopy') {
     // CR 701.27, 712.18, 707.9 (Ludevic, Necrogenius): the copy a permanent becomes as it transforms, with the exceptions and counters the text names.

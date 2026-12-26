@@ -498,7 +498,9 @@ export function layoutStructureIssues(def: CardDefinition): AstIssue[] {
     // CR 701.27, 712.18 (Ludevic, Necrogenius): "As this creature transforms into ..." is an ability of the back face of a transforming double-faced card.
     if (
       face.abilities.some(
-        (a) => a.kind === 'replacement' && a.replacement.kind === 'asTransforms',
+        (a) =>
+          a.kind === 'replacement' &&
+          (a.replacement.kind === 'asTransforms' || a.replacement.kind === 'asTransformsEmblem'),
       ) &&
       (def.layout !== 'transform' || i !== 1)
     ) {
