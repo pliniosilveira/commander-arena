@@ -535,3 +535,63 @@ describe('Sakashima of a Thousand Faces (CR 614.12, 707.2, 707.9a, 704.5j)', () 
     g.expect.derived(SAKASHIMA.definition.name, { keywords: ['partner'] });
   });
 });
+
+const WINGS = parsed(
+  'SYNTHETIC Quiet Wings',
+  'Enchantment — Aura',
+  'Enchant creature\nEnchanted creature has flying.',
+);
+
+describe('the rulings of Adagia and Guide of Souls', () => {
+  test('a copy of an Aura asks what it enchants (CR 303.4f)', () => {
+    let b = scenario({ seats: 3 })
+      .define(ADAGIA.definition)
+      .define(WINGS)
+      .define(BEAR)
+      .define(GIANT);
+    b = b
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(ADAGIA.definition.name, { counters: { charge: 12 } })
+      .battlefield(BEAR.name, GIANT.name, 'Plains', 'Plains', 'Plains', 'Plains')
+      .battlefield(WINGS.name, { attachedTo: BEAR.name });
+    b = b
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 3 }).build();
+    g.act(0).activate(ADAGIA.definition.name, {
+      // The first of the two: with creatures to tap, station is offered too.
+      ability: 3,
+      targets: [WINGS.name],
+      pay: true,
+    });
+    g.passAll();
+    expect(g.state.pending).toMatchObject({ kind: 'choosePermanent', seat: 0 });
+    g.act(0).choosePermanents(GIANT.name);
+    g.expect.derived(GIANT.name, { keywords: ['flying'] });
+  });
+
+  test('the Angel type lasts after the turn', () => {
+    let b = scenario({ seats: 3 }).define(GUIDE.definition).define(GIANT);
+    b = b
+      .seat(0)
+      .energy(3)
+      .library(...FILLER)
+      .battlefield(GUIDE.definition.name, GIANT.name);
+    b = b
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 3 }).build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: GIANT.name, target: { player: 1 } }]);
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    g.advanceTo('upkeep');
+    g.expect.derived(GIANT.name, { subtypes: ['Giant', 'Angel'] });
+  });
+});
