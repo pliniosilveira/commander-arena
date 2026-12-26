@@ -104,8 +104,9 @@ describe('An Unearthly Child', () => {
 });
 
 function synthetic(oracleText: string, name: string, typeLine: string): CardDefinition {
+  const stats = typeLine.startsWith('Creature') ? { power: '1', toughness: '1' } : {};
   const imported = importCard(
-    syntheticCard({ name, manaCost: '{0}', typeLine, oracleText }),
+    syntheticCard({ name, manaCost: '{0}', typeLine, oracleText, ...stats }),
     undefined,
     NO_OVERRIDES,
   );
@@ -197,5 +198,35 @@ describe('Time Lord Regeneration', () => {
     const where = g.state.seats[0]?.graveyard.map((id) => g.state.objects[id]?.card);
     expect(where).toHaveLength(2);
     expect(g.object({ name: ROMANA.name, zone: 'battlefield' }).zone).toBe('battlefield');
+  });
+});
+
+describe('The Sea Devils', () => {
+  const DEVILS = real('The Sea Devils');
+  const salamander = synthetic('', 'SYNTHETIC Salamander', 'Creature — Salamander');
+
+  test('the tokens have islandwalk, and chapter III makes a Salamander that hits a player hit their creature too', () => {
+    let s = scenario({ seats: 3 }).define(DEVILS).define(salamander);
+    s = s.seat(1).library(...LIBRARY).battlefield('Grizzly Bears', 'Raging Goblin');
+    s = s.seat(2).library(...LIBRARY).battlefield('Wall of Stone');
+    const g = s
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(salamander.name)
+      .battlefield(DEVILS.name, { counters: { lore: 2 } })
+      .at('upkeep', { active: 0, turn: 3 })
+      .build();
+    g.passAll();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(salamander.name, { player: 1 });
+    for (let i = 0; i < 12 && !/targets/i.test(g.state.pending?.kind ?? ''); i += 1) {
+      if (g.state.pending?.kind === 'declareBlockers') g.act(1).noBlocks();
+      else g.pass();
+    }
+    g.act(0).chooseTargets('Grizzly Bears');
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 1 });
+    expect(g.object('Grizzly Bears').damage).toBe(1);
+    expect(g.state.seats[1]?.life).toBe(39);
   });
 });

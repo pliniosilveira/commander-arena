@@ -3904,6 +3904,7 @@ function runEffect(
                 // Issue 77 (Right of Vengeance, CR 510.2): combat damage dealt to the controller of the delayed ability.
                 to: effect.to ?? ('player' as const),
               },
+              ...(effect.targets === undefined ? {} : { targets: effect.targets }),
               effect: baked,
             },
           },

@@ -13015,6 +13015,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // D-662 (CR 603.7, 510.3a): a delayed ability that triggers on combat damage to a player by a source the filter names, until end of turn; what it does is about the card an
       // earlier effect of the same sequence exiled, the only thing it can name (CR 603.7c).
       checkFilter(e.filter, `${path}.filter`, out);
+      if (e.anySource !== undefined) {
+        // The Sea Devils (CR 603.7, 603.3d): the delayed ability is validated as the triggered ability it becomes, with its own targets.
+        if (e.anySource !== true || e.to !== undefined || e.filter?.zone !== undefined) {
+          issue(out, `${path}.anySource`, 'anySource is true, with no `to` and no zone in the filter');
+          break;
+        }
+        scope.checkAbility(
+          {
+            kind: 'triggered',
+            trigger: { kind: 'dealsCombatDamage', what: e.filter, to: 'player' },
+            ...(e.targets === undefined ? {} : { targets: e.targets }),
+            effect: e.effect,
+          },
+          `${path}.ability`,
+          out,
+        );
+        break;
+      }
+      if (e.targets !== undefined) {
+        issue(out, `${path}.targets`, 'targets only with anySource');
+      }
       if (e.to !== undefined) {
         // Issue 77 (Right of Vengeance, CR 603.7c, 510.2): combat damage dealt to the controller, by a source of any player, which what the ability does may name (`triggerSubject`).
         if (e.to !== 'you') issue(out, `${path}.to`, "to is 'you' when present");

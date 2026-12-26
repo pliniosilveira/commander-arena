@@ -2130,11 +2130,16 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
     }
     // The player of the event is the trigger's: a filter that says `controller: "triggerPlayer"` outside such an ability matches nothing.
     // Nihiloor (CR 603.12): the reflexive ability of `tapForEachOpponent` is about the opponent each permanent was tapped for, its own trigger player.
-    const ownPlayer = JSON.stringify(a ?? null, (_key, v: unknown) =>
-      typeof v === 'object' && v !== null && (v as { kind?: unknown }).kind === 'tapForEachOpponent'
-        ? { ...v, reflexive: undefined }
-        : v,
-    );
+    // The Sea Devils: the delayed ability of `delayedCombatDamageTurn` with `anySource` is about the player damaged; it is validated as an ability of its own.
+    const ownPlayer = JSON.stringify(a ?? null, (_key, v: unknown) => {
+      if (typeof v !== 'object' || v === null) return v;
+      const node = v as { kind?: unknown; anySource?: unknown };
+      if (node.kind === 'tapForEachOpponent') return { ...v, reflexive: undefined };
+      if (node.kind === 'delayedCombatDamageTurn' && node.anySource === true) {
+        return { ...v, targets: undefined, effect: undefined };
+      }
+      return v;
+    });
     if (ownPlayer.includes('"controller":"triggerPlayer"')) {
       if (!triggered || !triggerHasPlayer(a.trigger)) {
         issue(

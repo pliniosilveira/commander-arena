@@ -6727,6 +6727,13 @@ export type Effect =
        * a creature the controller controls, as above.
        */
       readonly to?: 'you';
+      /**
+       * "Until end of turn, whenever a Salamander deals combat damage to a player, it deals that much damage to target creature that player controls." (The Sea Devils, CR 603.7,
+       * 603.7c): the damage may be dealt by a source of any player `filter` names, to any player; the source is `triggerSubject`, the player damaged `triggerPlayer` and the
+       * ability has the `targets` chosen as it triggers (CR 603.3d). `filter` has no zone; never with `to`.
+       */
+      readonly anySource?: true;
+      readonly targets?: readonly TargetSpec[];
     }
   /**
    * "Whenever one or more creatures you control deal combat damage to one or more players this turn, you become the monarch." (CR 603.7, 603.2c, 510.2, 514.2, Forth Eorlingas!): a

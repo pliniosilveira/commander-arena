@@ -245,3 +245,44 @@ export const GAIN_ACTIVATED_ABILITIES: Lowering<IrClause, Effects> = {
     }));
   },
 };
+
+/**
+ * "Until end of turn, whenever a Salamander deals combat damage to a player, it deals that much damage to target creature that player controls." (The Sea Devils; CR 603.7,
+ * 603.7c, 510.3a, 514.2): the engine's `delayedCombatDamageTurn` with `anySource`: the quoted ability is the delayed ability, its targets chosen as it triggers (CR 603.3d).
+ */
+export const COMBAT_DAMAGE_TRIGGER_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'combatDamageTriggerThisTurn',
+  id: 'lower.combat-damage-trigger-this-turn',
+  needs: ['effect:delayedCombatDamageTurn'],
+  lower(clause, ctx) {
+    const quoted = arg(clause, 'ability');
+    if (quoted?.kind !== 'quoted') return failure(clause);
+    const ability = lowerQuotedGrantedAbility(quoted as IrQuotedAbility, clause, ctx, ['creature']);
+    if (!ability.ok) return ability;
+    const made = ability.value;
+    if (
+      made.kind !== 'triggered' ||
+      made.trigger.kind !== 'dealsCombatDamage' ||
+      made.trigger.to !== 'player' ||
+      made.trigger.what === undefined ||
+      'kind' in made.trigger.what ||
+      made.targets === undefined ||
+      made.condition !== undefined
+    ) {
+      return failure(clause);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedCombatDamageTurn',
+          filter: made.trigger.what,
+          anySource: true,
+          targets: made.targets,
+          effect: made.effect,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
