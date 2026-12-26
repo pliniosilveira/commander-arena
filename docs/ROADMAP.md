@@ -136,6 +136,7 @@ Unbuilt designs: decision log D-117.
 
 ## Unread wordings and small limits
 
+- **Damage by toughness**: AI counts it against players, not in fights.
 - **Invigorate**: a life gain paid as a cost asks no replacement order (616.1).
 - **Reinforce X**: not read.
 - **Illusionary Mask**: AI never activates it; turn-up skips as-turned-up choices.

@@ -357,6 +357,30 @@ export const SYNTHETIC_REFERENCE_LIST: readonly CardDefinition[] = [
       { kind: 'mana', cost: [{ kind: 'tap' }], production: { kind: 'fixed', mana: ['C', 'W'] } },
     ],
   }),
+  // "When this land enters, sacrifice it unless you pay {1}." (CR 118.12a): the shape of Rupture Spire. With no mana to pay, the land is lost as it enters.
+  singleFace({
+    name: 'SYNTHETIC Toll Land',
+    manaCost: null,
+    types: ['land'],
+    colors: [],
+    colorIdentity: [],
+    oracleText:
+      'This land enters tapped. When this land enters, sacrifice it unless you pay {1}. {T}: Add {C}{C}.',
+    abilities: [
+      { kind: 'replacement', replacement: { kind: 'entersTapped' } },
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+        effect: {
+          kind: 'unlessPays',
+          player: { kind: 'you' },
+          cost: [{ kind: 'mana', symbols: ['1'] }],
+          effect: { kind: 'sacrifice', objects: { kind: 'this' } },
+        },
+      },
+      { kind: 'mana', cost: [{ kind: 'tap' }], production: { kind: 'fixed', mana: ['C', 'C'] } },
+    ],
+  }),
   // "When this land enters, you may return a creature you control to its owner's hand." (D-258, CR 608.2d): the may of a choosing return with no "unless";
   // with no creature to return nothing is asked, whatever the card.
   singleFace({

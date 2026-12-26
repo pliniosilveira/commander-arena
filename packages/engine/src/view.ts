@@ -45,6 +45,7 @@ import { modalOfObject } from './rules/modes';
 import { isPaired, partnerOf } from './rules/pairing';
 import { allCombatDamagePrevented } from './rules/prevention';
 import { regenerationShieldsOn } from './rules/regenerate';
+import { hasRestriction } from './rules/restrictions';
 import { ringBearerSeat } from './rules/ring-bearer';
 import { finalChapterOf, isSaga } from './rules/saga';
 import { objectOrLki, sourceInfo } from './rules/source-info';
@@ -278,6 +279,11 @@ export interface ObjectView {
    * one destruction this turn. Public, like any continuous effect. Absent when it has none.
    */
   readonly regenerationShields?: number;
+  /**
+   * True for a creature on the battlefield that assigns combat damage equal to its toughness rather than its power (CR 510.1a, 609.4: "Each creature you
+   * control assigns combat damage equal to its toughness rather than its power"). `power` is unchanged. Absent otherwise.
+   */
+  readonly damageByToughness?: true;
   /**
    * True for a creature on the battlefield that all combat damage would be prevented to now, by a static ability whatever the source (CR 615.1, 615.6:
    * its own "prevent all combat damage that would be dealt to this creature", an Aura's or Equipment's, or another permanent's), unless damage can't be
@@ -1133,6 +1139,11 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
     ...(d.attachedTo === null ? {} : { attachedTo: d.attachedTo }),
     ...(obj.attachedToPlayer === undefined ? {} : { attachedToPlayer: obj.attachedToPlayer }),
     ...(d.attachments.length === 0 ? {} : { attachments: d.attachments }),
+    ...(obj.zone === 'battlefield' &&
+    d.types.includes('creature') &&
+    hasRestriction(state, obj, 'assignsDamageByToughness')
+      ? { damageByToughness: true as const }
+      : {}),
     ...(obj.zone === 'battlefield' && regenerationShieldsOn(state, id) > 0
       ? { regenerationShields: regenerationShieldsOn(state, id) }
       : {}),
