@@ -358,3 +358,49 @@ describe('Karlach (CR 500.8, 505.1a, 611.2c)', () => {
     g.expect.life(2, 38);
   });
 });
+
+const KEDISS = real('Kediss, Emberclaw Familiar');
+
+describe('Kediss (CR 903.3, 120.3, 510.2)', () => {
+  function kediss(seats: 3 | 4) {
+    let b = scenario({ seats }).define(KEDISS.definition).define(HERO).define(BEAR);
+    b = b
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(KEDISS.definition.name)
+      .battlefield(HERO.name, { commander: true })
+      .battlefield(BEAR.name);
+    b = b
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER);
+    if (seats === 4) b = b.seat(3).library(...FILLER);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  }
+
+  test('read', () => {
+    expect(KEDISS.support.status).toBe('supported');
+    expect(validateCard(KEDISS.definition)).toEqual([]);
+  });
+
+  test.each([3, 4] as const)('%i seats: each other opponent takes the same damage', (seats) => {
+    const g = kediss(seats);
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: HERO.name, target: { player: 1 } }]);
+    g.advanceTo('postcombatMain');
+    g.expect.life(0, 40);
+    for (let seat = 1; seat < seats; seat += 1) g.expect.life(seat as 1 | 2 | 3, 37);
+    // Only the combat damage is commander damage (CR 903.10a).
+    g.expect.commanderDamage(2, HERO.name, 0);
+  });
+
+  test('a creature that is no commander deals its damage to one player only', () => {
+    const g = kediss(3);
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: BEAR.name, target: { player: 1 } }]);
+    g.advanceTo('postcombatMain');
+    g.expect.life(1, 38);
+    g.expect.life(2, 40);
+  });
+});
