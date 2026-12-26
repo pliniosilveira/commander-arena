@@ -1427,6 +1427,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'notPutWithThisAbility' }
     // "it wasn't cast" (Rapid Augmenter, CR 601.2a, 603.4): the intervening "if" of a trigger about another permanent that enters
     | { readonly kind: 'notCast' }
+    // "you haven't added mana with this ability this turn" (Carpet of Flowers).
+    | { readonly kind: 'notAddedManaWithThisAbility' }
     // "it was attacking or blocking alone" (Thijarian Witness, CR 506.5).
     | { readonly kind: 'wasAloneInCombat' }
     // "it was enchanted or equipped" (Cass, Hand of Vengeance, CR 303.4, 301.5, 603.4): the intervening "if" of a trigger about a permanent that left the battlefield

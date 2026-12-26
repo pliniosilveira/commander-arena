@@ -6008,6 +6008,21 @@ function runEffect(
       ).flat();
       if (added.length === 0) return done(state);
       next = setSeat(next, { ...seat, manaPool: [...seat.manaPool, ...added] });
+      // Carpet of Flowers: an ability with "if you haven't added mana with this ability this turn" has now added mana.
+      const own = state.objects[res.object]?.stack?.ability;
+      if (
+        res.source !== null &&
+        own?.kind === 'triggered' &&
+        own.interveningIf?.kind === 'notAddedManaWithThisAbility'
+      ) {
+        next = {
+          ...next,
+          turnLog: {
+            ...next.turnLog,
+            manaFromAbility: [...(next.turnLog.manaFromAbility ?? []), res.source],
+          },
+        };
+      }
       return {
         ...done(next, [{ kind: 'manaAdded', seat: adder, count: added.length }]),
         performed: 1,

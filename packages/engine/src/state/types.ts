@@ -4889,6 +4889,8 @@ export interface TurnLog {
    * state of a game with no such ability is as it was.
    */
   readonly resolved?: readonly { readonly object: ObjectId; readonly key: string }[];
+  /** The permanents whose "if you haven't added mana with this ability this turn" ability added mana this turn (Carpet of Flowers). Absent until one did. */
+  readonly manaFromAbility?: readonly ObjectId[];
   /**
    * Each permanent that entered the battlefield this turn (D-151, Celebration: "two or more nonland permanents entered the battlefield under your
    * control this turn"), in order: who controlled it as it entered, its card types as it entered and whether it is a token. It stays when the

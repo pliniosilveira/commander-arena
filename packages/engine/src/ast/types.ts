@@ -13419,6 +13419,11 @@ export type Condition =
    */
   | { readonly kind: 'subjectWasAloneInCombat' }
   /**
+   * "If you haven't added mana with this ability this turn" (Carpet of Flowers; CR 603.4): no mana has been added this turn by the permanent's ability with this intervening "if"
+   * (`TurnLog.manaFromAbility`). Declining or adding no mana does not count.
+   */
+  | { readonly kind: 'notAddedManaWithThisAbility' }
+  /**
    * "If its power is greater than each other creature's power" (Selvala, Heart of the Wilds; CR 603.10a, 113.7a, 208.1, 608.2c): the `stat` of the permanent whose event caused the trigger (as it
    * is now, or as it last was once it has left) is greater than that of every other battlefield permanent the `filter` matches, whoever controls it. The permanent itself is left
    * out; one with no such stat (a noncreature has no power) is left out too. With no other such permanent it holds. False where the trigger has no permanent. Where it may stand is as for

@@ -1528,6 +1528,13 @@ export function lowerCondition(
       if (!itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'wasCast' });
     }
+    case 'notAddedManaWithThisAbility': {
+      // Carpet of Flowers (CR 603.4): the intervening "if" of a triggered ability that may add mana.
+      const blocked = missingFeatures(['condition:notAddedManaWithThisAbility']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      return ok({ kind: 'notAddedManaWithThisAbility' });
+    }
     case 'wasAloneInCombat': {
       // Thijarian Witness (CR 506.5, 603.4, 603.10a): the intervening "if" of a trigger about a permanent reads how it was in combat as it left.
       const blocked = missingFeatures(['condition:subjectWasAloneInCombat']);
@@ -2280,6 +2287,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:blockingOrBlockedBy',
   'condition:attackingAlone',
   'condition:subjectWasAloneInCombat',
+  'condition:notAddedManaWithThisAbility',
   'condition:attachedControlledByAnother',
   // D-427 (Danitha group 3): "as long as ~ entered this turn".
   'condition:thisEnteredThisTurn',

@@ -22,6 +22,7 @@ import type { IrAmount, IrCondition, IrFilter, IrNoun, Span } from '../../ir/typ
 import { quantity } from '../amount/index';
 import { permanentPhrase, withColorPrefix, withoutZone } from '../noun/phrases';
 import { defineRule, spanned } from '../registry';
+import { ADDED_MANA_CONDITION_RULES } from './added-mana';
 import {
   CONDITION_ADDITIONAL_COST_PAID,
   CONDITION_BEHELD,
@@ -793,6 +794,7 @@ export const CONDITION_CONTROL_COMMANDER = defineRule<IrCondition>({
 export const CONDITION_RULES = [
   // Before `condition.it-was-attacking`, whose words are a prefix of this one's.
   ...WAS_ALONE_CONDITION_RULES,
+  ...ADDED_MANA_CONDITION_RULES,
   // Quandrix Unlimited deck, group G: two conditions joined by "and", and "you control a prime number of lands", before the single conditions they start with ("that player has no
   // cards in hand and ~ has two or more quest counters on it" starts with one of the hand rules below).
   ...QUANDRIX_G_CONDITION_RULES,

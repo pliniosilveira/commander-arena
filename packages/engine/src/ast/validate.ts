@@ -3463,6 +3463,21 @@ function checkSacrificedAsCost(face: CardFace, path: string, out: AstIssue[]): v
 }
 
 /**
+ * "If you haven't added mana with this ability this turn" (Carpet of Flowers): the engine records what this permanent's one such ability adds, so it is read only as the intervening
+ * "if" of one triggered ability of a face.
+ */
+function checkNotAddedMana(face: CardFace, path: string, out: AstIssue[]): void {
+  const kind = 'notAddedManaWithThisAbility';
+  const readers = face.abilities.filter((a) => effectHas(a, kind));
+  const placed = readers.filter(
+    (a) => a.kind === 'triggered' && conditionHas(a.interveningIf, kind),
+  );
+  if (effectHas(face.spell, kind) || readers.length > 1 || placed.length !== readers.length) {
+    issue(out, path, `${kind} is the intervening "if" of one triggered ability of a face`);
+  }
+}
+
+/**
  * CR 608.2h (Calamity of the Titans): the amount `revealedCard` reads the card a spell revealed for its additional cost, so the face lists a `behold` cost with `handOnly`, and only the
  * text of the spell reads it (an ability of the card does not: the spell is what remembers the card).
  */
@@ -5296,6 +5311,7 @@ function checkFace(
     checkAdditionalCosts(face.additionalCosts, `${path}.additionalCosts`, out);
   }
   checkSacrificedAsCost(face, path, out);
+  checkNotAddedMana(face, path, out);
   checkRevealedCard(face, path, out);
   checkRevealedOrControlled(face, path, out);
   checkDiscardedAsCost(face, path, out);

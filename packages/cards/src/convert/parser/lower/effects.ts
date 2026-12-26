@@ -2656,6 +2656,31 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // Carpet of Flowers (CR 106.1b, 107.3c, 608.2d): "add X mana of any one color, where X is ..." as the instruction of an ability that is no mana ability: the color is chosen as it
+    // resolves (the engine's `chooseOne` of the five colors), each option adding that many mana of it.
+    if (spec.what.kind === 'anyOneColorX') {
+      if (arg(clause, 'times') !== undefined || ctx.xIs === null) return failure(clause);
+      const blocked = missingFeatures(['effect:chooseOne']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      const amount = lowerAmount({ kind: 'x', span: spec.span }, ctx, clause.rule);
+      if (!amount.ok) return amount;
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'chooseOne',
+            options: (['W', 'U', 'B', 'R', 'G'] as const).map((color) => ({
+              label: `{${color}}`,
+              effect: {
+                kind: 'addMana',
+                mana: { kind: 'fixed', mana: [color], times: amount.value, ...keeps },
+              },
+            })),
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // "Add {R} for each tapped land your opponents control." (stage P34, D-152, CR 106.1): the fixed mana once for each of an amount read
     // as the effect runs; a spell or a triggered ability only (a mana ability fixes its production before it resolves, CR 605.1a).
     if (arg(clause, 'times') !== undefined) {

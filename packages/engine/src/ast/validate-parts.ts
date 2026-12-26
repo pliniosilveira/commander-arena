@@ -7455,6 +7455,7 @@ export function checkCondition(
     case 'subjectHadToAttack':
     case 'subjectEnlisted':
     case 'subjectWasAloneInCombat':
+    case 'notAddedManaWithThisAbility':
       // Where it may stand (the intervening "if" of a trigger about a permanent, or a conditional effect of one) is checked with the trigger (validate.ts, `checkEffectCondition`).
       break;
     case 'subjectStat':

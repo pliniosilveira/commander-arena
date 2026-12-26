@@ -1360,6 +1360,9 @@ export function evaluateCondition(
         )
       );
     }
+    case 'notAddedManaWithThisAbility':
+      // Carpet of Flowers (CR 603.4): from the turn log of the permanent with the ability.
+      return ctx.source !== null && !(state.turnLog.manaFromAbility ?? []).includes(ctx.source);
     case 'subjectWasAloneInCombat':
       // CR 506.5, 603.10a: how it was in combat as it last existed on the battlefield.
       return (

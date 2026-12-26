@@ -1853,6 +1853,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.it-was-attacking': permanent(
     (e) => `Whenever a creature you control dies, you gain 1 life if ${e}.`,
   ),
+  'condition.not-added-mana-with-this': permanent(
+    (e) => `At the beginning of your upkeep, if ${e}, you gain 1 life.`,
+  ),
   'condition.it-was-alone': permanent(
     (e) => `Whenever another creature dies, if ${e}, you gain 1 life.`,
   ),
