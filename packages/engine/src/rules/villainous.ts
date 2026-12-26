@@ -57,7 +57,7 @@ export function runVillainFace(state: GameState, instruction: FaceInstruction): 
   const { seat, options, moved } = instruction;
   if (getSeat(state, seat).hasLost) return done(state);
   const times = 1 + extraVillainousChoices(state, seat);
-  return done(
+  const faced = done(
     state,
     [],
     Array.from({ length: times }).flatMap((): Instruction[] => [
@@ -72,4 +72,5 @@ export function runVillainFace(state: GameState, instruction: FaceInstruction): 
       },
     ]),
   );
+  return { ...faced, forgetDiscarded: true };
 }

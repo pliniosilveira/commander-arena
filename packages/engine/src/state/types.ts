@@ -1932,7 +1932,7 @@ export type Instruction =
    */
   | {
       readonly kind: 'choosePlayer';
-      readonly among: 'mostLife' | 'opponent' | 'player';
+      readonly among: 'mostLife' | 'opponent' | 'opponentMostLife' | 'player';
       /** "Choose an opponent at random": picked by the seeded generator, nobody asked. */
       readonly random?: true;
       /** "Secretly choose an opponent": the answer is kept on the source permanent (`GameObject.secretChoice`), not logged, and read by nothing else. */
@@ -5027,6 +5027,8 @@ export interface TurnLog {
     readonly modified: boolean;
     /** CR 700.4, 205.3: the subtypes it had as it left ("another Human died under your control this turn"). */
     readonly subtypes: readonly string[];
+    /** CR 208.1: the power it had as it left, kept for a creature only ("the total power of Daleks that died this turn"). */
+    readonly power?: number;
     /**
      * CR 108.3, 400.3: the player who owns it, whose graveyard it went to ("put into your graveyard from the battlefield this turn", Caller of the Claw). Only when that player is not
      * `controller`, so the state of a game where every permanent that died was its owner's is as it was; read as `owner ?? controller`.

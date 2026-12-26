@@ -141,7 +141,7 @@ export function historyCount(
   const notSubtype = amount.kind === 'diedThisTurn' ? amount.notSubtype : undefined;
   // CR 400.3, 108.3 (Caller of the Claw): "put into your graveyard": the permanents the controller of the effect owned, whoever controlled them.
   const owned = amount.kind === 'diedThisTurn' && amount.intoYourGraveyard === true;
-  return entries.filter(
+  const matching = entries.filter(
     (e) =>
       (amount.controller === 'any' || e.controller === controller) &&
       (!owned || ownerOfDeath(e) === controller) &&
@@ -149,7 +149,14 @@ export function historyCount(
       (notSubtype === undefined || !subtypesOf(e).includes(notSubtype)) &&
       (amount.types === undefined || amount.types.every((t) => e.types.includes(t))) &&
       (amount.token === undefined || amount.token === e.token),
-  ).length;
+  );
+  if (amount.kind === 'diedThisTurn' && amount.stat === 'power') {
+    return Math.max(
+      0,
+      matching.reduce((sum, e) => sum + ('power' in e && typeof e.power === 'number' ? e.power : 0), 0),
+    );
+  }
+  return matching.length;
 }
 
 /** The amount kinds `stateAmountOf` reads. */

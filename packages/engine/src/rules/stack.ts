@@ -405,6 +405,9 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
       resolution: {
         ...res,
         queue: [...out.front, ...res.queue.slice(1)],
+        ...(out.forgetDiscarded === true && res.thisWay !== undefined
+          ? { thisWay: { ...res.thisWay, discarded: 0 } }
+          : {}),
         ...(out.lastMoved === undefined
           ? {}
           : { lastMoved: out.lastMoved, lastMovedFrom: out.lastMovedFrom ?? [] }),

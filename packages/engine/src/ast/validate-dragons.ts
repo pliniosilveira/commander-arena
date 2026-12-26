@@ -1104,7 +1104,7 @@ export function checkDragonsEffect(
             'amongAttacked does not go with thatPlayerOrTheirPlaneswalkers',
           );
         }
-      } else if (kindOf(e.objects) !== 'moved') {
+      } else if (kindOf(e.objects) !== 'moved' && kindOf(e.objects) !== 'chosen') {
         issue(out, `${path}.objects`, "the creatures that enter attacking are what moved: 'moved'");
       } else {
         checkRef(e.objects, 'object', `${path}.objects`, scope, out);

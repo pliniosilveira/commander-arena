@@ -306,6 +306,8 @@ export type Amount =
        * the effect, whoever controlled them as they died (a card goes to its owner's graveyard), read from the turn log. With `controller` `any`; not with `leftBattlefield`.
        */
       readonly intoYourGraveyard?: true;
+      /** "The total power of Daleks that died this turn" (CR 208.1, 700.4): the amount is the powers they had as they left the battlefield added, not the number of them. Not with `leftBattlefield`. */
+      readonly stat?: 'power';
     }
   /**
    * The toughness of an object a reference names, read as `powerOf` is (D-131): "you gain life equal to that
@@ -2879,7 +2881,12 @@ export type PlayerSelector =
    * this turn (`SeatState.lifeLostThisTurn`, from damage, life loss and life paid, kept by `loseLifeBy`), still in the game, in the order of CR 101.4. Read as the effect applies, so
    * life lost after the ability went on the stack counts.
    */
-  | { readonly kind: 'lostLifeThisTurn'; readonly of: PlayerSelector }
+  | {
+      readonly kind: 'lostLifeThisTurn';
+      readonly of: PlayerSelector;
+      /** "Each opponent who lost 3 or more life this turn": the least they must have lost (1 when left out). */
+      readonly atLeast?: number;
+    }
   /**
    * "Each opponent whose life total is less than half their starting life total" (CR 119.1, 102.2, 903.7): the players `of` names (`eachPlayer` or `eachOpponent`), still in the game,
    * whose life total is below half the life total the players started with (`GameSettings.startingLife`), in the order of CR 101.4. Read as it is asked, so the amount of a static
@@ -6168,7 +6175,12 @@ export type Effect =
       readonly kind: 'enterAttacking';
       readonly objects:
         | Extract<ObjectRef, { readonly kind: 'moved' }>
-        | Extract<ObjectRef, { readonly kind: 'this' }>;
+        | Extract<ObjectRef, { readonly kind: 'this' }>
+        /**
+         * "Gain control of a creature ... that player controls ... it's attacking that player" (CR 508.4): a creature chosen earlier, which attacks the player the source
+         * attacks, with no choice of target.
+         */
+        | Extract<ObjectRef, { readonly kind: 'chosen' }>;
       /**
        * Written by the engine for Ninjutsu (CR 702.49a, UNVERIFIED): the creature enters attacking what the creature returned as the cost had been attacking (`StackData.returnedAttack`),
        * with no choice of target (CR 508.4 does not apply to it), and in any step after the blockers were declared. A card cannot write it (`validateCard`).
@@ -10023,7 +10035,8 @@ export type Effect =
   | {
       readonly kind: 'choosePlayer';
       /** `mostLife`: "Choose a player with the most life or tied for most life" (CR 608.2d, 119.1): the controller of the effect chooses among the players with the greatest life total; one candidate is chosen without asking. */
-      readonly among: 'mostLife' | 'opponent' | 'player';
+      /** `opponentMostLife`: "choose an opponent with the most life among your opponents" (CR 608.2d). */
+      readonly among: 'mostLife' | 'opponent' | 'opponentMostLife' | 'player';
       /** "Choose an opponent at random" (Vial Smasher the Fierce; CR 701.13, 102.2): one opponent still in the game, picked by the seeded generator, nobody is asked. Only with `among` "opponent" or "player" ("choose a player at random", Wildfire Devils: any player still in the game, the controller too). */
       readonly random?: true;
       /**

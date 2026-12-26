@@ -3422,6 +3422,13 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       if (kindOf(sel.of) !== 'eachPlayer' && kindOf(sel.of) !== 'eachOpponent') {
         issue(out, `${path}.of`, `'${sel.kind}' reads the group 'eachPlayer' or 'eachOpponent'`);
       }
+      if (
+        sel.kind === 'lostLifeThisTurn' &&
+        sel.atLeast !== undefined &&
+        (!Number.isSafeInteger(sel.atLeast) || sel.atLeast < 1)
+      ) {
+        issue(out, `${path}.atLeast`, 'atLeast is a whole number of at least 1');
+      }
       if (sel.kind === 'combatDamagedThisTurn') {
         if (sel.byThis !== undefined && sel.byThis !== true) {
           issue(out, `${path}.byThis`, 'byThis is true when present');
@@ -4928,6 +4935,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       checkEnumList(out, `${path}.types`, a.types, CARD_TYPES, 'card type');
       if (!isOneOf(a.controller, ['you', 'any'])) {
         issue(out, `${path}.controller`, 'history controller is you or any');
+      }
+      if ('stat' in a && (a.kind !== 'diedThisTurn' || a.stat !== 'power' || a.leftBattlefield === true)) {
+        issue(out, `${path}.stat`, "stat is 'power', not with leftBattlefield");
       }
       if (a.token !== undefined && typeof a.token !== 'boolean') {
         issue(out, `${path}.token`, 'history token filter is a boolean');
@@ -18287,7 +18297,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'choosePlayer':
       // CR 608.2d: the players to choose among are those with the most life (The Black Gate) or the opponents (Slithermuse).
-      if (e.among !== 'mostLife' && e.among !== 'opponent' && e.among !== 'player') {
+      if (
+        e.among !== 'mostLife' &&
+        e.among !== 'opponent' &&
+        e.among !== 'opponentMostLife' &&
+        e.among !== 'player'
+      ) {
         issue(out, `${path}.among`, `unknown rule for choosing a player ${String(e.among)}`);
       }
       if (

@@ -2243,7 +2243,9 @@ export function resolvePlayers(
       return apnapOrder(
         state,
         resolvePlayers(state, selector.of, ctx, targets).filter(
-          (seat) => !getSeat(state, seat).hasLost && getSeat(state, seat).lifeLostThisTurn > 0,
+          (seat) =>
+            !getSeat(state, seat).hasLost &&
+            getSeat(state, seat).lifeLostThisTurn >= (selector.atLeast ?? 1),
         ),
       );
     case 'lifeBelowHalfStarting':

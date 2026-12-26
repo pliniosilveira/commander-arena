@@ -425,7 +425,15 @@ export function runInstruction(
                 playerStatOf(state, seat, instruction.moreThanYou) >
                   playerStatOf(state, res.controller, instruction.moreThanYou),
             )
-        : instruction.among === 'player'
+        : instruction.among === 'opponentMostLife'
+          ? opponentsOf(state, res.controller)
+              .filter((seat) => !getSeat(state, seat).hasLost)
+              .filter(
+                (seat, _, all) =>
+                  getSeat(state, seat).life ===
+                  Math.max(...all.map((other) => getSeat(state, other).life)),
+              )
+          : instruction.among === 'player'
           ? alive // "choose a player at random" (Wildfire Devils): any player still in the game, the controller too
           : alive.filter((seat) => getSeat(state, seat).life === top);
     // No opponent qualifies: nobody is chosen and the instruction is over (what reads "that player" reads nobody).
