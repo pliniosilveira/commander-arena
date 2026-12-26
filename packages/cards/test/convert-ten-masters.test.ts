@@ -466,7 +466,7 @@ describe('Day of the Moon', () => {
     expect(goaded()).toEqual(['Grizzly Bears', 'Grizzly Bears']);
     g.advanceTo('precombatMain', { turn: 6 });
     g.passAll();
-    g.act(0).choosePermanents({ name: 'Serra Angel', seat: 2 });
+    g.act(0).chooseOption('Serra Angel');
     g.passAll();
     expect(goaded()).toEqual(['Grizzly Bears', 'Grizzly Bears', 'Serra Angel']);
   });
