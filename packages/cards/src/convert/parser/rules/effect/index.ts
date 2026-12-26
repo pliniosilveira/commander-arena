@@ -113,6 +113,11 @@ import { COMMAND_ZONE_EFFECT_RULES } from './command-zone';
 import { CHOOSE_ATTACKED_EFFECT_RULES, CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
+import {
+  EFFECT_CONVOKERS_COUNTER,
+  EFFECT_DAMAGE_OPPONENTS_AND_BATTLES,
+  EFFECT_EXILE_ALL_BUT_CONVOKER_TYPES,
+} from './convoke';
 import { COPIES_BLOCKING_ATTACKERS_EFFECT_RULES } from './copies-blocking-attackers';
 import { COPY_ABILITY_ARTIFACT_EFFECT_RULES } from './copy-ability-artifact';
 import { COPY_ABILITY_COLORLESS_EFFECT_RULES } from './copy-ability-colorless';
@@ -2783,6 +2788,8 @@ export const EFFECT_RULES = [
   ...MANIFEST_COUNTERS_EFFECT_RULES,
   // Vial Smasher the Fierce: damage to that player or a planeswalker that player controls, before the plain damage rule that would stop at "that player".
   RANDOM_OPPONENT_DAMAGE_RULE,
+  // Joyful Stormsculptor, before `effect.damage`, which would stop at "each opponent".
+  EFFECT_DAMAGE_OPPONENTS_AND_BATTLES,
   // Firespout: two damage halves with their own tests of the mana spent, before `effect.damage`, which reads the first half only.
   ...DAMAGE_BY_COLOR_EFFECT_RULES,
   EFFECT_DAMAGE,
@@ -2990,6 +2997,8 @@ export const EFFECT_RULES = [
   // Secret council (Círdan the Shipwright, Elrond of the White Council, Trap the Trespassers, Erestor of the Council, Model of Unity): secret votes and what the votes came to.
   ...SECRET_VOTES_EFFECT_RULES,
   ...PLANECHASE_EFFECT_RULES,
+  EFFECT_CONVOKERS_COUNTER,
+  EFFECT_EXILE_ALL_BUT_CONVOKER_TYPES,
   // Council's Judgment: a vote for permanents and the exile of those with the most votes.
   ...VOTE_PERMANENTS_EFFECT_RULES,
   // Seize the Spotlight: each opponent chooses a word, then a reward for each player who chose it.

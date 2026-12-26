@@ -214,6 +214,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'nextSpellFree',
     // Yidris, Maelstrom Wielder: "As you cast spells from your hand this turn, they gain cascade" (`nextSpellModifier.every`, CR 702.85a, 702.85c).
     'nextSpellEvery',
+    // Flockchaser Phantom, Wand of the Worldsoul: the next spell has convoke (CR 702.51a).
     // CR 605.1a, 608.2d: "{T}: A player of your choice adds {C}." (`ManaAbility.toChosenPlayer`).
     'manaToChosenPlayer',
     // Sunken Palace: "When you spend this mana to cast a spell or activate an ability, copy that spell or ability" (`spentRider.orAbility`, CR 707.10).
@@ -2266,6 +2267,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'hostOfSource',
     // D-261: "a creature card that shares a creature type with it" (`ObjectFilter.sharesCreatureTypeWith`).
     'sharesCreatureTypeWith',
+    // Everything Comes to Dust: `noTypeSharedWithConvokers`.
+    'noTypeSharedWithConvokers',
+    // Peri Brown (CR 700.6): `firstHistoricThisTurn`.
+    'firstHistoricThisTurn',
+    // Joyful Stormsculptor: a battle an opponent protects (`protectedByOpponent`).
+    'protectedByOpponent',
     // CR 205.3m (Titan of Littjara, Descendants' Fury): `sharesCreatureTypeWith` of the source of the ability, or of the creature an earlier sacrifice sacrificed.
     'sharesCreatureTypeWithSource',
     'sharesCreatureTypeWithSacrificed',
@@ -3720,6 +3727,8 @@ export const FILTERABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'flash',
   // CR 702.85a (Cascade): "you cast a spell with cascade" (Aurora Phoenix): cascade is printed or granted by an effect that applies as the spell is cast; a filter reads its presence.
   'cascade',
+  // CR 702.51a: "you cast a spell that has convoke" (Kasla): printed or given to the spell as it is cast; a filter reads its presence.
+  'convoke',
   // CR 702.34a (Runic Repetition): "target exiled card with flashback": flashback is a keyword ability of the card; a filter reads its presence.
   'flashback',
 ];
@@ -4620,6 +4629,12 @@ export const SELECTOR_KINDS = [
   'hostOfSource',
   /** "That shares a creature type with it" (CR 205.3m, 603.10a, D-261): the engine's `ObjectFilter.sharesCreatureTypeWith`. */
   'sharesCreatureTypeWith',
+  /** "Except those that share a creature type with a creature that convoked ~" (CR 702.51c, 205.3m): `noTypeSharedWithConvokers`. */
+  'noTypeSharedWithConvokers',
+  /** "The first historic spell you cast each turn" (CR 700.6, 601.2i): `firstHistoricThisTurn`. */
+  'firstHistoricThisTurn',
+  /** "Each battle they protect" (CR 310.9): `protectedByOpponent`. */
+  'protectedByOpponent',
   /** "Each other creature you control that shares a creature type with it" of an ability about its own source (CR 205.3m, Titan of Littjara): `ObjectFilter.sharesCreatureTypeWith: 'source'`. */
   'sharesCreatureTypeWithSource',
   /** "A creature card that shares a creature type with the sacrificed creature" (CR 205.3m, 701.21a, Descendants' Fury): `ObjectFilter.sharesCreatureTypeWith: 'sacrificed'`. */

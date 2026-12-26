@@ -270,6 +270,8 @@ export interface FilterContext {
    * The subtypes of the object the trigger is about, as it last was (`sharesCreatureTypeWith`, D-261, CR 603.10a, 113.7a): read by the caller; absent fails the flag closed.
    */
   readonly subjectSubtypes?: readonly Subtype[];
+  /** The creature types of the creatures that convoked the resolving spell (`noTypeSharedWithConvokers`, CR 702.51c): read by the caller; absent fails the flag closed. */
+  readonly convokerSubtypes?: readonly Subtype[];
   /** The colors of the permanents `sharesColorWith` names (CR 105.1), read from the battlefield by the caller; absent fails the flag closed. */
   readonly sharedColors?: readonly Color[];
   /** The card types of the spell the trigger is about (`sharesCardTypeWith`, CR 205.2a): read by the caller; absent fails the flag closed. */
@@ -423,6 +425,12 @@ export function matchesFilterWith(
   if (filter.isSource === true && (ctx.source === null || obj.id !== ctx.source)) return false;
   if (filter.controller === 'you' && controllerOf(state, obj) !== ctx.controller) return false;
   if (filter.controller === 'opponent' && controllerOf(state, obj) === ctx.controller) return false;
+  // CR 310.9: the protector is chosen for a battle and is no controller.
+  if (
+    filter.protectedByOpponent === true &&
+    (obj.protector === null || obj.protector === undefined || obj.protector === ctx.controller)
+  )
+    return false;
   // D-151: "that opponent": the player the event that triggered the ability is about; no such player, nothing matches.
   if (filter.controller === 'triggerPlayer' && controllerOf(state, obj) !== ctx.triggerPlayer)
     return false;
@@ -989,6 +997,13 @@ export function matchesFilterWith(
   ) {
     return false;
   }
+  // CR 700.6, 601.2i (Peri Brown): "your first historic spell each turn": no historic spell cast by the caster before this one.
+  if (filter.firstHistoricThisTurn === true) {
+    const mine = state.turnLog.castSpells.findIndex((e) => e.object === obj.id);
+    const before = mine < 0 ? state.turnLog.castSpells : state.turnLog.castSpells.slice(0, mine);
+    if (before.some((e) => e.historic === true && e.seat === controllerOf(state, obj)))
+      return false;
+  }
   // CR 400.7: "that entered this turn" is the same object that entered the battlefield during this turn.
   if (filter.enteredThisTurn === true && !(ctx.entered ?? []).includes(obj.id)) return false;
   // CR 400.7: "that didn't enter this turn": not an object that entered the battlefield during this turn. The log is read by the caller; absent, nothing is known and the flag fails closed.
@@ -1223,6 +1238,17 @@ export function matchesFilterWith(
           theirs.some((t) => sameCreatureType(t, s)),
       );
     if (!shared) return false;
+  }
+  // CR 702.51c, 205.3m (Everything Comes to Dust): no creature type in common with any creature that convoked the spell.
+  if (filter.noTypeSharedWithConvokers === true) {
+    const theirs = ctx.convokerSubtypes;
+    if (theirs === undefined) return false;
+    const shared = d.subtypes.some(
+      (s) =>
+        CREATURE_TYPES.some((c) => sameCreatureType(c, s)) &&
+        theirs.some((t) => sameCreatureType(t, s)),
+    );
+    if (shared) return false;
   }
   // CR 205.2a, 603.3d: "that shares a card type with it": a card type that both have.
   if (filter.sharesCardTypeWith !== undefined) {

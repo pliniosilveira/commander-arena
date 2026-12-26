@@ -1,0 +1,219 @@
+// Cards that give a spell convoke, read which spells have it and which creatures convoked a spell, with the REAL Oracle text of the corpus's golden.jsonl, played through applyAction
+// with three seats: Wand of the Worldsoul, Flockchaser Phantom, Kasla, Joyful Stormsculptor, Saint Traft and Rem Karolus, Venerated Loxodon, Everything Comes to Dust and Peri Brown.
+// Pins CR 702.51a-c (convoke and the creatures that convoked a spell), 608.2h (as they last were), 700.6 (historic), 310.9 (battles and their protectors).
+import { readFileSync } from 'node:fs';
+import { type CardDefinition, validateCard } from '@commander-arena/engine';
+import { scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { fromGoldenCard, importCard, parseGolden } from '../src/index';
+import { NO_OVERRIDES } from './convert-grammar-helpers';
+
+const GOLDEN = parseGolden(
+  readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
+);
+
+function real(name: string): CardDefinition {
+  const card = GOLDEN.find((c) => c.name === name);
+  if (card === undefined) throw new Error(`${name} is not in the golden corpus`);
+  const imported = importCard(fromGoldenCard(card), undefined, NO_OVERRIDES);
+  expect(imported.support.unparsed, name).toEqual([]);
+  expect(imported.support.status, name).toBe('supported');
+  return imported.definition;
+}
+
+const WAND = 'Wand of the Worldsoul';
+const PHANTOM = 'Flockchaser Phantom';
+const KASLA = 'Kasla, the Broken Halo';
+const SCULPTOR = 'Joyful Stormsculptor';
+const TRAFT = 'Saint Traft and Rem Karolus';
+const LOXODON = 'Venerated Loxodon';
+const DUST = 'Everything Comes to Dust';
+const PERI = 'Peri Brown';
+const NAMES = [WAND, PHANTOM, KASLA, SCULPTOR, TRAFT, LOXODON, DUST, PERI];
+const CARDS = new Map(NAMES.map((n) => [n, real(n)]));
+
+const FILLER = Array.from({ length: 12 }, () => 'Plains');
+const many = (name: string, n: number): string[] => Array.from({ length: n }, () => name);
+
+function table(hand: readonly string[], board: readonly string[]) {
+  let b = scenario({ seats: 3 });
+  for (const c of CARDS.values()) b = b.define(c);
+  b = b
+    .seat(0)
+    .life(20)
+    .hand(...hand)
+    .battlefield(...board)
+    .library(...FILLER);
+  for (const seat of [1, 2])
+    b = b
+      .seat(seat)
+      .life(20)
+      .library(...FILLER);
+  return b.at('precombatMain', { active: 0 }).build();
+}
+
+type Game = ReturnType<typeof table>;
+
+const id = (g: Game, name: string, nth = 0) => g.id({ name, zone: 'battlefield', seat: 0, nth });
+
+/** Answers convoke with the creatures named (in order, same names counted), then pays the rest with lands. */
+function convoke(g: Game, creatures: readonly ReturnType<typeof id>[]): void {
+  g.act(0).choose({ kind: 'choosePayOptions', objects: [...creatures] });
+  if (g.state.pending?.kind === 'payMana') g.act(0).payAuto();
+}
+
+const counters = (g: Game, name: string, nth = 0): Record<string, number> => ({
+  ...(g.state.objects[id(g, name, nth)]?.counters ?? {}),
+});
+
+describe('every card is valid', () => {
+  test.each(NAMES)('%s', (name) => {
+    expect(validateCard(CARDS.get(name) as CardDefinition)).toEqual([]);
+  });
+});
+
+describe('Wand of the Worldsoul: the next spell has convoke (CR 702.51a)', () => {
+  test('creatures pay for it, and Kasla sees a spell that has convoke', () => {
+    const g = table(['Grizzly Bears'], [WAND, KASLA, 'Grizzly Bears', 'Llanowar Elves']);
+    g.act(0).activate(WAND, 1);
+    g.passAll();
+    g.act(0).cast('Grizzly Bears');
+    convoke(g, [id(g, 'Llanowar Elves'), id(g, 'Grizzly Bears')]);
+    // Kasla: scry 2, then draw.
+    g.passAll();
+    expect(g.state.pending).toMatchObject({ kind: 'arrangeCards', seat: 0 });
+  });
+
+  test('without it the same spell has no convoke, so nothing but mana pays', () => {
+    const g = table(['Grizzly Bears'], [KASLA, 'Grizzly Bears', 'Llanowar Elves']);
+    expect(() => g.act(0).cast('Grizzly Bears')).toThrow();
+  });
+});
+
+describe('Flockchaser Phantom (CR 702.51a)', () => {
+  test('attacking gives the next spell convoke', () => {
+    const g = table(['Grizzly Bears'], [PHANTOM, 'Grizzly Bears', 'Llanowar Elves']);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack({ attacker: PHANTOM, target: { player: 1 } });
+    g.passAll();
+    g.advanceTo('postcombatMain');
+    g.act(0).cast('Grizzly Bears');
+    convoke(g, [id(g, 'Llanowar Elves'), id(g, 'Grizzly Bears')]);
+    g.passAll();
+    g.expect.invariants();
+  });
+});
+
+describe('Venerated Loxodon (CR 702.51c)', () => {
+  test('a +1/+1 counter on each creature that convoked it and on no other', () => {
+    const g = table(
+      [LOXODON],
+      [...many('Plains', 3), 'Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears'],
+    );
+    g.act(0).cast(LOXODON);
+    convoke(g, [id(g, 'Grizzly Bears', 0), id(g, 'Grizzly Bears', 1)]);
+    g.passAll();
+    expect(counters(g, 'Grizzly Bears', 0)).toEqual({ '+1/+1': 1 });
+    expect(counters(g, 'Grizzly Bears', 1)).toEqual({ '+1/+1': 1 });
+    expect(counters(g, 'Grizzly Bears', 2)).toEqual({});
+    expect(counters(g, LOXODON)).toEqual({});
+    g.expect.invariants();
+  });
+});
+
+describe('Everything Comes to Dust (CR 702.51c, 205.3m)', () => {
+  test('the creatures that share a type with a convoker stay; the rest, artifacts and enchantments go', () => {
+    const g = table(
+      [DUST],
+      [...many('Plains', 10), 'Llanowar Elves', 'Llanowar Elves', 'Grizzly Bears', WAND],
+    );
+    g.act(0).cast(DUST);
+    convoke(g, [id(g, 'Llanowar Elves', 0)]);
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'exile', { seat: 0 });
+    g.expect.zone(WAND, 'exile', { seat: 0 });
+    expect(id(g, 'Llanowar Elves', 1)).toBeDefined();
+    expect(id(g, 'Llanowar Elves', 0)).toBeDefined();
+  });
+
+  test('with no convoker every creature goes', () => {
+    const g = table([DUST], [...many('Plains', 10), 'Llanowar Elves']);
+    g.act(0).cast(DUST);
+    convoke(g, []);
+    g.passAll();
+    g.expect.zone('Llanowar Elves', 'exile', { seat: 0 });
+  });
+});
+
+describe('Peri Brown (CR 700.6, 702.51a)', () => {
+  test('the first historic spell of the turn has convoke; the second does not', () => {
+    const g = table(
+      [WAND, WAND],
+      [PERI, ...many('Plains', 6), 'Grizzly Bears', 'Llanowar Elves', 'Llanowar Elves'],
+    );
+    g.act(0).cast({ name: WAND, zone: 'hand', nth: 0 });
+    convoke(g, [id(g, 'Llanowar Elves', 0)]);
+    g.passAll();
+    expect(g.state.turn.step).toBe('precombatMain');
+    g.act(0).cast({ name: WAND, zone: 'hand', nth: 0 });
+    // No question of convoke: it is paid with mana.
+    expect(g.state.pending?.kind).not.toBe('choosePayOptions');
+  });
+});
+
+describe('Saint Traft and Rem Karolus: becomes tapped (CR 603.2e, 608.2c)', () => {
+  test('Human, then Spirit, then Angel in one turn, and nothing the fourth time', () => {
+    const g = table(many(LOXODON, 4), [TRAFT, ...many('Plains', 16)]);
+    const tokens = (): string[] =>
+      Object.values(g.state.objects)
+        .filter((o) => o.zone === 'battlefield' && o.token !== null)
+        .map((o) => o.token?.definition ?? '?')
+        .sort();
+    const after: string[][] = [];
+    for (let i = 0; i < 4; i += 1) {
+      g.act(0).cast({ name: LOXODON, zone: 'hand', nth: 0 });
+      // Traft is tapped to pay (it becomes tapped), and the spell that has convoke untaps it.
+      convoke(g, [id(g, TRAFT)]);
+      if (g.state.pending?.kind === 'orderTriggers')
+        g.act(0).choose({ kind: 'orderTriggers', order: [0, 1] });
+      g.passAll();
+      after.push(tokens());
+      expect(g.state.objects[id(g, TRAFT)]?.tapped).toBe(false);
+    }
+    expect(after.map((t) => t.length)).toEqual([1, 2, 3, 3]);
+  });
+});
+
+describe('Joyful Stormsculptor (CR 310.9, 702.51a)', () => {
+  test('a spell that has convoke damages each opponent and each battle they protect, and no other battle', () => {
+    let b = scenario({ seats: 3 });
+    for (const c of CARDS.values()) b = b.define(c);
+    const g = b
+      .seat(0)
+      .life(20)
+      .hand(LOXODON)
+      .battlefield(SCULPTOR, ...many('Plains', 5))
+      .battlefield('SYNTHETIC Vanilla Battle', { protector: 2 })
+      .library(...FILLER)
+      .seat(1)
+      .life(20)
+      .battlefield('SYNTHETIC Vanilla Battle', { protector: 0 })
+      .library(...FILLER)
+      .seat(2)
+      .life(20)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    const battle = (seat: number) =>
+      g.state.objects[g.id({ name: 'SYNTHETIC Vanilla Battle', zone: 'battlefield', seat })];
+    const before = [battle(0)?.counters.defense ?? 0, battle(1)?.counters.defense ?? 0];
+    g.act(0).cast(LOXODON);
+    convoke(g, []);
+    g.passAll();
+    expect([g.state.seats[0]?.life, g.state.seats[1]?.life, g.state.seats[2]?.life]).toEqual([
+      20, 19, 19,
+    ]);
+    expect(battle(0)?.counters.defense).toBe((before[0] ?? 0) - 1);
+    expect(battle(1)?.counters.defense).toBe(before[1]);
+  });
+});

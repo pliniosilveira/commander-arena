@@ -74,6 +74,11 @@ function appliesTo(state: GameState, seat: SeatId, spell: GameObject): NextSpell
   );
 }
 
+/** CR 702.51a: whether an effect of this turn gives the spell `spell` convoke as `seat` casts it, so that creatures may pay for it. */
+export function nextSpellConvoke(state: GameState, seat: SeatId, spell: GameObject): boolean {
+  return appliesTo(state, seat, spell).some((e) => e.change.grants === 'convoke');
+}
+
 /** CR 601.3b: whether `seat` may cast the spell `spell` at the timing of an instant because of a "next spell ... can be cast as though it had flash" effect of this turn. */
 export function nextSpellFlash(state: GameState, seat: SeatId, spell: GameObject): boolean {
   return appliesTo(state, seat, spell).some((e) => e.change.flash === true);

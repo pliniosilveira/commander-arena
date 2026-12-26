@@ -2204,6 +2204,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.crew-bonus': asIs,
   'static.spells-you-cast-have-keyword': asIs,
   'static.spells-you-control-have-split-second': asIs,
+  'static.first-historic-spell-has-convoke': asIs,
   'static.spells-you-control-have-deathtouch': asIs,
   'static.first-spell-from-exile-has-cascade': asIs,
   'static.first-spell-with-treasure-mana-has-cascade': asIs,

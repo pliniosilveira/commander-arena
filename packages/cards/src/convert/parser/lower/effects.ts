@@ -122,6 +122,7 @@ import {
 } from './control';
 import { CONTROLLER_DAMAGE_LOWERINGS } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_LOWERINGS } from './controllers-may-exile';
+import { CONVOKE_LOWERINGS } from './convoke';
 import { lowerCopyToken } from './copies';
 import { COPIES_BLOCKING_ATTACKERS_LOWERINGS } from './copies-blocking-attackers';
 import { COPY_CAST_PAYING_LOWERINGS } from './copy-cast-paying';
@@ -5400,6 +5401,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PARTY_LOWERINGS,
   ...NEXT_SPELL_LOWERINGS,
   ...PLANECHASE_LOWERINGS,
+  ...CONVOKE_LOWERINGS,
   ...KENRITH_LOWERINGS,
   ...JUDITH_MANA_LOWERINGS,
   ...PUT_MILLED_LOWERINGS,

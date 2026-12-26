@@ -1617,6 +1617,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     ...(to === 'battlefield' && (old.stack?.squads ?? 0) > 0
       ? { squads: old.stack?.squads ?? 0 }
       : {}),
+    // CR 702.51c, 400.7d: a permanent remembers the creatures that convoked the spell it came from.
+    ...(to === 'battlefield' && old.stack?.convokedBy !== undefined
+      ? { convokedBy: old.stack.convokedBy }
+      : {}),
     // CR 702.175a: a permanent that came from a spell whose offspring cost was paid remembers it ("if its offspring cost was paid").
     ...(to === 'battlefield' && old.stack?.offspringPaid === true
       ? { offspringPaid: true as const }

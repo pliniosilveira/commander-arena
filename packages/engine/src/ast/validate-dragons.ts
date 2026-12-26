@@ -519,12 +519,13 @@ export function checkDragonsEffect(
         e.grants !== undefined &&
         e.grants !== 'storm' &&
         e.grants !== 'cascade' &&
+        e.grants !== 'convoke' &&
         e.grants !== 'undaunted'
       ) {
         issue(
           out,
           `${path}.grants`,
-          'a spell is given storm, cascade or undaunted only: the keywords that work as it is cast',
+          'a spell is given storm, cascade, convoke or undaunted only: the keywords that work as it is cast',
         );
       }
       // Yidris (CR 702.85a, 702.85c): an effect that is not used up only gives a keyword; a reduction, a flash or a free cast of "every spell" is not a shape of this node.

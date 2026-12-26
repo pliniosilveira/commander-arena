@@ -138,7 +138,7 @@ export const TRIGGER_CAST_OR_LAND_ENTERS_FROM_EXILE = defineRule<IrTrigger>({
 
 /**
  * `trigger.cast-with-keyword`: "you cast a spell with cascade" (Aurora Phoenix; CR 601.2i, 702.85a (Cascade), 113.12: the spell has the keyword ability as it is cast). The spell
- * `trigger.cast` reads, and "with" and one keyword without parameters (the engine's `keywords` of the filter). Not read: another caster, two keywords, "without", a keyword with a cost
+ * `trigger.cast` reads, and "with" (or "that has" before convoke) and one keyword without parameters (the engine's `keywords` of the filter). Not read: another caster, two keywords, "without", a keyword with a cost
  * or number, "with" and a mana value (`trigger.cast`), a second condition after it.
  */
 export const TRIGGER_CAST_WITH_KEYWORD = defineRule<IrTrigger>({
@@ -150,10 +150,18 @@ export const TRIGGER_CAST_WITH_KEYWORD = defineRule<IrTrigger>({
     'CR 603.2 (Handling Triggered Abilities)',
     'CR 702.85a (Cascade)',
   ],
-  examples: ['you cast a spell with cascade', 'you cast a creature spell with flying'],
+  examples: [
+    'you cast a spell with cascade',
+    'you cast a creature spell with flying',
+    // Kasla, Joyful Stormsculptor, Saint Traft (CR 702.51a).
+    'you cast a spell that has convoke',
+    'you cast another spell that has convoke',
+  ],
   rejects: [
     'a player casts a spell with cascade',
     'you cast a spell with cascade and flying',
+    'you cast a spell that has flying',
+    'you cast a spell that has cascade',
     'you cast a spell without cascade',
     'you cast a spell with',
     'you cast a spell with cascade or',
@@ -167,11 +175,13 @@ export const TRIGGER_CAST_WITH_KEYWORD = defineRule<IrTrigger>({
         family<IrTrigger>('trigger', { only: ['trigger.cast'] }),
         (t) => t.actor?.det === 'you',
       ),
-      spanned(pattern(/ with /iu)),
-      // Cascade is a keyword the engine runs but does not grant (`GRANTABLE_KEYWORDS`), so it is read here as a word of the spell.
+      spanned(pattern(/ (?:with |that has (?=convoke(?![\p{L}\p{N}])))/iu)),
+      // Cascade and convoke is a keyword the engine runs but does not grant (`GRANTABLE_KEYWORDS`), so it is read here as a word of the spell.
       choice(
         KEYWORD_WORDS,
-        map(pattern(/cascade(?![\p{L}\p{N}])(?! and\b| or\b)/iu), (m) => [m[0].toLowerCase()]),
+        map(pattern(/(?:cascade|convoke)(?![\p{L}\p{N}])(?! and\b| or\b)/iu), (m) => [
+          m[0].toLowerCase(),
+        ]),
       ),
     )(ctx, pos);
     if (!r.ok) return r;

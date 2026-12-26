@@ -367,6 +367,11 @@ export interface GameObject {
    * True for a permanent that came from a spell whose offspring cost was paid (CR 702.175a): "when this permanent enters, if its offspring cost was paid" reads it, from
    * last-known information once the permanent has left. Absent otherwise; a permanent that was not cast never has it.
    */
+  /**
+   * For a permanent that came from a spell cast with Convoke: the creatures that convoked it (CR 702.51c, 400.7d), as `StackData.convokedBy` of the spell had them, for "each creature that
+   * convoked it" (Venerated Loxodon). Absent when none did and for every other object.
+   */
+  readonly convokedBy?: readonly ObjectId[];
   readonly offspringPaid?: true;
   /** True for a permanent from a spell whose caster revealed a card for its optional reveal cost or controlled a matching permanent as it was cast (`revealedOrControlledAsCast`). */
   readonly revealedOrControlled?: true;
@@ -4163,7 +4168,7 @@ export type ContinuousChange =
       readonly seat: SeatId;
       readonly spells: ObjectFilter;
       readonly lessGeneric: number;
-      readonly grants?: 'storm' | 'cascade' | 'undaunted';
+      readonly grants?: 'storm' | 'cascade' | 'undaunted' | 'convoke';
       /** "Has affinity for artifacts" (Saheeli, the Gifted, CR 702.41a): {1} less for each permanent this matches that the caster controls, counted as the cost is determined. */
       readonly affinity?: ObjectFilter;
       /** "Can be cast as though it had flash" (Progenitor's Icon, CR 601.3b): the spell may be cast at the timing of an instant (`rules/legality.ts`). */
@@ -5070,6 +5075,8 @@ export interface TurnLog {
     readonly fromExile?: true;
     /** The spell was cast from its caster's hand (CR 601.2a): "each spell you've cast this turn from anywhere other than your hand" counts those without it. */
     readonly fromHand?: true;
+    /** The spell was historic as it was cast (CR 700.6: an artifact, a legendary or a Saga): "your first historic spell each turn" tells it from the others. */
+    readonly historic?: true;
     /** The spell was an outlaw as it was cast (CR 700.12): "your first outlaw spell each turn" tells it from the others. */
     readonly outlaw?: true;
     /** The subtypes the spell had as it was cast (CR 205.3, 601.2i): "your first instant, sorcery, or Villain spell each turn" tells it from the others. Absent for a spell with none. */

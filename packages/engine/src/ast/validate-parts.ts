@@ -188,6 +188,8 @@ export interface Scope {
   readonly removedCost?: boolean;
   /** True in the effect of a triggered ability of a `combatDamageBatch` trigger: `triggerSources` names the creatures that dealt the damage. */
   readonly triggerSources?: boolean;
+  /** True in the effect of an "enters" ability: `convokers` reads the creatures that convoked the spell the permanent came from. */
+  readonly convokers?: boolean;
   /** True in the effect of a triggered ability about the cards that left a graveyard (`becomeCopyOfCard`, D-232). */
   readonly triggerCards?: boolean;
   /** True in the effect of an activated ability whose cost exiles cards from the graveyard (`splitCostExiled`, D-232). */
@@ -1314,6 +1316,13 @@ export function checkFilter(
         'sharesCreatureTypeWith is read in the filter of a revealUntil in the effect of a "dies" trigger, where the creature that died is what the trigger is about',
       );
     }
+  }
+  if (f.noTypeSharedWithConvokers !== undefined && ownerScope?.owner === 'ability') {
+    issue(
+      out,
+      `${path}.noTypeSharedWithConvokers`,
+      'noTypeSharedWithConvokers reads the creatures that convoked a spell, in its effect',
+    );
   }
   // CR 205.2a, 603.3d: "that shares a card type with it" names the spell a cast trigger is about.
   if (
@@ -2876,8 +2885,12 @@ export function checkRef(
       break;
     case 'convokers':
       // Lethal Scheme: the creatures that convoked the spell, read in the effect of a spell.
-      if (scope.owner !== 'spell') {
-        issue(out, path, "'convokers' is only valid in the effect of a spell");
+      if (scope.owner !== 'spell' && scope.convokers !== true) {
+        issue(
+          out,
+          path,
+          "'convokers' is only valid in the effect of a spell or of an enters ability",
+        );
       }
       break;
     case 'triggerSources':

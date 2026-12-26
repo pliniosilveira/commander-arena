@@ -2195,6 +2195,20 @@ export interface ObjectFilter {
    */
   readonly sharesCreatureTypeWith?: 'triggerSubject' | 'source' | 'sacrificed' | 'controlled';
   /**
+   * "All creatures except those that share a creature type with a creature that convoked this spell" (Everything Comes to Dust, CR 702.51c, 205.3m, 702.73a, 608.2h): the object shares no
+   * creature type with any creature that convoked the resolving spell, each read as it is or, if it left the battlefield, as it last was. Only in the filter of a spell's effect.
+   */
+  readonly noTypeSharedWithConvokers?: true;
+  /**
+   * "Each opponent and each battle they protect" (CR 310.9, 120.1): a battle whose protector is an opponent of the controller of the ability. Used with `types: ['battle']`.
+   */
+  readonly protectedByOpponent?: true;
+  /**
+   * "The first historic spell you cast each turn" (Peri Brown, CR 700.6, 601.2i): no historic spell (an artifact, a legendary spell or a Saga) its caster cast before it this turn
+   * (`TurnLog.castSpells`' `historic`). The words that say the spell is historic are their own filter.
+   */
+  readonly firstHistoricThisTurn?: true;
+  /**
    * "Each other attacking creature that shares a creature type with it" (CR 508.1, 205.3m, Shared Animosity): the permanent the trigger is about (`triggerSubject`, a creature that
    * attacks) is not matched, whoever controls it: "other" is besides that creature, not besides the permanent with the ability. Only in a count read by a trigger about a permanent
    * (`validateCard`); a trigger that kept no subject on the stack would not know it.
@@ -6333,13 +6347,13 @@ export type Effect =
    * Spellslinger, Smoldering Stagecoach, issue 121, CR 601.2f, 118.7a, 702.40a, 702.85a, 611.2a): until end of turn, the first spell the controller of this effect casts that `spells`
    * describes (a spell being cast, as `costReduction`'s filter does: no zone) is changed. `lessGeneric` is read as this resolves (Kaza: "the number of Wizards you control as this ability
    * resolves") and takes that much off the generic part of the spell's cost (CR 601.2f, 118.7a: never below zero); `grants` gives the spell the keyword (storm and cascade, which
-   * work as the spell is cast: CR 702.40a, 702.85a; and undaunted, CR 702.125a: it takes {1} off for each opponent of the caster still in the game as the cost is determined). The effect is used up by the cast that matches (a spell that does not match leaves it for a later one) and ends with the turn.
+   * work as the spell is cast: CR 702.40a, 702.85a; convoke, CR 702.51a, which also lets creatures pay for it; and undaunted, CR 702.125a: it takes {1} off for each opponent of the caster still in the game as the cost is determined). The effect is used up by the cast that matches (a spell that does not match leaves it for a later one) and ends with the turn.
    */
   | {
       readonly kind: 'nextSpellModifier';
       readonly spells: ObjectFilter;
       readonly lessGeneric?: Amount;
-      readonly grants?: 'storm' | 'cascade' | 'undaunted';
+      readonly grants?: 'storm' | 'cascade' | 'undaunted' | 'convoke';
       /**
        * "The next spell you cast this turn has affinity for artifacts" (Saheeli, the Gifted, CR 702.41a, 601.2f): the spell `spells` describes costs {1} less for each permanent `affinity`
        * matches that its caster controls, counted as the cost is determined (so it is fixed before the cost is paid); it reduces generic mana only. Used up by the cast that matches.

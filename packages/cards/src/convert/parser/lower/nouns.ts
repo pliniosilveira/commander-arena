@@ -416,7 +416,13 @@ function lowerFilterAt(
     const kinds: Keyword['kind'][] = [];
     for (const word of words ?? []) {
       // Runic Repetition (CR 702.34a): "a card with flashback" is a card whose abilities have the keyword (the engine's `keywords` reads every keyword ability).
-      if (word === 'toxic' || word === 'flash' || word === 'cascade' || word === 'flashback') {
+      if (
+        word === 'toxic' ||
+        word === 'flash' ||
+        word === 'cascade' ||
+        word === 'convoke' ||
+        word === 'flashback'
+      ) {
         kinds.push(word);
         continue;
       }
@@ -590,6 +596,7 @@ function lowerFilterAt(
     parts.push('selector:firstManaSpentFromSubtypeThisTurn');
   }
   // Artifact Class: "the first artifact spell you cast each turn" (CR 601.2i), a spell on the stack.
+  if (filter.firstHistoricThisTurn === true) parts.push('selector:firstHistoricThisTurn');
   if (filter.firstOfTypeThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:firstOfTypeThisTurn');
@@ -1092,6 +1099,7 @@ function lowerFilterAt(
       ? { firstManaSpentFromSubtypeThisTurn: true as const }
       : {}),
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
+    ...(filter.firstHistoricThisTurn === true ? { firstHistoricThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
     ...(filter.notEnteredThisTurn === true ? { notEnteredThisTurn: true as const } : {}),
     ...(filter.enteredUnderYourControl === true ? { enteredUnderYourControl: true as const } : {}),
