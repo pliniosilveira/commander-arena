@@ -3497,6 +3497,8 @@ export type IrStaticEffect =
       readonly exileCreatureCard?: true;
       /** "... from your graveyard or from exile" (Squee, the Immortal): the permission works in exile too. */
       readonly orExile?: true;
+      /** "..., but not from anywhere else" (Haakon, Stromgald Scourge). */
+      readonly onlyFromGraveyard?: true;
     }
   /** "can't be blocked by Walls", "can't be blocked by creatures with power 2 or less" (stage P31, CR 509.1b): the blockers excluded. */
   | { readonly kind: 'cantBeBlockedBy'; readonly blockers: IrFilter }

@@ -15895,6 +15895,11 @@ export type StaticEffect =
        * (a card of exile, whoever it is exiled by), at the timing its type allows and paying its ordinary mana cost, as from the graveyard. Not with `using` or `cost`.
        */
       readonly orExile?: true;
+      /**
+       * "You may cast this card from your graveyard, but not from anywhere else." (Haakon, Stromgald Scourge; CR 113.6b, 601.2a, 101.2): no zone but its owner's graveyard: not the hand, the command zone,
+       * exile or the library, by any cost or permission, free casts included. Not with `using`, `cost` or `orExile`.
+       */
+      readonly onlyFromGraveyard?: true;
     }
   /**
    * "+N/+N" to the subject, in layer 7c (CR 613.4c). Negative numbers are allowed. The amounts may

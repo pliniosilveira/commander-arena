@@ -1656,6 +1656,19 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         );
       }
       if (
+        s.onlyFromGraveyard !== undefined &&
+        (s.onlyFromGraveyard !== true ||
+          s.using !== undefined ||
+          s.cost !== undefined ||
+          s.orExile !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.onlyFromGraveyard`,
+          'castFromGraveyard onlyFromGraveyard is true and has no using, cost or orExile',
+        );
+      }
+      if (
         s.orExile !== undefined &&
         (s.orExile !== true || s.using !== undefined || s.cost !== undefined)
       ) {

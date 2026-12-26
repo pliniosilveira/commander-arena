@@ -37,6 +37,7 @@ const PALM = real('Bright-Palm, Soul Awakener');
 const UNREST = real('Uncivil Unrest');
 const ROSE = real('Knights of the Black Rose');
 const WURM = real('Emergent Woodwurm');
+const HAAKON = real('Haakon, Stromgald Scourge');
 
 const BEARS = 'Grizzly Bears';
 const LIB = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -44,7 +45,7 @@ const PLAINS = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
 
 const table = () => {
   let s = scenario({ seats: 3 });
-  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM, UNREST, ROSE, WURM]) s = s.define(card);
+  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM, UNREST, ROSE, WURM, HAAKON]) s = s.define(card);
   return s;
 };
 
@@ -466,6 +467,38 @@ describe('Emergent Woodwurm', () => {
     expect(d.legal).toHaveLength(4);
     g.act(0).chooseCards('Grizzly Bears');
     expect(g.find({ name: BEARS }).map((o) => o.zone)).toContain('battlefield');
+    g.expect.invariants();
+  });
+});
+
+describe('Haakon, Stromgald Scourge', () => {
+  const start = (zone: 'hand' | 'graveyard') => {
+    const g = table().seat(0).library(...LIB);
+    if (zone === 'hand') g.hand(HAAKON.name);
+    else g.graveyard(HAAKON.name, KNIGHT.name);
+    return g
+      .battlefield('Swamp', 'Swamp', 'Swamp', ...PLAINS)
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .build();
+  };
+
+  test('cannot be cast from the hand', () => {
+    const g = start('hand');
+    expect(() => g.act(0).cast(HAAKON.name, { pay: true })).toThrow();
+  });
+
+  test('is cast from the graveyard and then lets its controller cast Knights from there', () => {
+    const g = start('graveyard');
+    expect(() => g.act(0).cast(KNIGHT.name, { pay: true })).toThrow();
+    g.act(0).cast(HAAKON.name, { pay: true });
+    g.passAll();
+    expect(g.find({ name: HAAKON.name })[0]?.zone).toBe('battlefield');
+    g.act(0).cast(KNIGHT.name, { pay: true });
+    g.passAll();
+    expect(g.find({ name: KNIGHT.name })[0]?.zone).toBe('battlefield');
     g.expect.invariants();
   });
 });
