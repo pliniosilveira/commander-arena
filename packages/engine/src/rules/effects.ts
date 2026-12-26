@@ -265,7 +265,6 @@ import { runPopulate } from './populate';
 import { becomePrepared, prepareCardOf } from './prepare';
 import { runPreventDamage } from './prevention';
 import { runProliferate } from './proliferate';
-import { runRemoveSuspendedTime, runTimeTravel } from './time-travel';
 import { proliferateTimes } from './proliferate-replacement';
 import {
   givesProtectionOfCardTypeChoice,
@@ -328,6 +327,7 @@ import { runSuspect } from './suspect';
 import { runChooseTap } from './tap-choice';
 import { runExchangeTextBoxes } from './text-exchange';
 import { TIME_COUNTER } from './time-counter';
+import { runRemoveSuspendedTime, runTimeTravel } from './time-travel';
 import { makeSettled } from './token-batch';
 import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';

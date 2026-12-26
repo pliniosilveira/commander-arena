@@ -859,6 +859,8 @@ export type Amount =
    * amount is; as the amount of a characteristic-defining ability it is read through layers 1 and 4 like a count (`DefinedPtAmount`).
    */
   | { readonly kind: 'partySize' }
+  /** "For each suspended card you own" (CR 702.62b, Rose Tyler): the suspended cards the controller of the ability owns, counted as the instruction runs. */
+  | { readonly kind: 'suspendedCards' }
   /**
    * "One plus the number of instant and sorcery spells you've cast this turn" (Prismari deck, group 1, CR 601.2i, 707.10): how many spells the controller of the spell or ability
    * has cast this turn (`TurnLog.castSpells`: a spell counts once it is on the stack with its costs paid, whether or not it resolved or was countered; a copy is not cast, and an
@@ -2614,6 +2616,8 @@ export type ObjectSelector =
        * whether or not it has a color. A reference that names nothing matches nothing.
        */
       readonly sharingColorWith?: ObjectRef;
+      /** "Each other creature that shares a creature type with it" (CR 205.3m, 608.2c): only the objects that have a creature type in common with those `sharingCreatureTypeWith` names, read as the effect runs. */
+      readonly sharingCreatureTypeWith?: ObjectRef;
     };
 
 export type PlayerSelector =

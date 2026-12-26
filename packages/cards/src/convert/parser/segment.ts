@@ -830,7 +830,7 @@ const PUT_ONE_AMONG_REST_GRAVEYARD =
  * are read as one instruction (`effect.look-top-x-one-on-top`; the first may follow the comma of a trigger).
  */
 const LOOK_TOP_X_WHERE =
-  /(?:^|, )(?:you may )?look at the top X cards of your library, where X is [^.]*\.$/i;
+  /(?:^|, |^then )(?:you may )?look at the top X cards of your library, where X is [^.]*\.$/i;
 const IF_YOU_DO_ONE_ON_TOP_REST_BOTTOM =
   /^if you do, put one of those cards on top of your library and the rest on the bottom of your library in any order\.$/i;
 /**

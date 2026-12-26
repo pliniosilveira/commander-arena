@@ -63,7 +63,6 @@ import {
   orderTriggersAsListed,
 } from './casual-permanents';
 import { choosePopulateToken } from './casual-populate';
-import { chooseTimeTravel, isTimeTravel } from './casual-time-travel';
 import { choosePriorityAction, worthCasting } from './casual-priority';
 import { chooseAnyNumberToSacrifice, giftAnswer } from './casual-recursion';
 import { chooseNewTarget, chooseNewTargets } from './casual-redirect';
@@ -73,6 +72,7 @@ import { chooseCardsFromZone } from './casual-search';
 import { chooseSecretRevealTarget } from './casual-secret-player';
 import { chooseSoulbondPartner } from './casual-soulbond';
 import { chooseSuccessionCreature } from './casual-succession';
+import { chooseTimeTravel, isTimeTravel } from './casual-time-travel';
 import { chooseCrewCreatures } from './casual-vehicles';
 import { chooseXAnswer, chooseXDamageTarget } from './casual-x';
 import { controlledTurn } from './controlled-turn';

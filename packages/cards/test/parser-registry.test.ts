@@ -2258,6 +2258,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.n-or-more-kind-attack': whenever,
   'trigger.you-attack-player-with-one-or-more': whenever,
   'static.pt-counters-on-source': asIs,
+  'static.self-pt-counters-on-it': asIs,
   'static.pt-counters-on-affected': asIs,
   'condition.not-declared-attacker': permanent(
     (e) => `Whenever a creature becomes tapped, if ${e}, you gain 1 life.`,
@@ -2778,6 +2779,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Echoing Return: the target card and the cards with its name, returned together.
   'noun.target-card-and-same-name': spell((e) => `Return ${e} to your hand.`),
   'noun.target-and-color-sharers': spell((e) => `~ deals 2 damage to ${e}.`),
+  'noun.target-and-type-sharers': spell((e) => `~ deals 2 damage to ${e}.`),
   'noun.target-permanent-and-same-name-tokens': spell((e) => `Exile ${e}.`),
   'noun.target-permanent-and-same-name-permanents': spell((e) => `Destroy ${e}.`),
   'noun.target-permanent-and-same-name-others': spell((e) => `Exile ${e}.`),

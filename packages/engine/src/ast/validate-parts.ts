@@ -3079,6 +3079,16 @@ export function checkObjectSelector(
     if (each.sharingColorWith !== undefined) {
       checkRef(each.sharingColorWith, 'object', `${path}.sharingColorWith`, scope, out);
     }
+    // CR 205.3m: likewise for the creature types shared.
+    if (each.sharingCreatureTypeWith !== undefined) {
+      checkRef(
+        each.sharingCreatureTypeWith,
+        'object',
+        `${path}.sharingCreatureTypeWith`,
+        scope,
+        out,
+      );
+    }
     return;
   }
   checkRef(sel as ObjectRef, expect, path, scope, out);
@@ -4027,6 +4037,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'commanderManaValue':
     case 'commanderCasts':
     case 'partySize':
+    case 'suspendedCards':
     case 'opponentsPoisonCounters':
     case 'radCounters':
     // CR 122.1: the experience counters of the controller, read as the amount is.
@@ -4825,6 +4836,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'partySize':
       // CR 700.8 (Archpriest of Iona): the controller's own party now; valid wherever an amount of an effect is.
+      break;
+    case 'suspendedCards':
+      // CR 702.62b: the controller's suspended cards now.
       break;
     case 'experienceCounters':
       // CR 122.1 (Meren of Clan Nel Toth): the controller's own experience counters now; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).

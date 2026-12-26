@@ -1797,12 +1797,20 @@ export function resolveObjects(
           : resolveObjects(state, selector.sharingColorWith, ctx, targets).flatMap(
               (id) => derive(state, getObject(state, id)).colors,
             );
+      // CR 205.3m, 608.2c: the creature types of what `sharingCreatureTypeWith` names, read now.
+      const types =
+        selector.sharingCreatureTypeWith === undefined
+          ? null
+          : resolveObjects(state, selector.sharingCreatureTypeWith, ctx, targets).flatMap((id) =>
+              creatureTypesOfObject(state, id),
+            );
       const matched = objectsInZone(state, zone).filter(
         (id) =>
           !left.includes(id) &&
           matchesFilter(state, getObject(state, id), eachFilter, named) &&
           (sharing === null ||
-            derive(state, getObject(state, id)).colors.some((c) => sharing.includes(c))),
+            derive(state, getObject(state, id)).colors.some((c) => sharing.includes(c))) &&
+          (types === null || creatureTypesOfObject(state, id).some((t) => types.includes(t))),
       );
       if (selector.plus === undefined) return matched;
       // CR 608.2c (Legions to Ashes): "the target and all tokens ... with the same name": the referenced object joins the set, once.

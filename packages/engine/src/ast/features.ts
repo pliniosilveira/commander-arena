@@ -2503,6 +2503,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlus',
     // Radiance (CR 105.1): `each.sharingColorWith`, the creatures sharing a color with the target.
     'eachSharingColor',
+    // CR 205.3m: `each.sharingCreatureTypeWith`.
+    'eachSharingCreatureType',
     // D-131: `ObjectFilter.attackingYou` ("creatures attacking you"), several players at once ("you and target
     // opponent", `all`) and a creature that deals the damage (`dealDamage.from`, a "bite").
     'attackingYou',
@@ -3516,6 +3518,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damagedExcessThisTurn',
     // CR 700.8: "the number of creatures in your party".
     'partySize',
+    // CR 702.62b: the suspended cards of the controller.
+    'suspendedCards',
     // Bell Borca, Spectral Sergeant: "~'s power is equal to the greatest number noted for it this turn" (CR 604.3).
     'greatestNoted',
     // D-638: "the number of instant and sorcery spells you've cast this turn" (CR 601.2i).
@@ -4901,6 +4905,8 @@ export const SELECTOR_KINDS = [
   'eachPlus',
   /** "Target creature and each other creature that shares a color with it" (radiance, CR 105.1): the engine's `each.sharingColorWith`. */
   'eachSharingColor',
+  /** "... shares a creature type with it" (CR 205.3m): the engine's `each.sharingCreatureTypeWith`. */
+  'eachSharingCreatureType',
   /** "Creatures attacking you" (CR 508.1b, D-131): the engine's `ObjectFilter.attackingYou`. */
   'attackingYou',
   /** "Creatures attacking your opponents and/or planeswalkers they control" (D-218): the engine's `ObjectFilter.attackingOpponents`. */
@@ -6025,6 +6031,8 @@ export const AMOUNT_KINDS = [
   'damagedExcessThisTurn',
   /** "The number of creatures in your party" (CR 700.8): the engine's `partySize`, an effect's amount, a cost reduction's, a condition's (a full party) or a characteristic-defining ability's. */
   'partySize',
+  /** "Each suspended card you own" (CR 702.62b): the engine's `suspendedCards`. */
+  'suspendedCards',
   /** "~'s power is equal to the greatest number noted for it this turn" (CR 604.3, Bell Borca): the engine's `greatestNoted`, a characteristic-defining ability's. */
   'greatestNoted',
   /** "The number of instant and sorcery spells you've cast this turn" (CR 601.2i, D-638): the engine's `spellsCastThisTurn`. */
