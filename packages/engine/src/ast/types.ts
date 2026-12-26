@@ -15479,7 +15479,7 @@ export type Replacement =
    * (`controller: 'you'` is the controller of the permanent with the ability, `other` leaves that permanent out; what is read is the permanent as it is, or as it would
    * be on the battlefield when it enters with the counters). The permanent gets `extra` more counters than would have been put on it. Each such effect applies once to
    * one putting of counters (CR 614.5) and, as they only add, their order never changes the result. Counters an effect puts, counters a permanent or a token enters
-   * with, proliferate and the like are all covered; moving a counter from one permanent to another is not (docs/ROADMAP.md). It is the ability of the permanent (lost
+   * with, moving a counter, proliferate and the like are all covered. It is the ability of the permanent (lost
    * with "loses all abilities"). `what` names no zone, owner, X, combat or stack kind.
    */
   | {

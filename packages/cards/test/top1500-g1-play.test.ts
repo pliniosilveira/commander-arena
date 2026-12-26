@@ -228,7 +228,8 @@ describe('Vorinclex and Lae’zel change the counters put on', () => {
     const found = Object.values(g.state.objects).find(
       (o) =>
         o.zone === 'battlefield' &&
-        g.state.definitions[g.state.cards[o.card ?? '']?.definition ?? -1]?.name === name,
+        o.card !== null &&
+        g.state.definitions[g.state.cards[o.card]?.definition ?? -1]?.name === name,
     );
     return found?.counters['+1/+1'] ?? 0;
   };

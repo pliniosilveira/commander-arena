@@ -7,7 +7,7 @@
  * counters on something), monstrosity, connive, amass, proliferate, Promise of Loyalty's counter and the counters a permanent or a token enters with (`entryCounters`:
  * CR 614.12, the permanent as it would be on the battlefield, read against the game without it, so it and the permanents entering with it are not changed by an effect of the group). The effect adds to the number: it
  * applies once to one putting of counters (CR 614.5). Several effects that only add never change the result by their order (CR 616.1); a doubling (`countersDouble`) does, and
- * the player is never asked: the additions come first, then the doublings, the order that gives the most counters (docs/ROADMAP.md). A putting of no counters is no event and is not replaced.
+ * the player is never asked: the additions come first, then the doublings, then the halvings (docs/ROADMAP.md). A putting of no counters is no event and is not replaced.
  *
  * A counter that can't be put on (`cantHaveCounters`, D-380) is not put on, so nothing is replaced then: the callers check that first.
  */
