@@ -147,7 +147,33 @@ export const EFFECT_PLAYERS_CANT_LOSE = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.delayed-combat-time-travel`: "whenever a creature you control deals combat damage to a player this turn, time travel" (The Girl in the Fireplace; CR 603.7, 510.2,
+ * 701.56a). Not read: another body, another creature or no "this turn".
+ */
+export const EFFECT_DELAYED_COMBAT_TIME_TRAVEL = defineRule<Clauses>({
+  id: 'effect.delayed-combat-time-travel',
+  family: 'effect',
+  leading: ['whenever'],
+  cites: ['CR 603.7 (Delayed Triggered Abilities)', 'CR 510.2 (Combat Damage)'],
+  examples: [
+    'whenever a creature you control deals combat damage to a player this turn, time travel',
+  ],
+  rejects: [
+    'whenever a creature you control deals combat damage to a player, time travel',
+    'whenever a creature you control deals damage to a player this turn, time travel',
+  ],
+  parse: single(
+    'effect.delayed-combat-time-travel',
+    pattern(
+      /whenever a creature you control deals combat damage to a player this turn, time travel(?![\p{L}\p{N}])/iu,
+    ),
+    () => ({ verb: 'delayedCombatTimeTravel', args: {} }),
+  ),
+});
+
 export const TIMEY_EFFECT_RULES = [
+  EFFECT_DELAYED_COMBAT_TIME_TRAVEL,
   EFFECT_PLAYERS_GAIN_HEXPROOF,
   EFFECT_PLAYERS_CANT_LOSE,
   EFFECT_CREATE_TOKEN_EMERGE_INSTEAD,

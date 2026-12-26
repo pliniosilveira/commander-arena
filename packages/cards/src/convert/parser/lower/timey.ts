@@ -69,7 +69,26 @@ const PLAYERS_CANT_LOSE: Lowering<IrClause, Effects> = {
   }),
 };
 
+/** "Whenever a creature you control deals combat damage to a player this turn, time travel." (CR 603.7): the engine's `delayedCombatDamageTurn` of a `timeTravel`. */
+const DELAYED_COMBAT_TIME_TRAVEL: Lowering<IrClause, Effects> = {
+  head: 'delayedCombatTimeTravel',
+  id: 'lower.delayed-combat-time-travel',
+  needs: ['effect:delayedCombatDamageTurn', 'effect:timeTravel'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'delayedCombatDamageTurn',
+        filter: { types: ['creature'], controller: 'you' },
+        effect: { kind: 'timeTravel' },
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
 export const TIMEY_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  DELAYED_COMBAT_TIME_TRAVEL,
   PLAYERS_GAIN_HEXPROOF,
   PLAYERS_CANT_LOSE,
   PHASE_OUT_UNTIL_SOURCE_LEAVES,

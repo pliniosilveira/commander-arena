@@ -146,6 +146,10 @@ export const TOKEN_QUOTED_ABILITY_OR_CREW_BONUS: Parser<IrQuotedAbility> = (ctx,
         e.kind === 'crewSaddleBonus' ||
         // CR 601.2f, 113.6 (The Eleventh Hour): "Doctor spells you cast cost {1} less to cast."
         (e.kind === 'costReduction' && withStatics.ok) ||
+        // CR 615.1, 611.3a (The Girl in the Fireplace): "Prevent all damage that would be dealt to this token."
+        (e.kind === 'preventDamageToThis' && withStatics.ok) ||
+        // CR 611.3a, 613.1f (The Girl in the Fireplace): "Doctors you control have horsemanship.": a keyword for other permanents.
+        (e.kind === 'grantKeyword' && withStatics.ok && ability.statement.subject.det !== 'self') ||
         // CR 611.3a, 613.4c (Digsite Engineer, Minn, Wily Illusionist): "~ gets +1/+1 for each artifact you control.": a bonus of the token to itself that follows the board.
         (e.kind === 'ptCount' && withStatics.ok && ability.statement.subject.det === 'self') ||
         // CR 611.3a, 613.4c (The Prydwen, Steel Flagship): "~ gets +2/+2 as long as an artifact entered the battlefield under your control this turn.": a bonus of the token to itself while a condition holds.

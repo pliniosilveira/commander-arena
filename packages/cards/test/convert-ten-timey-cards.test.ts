@@ -30,6 +30,7 @@ const DONNA = real('Donna Noble');
 const ADIPOSE = real('Adipose Offspring');
 const EVERYBODY = real('Everybody Lives!');
 const ELEVENTH = real('The Eleventh Hour');
+const FIREPLACE = real('The Girl in the Fireplace');
 
 const BEARS = 'Grizzly Bears';
 const LIBRARY = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -45,7 +46,18 @@ const nameOf = (g: Game, label: string) =>
   g.view(0).battlefield.find((o) => o.id === g.id(label))?.name;
 
 test('the cards are valid', () => {
-  for (const card of [RUN, OUT, MOMENT, NANO, FLESH, DONNA, ADIPOSE, EVERYBODY, ELEVENTH])
+  for (const card of [
+    RUN,
+    OUT,
+    MOMENT,
+    NANO,
+    FLESH,
+    DONNA,
+    ADIPOSE,
+    EVERYBODY,
+    ELEVENTH,
+    FIREPLACE,
+  ])
     expect(validateCard(card)).toEqual([]);
 });
 
@@ -394,6 +406,41 @@ describe('The Eleventh Hour', () => {
     expect(copy?.types).toContain('creature');
     expect(copy?.supertypes).toContain('legendary');
     expect(copy?.subtypes).toEqual(['Alien']);
+    g.expect.invariants();
+  });
+});
+
+describe('The Girl in the Fireplace', () => {
+  test('tokens with vanishing and prevention, then combat damage time travels', () => {
+    const g = table(FIREPLACE)
+      .seat(0)
+      .hand(FIREPLACE.name)
+      .battlefield('Plains', { count: 3 })
+      .library(...LIBRARY)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(FIREPLACE.name, { pay: true });
+    g.passAll();
+    g.passAll();
+    const find = (name: string) => g.view(0).battlefield.find((o) => o.name === name);
+    expect(find('Human Noble')?.counters.time).toBe(3);
+    g.advanceTo('precombatMain', { turn: 9 });
+    g.passAll();
+    expect(find('Horse')).toBeDefined();
+    // Two of its controller's upkeeps have passed.
+    expect(find('Human Noble')?.counters.time).toBe(1);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(['Horse'], { player: 2 });
+    g.advanceTo('combatDamage');
+    g.passAll();
+    // The delayed ability time travels: the last time counter comes off and vanishing sacrifices the token.
+    g.act(0).choosePermanents('Human Noble');
+    g.passAll();
+    expect(find('Human Noble')).toBeUndefined();
     g.expect.invariants();
   });
 });

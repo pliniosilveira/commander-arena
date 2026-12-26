@@ -4726,6 +4726,17 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
       abilities.push({ kind: 'keyword', keyword: { kind: 'crew', power: Number(crew[1]) } });
       continue;
     }
+    // "with vanishing 3" (CR 702.63a): the token has the number of time counters and loses one each of its controller's upkeeps.
+    const vanishing = /^vanishing ([1-9]\d*)$/.exec(word);
+    if (vanishing !== null) {
+      const unsupportedVanishing = missingFeatures(['ability:keyword', 'keyword:vanishing']);
+      if (unsupportedVanishing.length > 0) return { ok: false, needs: unsupportedVanishing, ...at };
+      abilities.push({
+        kind: 'keyword',
+        keyword: { kind: 'vanishing', count: Number(vanishing[1]) },
+      });
+      continue;
+    }
     const toxic = /^toxic ([1-9]\d*)$/.exec(word);
     if (toxic !== null) {
       const unsupportedToxic = missingFeatures(['ability:keyword', 'keyword:toxic']);
