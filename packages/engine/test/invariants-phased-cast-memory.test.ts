@@ -9,6 +9,7 @@ import type { GameObject, GameState } from '../src/state/types';
 import { scenario } from '../src/testing/index';
 
 const CUB = 'SYNTHETIC Strider Cub'; // multikicker {1}: a permanent with kicker
+const WISP = 'SYNTHETIC Bestow Wisp'; // bestow {2}{W}
 const HYDRA = 'SYNTHETIC Hydra Cub'; // enters with X +1/+1 counters
 
 function withMemory(card: string, memory: Partial<GameObject>, zone: Zone) {
@@ -41,6 +42,14 @@ describe('a phased-out permanent keeps what it remembers of its spell', () => {
   test('the X of its spell (CR 107.3m)', () => {
     expect(withMemory(HYDRA, { castX: 2 }, 'phased')).toEqual([]);
   });
+
+  test('the alternative cost it was cast for (CR 702.103b, 702.109a)', () => {
+    expect(withMemory(WISP, { alt: 'bestow' }, 'phased')).toEqual([]);
+  });
+
+  test('having transformed (CR 712.8)', () => {
+    expect(withMemory(CUB, { transformedAt: 1 }, 'phased')).toEqual([]);
+  });
 });
 
 describe('a card that is not a permanent remembers none of it', () => {
@@ -53,6 +62,24 @@ describe('a card that is not a permanent remembers none of it', () => {
   test('being kicked, in a graveyard', () => {
     expect(withMemory(CUB, { kicked: true, kicks: 1 }, 'graveyard')).toEqual([
       expect.stringContaining('remembers being kicked'),
+    ]);
+  });
+
+  test('the alternative cost it was cast for, in a graveyard', () => {
+    expect(withMemory(WISP, { alt: 'bestow' }, 'graveyard')).toEqual([
+      expect.stringContaining('remembers its bestow cost but is not a permanent'),
+    ]);
+  });
+
+  test('a phased-out permanent whose card has no such cost', () => {
+    expect(withMemory(CUB, { alt: 'bestow' }, 'phased')).toEqual([
+      expect.stringContaining('has no such alternative cost'),
+    ]);
+  });
+
+  test('having transformed, in a graveyard', () => {
+    expect(withMemory(CUB, { transformedAt: 1 }, 'graveyard')).toEqual([
+      expect.stringContaining('has transformed but is not a permanent'),
     ]);
   });
 

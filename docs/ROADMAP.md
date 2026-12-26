@@ -621,6 +621,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - `aPlayerCardsInHand` is read for "or fewer" only ("a player has one or fewer cards in hand"); "or more", "no cards", "an opponent has" and "each player has" are not read.
 - "Each player discards their hand, then draws seven cards" does every discard first, then every draw, in turn order; a player-by-player reading is possible and the rulings of Naktamun Lorespinner and Wheel of Fortune are unverified.
 - "Discards their hand" is read for a subject that is not plain "you"; "you discard your hand" with a subject and "discards their hand and graveyard" are not read.
+- Prepare and phasing: a prepared permanent that phases out keeps its exiled copy instead of getting a new one as it phases in (CR 722.3c).
 - Prepare: a card that "becomes prepared" by a trigger while already prepared does nothing (CR 722.3a); the trigger is still put on the stack and nothing asks the player.
 - The Ring (CR 701.54) tempts only "you".
 - `abilityResolvedTimes` counts by the text of the ability's effect, so two abilities of one permanent with the same text count together; only the second to fourth time is read.
