@@ -174,3 +174,28 @@ describe('Reverse the Polarity', () => {
     g.expect.zone('Wall of Stone', 'graveyard', { seat: 0 });
   });
 });
+
+describe('Time Lord Regeneration', () => {
+  const REGENERATION = real('Time Lord Regeneration');
+  const ROMANA = real('Romana II');
+  test('the Time Lord that dies this turn brings the next Time Lord card onto the battlefield', () => {
+    let s = scenario().define(REGENERATION).define(ROMANA);
+    s = s.seat(1).library(...LIBRARY).hand('Lightning Bolt').battlefield('Mountain');
+    const g = s
+      .seat(0)
+      .hand(REGENERATION.name)
+      .library('Grizzly Bears', ROMANA.name, 'Plains')
+      .battlefield(ROMANA.name, 'Island')
+      .build();
+    g.act(0).cast(REGENERATION.name, { targets: [{ name: ROMANA.name, zone: 'battlefield' }], pay: true });
+    g.passAll();
+    g.pass();
+    g.act(1).cast('Lightning Bolt', { targets: [{ name: ROMANA.name, zone: 'battlefield' }], pay: true });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'library', { seat: 0 });
+    // The one that died is in the graveyard; the one revealed below Grizzly Bears is on the battlefield.
+    const where = g.state.seats[0]?.graveyard.map((id) => g.state.objects[id]?.card);
+    expect(where).toHaveLength(2);
+    expect(g.object({ name: ROMANA.name, zone: 'battlefield' }).zone).toBe('battlefield');
+  });
+});
