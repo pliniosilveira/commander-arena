@@ -2756,6 +2756,8 @@ describe('unmatched abilities', () => {
       'token.copy-except-one-one',
       'token.copy-it-not-legendary',
       'token.copy-token-has-and-not-legendary',
+      'token.copy-except-has-haste',
+      'token.copy-except-legendary',
       'token.copy-enters-counter',
       'token.copy-not-legendary-adds-types',
       'token.copy-not-legendary-adds-subtype',

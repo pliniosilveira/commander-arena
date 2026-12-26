@@ -2393,6 +2393,8 @@ export interface IrToken extends IrNode {
    * (`copyNotLegendary`) and the loyalty it enters with (`copyStartingLoyalty`, a copiable value of a planeswalker).
    */
   readonly copyNotLegendary?: true;
+  /** "..., except it's legendary" (Adagia, CR 707.9b, 205.4a): with `copyOf`, the copy also has the supertype legendary (the engine's `copyOf.legendary`). */
+  readonly copyIsLegendary?: true;
   /**
    * "..., except it isn't legendary, it's an Illusion artifact in addition to its other types, and it has haste" (Reg Barclay, Fidgety Fantasist, CR 707.9b, 205.4a): with `copyOf`
    * and `copyNotLegendary`, the copy has these creature types and card types besides the ones it copies, with no power and toughness of its own, and these keywords (as

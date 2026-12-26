@@ -1,0 +1,146 @@
+// Top 1500, group 3: Kiki-Jiki, Sneak Attack and Adagia. REAL cards of the golden corpus read through the grammar only, played through applyAction on three and four seats.
+import { readFileSync } from 'node:fs';
+import { validateCard } from '@commander-arena/engine';
+import { scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { fromGoldenCard, type GoldenCard, importCard, parseGolden } from '../src/index';
+import { NO_OVERRIDES, parsed } from './convert-grammar-helpers';
+
+const cards: readonly GoldenCard[] = parseGolden(
+  readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
+);
+function real(name: string) {
+  const golden = cards.find((c) => c.name === name);
+  if (golden === undefined) throw new Error(`${name} is not in the golden corpus`);
+  return importCard(fromGoldenCard(golden), undefined, NO_OVERRIDES);
+}
+
+const KIKI = real('Kiki-Jiki, Mirror Breaker');
+const SNEAK = real('Sneak Attack');
+const ADAGIA = real('Adagia, Windswept Bastion');
+
+const BEAR = parsed('SYNTHETIC Quiet Bear', 'Creature — Bear', '', { power: '2', toughness: '2' });
+const HERO = parsed('SYNTHETIC Quiet Hero', 'Legendary Creature — Human', '', {
+  power: '3',
+  toughness: '3',
+});
+const IDOL = parsed('SYNTHETIC Quiet Idol', 'Artifact', '');
+const FILLER = ['Forest', 'Forest', 'Forest', 'Forest'] as const;
+
+const abilityIndex = (g: ReturnType<typeof table>) => {
+  const action = g
+    .legalActions(0)
+    .filter((a) => a.kind === 'activate')
+    .map((a) => (a as { abilityIndex: number }).abilityIndex);
+  return Math.max(...action);
+};
+
+describe('supported', () => {
+  test.each([KIKI, SNEAK, ADAGIA])('$definition.name', (card) => {
+    expect(card.support.status).toBe('supported');
+    expect(card.support.unparsed).toEqual([]);
+    expect(validateCard(card.definition)).toEqual([]);
+  });
+});
+
+function table(seats: 3 | 4, mine: string[], hand: string[] = []) {
+  let b = scenario({ seats })
+    .define(KIKI.definition)
+    .define(SNEAK.definition)
+    .define(ADAGIA.definition)
+    .define(BEAR)
+    .define(HERO)
+    .define(IDOL)
+    .seat(0)
+    .library(...FILLER)
+    .hand(...hand)
+    .battlefield(...mine)
+    .seat(1)
+    .library(...FILLER)
+    .battlefield(BEAR.name)
+    .seat(2)
+    .library(...FILLER);
+  if (seats === 4) b = b.seat(3).library(...FILLER);
+  return b.at('precombatMain', { active: 0, turn: 3 }).build();
+}
+
+const tokens = (g: ReturnType<typeof table>) =>
+  Object.values(g.state.objects).filter((o) => o.card === null && o.zone === 'battlefield');
+
+describe('Kiki-Jiki, Mirror Breaker (CR 707.2, 707.9a, 603.7)', () => {
+  test.each([3, 4] as const)(
+    '%i seats: a hasty copy that is sacrificed at the end step',
+    (seats) => {
+      const g = table(seats, [KIKI.definition.name, BEAR.name]);
+      g.act(0).activate(KIKI.definition.name, { targets: [{ name: BEAR.name, seat: 0 }] });
+      g.passAll();
+      expect(tokens(g)).toHaveLength(1);
+      g.advanceTo('end');
+      g.passAll();
+      expect(tokens(g)).toHaveLength(0);
+      g.expect.zone(KIKI.definition.name, 'battlefield');
+    },
+  );
+
+  test('a legendary creature, or an opponent’s, is no target', () => {
+    const g = table(3, [KIKI.definition.name, HERO.name]);
+    expect(() => g.act(0).activate(KIKI.definition.name, { targets: [HERO.name] })).toThrow();
+    expect(() =>
+      g.act(0).activate(KIKI.definition.name, { targets: [{ name: BEAR.name, seat: 1 }] }),
+    ).toThrow();
+  });
+});
+
+describe('Sneak Attack (CR 603.7, 603.7c, 608.2c)', () => {
+  test.each([3, 4] as const)('%i seats: the creature has haste and is sacrificed', (seats) => {
+    const g = table(seats, [SNEAK.definition.name, 'Mountain'], [HERO.name]);
+    g.act(0).activate(SNEAK.definition.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseCards(HERO.name);
+    g.passAll();
+    g.expect.zone(HERO.name, 'battlefield');
+    g.expect.derived(HERO.name, { keywords: ['haste'] });
+    g.advanceTo('end');
+    g.passAll();
+    g.expect.zone(HERO.name, 'graveyard');
+  });
+
+  test('with no creature card put onto the battlefield, nothing is sacrificed', () => {
+    const g = table(3, [SNEAK.definition.name, 'Mountain'], []);
+    g.act(0).activate(SNEAK.definition.name, { pay: true });
+    g.passAll();
+    g.advanceTo('end');
+    g.passAll();
+    g.expect.zone(SNEAK.definition.name, 'battlefield');
+  });
+});
+
+describe('Adagia, Windswept Bastion (CR 707.9b, 205.4a, 721)', () => {
+  test.each([3, 4] as const)('%i seats: a legendary copy of an artifact at station 12', (seats) => {
+    let b = scenario({ seats }).define(ADAGIA.definition).define(IDOL);
+    b = b
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(ADAGIA.definition.name, { counters: { charge: 12 } })
+      .battlefield(IDOL.name, 'Plains', 'Plains', 'Plains', 'Plains');
+    b = b
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER);
+    if (seats === 4) b = b.seat(3).library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 3 }).build();
+    g.act(0).activate(ADAGIA.definition.name, {
+      ability: abilityIndex(g),
+      targets: [IDOL.name],
+      pay: true,
+    });
+    g.passAll();
+    const copy = Object.values(g.state.objects).find(
+      (o) => o.card === null && o.zone === 'battlefield',
+    );
+    expect(copy).toBeDefined();
+    // The copy is legendary while the original is not: both stay (CR 704.5j).
+    g.expect.zone(IDOL.name, 'battlefield');
+  });
+});
