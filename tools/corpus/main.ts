@@ -9,7 +9,13 @@ import { analyzeFile } from './analyze.ts';
 import { type Options, parseOptions, USAGE } from './args.ts';
 import { buildBacklog } from './backlog.ts';
 import { checkAgainstBaseline, makeBaseline, readBaseline, renderBaseline } from './baseline.ts';
-import { coverageStats, reasonBreakdown, stopPositions } from './coverage.ts';
+import {
+  coverageStats,
+  MISSING_IN_TOP,
+  missingInTop,
+  reasonBreakdown,
+  stopPositions,
+} from './coverage.ts';
 import { downloadOracleCards } from './download.ts';
 import { extract } from './extract.ts';
 import { fromIssue } from './from-issue.ts';
@@ -129,6 +135,10 @@ export async function run(argv: readonly string[], io: Io, deps: Deps): Promise<
   }
 
   const stats = coverageStats(result.cards);
+  // Named in the log of every run: the ranked report is only an artifact.
+  const missing = missingInTop(result.cards);
+  io.out(`Unsupported in the top ${MISSING_IN_TOP}: ${missing.length}`);
+  for (const card of missing) io.out(`  ${card.place} ${card.name}`);
   const scope = options.all ? 'all-cards' : 'commander-legal';
   if (options.check) {
     const baseline = await readBaseline(baselineFile);
@@ -155,8 +165,8 @@ export async function run(argv: readonly string[], io: Io, deps: Deps): Promise<
     const stops = stopPositions(result.unsupported);
     await write(outDir, 'coverage.md', renderCoverage(result, stats, reasons, stops, backlog), io);
     io.out(
-      `Supported: ${percent(stats.all)} of all, ${percent(stats.top500)} of the top 500, ` +
-        `${percent(stats.top1000)} of the top 1,000.`,
+      `Supported: ${percent(stats.top500)} of the top 500, ${percent(stats.top1000)} of the top 1,000, ` +
+        `${percent(stats.top1500)} of the top 1,500, ${percent(stats.all)} of all.`,
     );
     if (options.updateBaseline) {
       const baseline = makeBaseline(stats, {

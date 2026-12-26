@@ -1,7 +1,7 @@
 // `node tools/corpus/coverage-badge.ts --baseline <json> --reports <dir> --out <dir> --date <YYYY-MM-DD>` (D-410): turns the numbers of a
 // coverage run (the baseline JSON that `pnpm coverage:cards --update-baseline --baseline <file>` writes) into what the repository's front
-// page shows, a small site for GitHub Pages: `coverage.json`, `coverage-top500.json` and `coverage-top1000.json` (the endpoint format of
-// shields.io, for a README badge), `coverage.svg` (a self-contained image of the three shares), and `index.html` with the full report as
+// page shows, a small site for GitHub Pages: `coverage.json`, `coverage-top500.json`, `coverage-top1000.json` and `coverage-top1500.json` (the endpoint format of
+// shields.io, for a README badge), `coverage.svg` (a self-contained image of the four shares), and `index.html` with the full report as
 // text. The weekly workflow `coverage-report.yml` runs it and deploys the folder, so the README never needs a pull request to stay current.
 // No network and no dependency; the date is an argument, never the clock.
 
@@ -20,6 +20,7 @@ export interface CoverageNumbers {
   readonly all: Share;
   readonly top500: Share;
   readonly top1000: Share;
+  readonly top1500: Share;
 }
 
 const isShare = (v: unknown): v is Share => {
@@ -40,8 +41,8 @@ export function parseNumbers(text: string): CoverageNumbers | Error {
   if (typeof v.source !== 'string' || !Number.isInteger(v.parserVersion)) {
     return new Error('the coverage numbers lack their source or parser version');
   }
-  if (!isShare(v.all) || !isShare(v.top500) || !isShare(v.top1000)) {
-    return new Error('the coverage numbers lack a share (all, top500, top1000)');
+  if (!isShare(v.all) || !isShare(v.top500) || !isShare(v.top1000) || !isShare(v.top1500)) {
+    return new Error('the coverage numbers lack a share (all, top500, top1000, top1500)');
   }
   return {
     source: v.source,
@@ -49,6 +50,7 @@ export function parseNumbers(text: string): CoverageNumbers | Error {
     all: v.all,
     top500: v.top500,
     top1000: v.top1000,
+    top1500: v.top1500,
   };
 }
 
@@ -96,12 +98,13 @@ export function sourceDate(source: string): string {
   return /(\d{4}-\d{2}-\d{2})/.exec(source)?.[1] ?? source;
 }
 
-/** A self-contained image of the three shares; it follows a dark or light page through `prefers-color-scheme`. */
+/** A self-contained image of the four shares; it follows a dark or light page through `prefers-color-scheme`. */
 export function renderSvg(n: CoverageNumbers, updated: string): string {
   const rows: { label: string; share: Share }[] = [
-    { label: 'All Commander cards', share: n.all },
     { label: 'Top 500 by EDHREC rank', share: n.top500 },
     { label: 'Top 1,000 by EDHREC rank', share: n.top1000 },
+    { label: 'Top 1,500 by EDHREC rank', share: n.top1500 },
+    { label: 'All Commander cards', share: n.all },
   ];
   const barX = 200;
   const barW = 220;
@@ -118,15 +121,15 @@ export function renderSvg(n: CoverageNumbers, updated: string): string {
       ].join('');
     })
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="168" viewBox="0 0 640 168" role="img" aria-label="Share of Commander cards the engine fully supports">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="202" viewBox="0 0 640 202" role="img" aria-label="Share of Commander cards the engine fully supports">
 <style>
 .bg{fill:#ffffff;stroke:#d0d7de}.t{fill:#1f2328;font:14px sans-serif}.b{font-weight:700}.m{fill:#59636e;font:12px sans-serif}.track{fill:#eaeef2}
 @media (prefers-color-scheme: dark){.bg{fill:#0d1117;stroke:#3d444d}.t{fill:#f0f6fc}.m{fill:#9198a1}.track{fill:#262c36}}
 </style>
-<rect class="bg" x="0.5" y="0.5" width="639" height="167" rx="6"/>
+<rect class="bg" x="0.5" y="0.5" width="639" height="201" rx="6"/>
 <text class="t b" x="16" y="30" font-size="15">Cards the engine fully supports</text>
 ${body}
-<text class="m" x="16" y="154">Updated ${esc(updated)} · card list of ${esc(sourceDate(n.source))} · parser version ${n.parserVersion}</text>
+<text class="m" x="16" y="188">Updated ${esc(updated)} · card list of ${esc(sourceDate(n.source))} · parser version ${n.parserVersion}</text>
 </svg>
 `;
 }
@@ -140,7 +143,7 @@ export function renderIndex(n: CoverageNumbers, updated: string, report: string)
 </head><body>
 <h1>Card coverage</h1>
 <p>The share of Commander-legal cards that the engine of <a href="https://github.com/pliniosilveira/commander-arena">Commander Arena</a> fully supports. Updated ${esc(updated)}, every week, from Scryfall's card list of ${esc(sourceDate(n.source))} (parser version ${n.parserVersion}).</p>
-<p><img src="coverage.svg" alt="Share of Commander cards the engine fully supports" width="640" height="168"></p>
+<p><img src="coverage.svg" alt="Share of Commander cards the engine fully supports" width="640" height="202"></p>
 <p><a href="backlog.txt">The ranked list of what blocks the most cards</a> · <a href="coverage-baseline.json">the numbers</a></p>
 <h2>The report</h2>
 <pre>${esc(report)}</pre>
@@ -183,6 +186,7 @@ export async function main(argv: readonly string[], out: (text: string) => void)
   await put('coverage.json', badgeJson('cards supported', numbers.all));
   await put('coverage-top500.json', badgeJson('top 500 supported', numbers.top500));
   await put('coverage-top1000.json', badgeJson('top 1000 supported', numbers.top1000));
+  await put('coverage-top1500.json', badgeJson('top 1500 supported', numbers.top1500));
   await put('coverage.svg', renderSvg(numbers, values.date));
   await put('index.html', renderIndex(numbers, values.date, report));
   await put('backlog.txt', backlog);

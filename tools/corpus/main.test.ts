@@ -7,7 +7,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
-import { checkAgainstBaseline, makeBaseline } from './baseline.ts';
+import { checkAgainstBaseline, makeBaseline, readBaseline } from './baseline.ts';
 import { downloadOracleCards, pickOracleCards, USER_AGENT } from './download.ts';
 import { tempDir, writeForms } from './fixture-files.ts';
 import { type Io, run } from './main.ts';
@@ -55,8 +55,9 @@ describe('pnpm coverage:cards', () => {
       all: { supported: 11, total: 23 },
       top500: { supported: 10, total: 21 },
       top1000: { supported: 10, total: 21 },
+      top1500: { supported: 10, total: 21 },
     });
-    expect(result.out).toContain('Supported: 47.83% of all');
+    expect(result.out).toContain('47.83% of all.');
   });
 
   test('does not write a baseline unless asked', async () => {
@@ -112,6 +113,7 @@ describe('pnpm coverage:cards', () => {
     all: { supported: all, total: 100 },
     top500: { supported: top500, total: 50 },
     top1000: { supported: top1000, total: 60 },
+    top1500: { supported: top1000, total: 70 },
     ranked: 90,
     unranked: 10,
   });
@@ -156,6 +158,18 @@ describe('pnpm coverage:cards', () => {
     const quiet = checkAgainstBaseline(stats(51, 26, 31), 'commander-legal', base, 'y');
     expect(quiet.ok).toBe(true);
     expect(quiet.lines.join('\n')).not.toContain('Warning');
+  });
+
+  test('a baseline from before the top 1,500 was counted is still read, and that group is not checked', async () => {
+    const dir = await tempDir();
+    const file = path.join(dir, 'coverage-baseline.json');
+    const { top1500: _, ...old } = base;
+    await writeFile(file, JSON.stringify(old));
+    const read = await readBaseline(file);
+    if (read instanceof Error) throw read;
+    const verdict = checkAgainstBaseline(stats(50, 25, 30), 'commander-legal', read, 'x');
+    expect(verdict.ok).toBe(true);
+    expect(verdict.lines.join('\n')).not.toContain('top 1,500');
   });
 
   test('--check writes nothing and needs a baseline', async () => {
@@ -204,7 +218,7 @@ describe('pnpm coverage:cards', () => {
     expect(all.out).toContain('covers "commander-legal"');
   });
 
-  test('top 500 / top 1,000 are computed from the rank, in the written report', async () => {
+  test('top 500 / 1,000 / 1,500 are computed from the rank, in the written report', async () => {
     const forms = await writeForms([...syntheticCards(), ...rankedFiller(1100, 600)]);
     const reports = await tempDir();
     await invoke(['coverage', '--file', forms.gz, '--out', reports]);
@@ -212,6 +226,11 @@ describe('pnpm coverage:cards', () => {
     // 21 ranked synthetic cards (10 supported) and filler from rank 2000 on, 600 of it supported.
     expect(text).toContain('| Top 500 by EDHREC rank | 489 | 500 | 97.80% |');
     expect(text).toContain('| Top 1,000 by EDHREC rank | 610 | 1,000 | 61.00% |');
+    // 1,121 ranked cards in all, so the top 1,500 holds every one of them.
+    expect(text).toContain('| Top 1,500 by EDHREC rank | 610 | 1,121 | 54.42% |');
+    expect(text.split('## Unsupported in the top 1,500')[1]?.split('## Input')[0]).toMatch(
+      /\| 1,121 \| SYNTHETIC/,
+    );
   });
 });
 
@@ -341,7 +360,7 @@ describe('download (fake fetch, no network)', () => {
     const { io, out } = capture();
     const code = await run(['coverage', '--download'], io, { repoRoot: root, fetch: fetchFn });
     expect(code).toBe(0);
-    expect(out.join('\n')).toContain('Supported: 47.83% of all');
+    expect(out.join('\n')).toContain('47.83% of all.');
     expect(await readdir(path.join(root, 'reports'))).toContain('coverage.md');
     expect(
       (await readdir(path.join(root, '.cache/corpus'))).some((f) => f.endsWith('.jsonl.gz')),

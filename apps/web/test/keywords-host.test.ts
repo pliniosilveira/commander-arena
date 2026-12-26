@@ -5,7 +5,7 @@
  * Seeds are searched, not fixed.
  */
 import type { GameView } from '@commander-arena/engine';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { Snapshot } from '../src/game/protocol';
 import { hasRelevantAction } from '../src/policy/should-stop';
 import { priorityDetail, SPLIT_SECOND_HINT } from '../src/ui/decisions/priority';
@@ -18,6 +18,9 @@ import {
   reachKeywords,
 } from './keywords-decks';
 import { pressButton } from './mana-decks';
+
+// Each test plays games until a seed reaches its situation: seconds on a loaded runner.
+vi.setConfig({ testTimeout: 30_000 });
 
 const texts = (snap: Snapshot) => snap.log.map((l) => l.text);
 
