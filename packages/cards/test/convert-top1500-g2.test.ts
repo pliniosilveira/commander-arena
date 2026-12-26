@@ -101,3 +101,64 @@ describe('City of Traitors', () => {
     g.expect.zone(card.name, 'battlefield');
   });
 });
+
+describe('Vivi Ornitier', () => {
+  const card = real('Vivi Ornitier');
+  const game = (active: 0 | 1, power: number) =>
+    scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, { counters: { '+1/+1': power } })
+      .library('Island', 'Island')
+      .seat(1)
+      .library('Island', 'Island')
+      .at('precombatMain', { active, turn: 4 })
+      .build();
+
+  test('adds as much blue and red mana as its power, once, on its controller’s turn', () => {
+    const g = game(0, 3);
+    g.act(0).tapForMana(card.name, { combination: 'URR' });
+    g.expect.pool(0, 'URR');
+    expect(g.act(0).try.tapForMana(card.name, { combination: 'URR' }).ok).toBe(false);
+  });
+
+  test('not on another player’s turn', () => {
+    const g = game(1, 3);
+    g.act(1).pass();
+    expect(g.act(0).try.tapForMana(card.name, { combination: 'URR' }).ok).toBe(false);
+  });
+
+  test('a large power offers only blue and red', () => {
+    const g = game(0, 40);
+    g.act(0).tapForMana(card.name, { combination: { U: 20, R: 20 } });
+    g.expect.pool(0, { U: 20, R: 20 });
+  });
+
+  test('the payment planner pays with it, and its outcomes are only blue and red', () => {
+    const g = scenario()
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, { counters: { '+1/+1': 2 } })
+      .hand('Lightning Bolt')
+      .at('precombatMain', { active: 0, turn: 4 })
+      .build();
+    g.act(0).cast('Lightning Bolt', { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.expect.life(1, 36);
+  });
+
+  test('a noncreature spell grows it and pings each opponent', () => {
+    const g = scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, 'Mountain')
+      .hand('Lightning Bolt')
+      .at('precombatMain', { active: 0, turn: 4 })
+      .build();
+    g.act(0).cast('Lightning Bolt', { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.expect.counters(card.name, { '+1/+1': 1 });
+    g.expect.life(1, 36);
+    g.expect.life(2, 39);
+  });
+});

@@ -297,6 +297,8 @@ function plainOutcomes(
       // CR 106.1b, 605.3b: "Add X mana in any combination of colors, where X is ...": every multiset of X of the five colors, X read for the controller with the permanent as "this"
       // (a mana ability resolves at once). An amount of 0 or less is an empty outcome: nothing to pick.
       const n = Math.max(0, amountOf(state, p.amount, { controller: seat, source: obj.id }, []));
+      // Two listed colors have only n + 1 combinations, so all are listed.
+      if (p.colors !== undefined) return colorMultisets(n, false, p.colors);
       // Issue 632: too many combinations to list (`MAX_LISTED_COMBINATIONS`): a few of them, the others accepted when named (`acceptedCombination`).
       return isTooManyCombinations(n) ? representativeCombinations(n) : colorMultisets(n, false);
     }
@@ -401,7 +403,8 @@ function plainTypes(
       { controller: controllerOf(state, obj), source: obj.id },
       [],
     );
-    return new Set(n > 0 ? COLORS : []);
+    const listed = p.colors;
+    return new Set(n > 0 ? COLORS.filter((c) => listed === undefined || listed.includes(c)) : []);
   }
   // Hazel of the Rootbloom: any of the five colors, as many mana as permanents the player taps.
   if (p.kind === 'anyCombinationRemoved' && p.colors !== undefined) {
@@ -604,7 +607,7 @@ export function unlistedCombinationSize(
   ability: ManaAbility,
 ): number | null {
   const p = effectiveManaAbility(state, obj, ability).production;
-  if (p.kind !== 'anyCombinationAmount') return null;
+  if (p.kind !== 'anyCombinationAmount' || p.colors !== undefined) return null;
   // CR 614.1a (Mana Reflection): the combination named would be made twice as much, so only the few combinations that are listed (and doubled) are offered.
   if (manaDoublings(state, obj, ability) > 0) return null;
   let at = state;

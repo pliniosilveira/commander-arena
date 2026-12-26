@@ -10774,8 +10774,13 @@ export type ManaProduction =
    * "{G}, {T}: Add X mana in any combination of colors, where X is the greatest power among creatures you control." (Selvala, Heart of the Wilds; CR 106.1b, 605.3b, 107.3c): as
    * `anyCombination` with as many mana as `amount`, read as the ability is activated for its controller with its permanent as "this" (a mana ability resolves at once); each mana is a color of the
    * five chosen on its own, so the activation names the combination. An amount of 0 or less makes no mana. Only a mana ability, and an amount and costs as for `anyColorAmount`.
+   * `colors` ("Add X mana in any combination of {U} and/or {R}, where X is Vivi Ornitier's power.", CR 106.1b): each mana is one of these two different colors rather than any of the five.
    */
-  | { readonly kind: 'anyCombinationAmount'; readonly amount: Amount }
+  | {
+      readonly kind: 'anyCombinationAmount';
+      readonly amount: Amount;
+      readonly colors?: readonly ManaColor[];
+    }
   /**
    * "{T}, Pay 2 life, Tap X untapped tokens you control: Add X mana in any combination of colors." (Hazel of the Rootbloom; CR 106.1b, 107.3, 605.3b): X is the number of permanents the
    * `tapPermanentsX` cost of the same ability taps, each mana a color of the five chosen on its own, so the activation names the permanents (`Action.tappedMany`) and the combination
