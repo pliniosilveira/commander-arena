@@ -31,14 +31,14 @@ const SLURRK = real('Slurrk, All-Ingesting');
 const ION = real('Ion Storm');
 const KNIGHT = real('Acclaimed Contender');
 const WAVE = real('Vodalian Wave-Knight');
-const MANTLE = real('Conjurer\'s Mantle');
+const MANTLE = real("Conjurer's Mantle");
 const ARYEL = real('Aryel, Knight of Windgrace');
 const PALM = real('Bright-Palm, Soul Awakener');
 const UNREST = real('Uncivil Unrest');
 const ROSE = real('Knights of the Black Rose');
 const WURM = real('Emergent Woodwurm');
 const HAAKON = real('Haakon, Stromgald Scourge');
-const COMMAND = real('Dromoka\'s Command');
+const COMMAND = real("Dromoka's Command");
 const MASTER = real('Mirror-Style Master');
 
 const BEARS = 'Grizzly Bears';
@@ -47,7 +47,27 @@ const PLAINS = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
 
 const table = () => {
   let s = scenario({ seats: 3 });
-  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM, UNREST, ROSE, WURM, HAAKON, COMMAND, MASTER]) s = s.define(card);
+  for (const card of [
+    ALHARU,
+    STRONGHOLD,
+    MENTOR,
+    EXTERMINATOR,
+    HINDERVINES,
+    SLURRK,
+    ION,
+    KNIGHT,
+    WAVE,
+    MANTLE,
+    ARYEL,
+    PALM,
+    UNREST,
+    ROSE,
+    WURM,
+    HAAKON,
+    COMMAND,
+    MASTER,
+  ])
+    s = s.define(card);
   return s;
 };
 
@@ -88,7 +108,10 @@ describe('Alharu, Solemn Ritualist', () => {
       .seat(2)
       .library(...LIB)
       .build();
-    g.act(0).cast({ name: 'Lightning Bolt', zone: 'hand', nth: 0 }, { targets: ['plain'], pay: true });
+    g.act(0).cast(
+      { name: 'Lightning Bolt', zone: 'hand', nth: 0 },
+      { targets: ['plain'], pay: true },
+    );
     g.passAll();
     expect(g.find({ name: 'Spirit' })).toHaveLength(0);
     g.act(0).cast({ name: 'Lightning Bolt', zone: 'hand', nth: 0 }, { targets: ['a'], pay: true });
@@ -309,7 +332,7 @@ describe('Acclaimed Contender', () => {
   });
 });
 
-describe('Conjurer\'s Mantle', () => {
+describe("Conjurer's Mantle", () => {
   test('a card sharing a creature type with the attacker may be taken', () => {
     const g = table()
       .seat(0)
@@ -328,7 +351,12 @@ describe('Conjurer\'s Mantle', () => {
     if (d?.kind !== 'chooseCards') throw new Error(`pending is ${d?.kind}`);
     expect(d.legal).toHaveLength(1);
     g.act(0).chooseCards('Grizzly Bears');
-    expect(g.find({ name: BEARS }).map((o) => o.zone).sort()).toEqual(['battlefield', 'hand']);
+    expect(
+      g
+        .find({ name: BEARS })
+        .map((o) => o.zone)
+        .sort(),
+    ).toEqual(['battlefield', 'hand']);
   });
 });
 
@@ -475,7 +503,9 @@ describe('Emergent Woodwurm', () => {
 
 describe('Haakon, Stromgald Scourge', () => {
   const start = (zone: 'hand' | 'graveyard') => {
-    const g = table().seat(0).library(...LIB);
+    const g = table()
+      .seat(0)
+      .library(...LIB);
     if (zone === 'hand') g.hand(HAAKON.name);
     else g.graveyard(HAAKON.name, KNIGHT.name);
     return g
@@ -505,7 +535,7 @@ describe('Haakon, Stromgald Scourge', () => {
   });
 });
 
-describe('Dromoka\'s Command', () => {
+describe("Dromoka's Command", () => {
   test('prevents the damage of an instant and puts a counter', () => {
     const g = table()
       .seat(0)

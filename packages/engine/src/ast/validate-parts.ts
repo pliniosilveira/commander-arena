@@ -6744,10 +6744,18 @@ export function checkCost(
           issue(out, `${path}.kinds`, 'kinds must be two or more different counter names');
         }
         if (cost.counter !== undefined || cost.count !== 1 || cost.countX !== undefined) {
-          issue(out, `${path}.kinds`, 'a cost that names kinds removes one counter and no kind of its own');
+          issue(
+            out,
+            `${path}.kinds`,
+            'a cost that names kinds removes one counter and no kind of its own',
+          );
         }
         if (cost.among === undefined || cost.fromOne !== true) {
-          issue(out, `${path}.kinds`, 'a cost that names kinds takes the counter from one permanent among');
+          issue(
+            out,
+            `${path}.kinds`,
+            'a cost that names kinds takes the counter from one permanent among',
+          );
         }
       }
       if (cost.kind === 'removeCounters' && cost.among !== undefined) {

@@ -353,7 +353,8 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       lastLowered.objects.kind === 'target' &&
       pluralTarget(ctx, lastLowered.objects.id);
     ctx.lastCounteredGroup =
-      lastLowered?.kind === 'addCounters' && (lastLowered.objects.kind === 'each' || counteredTargets)
+      lastLowered?.kind === 'addCounters' &&
+      (lastLowered.objects.kind === 'each' || counteredTargets)
         ? lastLowered.objects
         : // In the Darkness Bind Them (CR 608.2c, 611.2c): "For each opponent, gain control of up to one target creature ... Untap those creatures. They gain haste ...": the creatures
           // the control effect named as targets (`untapThose` does not clear it: it is not lowered as a clause).

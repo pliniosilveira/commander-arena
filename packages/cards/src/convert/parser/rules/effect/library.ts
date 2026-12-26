@@ -351,7 +351,11 @@ const MIXED_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
     anyOf: items.map(
       (i): IrFilter =>
         i.kind === 'type'
-          ? { ...(i.legendary ? { supertypes: ['legendary'] } : {}), types: [i.value], raw: i.value }
+          ? {
+              ...(i.legendary ? { supertypes: ['legendary'] } : {}),
+              types: [i.value],
+              raw: i.value,
+            }
           : { subtypes: [i.value], raw: i.value },
     ),
   });

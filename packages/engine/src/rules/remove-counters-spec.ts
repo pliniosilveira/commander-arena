@@ -99,7 +99,11 @@ export function removeCountersRefusal(
   const { total } = removalPicks(state, seat, source, spec, spec.count, undefined);
   if (total >= spec.count) return null;
   const kind =
-    spec.kinds !== undefined ? `${spec.kinds.join(' or ')} ` : spec.counter === undefined ? '' : `${spec.counter} `;
+    spec.kinds !== undefined
+      ? `${spec.kinds.join(' or ')} `
+      : spec.counter === undefined
+        ? ''
+        : `${spec.counter} `;
   return spec.fromOne
     ? `no permanent you control has ${spec.count} ${kind}counters to remove`
     : `you control too few ${kind}counters to remove`;

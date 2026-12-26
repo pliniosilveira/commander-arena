@@ -513,7 +513,8 @@ export function matchesFilter(
       ? { sourcePower: powerOfObject(state, ctx.source) }
       : {}),
     ...(filter.manaValueX === true || filter.powerX === true || filter.powerAtMostX === true
-      ? xFilterContext(state, ctx) : {}),
+      ? xFilterContext(state, ctx)
+      : {}),
     ...(filter.controller === 'defendingPlayer'
       ? (() => {
           const seat = defendingPlayerOfAbility(state, ctx);

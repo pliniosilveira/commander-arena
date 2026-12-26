@@ -22,8 +22,8 @@ import {
   sequence,
 } from '../../combinators';
 import type { IrArg, IrClause, IrDuration, IrNoun, IrRestrictionKind, Span } from '../../ir/types';
-import { defineRule, family, spanned } from '../registry';
 import { permanentPhrase, withoutZone } from '../noun/phrases';
+import { defineRule, family, spanned } from '../registry';
 import { EXCEPT_BY_KIND } from '../static/restriction-words';
 import { type Clauses, makeClause, single } from './operands';
 

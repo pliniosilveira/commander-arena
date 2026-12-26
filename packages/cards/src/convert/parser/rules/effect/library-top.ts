@@ -289,10 +289,7 @@ export const EFFECT_LOOK_TOP_X_MAY_PUT_BATTLEFIELD_REST_BOTTOM = defineRule<Clau
       literal('. you may put '),
       TAKEN_CARD,
       // Emergent Woodwurm (CR 202.3): "with mana value X or less", the limit being the same X as the number of cards.
-      optional(
-        spanned(map(pattern(/ with mana value x or less/iu), () => true)),
-        null,
-      ),
+      optional(spanned(map(pattern(/ with mana value x or less/iu), () => true)), null),
       pattern(
         / from among them onto the battlefield\. put the rest on the bottom of your library in /iu,
       ),

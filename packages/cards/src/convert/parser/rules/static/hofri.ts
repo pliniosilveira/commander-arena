@@ -532,7 +532,11 @@ export const STATIC_GRAVEYARD_CAST_SUBTYPE = defineRule<IrStatic>({
   id: 'static.graveyard-cast-subtype-spells',
   family: 'static',
   leading: ['as', 'you'],
-  cites: ['CR 601.2a (Casting Spells)', 'CR 404.1 (Graveyard)', 'CR 604.1 (Handling Static Abilities)'],
+  cites: [
+    'CR 601.2a (Casting Spells)',
+    'CR 404.1 (Graveyard)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
   examples: [
     'As long as ~ is on the battlefield, you may cast Knight spells from your graveyard.',
     'You may cast Zombie spells from your graveyard.',

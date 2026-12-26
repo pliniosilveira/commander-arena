@@ -174,7 +174,6 @@ export const COST_REMOVE_ANY_COUNTERS = defineRule<IrCost>({
   },
 });
 
-
 const KINDS_ID = 'cost.remove-counter-of-kinds';
 
 /**
@@ -206,7 +205,10 @@ export const COST_REMOVE_COUNTER_OF_KINDS = defineRule<IrCost>({
     const first = (head.value[1] ?? '').toLowerCase();
     const second = (head.value[2] ?? '').toLowerCase();
     if (first === second) return fail(ctx, pos);
-    const phrase = satisfy(permanentPhrase(false, 'all'), (f) => f.controller === 'you')(ctx, head.pos);
+    const phrase = satisfy(permanentPhrase(false, 'all'), (f) => f.controller === 'you')(
+      ctx,
+      head.pos,
+    );
     if (!phrase.ok) return phrase;
     const what: IrNoun = {
       kind: 'noun',
@@ -235,4 +237,7 @@ export const COST_REMOVE_COUNTER_OF_KINDS = defineRule<IrCost>({
   },
 });
 
-export const COUNTER_INTELLIGENCE_G2_COST_RULES = [COST_REMOVE_ANY_COUNTERS, COST_REMOVE_COUNTER_OF_KINDS];
+export const COUNTER_INTELLIGENCE_G2_COST_RULES = [
+  COST_REMOVE_ANY_COUNTERS,
+  COST_REMOVE_COUNTER_OF_KINDS,
+];

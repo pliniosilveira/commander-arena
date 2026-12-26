@@ -1178,15 +1178,17 @@ export function permanentPhrase(
     if (subtypes === false) return fail(ctx, pos);
     const r = sequence(
       // Vodalian Wave-Knight: "each other Merfolk and/or Knight you control", the same union said "and/or".
-      satisfy(choice(typeChoice(SUBTYPE_WORD, true), typeChoice(SUBTYPE_WORD, true, 'and/or')), (words) =>
-        words.every((w) => {
-          const found = subtypeOf(w);
-          return (
-            found !== undefined &&
-            found.plural !== true &&
-            (subtypes === 'all' || !isBasicLandType(found.subtype))
-          );
-        }),
+      satisfy(
+        choice(typeChoice(SUBTYPE_WORD, true), typeChoice(SUBTYPE_WORD, true, 'and/or')),
+        (words) =>
+          words.every((w) => {
+            const found = subtypeOf(w);
+            return (
+              found !== undefined &&
+              found.plural !== true &&
+              (subtypes === 'all' || !isBasicLandType(found.subtype))
+            );
+          }),
       ),
       optional(CONTROL_SUFFIX, undefined),
     )(ctx, pos);

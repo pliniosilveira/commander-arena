@@ -92,7 +92,7 @@ export const EFFECT_COPIES_ATTACKING_EACH = defineRule<Clauses>({
     "for each modified creature you control, create a tapped and attacking token that's a copy of that creature",
     "for each attacking creature you control, create a token that's a copy of that creature",
     "for each attacking creature an opponent controls, create a tapped and attacking token that's a copy of that creature",
-    "for each attacking creature you control, create two tapped and attacking tokens that are copies of that creature",
+    'for each attacking creature you control, create two tapped and attacking tokens that are copies of that creature',
   ],
   parse: (ctx, pos) => {
     const r = spanned(

@@ -857,17 +857,17 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
             (a) => a.kind === 'countersOn' && a.of.det === 'self' && a.counter !== undefined,
           ),
           family<IrArg>('amount', {
-          only: [
-            'amount.number-of',
-            'amount.milled-value-this-way',
-            // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
-            'amount.cards-revealed-this-way',
-            // Refuse (CR 202.3, 608.2h): "equal to that spell's mana value", the target spell whose controller is dealt the damage.
-            'amount.mana-value-of',
-            // Price of Knowledge (CR 402.1): the hand of "that player" the damage is dealt to.
-            'amount.cards-in-hand-of-that-player',
-          ],
-        }),
+            only: [
+              'amount.number-of',
+              'amount.milled-value-this-way',
+              // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
+              'amount.cards-revealed-this-way',
+              // Refuse (CR 202.3, 608.2h): "equal to that spell's mana value", the target spell whose controller is dealt the damage.
+              'amount.mana-value-of',
+              // Price of Knowledge (CR 402.1): the hand of "that player" the damage is dealt to.
+              'amount.cards-in-hand-of-that-player',
+            ],
+          }),
         ),
       ),
       ([, to, , amount]) =>
