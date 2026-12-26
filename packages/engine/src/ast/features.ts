@@ -2879,6 +2879,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'wasCast',
     // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
     'manaColorSpent',
+    // Adipose Offspring: "if this creature's emerge cost was paid".
+    'emergeCostPaid',
     'spellTargets',
     // D-149: "if none of those creatures attacked you" (`not` of `attackersAttackedYou`), "during your first, second, or third turn",
     // "you control three or more lands with the same name".
@@ -3546,6 +3548,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cardsToGraveyardThisTurn',
     // D-491: "for each creature sacrificed this way" for the additional cost of a spell (CR 118.8).
     'sacrificedAsCost',
+    // Adipose Offspring: the toughness of the creature sacrificed for the emerge cost (CR 702.119a).
+    'emergeSacrificedToughness',
     // CR 702.153a: the creatures sacrificed for the casualty of a spell.
     'casualtyPaid',
     // CR 702.78a, 702.78b: the conspire costs paid for a spell, one for each instance.
@@ -5147,6 +5151,8 @@ export const CONDITION_KINDS = [
   'revealedOrControlledAsCast',
   /** "If you sacrificed one or more creatures to cast it" (CR 118.8, D-491): the engine's `sacrificedAsCost`. */
   'sacrificedAsCost',
+  /** "If this creature's emerge cost was paid" (CR 702.119a): the engine's `emergeCostPaid`. */
+  'emergeCostPaid',
   /** "If you control a commander" (CR 903.3d): the engine's `controlCommander`. */
   'controlCommander',
   /** "If it had no -1/-1 counters on it" (CR 702.79a, as `not` of this): the engine's `sourceHasCounter`. */
@@ -6071,6 +6077,8 @@ export const AMOUNT_KINDS = [
   'cardsToGraveyardThisTurn',
   /** "For each creature sacrificed this way" for the additional cost of a spell (CR 118.8, D-491) or the cost of an activated ability (CR 602.2b, D-583): the engine's `sacrificedAsCost`. */
   'sacrificedAsCost',
+  /** "The sacrificed creature's toughness" of an emerge cost (CR 702.119a): the engine's `emergeSacrificedToughness`. */
+  'emergeSacrificedToughness',
   /** The creatures sacrificed for the casualty cost of a spell (CR 702.153a): the engine's `casualtyPaid`. */
   'casualtyPaid',
   /** The conspire costs paid for a spell (CR 702.78a, 702.78b): the engine's `conspirePaid`. */

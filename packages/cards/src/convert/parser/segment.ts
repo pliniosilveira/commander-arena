@@ -985,6 +985,9 @@ const TRIGGER_CHOOSE_ODD_OR_EVEN = /^whenever [^,.]*, choose odd or even\.$/i;
 const PHASE_OUT_UNTIL_LEAVES_SENTENCE =
   /^(?:when [^,.]*enters, )?target creature phases out until [^.]* leaves the battlefield\.$/i;
 const TAP_AS_IT_PHASES_IN = /^tap that creature as it phases in this way\.$/i;
+/** "... create a token. If ~'s emerge cost was paid, instead create X of those tokens, ..." (Adipose Offspring): kept together for `effect.create-token-emerge-instead`. */
+const CREATE_TOKEN_SENTENCE = /^(?:when [^,.]*enters, )?create [^.]* token\.$/i;
+const EMERGE_PAID_INSTEAD_SENTENCE = /^if [^.]* emerge cost was paid, instead create [^.]*\.$/i;
 const EXILE_CHOSEN_PARITY = /^exile each creature with mana value of the chosen quality\.$/i;
 const CHOSEN_PARITY_CANT_BLOCK =
   /^creatures with mana value of that quality can['’]t block this turn\.$/i;
@@ -3547,6 +3550,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, EXILE_CHOSEN_PARITY)) ||
         (said(a, PHASE_OUT_UNTIL_LEAVES_SENTENCE) && said(b, TAP_AS_IT_PHASES_IN)) ||
+        (said(a, CREATE_TOKEN_SENTENCE) && said(b, EMERGE_PAID_INSTEAD_SENTENCE)) ||
         (said(a, CHOOSE_UP_TO_CREATURES) && said(b, DESTROY_THE_REST)) ||
         ((said(a, CHOOSE_ODD_OR_EVEN) || said(a, TRIGGER_CHOOSE_ODD_OR_EVEN)) &&
           said(b, CHOSEN_PARITY_CANT_BLOCK)) ||

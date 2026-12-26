@@ -1,8 +1,9 @@
 /**
  * Effect rules of the phasing cards of Doctor Who (CR 702.26). Each rule is one phrase; the lowerings are in `lower/timey.ts`.
  */
-import { pattern, satisfy, sequence } from '../../combinators';
-import { defineRule, spanned } from '../registry';
+import { literal, pattern, satisfy, sequence } from '../../combinators';
+import type { IrToken } from '../../ir/types';
+import { defineRule, family, spanned } from '../registry';
 import { type Clauses, operands, single } from './operands';
 
 /**
@@ -65,7 +66,42 @@ export const EFFECT_UNTAP_ALL_THEN_PHASE_OUT = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.create-token-emerge-instead`: "create a 2/2 white Alien creature token. If ~'s emerge cost was paid, instead create X of those tokens, where X is the sacrificed
+ * creature's toughness" (Adipose Offspring; CR 702.119a, 608.2c, 111.2). Two sentences that `splitSentences` keeps together. Not read: another cost, another amount.
+ */
+export const EFFECT_CREATE_TOKEN_EMERGE_INSTEAD = defineRule<Clauses>({
+  id: 'effect.create-token-emerge-instead',
+  family: 'effect',
+  leading: ['create'],
+  cites: [
+    'CR 702.119a (Emerge)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 111.2 (Tokens)',
+  ],
+  examples: [
+    "create a 2/2 white Alien creature token. if ~'s emerge cost was paid, instead create x of those tokens, where x is the sacrificed creature's toughness",
+  ],
+  rejects: [
+    'create a 2/2 white Alien creature token',
+    "create a 2/2 white Alien creature token. if ~'s emerge cost was paid, instead create x of those tokens, where x is the sacrificed creature's power",
+    "create a 2/2 white Alien creature token. if ~'s kicker cost was paid, instead create x of those tokens, where x is the sacrificed creature's toughness",
+  ],
+  parse: single(
+    'effect.create-token-emerge-instead',
+    sequence(
+      literal('create '),
+      family<IrToken>('token', { only: ['token.custom'] }),
+      pattern(
+        /\. if ~['’]s emerge cost was paid, instead create x of those tokens, where x is the sacrificed creature['’]s toughness(?![\p{L}\p{N}])/iu,
+      ),
+    ),
+    ([, token]) => ({ verb: 'createTokenEmergeInstead', args: { token } }),
+  ),
+});
+
 export const TIMEY_EFFECT_RULES = [
+  EFFECT_CREATE_TOKEN_EMERGE_INSTEAD,
   EFFECT_PHASE_OUT_UNTIL_SOURCE_LEAVES,
   EFFECT_UNTAP_ALL_THEN_PHASE_OUT,
 ];

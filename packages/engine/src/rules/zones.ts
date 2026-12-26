@@ -1612,6 +1612,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && (old.stack.x ?? 0) > 0
       ? { castX: old.stack.x ?? 0 }
       : {}),
+    // CR 702.119a, 608.2h (Adipose Offspring): "if this creature's emerge cost was paid".
+    ...(to === 'battlefield' &&
+    old.stack?.kind === 'spell' &&
+    old.stack.emergeToughness !== undefined
+      ? { emergeToughness: old.stack.emergeToughness }
+      : {}),
     // CR 400.7d, 601.2h (Patagia Viper): "unless {U} was spent to cast it": a permanent remembers the colors of the mana spent on the spell it came from.
     ...(to === 'battlefield' &&
     old.stack?.kind === 'spell' &&

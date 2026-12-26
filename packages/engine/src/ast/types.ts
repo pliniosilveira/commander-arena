@@ -926,6 +926,11 @@ export type Amount =
    */
   | { readonly kind: 'sacrificedAsCost' }
   /**
+   * "The sacrificed creature's toughness" of an emerge cost (Adipose Offspring; CR 702.119a, 608.2h): the toughness the creature had as it was sacrificed to cast the permanent
+   * the ability is on; 0 when its emerge cost was not paid.
+   */
+  | { readonly kind: 'emergeSacrificedToughness' }
+  /**
    * CR 702.153a (Casualty): the number of creatures sacrificed for the casualty cost of the spell the effect belongs to (one for each instance that was paid), read from the spell on the
    * stack or from its last-known information once it has left (CR 113.7a). 0 when none was. Only in the abilities of a spell that name `castSpell` with `self`.
    */
@@ -13973,6 +13978,11 @@ export type Condition =
    * A permanent that was put onto the battlefield without being cast, a copy of a spell (CR 707.10) and a spell cast without spending mana of that color never have it.
    */
   | { readonly kind: 'manaColorSpent'; readonly color: Color }
+  /**
+   * "If this creature's emerge cost was paid" (Adipose Offspring; CR 702.119a, 608.2h): the permanent (or the spell that is resolving) was cast for its emerge cost. Read from
+   * the toughness of the creature sacrificed, which it remembers (`GameObject.emergeToughness`). Only on a face with an emerge cost.
+   */
+  | { readonly kind: 'emergeCostPaid' }
   /**
    * "If at least three colorless mana was spent to cast this spell" (Desecrate Reality, CR 106.1, 601.2h, 608.2c): the source, a spell on the stack (or what it was as it left it), was
    * cast with at least `count` colorless mana among the mana spent on its cost (`StackData.manaSpent.colorless`: mana that was paid as {C}, a colorless mana of a land or any other source;

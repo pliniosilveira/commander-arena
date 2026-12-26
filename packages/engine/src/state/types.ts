@@ -352,6 +352,11 @@ export interface GameObject {
    */
   readonly castX?: number;
   /**
+   * The toughness of the creature sacrificed for the emerge cost of the spell this permanent came from (CR 702.119a, 608.2h: "if this creature's emerge cost was paid ... the sacrificed
+   * creature's toughness"). Absent for a permanent that did not come from a spell cast for an emerge cost.
+   */
+  readonly emergeToughness?: number;
+  /**
    * The colors of the mana spent to cast the spell this permanent came from (CR 400.7d, 601.2h: "unless {U} was spent to cast it" reads it), in the order W, U, B, R, G. Present only
    * when mana of at least one color was spent; absent for a permanent that was not cast, for one that came from a copy of a spell (CR 707.10) and for a token.
    */
@@ -776,6 +781,8 @@ export interface StackData {
    * cost, and it is the permanent sacrificed as the cost is paid (CR 601.2h). Absent until the choice is made, and for a spell not cast for an emerge cost.
    */
   readonly emergeSacrifice?: ObjectId;
+  /** The toughness of the creature sacrificed for the emerge cost, as it last was on the battlefield (CR 702.119a, 608.2h: Adipose Offspring). Absent until it is sacrificed. */
+  readonly emergeToughness?: number;
   /** The permanent chosen to be sacrificed for the offering of the spell (CR 702.48a, 702.48b): its mana cost is taken off the total cost and it is sacrificed as the cost is paid. Absent until chosen, and when none is. */
   readonly offeringSacrifice?: ObjectId;
   /**

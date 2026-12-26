@@ -27,6 +27,7 @@ const MOMENT = real('The Moment');
 const NANO = real('Nanogene Conversion');
 const FLESH = real('Flesh Duplicate');
 const DONNA = real('Donna Noble');
+const ADIPOSE = real('Adipose Offspring');
 
 const BEARS = 'Grizzly Bears';
 const LIBRARY = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -42,7 +43,8 @@ const nameOf = (g: Game, label: string) =>
   g.view(0).battlefield.find((o) => o.id === g.id(label))?.name;
 
 test('the cards are valid', () => {
-  for (const card of [RUN, OUT, MOMENT, NANO, FLESH, DONNA]) expect(validateCard(card)).toEqual([]);
+  for (const card of [RUN, OUT, MOMENT, NANO, FLESH, DONNA, ADIPOSE])
+    expect(validateCard(card)).toEqual([]);
 });
 
 describe('Run for Your Life', () => {
@@ -259,5 +261,53 @@ describe('Donna Noble', () => {
     g.passAll();
     g.expect.life(2, 37);
     g.expect.invariants();
+  });
+});
+
+describe('Adipose Offspring', () => {
+  const start = () =>
+    table(ADIPOSE)
+      .seat(0)
+      .hand(ADIPOSE.name)
+      .battlefield('Serra Angel', { label: 'wurm' })
+      .battlefield('Plains', { count: 4 })
+      .library(...LIBRARY)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+  const aliens = (g: ReturnType<typeof start>) =>
+    g.view(0).battlefield.filter((o) => o.name === 'Alien').length;
+
+  test('cast for its emerge cost it makes as many Aliens as the sacrificed toughness', () => {
+    const g = start();
+    g.act(0).cast(ADIPOSE.name, { alternative: 'sacrificePermanents' });
+
+    g.act(0).payAuto();
+    g.passAll();
+    g.passAll();
+    // Serra Angel: toughness 4.
+    expect(aliens(g)).toBe(4);
+    g.expect.invariants();
+  });
+
+  test('cast for its mana cost it makes one', () => {
+    const g = table(ADIPOSE)
+      .seat(0)
+      .hand(ADIPOSE.name)
+      .battlefield('Plains', { count: 4 })
+      .library(...LIBRARY)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(ADIPOSE.name, { pay: true });
+    g.passAll();
+    g.passAll();
+    expect(g.view(0).battlefield.filter((o) => o.name === 'Alien')).toHaveLength(1);
   });
 });

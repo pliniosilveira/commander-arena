@@ -5064,6 +5064,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'conspirePaid':
       // CR 702.78a (Conspire): the conspire costs paid for the spell; the keyword expands to the ability that reads it.
       break;
+    case 'emergeSacrificedToughness':
+      // CR 702.119a (Adipose Offspring): no extra fields.
+      break;
     case 'sacrificedAsCost':
       // D-491 (CR 118.8): what the spell sacrificed for its additional cost; the face is checked as a whole (`checkSacrificedAsCost`: only a spell's own cast trigger and text).
       break;
@@ -7335,6 +7338,9 @@ export function checkCondition(
       if (Object.keys(c).some((key) => key !== 'kind')) {
         issue(out, path, 'the cast-another-spell-of-the-same-name condition has no extra fields');
       }
+      break;
+    case 'emergeCostPaid':
+      // Adipose Offspring (CR 702.119a): no extra fields.
       break;
     case 'manaColorSpent':
       // Patagia Viper (CR 601.2h): one of the five colors.

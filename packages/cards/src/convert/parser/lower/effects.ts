@@ -4194,6 +4194,40 @@ const CREATE_TOKEN_INSTEAD_WITH_TREASURE: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Create a 2/2 white Alien creature token. If ~'s emerge cost was paid, instead create X of those tokens, where X is the sacrificed creature's toughness." (Adipose Offspring, CR
+ * 702.119a, 608.2c): the token once, or as many times as the toughness when the emerge cost was paid.
+ */
+const CREATE_TOKEN_EMERGE_INSTEAD: Lowering<IrClause, Effects> = {
+  head: 'createTokenEmergeInstead',
+  id: 'lower.create-token-emerge-instead',
+  needs: [
+    'effect:createToken',
+    'effect:conditional',
+    'condition:emergeCostPaid',
+    'amount:emergeSacrificedToughness',
+  ],
+  lower(clause, ctx) {
+    const made = lowerCreateToken({ ...clause, verb: 'createToken' }, ctx);
+    if (!made.ok) return made;
+    const [token, ...rest] = made.value;
+    if (token?.kind !== 'createToken' || rest.length > 0 || token.count !== 1)
+      return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'conditional',
+          condition: { kind: 'emergeCostPaid' },
+          effect: { ...token, count: { kind: 'emergeSacrificedToughness' } },
+          else: token,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Roll a six-sided die plus an additional six-sided die for each mana from Treasures spent to activate this ability." (Mr. House, CR 706.1, 602.2b): the engine's `rollDie` of one die and
  * one more for each mana a Treasure made of the cost of the ability.
  */
@@ -4899,6 +4933,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CREATE_TOKEN,
   CREATE_TOKEN_CHOICE,
   CREATE_TOKEN_INSTEAD_WITH_TREASURE,
+  CREATE_TOKEN_EMERGE_INSTEAD,
   ROLL_DIE_PLUS_PER_TREASURE_MANA,
   {
     // "Each opponent may create X 1/1 ... tokens. For each opponent who does, create X 1/1 ... tokens." (Tempt with Vengeance, issue 101, CR 101.4, 111.2, 608.2d): each opponent is

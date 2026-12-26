@@ -347,6 +347,8 @@ function copyObject(
       // CR 707.10: the alternative cost the spell was cast for is copied (overload changes the text, evoke and dash what
       // the permanent does). Flashback, "free" and the suspend cast are about how it was cast, which a copy is not.
       ...(stack.alt === undefined ? {} : { alt: stack.alt }),
+      // CR 707.10: the emerge cost paid is copied with the spell.
+      ...(stack.emergeToughness === undefined ? {} : { emergeToughness: stack.emergeToughness }),
       // Nalfeshnee (CR 707.10f, 613.1f): what the token the copy becomes has.
       ...(gains === undefined ? {} : { permanentGains: gains }),
       // Donal (CR 707.9b, 707.10f): the exceptions are part of the copiable values of the copy.
