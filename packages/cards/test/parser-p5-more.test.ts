@@ -78,7 +78,7 @@ describe('the vocabulary and the engine agree on what can be granted', () => {
   });
 
   test('the grantable words are exactly the engine list (no copy kept here)', () => {
-    // Afflict, landwalk and ward take a number, a land type and a cost: `grantedKeyword` reads them (D-472, D-473, D-638), the words of this table are the others.
+    // Toxic takes a number and only Skrelv's own rule grants it (CR 702.164). Afflict, landwalk and ward take a number, a land type and a cost: `grantedKeyword` reads them (D-472, D-473, D-638), the words of this table are the others.
     const withParameter = [
       'afflict',
       'landwalk',
@@ -88,6 +88,7 @@ describe('the vocabulary and the engine agree on what can be granted', () => {
       'mobilize',
       'fabricate',
       'bloodthirst',
+      'toxic',
     ];
     expect(GRANTABLE_KEYWORDS.map(([, kind]) => kind).sort()).toEqual(
       [...ENGINE_GRANTABLE].filter((kind) => !withParameter.includes(kind)).sort(),

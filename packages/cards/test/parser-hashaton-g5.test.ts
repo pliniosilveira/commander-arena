@@ -173,7 +173,6 @@ describe('"Whenever you discard a creature card" (CR 701.9a)', () => {
     // an exception that does not say the whole of the copy
     'Whenever you discard a creature card, create a token that’s a copy of that card, except it’s a 4/4.',
     'Whenever you discard a creature card, create a token that’s a copy of that card, except it’s black.',
-    'Whenever you discard a creature card, create a token that’s a copy of that card, except it has haste.',
     'Whenever you discard a creature card, create a token that’s a copy of that card, except it’s a 4/4 black Zombie in addition to its other types.',
     'Whenever you discard a creature card, create two tokens that are copies of that card, except they’re 4/4 black Zombies.',
   ])('is not read: %s', (text) => {

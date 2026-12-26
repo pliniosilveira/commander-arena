@@ -183,6 +183,14 @@ describe('"Exchange control of ~ and target nonland permanent." (CR 701.12)', ()
     ).toMatchObject([{ effect: { kind: 'exchangeControl', first: THIS, second: T1 } }]);
   });
 
+  test('"except it’s legendary" makes a legendary copy (CR 707.9b)', () => {
+    const parsed = readFace(
+      'When ~ enters, create a token that’s a copy of ~, except it’s legendary.',
+      'creature',
+    );
+    expect(parsed.abilities).toMatchObject([{ effect: { token: { legendary: true } } }]);
+  });
+
   test('the near misses are not read', () => {
     for (const line of [
       '{5}{U}: Exchange control of three target creatures.',
@@ -281,7 +289,6 @@ describe('Jace, Mirror Mage: the copy and the 0 ability (CR 707.9b, 701.20a, 122
       'When ~ enters, create a token that’s a copy of ~, except its starting loyalty is 1.',
       'When ~ enters, create a token that’s a copy of ~, except it’s not legendary and its starting loyalty is one.',
       'When ~ enters, create a token that’s a copy of ~, except it’s not legendary and has haste.',
-      'When ~ enters, create a token that’s a copy of ~, except it’s legendary.',
       'When ~ enters, create two tokens that are copies of ~, except they’re not legendary.',
       'When ~ enters, create a tapped token that’s a copy of ~, except it’s not legendary.',
     ]) {

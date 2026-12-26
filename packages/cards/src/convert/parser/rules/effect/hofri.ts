@@ -967,7 +967,7 @@ export const EFFECT_EXILE_CARD_THEN_COUNTER = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const verb = pattern(/[Ee]xile /u)(ctx, pos);
     if (!verb.ok) return verb;
-    const card = family<IrNoun>('noun', {})(ctx, verb.pos);
+    const card = family<IrNoun>('noun', { only: ['noun.target-graveyard-card'] })(ctx, verb.pos);
     if (!card.ok) return card;
     const middle = pattern(
       /\. When a creature card is exiled this way, put a \+1\/\+1 counter on /u,
