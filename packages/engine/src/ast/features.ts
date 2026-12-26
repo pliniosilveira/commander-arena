@@ -3273,6 +3273,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantBeTargetedBySources',
     // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
     'legendRuleDoesntApply',
+  /** "Triggered abilities you control can't cause you to sacrifice or exile creature tokens you control" (CR 101.2): the engine's `creatureTokensSafeFromOwnTriggers`. */
+  'creatureTokensSafeFromOwnTriggers',
+    // The Master, Multiplied.
+    'creatureTokensSafeFromOwnTriggers',
     // Space Beleren (Unfinity): "Space sculptor", the sectors alpha, beta and gamma.
     'spaceSculptor',
     // "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types." (CR 613.1d), "Each Sliver creature card in your graveyard has encore {X}" (CR 702.141a).

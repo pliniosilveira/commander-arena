@@ -53,4 +53,44 @@ export const STATIC_PREVENT_AND_SHUFFLE = defineRule<IrStatic>({
   },
 });
 
-export const TEN_MASTERS_STATIC_RULES = [STATIC_PREVENT_AND_SHUFFLE];
+const SAFE_ID = 'static.creature-tokens-safe-from-own-triggers';
+
+/**
+ * `static.creature-tokens-safe-from-own-triggers`: "Triggered abilities you control can't cause you to sacrifice or exile creature tokens you control." (The Master, Multiplied; CR 101.2,
+ * 603.3, 701.21a): the engine's `creatureTokensSafeFromOwnTriggers`. Not read: other permanents, other players, one of the two verbs.
+ */
+export const STATIC_TOKENS_SAFE_FROM_OWN_TRIGGERS = defineRule<IrStatic>({
+  id: SAFE_ID,
+  family: 'static',
+  leading: ['triggered'],
+  cites: ['CR 101.2 (The Magic Golden Rules)', 'CR 603.3 (Handling Triggered Abilities)'],
+  examples: [
+    "Triggered abilities you control can't cause you to sacrifice or exile creature tokens you control.",
+  ],
+  rejects: [
+    "Triggered abilities you control can't cause you to sacrifice creature tokens you control.",
+    "Triggered abilities you control can't cause you to sacrifice or exile permanents you control.",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /triggered abilities you control can['’]t cause you to sacrifice or exile creature tokens you control\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: staticOf(
+        SAFE_ID,
+        subjectNoun('self', '~', { start: pos, end: r.pos }, SAFE_ID),
+        [{ kind: 'tokensSafeFromOwnTriggers' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+export const TEN_MASTERS_STATIC_RULES = [
+  STATIC_PREVENT_AND_SHUFFLE,
+  STATIC_TOKENS_SAFE_FROM_OWN_TRIGGERS,
+];

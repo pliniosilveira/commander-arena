@@ -404,3 +404,21 @@ describe('Auton Soldier', () => {
     expect(mine()).toHaveLength(2);
   });
 });
+
+describe('The Master, Multiplied', () => {
+  test("myriad's end of combat exile does not take the tokens, and the legend rule leaves them", () => {
+    const s = table(['The Master, Multiplied']);
+    s.seat(0).battlefield('The Master, Multiplied');
+    const g = s.at('precombatMain').build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('The Master, Multiplied', { player: 1 });
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    const masters = () =>
+      getView(g.state, 0).battlefield.filter((o) => o.name === 'The Master, Multiplied');
+    expect(masters()).toHaveLength(2);
+    g.advanceTo('postcombatMain');
+    expect(masters()).toHaveLength(2);
+  });
+});

@@ -1223,6 +1223,9 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'spaceSculptor':
       // Space Beleren: no parameters.
       break;
+    case 'creatureTokensSafeFromOwnTriggers':
+      // No parameters.
+      break;
     case 'legendRuleDoesntApply':
       // CR 704.5j: "The "legend rule" doesn't apply to Slivers you control": the permanents on the battlefield a filter names, as the permanents they are (`controller` is "you").
       if (s.what === undefined || s.what === null || typeof s.what !== 'object') {

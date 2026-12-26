@@ -4278,6 +4278,7 @@ export type IrStaticEffect =
    * controller `you`) are not subject to the legend rule while the permanent has the ability.
    */
   | { readonly kind: 'legendRuleDoesntApply' }
+  | { readonly kind: 'tokensSafeFromOwnTriggers' }
   /**
    * "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types. The same is true for creature spells you control and creature
    * cards you own that aren't on the battlefield." (issue 133, CR 613.1d, 607.2d): the subject is the group of permanents (a noun whose filter is the choice of the two groups); the

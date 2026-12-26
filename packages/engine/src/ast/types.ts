@@ -17446,6 +17446,8 @@ export type StaticEffect =
    * permanent that lost all its abilities gives none (CR 613.1f).
    */
   | { readonly kind: 'legendRuleDoesntApply'; readonly what: ObjectFilter }
+  /** "Triggered abilities you control can't cause you to sacrifice or exile creature tokens you control." (The Master, Multiplied; CR 101.2, 603.3): `rules/own-trigger-ban.ts`. */
+  | { readonly kind: 'creatureTokensSafeFromOwnTriggers' }
   /**
    * "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types. The same is true for creature spells you control and
    * creature cards you own that aren't on the battlefield." (CR 205.3m, 613.1d, 604.3, 607.2d): the permanents on the battlefield that `what` matches (`controller` is relative to the

@@ -106,6 +106,7 @@ import {
   runRestrictGroup,
 } from './continuous';
 import { controllerOf } from './control';
+import { sparedFromOwnTrigger } from './own-trigger-ban';
 import { runControlBlocks } from './control-blocks';
 import {
   runExchangeControl,
@@ -2339,7 +2340,8 @@ function runEffect(
         .filter(
           (id) =>
             state.objects[id] !== undefined &&
-            (effect.fromZone === undefined || state.objects[id]?.zone === effect.fromZone),
+            (effect.fromZone === undefined || state.objects[id]?.zone === effect.fromZone) &&
+            !sparedFromOwnTrigger(state, id),
         );
       // Issue 121 (Arcane Bombardment, CR 701.13, 701.9b analogue): "exile an instant or sorcery card at random from your graveyard": the one card is picked by the game's seeded generator.
       // Issue 97 (Kefka, CR 101.4): `perOwner`: one pick for each owner, the owners in APNAP order, each pick drawing from the generator in turn.
