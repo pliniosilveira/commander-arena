@@ -126,6 +126,8 @@ function moveInstruction(
   tapped: boolean,
   position: number | 'top' = 'top',
   linkTo: ObjectId | null = null,
+  /** Exiled face down, for this player alone to look at (CR 406.3). */
+  faceDownFor?: SeatId,
 ): Instruction {
   return {
     kind: 'move',
@@ -135,6 +137,7 @@ function moveInstruction(
     tapped,
     commanderChoice: null,
     ...(linkTo === null ? {} : { linkTo }),
+    ...(faceDownFor === undefined ? {} : { faceDown: true as const, lookBy: faceDownFor }),
   };
 }
 
@@ -150,6 +153,8 @@ function placeFound(
   controlSeat?: SeatId,
   /** The permanent whose ability searches, which remembers a card exiled to a `linked` destination (CR 607.2a). */
   source: ObjectId | null = null,
+  /** Who searched, the one who may look at a card exiled face down (CR 406.3). */
+  searcher?: SeatId,
 ): {
   now: Instruction[];
   onTop: ObjectId[];
@@ -171,7 +176,14 @@ function placeFound(
         if (d.position !== undefined) positions.set(id, d.position);
       } else {
         const linked = d.linked === true ? source : null;
-        const move = moveInstruction(id, d.zone, d.tapped === true, 'top', linked);
+        const move = moveInstruction(
+          id,
+          d.zone,
+          d.tapped === true,
+          'top',
+          linked,
+          d.unrevealed === true ? searcher : undefined,
+        );
         // CR 110.2a (`search.controlledBy`): a card put onto the battlefield enters under the control of the player the effect names.
         now.push(
           controlSeat !== undefined && move.kind === 'move' && d.zone === 'battlefield'
@@ -543,6 +555,7 @@ export function runSearch(
     // CR 110.2a (Inevitable Betrayal, `byController`): a card the controller of the effect found in another player's library enters under that controller's control.
     instruction.controlSeat ?? (search.byController === true ? res.controller : undefined),
     res.source,
+    seat,
   );
   const shuffled: Instruction[] = search.shuffle
     ? [

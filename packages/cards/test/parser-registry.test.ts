@@ -462,6 +462,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.creature-with-another-aura': permanent((e) => `Enchant ${e}`),
   'static.additional-cost': asIs,
+  'static.bargain': asIs,
   'static.free-cast': asIs,
   // Stage P20: power and toughness from a count; the statements are lines of their own.
   'static.pt-count': asIs,

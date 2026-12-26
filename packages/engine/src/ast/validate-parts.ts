@@ -9679,6 +9679,16 @@ function checkSearch(
   ) {
     issue(out, `${path}.destinations`, 'linked is true, on an exile destination');
   }
+  // CR 406.3: a face-down destination is an exile, and no linked one.
+  if (
+    e.destinations.some(
+      (d) =>
+        d?.unrevealed !== undefined &&
+        (d.unrevealed !== true || d.zone !== 'exile' || d.linked !== undefined),
+    )
+  ) {
+    issue(out, `${path}.destinations`, 'unrevealed is true, on an exile destination not linked');
+  }
   // CR 701.23a (Jace, Architect of Thought): the controller searches the library of each player named and exiles the cards found. CR 110.2a (Inevitable Betrayal): or puts the card
   // found onto the battlefield under their own control.
   if (e.byController !== undefined) {
@@ -9719,7 +9729,7 @@ function checkSearch(
   }
   // CR 607.2a (Strata Scythe): or a search of your own whose exile is `linked`: the permanent remembers the one card it exiled.
   if (
-    e.destinations.some((d) => d?.zone === 'exile' && d.linked !== true) &&
+    e.destinations.some((d) => d?.zone === 'exile' && d.linked !== true && d.unrevealed !== true) &&
     e.byController !== true &&
     !(e.anyNumber === true && e.player?.kind === 'you')
   ) {

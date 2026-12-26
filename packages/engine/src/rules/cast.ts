@@ -1806,6 +1806,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
         sacrifice: cost.sacrifice,
         ...(cost.sacrificeCount === undefined ? {} : { sacrificeCount: cost.sacrificeCount }),
         ...(cost.sacrificeAny === undefined ? {} : { sacrificeAny: cost.sacrificeAny }),
+        ...(cost.bargain === undefined ? {} : { bargain: cost.bargain }),
         ...(cost.casualty === undefined ? {} : { casualty: cost.casualty }),
         ...(cost.conspire === undefined ? {} : { conspire: cost.conspire }),
         discard: cost.discard,

@@ -72,6 +72,7 @@ import {
 import { RADIANCE_JOINS } from './segment-radiance';
 import { REPEAT_UNLESS_PAIR_JOINS } from './segment-repeat-unless';
 import { REVEAL_UNTIL_PAIR_JOINS, REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
+import { BARGAIN_CAST_PAIR_JOINS } from './segment-search-bargain';
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_OPPONENT_PAIR_JOINS } from './segment-search-opponent';
 import { SEARCH_PUT_BOTH_PAIR_JOINS } from './segment-search-put-both';
@@ -3631,6 +3632,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...SEARCH_OPPONENT_PAIR_JOINS,
           ...SEARCH_PUT_BOTH_PAIR_JOINS,
+          ...BARGAIN_CAST_PAIR_JOINS,
           ...SEARCH_SET_PT_PAIR_JOINS,
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...ENTROPIC_PAIR_JOINS,

@@ -760,6 +760,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * an effect: `source` is then that ability on the stack, and `cancel` is a legal answer, which
    * rewinds the whole activation (CR 733).
    */
+  /** CR 702.166a: the cost is bargain's optional sacrifice (`purpose` `sacrifice`, `min` 0, `max` 1). */
+  readonly bargain?: true;
   readonly forCost?: boolean;
   /**
    * True for a choice of the special action of turning a face-down permanent face up (CR 116.2b, 702.37e, Gift of Doom; `source` is that permanent, no spell or ability is involved): purpose

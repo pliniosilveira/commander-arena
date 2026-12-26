@@ -39,7 +39,7 @@ const PT_BOUND = 'noun.library-card-pt-bound';
 /** Urza's Saga: "an artifact card with mana cost {0} or {1}", the cost itself and not the mana value. */
 const MANA_COST = 'noun.library-card-mana-cost';
 
-type Place = Pick<IrZoneSpec, 'zone' | 'whose' | 'tapped' | 'orGraveyard'>;
+type Place = Pick<IrZoneSpec, 'zone' | 'whose' | 'tapped' | 'orGraveyard' | 'faceDown'>;
 
 /** Where a found card goes: the battlefield, your hand or your graveyard (CR 701.23; the top of the library is read in `tailFor`). */
 const PLACE: Parser<Place> = choice<Place>(
@@ -306,7 +306,8 @@ function tailFor(
           : fail(ctx, afterReveal);
       if (andExile.ok) {
         const span = andExile.value.span;
-        const after = shuffledAfter(andExile.pos);
+        const down = literal(' face down')(ctx, andExile.pos);
+        const after = shuffledAfter(down.ok ? down.pos : andExile.pos);
         if (!after.ok) return placed;
         return {
           ok: true,
@@ -314,7 +315,9 @@ function tailFor(
             reveal: revealFlag,
             destinations: {
               kind: 'destinations',
-              items: [zone({ zone: 'exile' }, span, 1)],
+              items: [
+                zone({ zone: 'exile', ...(down.ok ? { faceDown: true as const } : {}) }, span, 1),
+              ],
               span,
               rule: RULE,
             },
@@ -383,6 +386,7 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle',
     'search your library for a Forest card, put that card onto the battlefield, then shuffle',
     'search your library for a creature card, reveal it, put it into your hand, then shuffle',
+    'search your library for a card, exile it face down, then shuffle',
     // Dina's Guidance (CR 701.23, 608.2d): the card found goes into the hand or the graveyard, as the player chooses.
     'search your library for a creature card, reveal it, put it into your hand or graveyard, then shuffle',
     'search your library for a card, put that card into your hand, then shuffle',

@@ -289,6 +289,8 @@ export interface ObjectView {
    * prevented (CR 615.12). Not for a prevention of part of the damage or of some sources, nor a shield of a resolved spell. Public. Absent otherwise.
    */
   readonly combatDamagePrevented?: true;
+  /** True for a spell on the stack that was bargained (CR 702.166b). Absent otherwise. */
+  readonly bargained?: true;
   /**
    * True for a spell on the stack that was kicked (CR 702.33d), and for a permanent that entered
    * from a kicked spell (it remembers, "if it was kicked"). Absent otherwise.
@@ -1167,6 +1169,7 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       ? { combatDamagePrevented: true as const }
       : {}),
     ...(obj.stack?.kicked === true || obj.kicked === true ? { kicked: true as const } : {}),
+    ...(obj.stack?.bargained === true ? { bargained: true as const } : {}),
     ...((obj.stack?.kicks ?? obj.kicks) === undefined
       ? {}
       : { kicks: obj.stack?.kicks ?? obj.kicks }),

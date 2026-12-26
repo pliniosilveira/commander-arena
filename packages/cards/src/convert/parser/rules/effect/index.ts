@@ -542,6 +542,7 @@ import { SAHEELI_GIFTED_EFFECT_RULES } from './saheeli-gifted';
 import { SAME_COUNTERS_EFFECT_RULES } from './same-counters';
 import { SCYTHE_SPECTER_EFFECT_RULES } from './scythe-specter';
 import { SEARCH_RULES } from './search';
+import { SEARCH_BARGAIN_CAST_EFFECT_RULES } from './search-bargain-cast';
 import { SEARCH_CONTROLLED_RULES } from './search-controlled';
 import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
 import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
@@ -2766,6 +2767,7 @@ export const EFFECT_RULES = [
   ...COUNTER_BLITZ_C_EFFECT_RULES,
   ...COUNTER_BLITZ_E_EFFECT_RULES,
   ...SEARCH_PUT_BOTH_EFFECT_RULES,
+  ...SEARCH_BARGAIN_CAST_EFFECT_RULES,
   ...REPEAT_UNLESS_EFFECT_RULES,
   ...PAY_IF_ATTACHED_EFFECT_RULES,
   ...SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES,

@@ -262,6 +262,8 @@ export function evaluateCondition(
         source?.stack?.blighted === true ||
         source?.stack?.waterbent === true ||
         source?.stack?.evidenced === true ||
+        // CR 702.166b: "if this spell was bargained".
+        source?.stack?.bargained === true ||
         // CR 701.4 (Dispelling Exhale): "if a Dragon was beheld", the optional behold of the spell's additional cost.
         source?.stack?.beheld === true
       );
