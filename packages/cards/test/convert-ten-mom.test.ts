@@ -339,14 +339,14 @@ describe('Masterful Replication', () => {
     });
     g.passAll();
     // The Trinket now has the Idol's "{T}: You gain 1 life".
-    g.act(0).activate(mine?.id as never, 0);
+    g.act(0).activate(mine?.id as never, { ability: 0 });
     g.passAll();
     g.expect.life(0, 41);
     // The opponent's Trinket copies nothing: it has no ability to activate.
     const theirs = g
       .find({ name: TRINKET.name, zone: 'battlefield' })
       .find((o) => o.controller === 2);
-    g.expect.illegal(2, { activate: theirs?.id as never, abilityIndex: 0 });
+    g.expect.illegal(2, { activate: theirs?.id as never });
   });
 });
 
@@ -380,7 +380,7 @@ describe('Aid from the Cowl', () => {
     const kept = start(TRINKET.name);
     kept.act(0).decline();
     kept.act(0).decline();
-    const top = kept.state.seats[0]?.library[0] as string;
+    const top = kept.state.seats[0]?.library[0] as `o${number}`;
     expect(kept.state.objects[top]?.card).not.toBeNull();
     kept.expect.zone(TRINKET.name, 'library');
 
@@ -454,7 +454,7 @@ describe('Everquill Phoenix', () => {
     const [feather] = tokens(g, 0);
     expect(feather).toBeDefined();
     const dead = g.find({ name: PHOENIX.name, zone: 'graveyard' })[0]?.id as never;
-    g.act(0).activate(feather?.id as never, 0, { pay: true });
+    g.act(0).activate(feather?.id as never);
     g.act(0).chooseTargets(dead);
     g.act(0).payAuto();
     g.passAll();

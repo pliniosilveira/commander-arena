@@ -5948,6 +5948,8 @@ export const AMOUNT_KINDS = [
   'aggregate',
   /** "The greatest power among those creatures" of an attack batch trigger (CR 508.1): the engine's `attackersGreatestPower`. */
   'attackersGreatestPower',
+  /** "Their total power" of an attack batch trigger (Vulpine Harvester, CR 508.1): the engine's amount `attackersTotalPower`. */
+  'attackersTotalPower',
   /** "The greatest power among creatures sacrificed this way" (CR 701.21a, Shadowgrange Archfiend): the engine's `greatestAmongSacrificed`. */
   'greatestAmongSacrificed',
   /** "Your devotion to black" (CR 700.5, D-131): the engine's `devotion`. */
