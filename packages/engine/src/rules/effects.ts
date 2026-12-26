@@ -7630,6 +7630,10 @@ function runEffect(
               : {
                   manaValueLeft: amountOf(state, effect.totalManaValueAtMost, ctx, targets),
                 }),
+            // Rashmi and Ragavan (CR 202.3): "less than N" is "at most N - 1"; nothing fits below 0 artifacts.
+            ...(effect.manaValueBelow === undefined
+              ? {}
+              : { manaValueLeft: amountOf(state, effect.manaValueBelow, ctx, targets) - 1 }),
             ...(effect.remember === true ? { remember: true as const } : {}),
             ...(effect.paying === true ? { paying: true as const } : {}),
             ...(effect.anyManaType === true ? { anyManaType: true as const } : {}),

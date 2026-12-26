@@ -362,6 +362,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFreeLifeForMana',
     // Rod of Absorption (CR 608.2g, 202.3): "any number of spells from among cards exiled with this artifact with total mana value X or less" (`castFree.totalManaValueAtMost`).
     'castFreeTotalManaValue',
+    // Rashmi and Ragavan (CR 202.3, 608.2g): "... if it's a spell with mana value less than the number of artifacts you control" (`castFree.manaValueBelow`).
+    'castFreeManaValueBelow',
     // Grand Larceny deck, group B (Nashi, Moon Sage's Scion): "you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (`mayPlay.oneOf`, `mayPlay.lifeForMana`).
     'mayPlayOneLifeForMana',
     // Judith deck (Flameshape, CR 601.2, 611.2b): "For as long as they remain exiled, you may play them if you control a Wizard" (`mayPlay.onlyIf`).
@@ -4142,6 +4144,8 @@ export const ABILITY_FEATURES = [
   'castFreeLifeForMana',
   /** "You may cast any number of spells from among cards exiled with this artifact with total mana value X or less ..." (Rod of Absorption, CR 608.2g, 202.3): the engine's `castFree.totalManaValueAtMost`. */
   'castFreeTotalManaValue',
+  /** "... if it's a spell with mana value less than the number of artifacts you control" (Rashmi and Ragavan, CR 202.3, 608.2g): the engine's `castFree.manaValueBelow`. */
+  'castFreeManaValueBelow',
   /** "Until end of turn, you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (Nashi, Moon Sage's Scion, CR 118.9, 601.2): the engine's `mayPlay.oneOf` and `mayPlay.lifeForMana`. */
   'mayPlayOneLifeForMana',
   /** "For as long as they remain exiled, you may play them if you control a Wizard" (Flameshape, CR 601.2, 611.2b): the engine's `mayPlay.onlyIf`. */
@@ -6394,6 +6398,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   castFreeLifeForMana: true,
   castSuspendCost: true,
   castFreeTotalManaValue: true,
+  castFreeManaValueBelow: true,
   castFreeFromHand: true,
   lookRevealCastFree: true,
   mayPlayOneLifeForMana: true,

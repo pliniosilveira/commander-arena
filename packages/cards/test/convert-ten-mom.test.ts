@@ -13,6 +13,7 @@ const THIEF = real('Schema Thief');
 const EXCISE = real('Excise the Imperfect');
 const VECTOR = real('Filigree Vector');
 const RISE = real('Rise and Shine');
+const RASHMI = real('Rashmi and Ragavan');
 const AID = real('Aid from the Cowl');
 const REPLICATION = real('Masterful Replication');
 const HARVESTER = real('Vulpine Harvester');
@@ -63,6 +64,7 @@ const DEFINED = [
   RELIC,
   REPLICATION,
   AID,
+  RASHMI,
 ];
 
 type Game = ReturnType<ReturnType<typeof table>['build']>;
@@ -385,5 +387,50 @@ describe('Aid from the Cowl', () => {
     moved.act(0).accept();
     const lib = moved.state.seats[0]?.library ?? [];
     expect(lib.at(-1)).toBe(moved.id(TRINKET.name));
+  });
+});
+
+describe('Rashmi and Ragavan', () => {
+  const start = (top: string) => {
+    let b = scenario({ seats: 3 });
+    for (const def of DEFINED) b = b.define(def);
+    for (const s of [0, 1] as const) b = b.seat(s).library('Island', 'Forest');
+    const g = b
+      .seat(2)
+      .library(top, 'Island')
+      .seat(0)
+      .battlefield(RASHMI.name, IDOL.name, TRINKET.name)
+      .battlefield('Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Island')
+      .hand(TOKENS.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(TOKENS.name, { pay: true });
+    g.act(0).chooseTargets({ player: 2 });
+    for (let i = 0; i < 6 && g.state.pending?.kind === 'priority'; i += 1) {
+      if (g.state.stack.length < 2) break;
+      g.pass();
+    }
+    return g;
+  };
+
+  test('a cheap card is offered free, counting the new Treasure, and is cast from the exile', () => {
+    // Idol, Trinket and the Treasure: 3 artifacts, the Idol (mana value 2) is under them.
+    const g = start(IDOL.name);
+    g.expect.pending('chooseCards', 0);
+    g.act(0).chooseCards(g.find({ name: IDOL.name, zone: 'exile' })[0]?.id as never);
+    g.passAll();
+    const theirs = g.find({ name: IDOL.name, zone: 'battlefield' });
+    expect(theirs.map((o) => o.controller).sort()).toEqual([0, 0]);
+  });
+
+  test('a card that costs too much is not offered; it may be cast this turn by paying', () => {
+    // Three artifacts and a mana value of 4: not under them.
+    const g = start(RELIC.name);
+    expect(g.state.pending?.kind).toBe('priority');
+    g.passAll();
+    g.expect.zone(RELIC.name, 'exile');
+    g.act(0).cast(g.find({ name: RELIC.name, zone: 'exile' })[0]?.id as never, { pay: true });
+    g.passAll();
+    g.expect.zone(RELIC.name, 'battlefield');
   });
 });

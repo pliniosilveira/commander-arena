@@ -9893,6 +9893,11 @@ export type Effect =
        */
       readonly totalManaValueAtMost?: Amount;
       /**
+       * "... if it's a spell with mana value less than the number of artifacts you control" (Rashmi and Ragavan; CR 202.3, 608.2g): a card is offered only when its mana value in
+       * exile (an {X} counts 0) is less than this amount, read as the effect runs. Only with `objects` a `moved` reference, and not with `totalManaValueAtMost`.
+       */
+      readonly manaValueBelow?: Amount;
+      /**
        * "Its controller exiles cards from the top of their library until they exile a nonland card, then they may cast that card without paying its mana cost" (CR 608.2g, 118.9):
        * the player who may cast, when it is not the controller of the effect: one player the selector names (`controllerOf` of a target, `triggerPlayer`...). They are the one asked and
        * the one who casts the spell (and controls it), whoever owns the card. Only with `objects` a `moved` reference, whose cards are in exile.

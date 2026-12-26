@@ -2,6 +2,7 @@
  * Lowerings of Rise and Shine (CR 611.2a, 613.1d, 613.4b, 608.2c): the noncreature artifact becomes a 0/0 artifact creature for good, and the counters of the next sentence go on the
  * artifacts that did.
  */
+import type { TargetSpec } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { amountArg, arg, type Effects, eachObject, failure } from './clauses';
 import { objectRefOf } from './nouns';
@@ -120,9 +121,51 @@ const COPIES_OF_CHOSEN_ARTIFACT: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * Rashmi and Ragavan: a Treasure first (so `moved` stays the exiled card), the top card of a target opponent's library, the free cast of a spell under the number of your
+ * artifacts (read now, the Treasure counted), and for a card not cast that way the permission to cast it this turn (CR 608.2g).
+ */
+const EXILE_OPPONENT_TOP_TREASURE_CAST: Lowering<IrClause, Effects> = {
+  head: 'exileOpponentTopTreasureCast',
+  id: 'lower.exile-opponent-top-treasure-cast',
+  needs: [
+    'effect:createToken',
+    'token:Treasure',
+    'effect:exileTop',
+    'effect:castFree',
+    'ability:castFreeManaValueBelow',
+    'effect:mayPlay',
+    'selector:moved',
+    'amount:countOf',
+  ],
+  lower(clause, ctx) {
+    if (ctx.targets.length > 0) return failure(clause);
+    const opponent: TargetSpec = { id: 't1', what: { kind: 'player', filter: 'opponent' } };
+    ctx.targets.push(opponent);
+    return {
+      ok: true,
+      value: [
+        { kind: 'createToken', token: { kind: 'preset', preset: 'Treasure' }, count: 1 },
+        { kind: 'exileTop', count: 1, from: { kind: 'target', id: 't1' } },
+        {
+          kind: 'castFree',
+          objects: { kind: 'moved' },
+          manaValueBelow: {
+            kind: 'countOf',
+            filter: { zone: 'battlefield', types: ['artifact'], controller: 'you' },
+          },
+        },
+        { kind: 'mayPlay', objects: { kind: 'moved' }, castOnly: true, lasts: 'endOfTurn' },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TEN_MOM_LOWERINGS = [
   BECOME_ARTIFACT_CREATURE,
   COUNTERS_ON_BECAME_CREATURE,
   RETURN_WITHIN_TOTAL_POWER,
   COPIES_OF_CHOSEN_ARTIFACT,
+  EXILE_OPPONENT_TOP_TREASURE_CAST,
 ];

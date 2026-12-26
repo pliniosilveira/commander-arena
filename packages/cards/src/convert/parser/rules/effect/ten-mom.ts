@@ -2,7 +2,7 @@
  * Effect rules of Rise and Shine (CR 608.2c, 611.2a, 613.1d, 613.4b): a noncreature artifact becomes a 0/0 artifact creature for good, then counters go on those that did; and of
  * Masterful Replication: each other artifact becomes a copy of the chosen one for the turn.
  */
-import { fail, literal, satisfy, sequence } from '../../combinators';
+import { fail, literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrDuration, IrNoun } from '../../ir/types';
 import { defineRule, family } from '../registry';
 import { type Clauses, makeClause, single } from './operands';
@@ -173,9 +173,57 @@ export const EFFECT_EACH_OTHER_ARTIFACT_BECOMES_COPY = defineRule<Clauses>({
   },
 });
 
+const EXILE_AND_OFFER = [
+  "exile the top card of target opponent['’]s library and create a Treasure token",
+  "then you may cast the exiled card without paying its mana cost if it['’]s a spell with mana value less than the number of artifacts you control",
+  "if you don['’]t cast it this way, you may cast it this turn",
+].join('\\.\\s+');
+
+/**
+ * `effect.exile-opponent-top-treasure-cast` (Rashmi and Ragavan; CR 608.2g, 118.9, 601.2): the top card of a target opponent's library is exiled and a Treasure is made; then the
+ * exiled card, if a spell of mana value less than the number of your artifacts, may be cast free at once, else cast it this turn by paying. The three sentences are kept
+ * together by the segmenter. Not read: another amount, another token, another player, a land play.
+ */
+export const EFFECT_EXILE_OPPONENT_TOP_TREASURE_CAST = defineRule<Clauses>({
+  id: 'effect.exile-opponent-top-treasure-cast',
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Costs)',
+    'CR 601.2 (Casting Spells)',
+    'CR 202.3 (Mana Value)',
+  ],
+  examples: [
+    "exile the top card of target opponent's library and create a Treasure token. Then you may cast the exiled card without paying its mana cost if it's a spell with mana value less than the number of artifacts you control. If you don't cast it this way, you may cast it this turn",
+  ],
+  rejects: [
+    "exile the top card of target opponent's library and create a Treasure token",
+    "exile the top card of target opponent's library and create a Treasure token. Then you may cast the exiled card without paying its mana cost. If you don't cast it this way, you may cast it this turn",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(new RegExp(`${EXILE_AND_OFFER}(?![\\p{L}\\p{N}])`, 'iu'))(ctx, pos);
+    if (!r.ok) return r;
+    if (/^(?:,| and\b| then\b)/iu.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.exile-opponent-top-treasure-cast',
+          'exileOpponentTopTreasureCast',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TEN_MOM_EFFECT_RULES = [
   EFFECT_BECOMES_ARTIFACT_CREATURE_FOR_GOOD,
   EFFECT_COUNTERS_ON_BECAME_CREATURE,
   EFFECT_RETURN_WITHIN_TOTAL_POWER,
   EFFECT_EACH_OTHER_ARTIFACT_BECOMES_COPY,
+  EFFECT_EXILE_OPPONENT_TOP_TREASURE_CAST,
 ];

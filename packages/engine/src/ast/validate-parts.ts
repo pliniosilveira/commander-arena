@@ -15631,6 +15631,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
         checkAmount(e.totalManaValueAtMost, `${path}.totalManaValueAtMost`, scope, out);
       }
+      // Rashmi and Ragavan (CR 202.3): a mana value bound under an amount read now.
+      if (e.manaValueBelow !== undefined) {
+        if (kindOf(e.objects) !== 'moved' || e.totalManaValueAtMost !== undefined) {
+          issue(
+            out,
+            `${path}.manaValueBelow`,
+            "manaValueBelow bounds a card an effect before moved ('moved'), not with totalManaValueAtMost",
+          );
+        }
+        checkAmount(e.manaValueBelow, `${path}.manaValueBelow`, scope, out);
+      }
       // CR 608.2g, 101.4 (issue 81): one question for each owner of the cards an earlier effect moved: nothing else about who casts or how many.
       if (e.perOwner !== undefined) {
         if (
