@@ -185,7 +185,10 @@ export function startTurn(
     ...next,
     ...(extra === undefined ? {} : { extraTurnsTaken: (state.extraTurnsTaken ?? 0) + 1 }),
     // D-139: "once each turn" and "this turn" start over.
-    turnLog: EMPTY_TURN_LOG,
+    turnLog:
+      state.monarch === null
+        ? EMPTY_TURN_LOG
+        : { ...EMPTY_TURN_LOG, monarchAsTurnBegan: state.monarch },
     turn: {
       number: state.turn.number + 1,
       activeSeat: seat,

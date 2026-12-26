@@ -32,7 +32,7 @@ import { controllerOf } from './control';
 import { countersOfKind } from './counters-of-kind';
 import { cardTypesAmongForSource, countForSource, partySizeForSource } from './derive-count';
 import { typeViewOf } from './derive-view';
-import { designationHolders, hasMaxSpeed } from './designations';
+import { designationHolders, hasMaxSpeed, monarchAsTurnBegan } from './designations';
 import { devotionOf } from './devotion';
 import { matchesFilterWith } from './filter-match';
 import { opponentHandSizeHolds } from './hand-size';
@@ -248,7 +248,10 @@ export function staticConditionHolds(
     case 'paired': // CR 702.95b (D-286): the pair, which no layer changes (`rules/pairing.ts` reads no characteristic)
       return partnerOf(state, source) !== null;
     case 'playerHasDesignation': {
-      const holders = designationHolders(state, condition.designation);
+      const holders =
+        condition.asTurnBegan === true
+          ? monarchAsTurnBegan(state)
+          : designationHolders(state, condition.designation);
       return playersOf(state, condition.player, source).some((seat) => holders.includes(seat));
     }
     case 'completedDungeon': // CR 309.7: a count of the player's own, which no layer changes

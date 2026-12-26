@@ -35,6 +35,7 @@ const MANTLE = real('Conjurer\'s Mantle');
 const ARYEL = real('Aryel, Knight of Windgrace');
 const PALM = real('Bright-Palm, Soul Awakener');
 const UNREST = real('Uncivil Unrest');
+const ROSE = real('Knights of the Black Rose');
 
 const BEARS = 'Grizzly Bears';
 const LIB = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -42,7 +43,7 @@ const PLAINS = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
 
 const table = () => {
   let s = scenario({ seats: 3 });
-  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM, UNREST]) s = s.define(card);
+  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM, UNREST, ROSE]) s = s.define(card);
   return s;
 };
 
@@ -408,5 +409,37 @@ describe('Uncivil Unrest', () => {
     g.advanceTo('postcombatMain');
     g.expect.life(1, 34);
     g.expect.life(2, 38);
+  });
+});
+
+describe('Knights of the Black Rose', () => {
+  test('drains an opponent who takes the monarch only if you held it as the turn began', () => {
+    const g = table()
+      .seat(0)
+      .hand(ROSE.name)
+      .library(...LIB, ...LIB)
+      .battlefield(...PLAINS, 'Swamp', 'Swamp', 'Swamp')
+      .seat(1)
+      .library(...LIB, ...LIB)
+      .battlefield(BEARS, { label: 'b1' })
+      .seat(2)
+      .library(...LIB, ...LIB)
+      .battlefield(BEARS, { label: 'b2' })
+      .build();
+    g.act(0).cast(ROSE.name, { pay: true });
+    g.passAll();
+    g.passAll();
+    expect(g.state.monarch).toBe(0);
+    g.advanceTo('declareAttackers', { attack: false, turn: 'next' });
+    g.act(1).declareAttackers([{ attacker: 'b1', target: { player: 0 } }]);
+    g.advanceTo('postcombatMain');
+    expect(g.state.monarch).toBe(1);
+    g.expect.life(1, 38);
+    g.expect.life(0, 40 - 2 + 2);
+    g.advanceTo('declareAttackers', { attack: false, turn: 'next' });
+    g.act(2).declareAttackers([{ attacker: 'b2', target: { player: 1 } }]);
+    g.advanceTo('postcombatMain');
+    expect(g.state.monarch).toBe(2);
+    g.expect.life(2, 40);
   });
 });

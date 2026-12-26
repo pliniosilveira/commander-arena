@@ -13458,6 +13458,11 @@ export type Condition =
       readonly kind: 'playerHasDesignation';
       readonly player: PlayerSelector;
       readonly designation: Designation;
+      /**
+       * "If you were the monarch as the turn began" (Knights of the Black Rose): the holder is read as it was when the current turn started (`TurnLog.monarchAsTurnBegan`), not
+       * as it is now. Only with `designation: 'monarch'`.
+       */
+      readonly asTurnBegan?: true;
     }
   /**
    * "Max speed -- [ability]", "if you have max speed" (CR 702.178a, 702.179e): one of the players `player` names has max speed (speed 4, `SeatState.speed`). A player with no speed

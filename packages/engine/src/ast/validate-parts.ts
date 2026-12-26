@@ -7936,6 +7936,9 @@ export function checkCondition(
       if (!isOneOf(c.designation, DESIGNATIONS)) {
         issue(out, `${path}.designation`, `unknown designation ${JSON.stringify(c.designation)}`);
       }
+      if (c.asTurnBegan !== undefined && (c.asTurnBegan !== true || c.designation !== 'monarch')) {
+        issue(out, `${path}.asTurnBegan`, 'asTurnBegan is true and of the monarch');
+      }
       checkConditionPlayers(c.player, `${path}.player`, out);
       break;
     case 'sourceHasCounter':

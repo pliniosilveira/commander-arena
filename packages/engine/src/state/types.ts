@@ -4677,6 +4677,8 @@ export type EffectEnd =
  * players ("whose controller was dealt combat damage by this creature this turn").
  */
 export interface TurnLog {
+  /** The monarch as this turn began (CR 725.1, "if you were the monarch as the turn began"). Absent when there was none. */
+  readonly monarchAsTurnBegan?: SeatId;
   /**
    * The seats that foretold a card this turn with the special action (CR 116.2h, 702.143a), once for each card, in order: "the first card you foretell each turn" (`firstForetellFree`)
    * reads it. A card an effect made foretold (CR 702.143d) is not one they foretold (CR 702.143c). Absent when none.
