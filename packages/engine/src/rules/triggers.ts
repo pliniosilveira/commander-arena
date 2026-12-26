@@ -2219,6 +2219,8 @@ function matches(
         (trigger.fromLinkedExile !== true || occ.viaLinkedExile === candidate.id) &&
         // CR 305.1 (Burgeoning): "plays a land" is a land play, never a spell.
         (trigger.landsOnly !== true || occ.landPlay === true) &&
+        // "another land": not the permanent with the ability (City of Traitors itself being played).
+        (trigger.other !== true || subject.id !== candidate.id) &&
         // Urianger Augurelt (CR 305.1, 601.2a): "a land from exile or a spell from exile".
         (trigger.fromExile !== true || occ.fromZone === 'exile') &&
         // Shanid, Sleepers' Scourge (CR 205.4a): a legendary land or a legendary spell.

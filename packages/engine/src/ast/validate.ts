@@ -2396,6 +2396,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.landsOnly !== undefined && t.landsOnly !== true) {
         issue(out, `${path}.landsOnly`, 'landsOnly must be true when present');
       }
+      if (t.other !== undefined && t.other !== true) {
+        issue(out, `${path}.other`, 'other must be true when present');
+      }
       break;
     case 'dungeonCompleted':
       break;

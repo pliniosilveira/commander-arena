@@ -11151,6 +11151,8 @@ export type Trigger =
       readonly fromLinkedExile?: true;
       /** "Whenever an opponent plays a land" (Burgeoning, CR 305.1, 603.2): only a land play triggers it, never a spell cast, and a land put onto the battlefield by an effect is not played. */
       readonly landsOnly?: true;
+      /** "When you play another land" (CR 305.1, 603.2): the permanent with the ability is not counted, so playing it does not trigger its own ability. */
+      readonly other?: true;
     }
   /**
    * "Whenever an opponent loses the game" (CR 104.3, 603.2, 800.4a; Share the Spoils): once each time the player `who` names (relative to the controller of this ability) loses the game, for
