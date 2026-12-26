@@ -36,6 +36,7 @@ import { CHOOSE_NOUN_RULES, NOUN_UP_TO_GRAVEYARD_CARDS, NOUN_UP_TO_ONE_PERMANENT
 import { CHOSEN_BY_PLAYER_NOUN_RULES } from './chosen-by-player';
 import { COLOR_CHOICE_NOUN_RULES } from './color-choice';
 import {
+  NOUN_EACH_DESTROYED_CREATURE_CONTROLLER,
   NOUN_EACH_EXILED_CONTROLLER,
   NOUN_EACH_GRAVEYARDED_CONTROLLER,
   NOUN_ITS_CONTROLLER,
@@ -88,6 +89,7 @@ import { JUDITH_REANIMATE_NOUN_RULES } from './judith-reanimate';
 import { KLINGON_FURY_NOUN_RULES } from './klingon-fury';
 import { KORVOLD_EARLY_NOUN_RULES, KORVOLD_NOUN_RULES } from './korvold';
 import { LIBRARY_NOUN_RULES } from './library';
+import { NOUN_LIBRARY_CARD_LIST } from './library-list';
 import { NOUN_LIBRARY_CARD_MANA_COST } from './library-mana-cost';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER } from './library-mv-below-power';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BOUND } from './library-mv-bound';
@@ -145,6 +147,7 @@ import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stac
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { EXCEPT_FOR_SUBTYPES, withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
+import { NOUN_TARGET_NAMED } from './target-named';
 import { TEN_MASTERS_NOUN_RULES } from './ten-masters';
 import { THAT_MANY_GRAVEYARD_NOUN_RULES } from './that-many-graveyard';
 import { fromThatPlayersGraveyard } from './that-players-graveyard';
@@ -2206,9 +2209,12 @@ export const NOUN_RULES = [
   NOUN_EACH_EXILED_CONTROLLER,
   // Terastodon: "for each permanent put into a graveyard this way, its controller".
   NOUN_EACH_GRAVEYARDED_CONTROLLER,
+  NOUN_EACH_DESTROYED_CREATURE_CONTROLLER,
+  NOUN_TARGET_NAMED,
   NOUN_ATTACKED_BY_IT,
   ...SUBJECT_NOUN_RULES,
   ...CHOOSE_NOUN_RULES,
+  NOUN_LIBRARY_CARD_LIST,
   ...LIBRARY_NOUN_RULES,
   // Finale of Devastation: "a creature card with mana value X or less" in a search.
   NOUN_LIBRARY_CARD_MANA_VALUE_X,

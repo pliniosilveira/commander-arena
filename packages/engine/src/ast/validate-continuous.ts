@@ -286,7 +286,8 @@ function checkSetTypes(
     } else {
       checkEnumList(out, `${path}.supertypes`, e.supertypes, SUPERTYPES, 'supertype');
     }
-    if (e.additive !== true) {
+    // With a name and the card types that replace (The Curse of Fenric: "becomes a 6/6 legendary Horror creature named Fenric") the supertype is still only added.
+    if (e.additive !== true && (e.name === undefined || e.types === undefined)) {
       issue(out, `${path}.supertypes`, 'supertypes are added: the effect is additive (CR 205.4a)');
     }
   }
@@ -677,8 +678,12 @@ export function checkContinuousEffect(
           `${path}.keyword`,
           'only keywords without parameters can be granted (and afflict and landwalk, D-472, D-473)',
         );
-      } else if (e.keyword?.kind === 'riot' || e.keyword?.kind === 'unleash') {
-        // D-185, CR 702.98a: riot and unleash are applied as a permanent enters; an effect that gives them later would have no choice left to make.
+      } else if (
+        e.keyword?.kind === 'riot' ||
+        e.keyword?.kind === 'unleash' ||
+        e.keyword?.kind === 'readAhead'
+      ) {
+        // D-185, CR 702.98a, 702.155b: riot, unleash and read ahead are applied as a permanent enters; an effect that gives them later would have no choice left to make.
         issue(
           out,
           `${path}.keyword`,

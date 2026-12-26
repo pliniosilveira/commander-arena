@@ -78,6 +78,30 @@ export const EFFECT_TURN_CYBERMAN = rule(
   ],
 );
 
+/** "Return it to the battlefield under your control face down and tapped. It's a 2/2 Cyberman artifact creature." (Missy). */
+export const EFFECT_RETURN_CYBERMAN = rule(
+  'effect.return-face-down-tapped-cyberman',
+  'return',
+  'returnCyberman',
+  map(
+    sequence(
+      // The words that follow are looked at first, so that no other "return ..." is read as this one.
+      pattern(/return (?=it to the battlefield under your control face down and tapped)/i),
+      family<IrNoun>('noun', { only: ['noun.it'] }),
+      pattern(/ to the battlefield under your control face down and tapped/i),
+      pattern(ONE),
+    ),
+    ([, objects]) => ({ objects }),
+  ),
+  [
+    "return it to the battlefield under your control face down and tapped. It's a 2/2 Cyberman artifact creature",
+  ],
+  [
+    'return it to the battlefield under your control face down and tapped',
+    "return it to the battlefield under your control face down. It's a 2/2 Cyberman artifact creature",
+  ],
+);
+
 export const EFFECT_PUT_TOP_CYBERMEN = rule(
   'effect.put-top-face-down-cyberman',
   'put',
@@ -155,6 +179,7 @@ export const EFFECT_MILL_EXILE_GRAVEYARD = rule(
 
 export const CYBERMAN_EFFECT_RULES = [
   EFFECT_TURN_CYBERMAN,
+  EFFECT_RETURN_CYBERMAN,
   EFFECT_PUT_TOP_CYBERMEN,
   EFFECT_PUT_MILLED_CYBERMEN,
   EFFECT_PUT_EXILED_CYBERMEN,

@@ -5109,7 +5109,8 @@ export type Effect =
   | {
       readonly kind: 'dealDamageFromEach';
       readonly sources: ObjectSelector;
-      readonly to: ObjectSelector;
+      /** `chosenPlayer`: "each artifact creature you control deals 1 damage to that opponent" (Missy), in the option of a villainous choice. */
+      readonly to: ObjectSelector | Extract<PlayerSelector, { readonly kind: 'chosenPlayer' }>;
       readonly amount: number | 'power';
     }
   /**
@@ -6762,6 +6763,13 @@ export type Effect =
        * a creature the controller controls, as above.
        */
       readonly to?: 'you';
+      /**
+       * "Until end of turn, whenever a Salamander deals combat damage to a player, it deals that much damage to target creature that player controls." (The Sea Devils, CR 603.7,
+       * 603.7c): the damage may be dealt by a source of any player `filter` names, to any player; the source is `triggerSubject`, the player damaged `triggerPlayer` and the
+       * ability has the `targets` chosen as it triggers (CR 603.3d). `filter` has no zone; never with `to`.
+       */
+      readonly anySource?: true;
+      readonly targets?: readonly TargetSpec[];
     }
   /**
    * "Whenever one or more creatures you control deal combat damage to one or more players this turn, you become the monarch." (CR 603.7, 603.2c, 510.2, 514.2, Forth Eorlingas!): a
@@ -8059,6 +8067,12 @@ export type Effect =
       readonly anyNumber?: true;
       readonly counter?: string;
     }
+  /**
+   * "For each non-Saga permanent, choose a counter on it. You may put an additional counter of that kind on that permanent." (The Caves of Androzani; CR 122.1, 122.6, 608.2d):
+   * the controller picks, for any of the permanents `objects` names that has a counter, one kind of counter on it (at most one pick for each permanent; a `chooseOption` decision
+   * of purpose `counterPick` with `addsCounters`, asked again until they stop), then every counter picked is put at once. A counter a permanent can't have is not offered.
+   */
+  | { readonly kind: 'addChosenCounters'; readonly objects: ObjectSelector }
   /**
    * "Remove any number of counters from among permanents on the battlefield" and "Remove up to three counters from target permanent" (CR 122.1, 608.2d; Eventide's Shadow, Glissa
    * Sunslayer): the controller takes counters of any kind off the permanents `objects` names, one at a time, choosing the permanent and the kind each time (a `chooseOption` decision of

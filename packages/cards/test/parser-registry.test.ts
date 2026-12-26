@@ -146,6 +146,17 @@ const asChapter = permanent((e) => `${e} — You gain 1 life.`);
 const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
+  // The Sagas and Missy group.
+  'noun.target-token-that-entered': spell((e) => `Create a token that's a copy of ${e}.`),
+  'noun.each-destroyed-creature-controller': spell(
+    (e) =>
+      `Destroy all creatures. ${cap(e)} creates a 3/3 green Mutant creature token with deathtouch.`,
+  ),
+  'noun.target-named': spell((e) => `Target creature fights ${e}.`),
+  'noun.library-card-list': spell(
+    (e) =>
+      `Reveal cards from the top of your library until you reveal ${e}. Put that card into your hand and the rest on the bottom of your library in a random order.`,
+  ),
   // The goad, copy and shuffle cards of the Masters of Evil group.
   'replacement.enchanted-deals-double-combat': asIs,
   'replacement.enters-as-copy-artifact-myriad': asIs,

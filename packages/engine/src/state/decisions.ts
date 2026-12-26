@@ -1385,6 +1385,8 @@ export interface ChooseOptionDecision extends DecisionBase {
    * legal answer that rewinds the activation (CR 733). Absent for every other question.
    */
   readonly forCost?: true;
+  /** For purpose `'counterPick'` of `addChosenCounters`: the counter picked is one to put (an additional one of the kind), not one to take off. */
+  readonly addsCounters?: true;
   /**
    * For purpose `'protectionColor'` (D-451, CR 702.16, 608.2d, "gains protection from the color of your choice"): the controller of the resolving spell or
    * ability chooses one of the five colors (`options` are `W`, `U`, `B`, `R`, `G`, in that order) and the permanents in `protects` gain protection from it

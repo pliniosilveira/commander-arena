@@ -52,6 +52,7 @@ import { BARD_MISC_LOWERINGS } from './bard-misc';
 import { BECOME_COPY_EXCEPT_TYPES_LOWERINGS } from './become-copy-except-types';
 import { BECOME_COPY_EXILED_LOWERINGS } from './become-copy-exiled';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
+import { BECOMES_NAMED_CREATURE } from './becomes-named';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
 import { BERSERKER_LOWERINGS } from './berserker';
 import { BLIGHT_LOWERINGS } from './blight';
@@ -238,6 +239,7 @@ import { GISA_G4_LOWERINGS } from './gisa-g4';
 import { GRAND_LARCENY_B_LOWERINGS } from './grand-larceny-b';
 import { GRAND_LARCENY_C_LOWERINGS } from './grand-larceny-c';
 import {
+  COMBAT_DAMAGE_TRIGGER_THIS_TURN,
   GAIN_ACTIVATED_ABILITIES,
   GRANT_ABILITY,
   GRANT_ABILITY_PERMANENTLY,
@@ -4369,6 +4371,26 @@ function lowerCreateToken(clause: IrClause, ctx: LowerContext): LowerResult<Effe
 function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<Effects> {
   const token = arg(clause, 'token');
   if (token?.kind !== 'token') return failure(clause);
+  // "For each creature destroyed this way, its controller creates a ... token" (The Curse of Fenric, CR 608.2c): each player gets as many as the creatures they controlled that died.
+  const creator = arg(clause, 'player');
+  if (creator?.kind === 'noun' && creator.of?.det === 'creaturesDestroyedThisWay') {
+    const { player: _player, ...args } = clause.args;
+    const inner = lowerCreateToken({ ...clause, args }, ctx);
+    if (!inner.ok) return inner;
+    const [made, ...rest] = inner.value;
+    if (made?.kind !== 'createToken' || rest.length > 0 || made.count !== 1) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          ...made,
+          controller: { kind: 'eachPlayer' },
+          count: { kind: 'thisWay', what: 'destroyedCreaturesOfAffected' },
+        },
+      ],
+      rule: clause.rule,
+    };
+  }
   // "Create a tapped and attacking X/X ... creature token" (CR 508.4, Ghalta and Mavren): the tokens are created tapped, then the engine's `enterAttacking` of what was just made
   // puts them in the combat, never declared as attackers. A custom creature token only; whether the ability is one of an attack is the engine's check (`validateCard`).
   if (token.attacking === true) {
@@ -5171,6 +5193,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GRANT_ABILITY,
   GRANT_MANA_ABILITY,
   GRANT_TRIGGERED_UNTIL_NEXT_TURN,
+  COMBAT_DAMAGE_TRIGGER_THIS_TURN,
+  BECOMES_NAMED_CREATURE,
   GRANT_ABILITY_PERMANENTLY,
   GRANT_CANT_BE_SACRIFICED,
   GAIN_ACTIVATED_ABILITIES,

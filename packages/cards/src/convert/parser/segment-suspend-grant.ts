@@ -61,6 +61,11 @@ export const SUSPEND_GRANT_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] = 
     /(?:^|, )exile target [^.,]+ card from your graveyard with (?:a|an|one|two|three|four|five|\d+) time counters? on it\.$/i,
     IF_NO_SUSPEND_GAINS,
   ],
+  // The Caves of Androzani (CR 122.1, 608.2d): a counter chosen on each permanent and the additional one of that kind (`effect.additional-counter-on-each`).
+  [
+    /(?:^|, )for each [^.,]+, choose a counter on it\.$/i,
+    /^you may put an additional counter of that kind on that (?:permanent|creature)\.$/i,
+  ],
   // Clockspinning (CR 122.1, 702.62b).
   [
     /(?:^|, )choose a counter on target permanent or suspended card\.$/i,

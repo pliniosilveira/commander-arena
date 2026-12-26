@@ -64,6 +64,7 @@ import { BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES } from './becomes-copy-except-ty
 import { BECOMES_COPY_EXILED_EFFECT_RULES } from './becomes-copy-exiled';
 import { BECOMES_COPY_GRAVEYARD_EFFECT_RULES } from './becomes-copy-graveyard';
 import { BECOMES_LEGENDARY_CREATURE_EFFECT_RULES } from './becomes-legendary-creature';
+import { BECOMES_NAMED_CREATURE_EFFECT_RULES } from './becomes-named-creature';
 import { BECOMES_PERMANENTLY_EFFECT_RULES } from './becomes-permanently';
 import { BERSERKER_EFFECT_RULES } from './berserker';
 import { BITE_RULES, DAMAGE_AMOUNT } from './bite';
@@ -227,6 +228,7 @@ import { EXILE_GROUP_SEARCH_THAT_MANY_EFFECT_RULES } from './exile-group-search-
 import { EXILE_INSTEAD_THIS_TURN_RULES } from './exile-instead-this-turn';
 import { EXILE_MANIFEST_PILE_EFFECT_RULES } from './exile-manifest-pile';
 import { EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES } from './exile-one-per-card-type';
+import { EXILE_OWN_CREATURE_EFFECT_RULES } from './exile-own-creature';
 import { EXILE_OWNER_CAST_EFFECT_RULES } from './exile-owner-cast';
 import { EXILE_PILE_SHUFFLE_EFFECT_RULES } from './exile-pile-shuffle';
 import { EXILE_SPELL_RULES } from './exile-spell';
@@ -596,6 +598,7 @@ import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UNDEAD_UNLEASHED_D_EFFECT_RULES } from './undead-unleashed-d';
 import { UNDEAD_UNLEASHED_E_EFFECT_RULES } from './undead-unleashed-e';
 import { UNDEAD_UNLEASHED_F_EFFECT_RULES } from './undead-unleashed-f';
+import { UNTIL_EOT_COMBAT_TRIGGER_EFFECT_RULES } from './until-eot-combat-trigger';
 import { UNTIL_NEXT_TURN_TRIGGER_EFFECT_RULES } from './until-next-turn-trigger';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { UPGRADES_SORCERIES_EFFECT_RULES } from './upgrades-sorceries';
@@ -2257,6 +2260,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
     'counter target instant spell, sorcery spell, activated ability, or triggered ability',
     // Summary Dismissal (CR 701.6a): every activated and triggered ability on the stack.
     'counter all abilities',
+    // Reverse the Polarity (CR 701.6a): every other spell.
+    'counter all other spells',
   ],
   rejects: [
     'counter all other abilities',
@@ -2282,6 +2287,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.target-loyalty-ability',
           // Summary Dismissal (CR 701.6a): "counter all abilities".
           'noun.all-abilities',
+          // Reverse the Polarity: "counter all other spells".
+          'noun.all-other-spells',
           // Issue 105 (Disallow).
           'noun.target-spell-activated-or-triggered-ability',
           // Sister of Silence.
@@ -2783,6 +2790,9 @@ export const EFFECT_RULES = [
   ...YOU_MAY_HAVE_EFFECT_RULES,
   ...SONG_FREYALISE_EFFECT_RULES,
   ...UNTIL_NEXT_TURN_TRIGGER_EFFECT_RULES,
+  ...UNTIL_EOT_COMBAT_TRIGGER_EFFECT_RULES,
+  ...EXILE_OWN_CREATURE_EFFECT_RULES,
+  ...BECOMES_NAMED_CREATURE_EFFECT_RULES,
   // Most Wanted deck, group 1 (Dead Before Sunrise): "Until end of turn, outlaw creatures you control get +1/+0 and gain \"{T}: ...\"".
   ...LEAD_PUMP_GRANT_ABILITY_RULES,
   // Elminster deck (issue 576): "Non-Angel creatures you control gain indestructible until your next turn".

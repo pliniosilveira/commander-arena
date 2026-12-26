@@ -428,6 +428,11 @@ function lowerFilterAt(
         kinds.push(word);
         continue;
       }
+      // CR 702.124m: "a card with doctor's companion" (An Unearthly Child).
+      if (word === "doctor's companion") {
+        kinds.push('doctorsCompanion');
+        continue;
+      }
       const kind = keywordKind(word);
       if (kind === undefined || !isGrantable(kind)) return null;
       kinds.push(kind);

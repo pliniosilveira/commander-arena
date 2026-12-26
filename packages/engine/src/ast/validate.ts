@@ -1885,6 +1885,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           inner.kind === 'grantKeyword' &&
           (inner.keyword?.kind === 'riot' ||
             inner.keyword?.kind === 'unleash' ||
+            inner.keyword?.kind === 'readAhead' ||
             (inner.keyword?.kind === 'protection' &&
               inner.keyword.from !== 'color' &&
               inner.keyword.from !== 'cardType'))

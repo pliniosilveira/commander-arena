@@ -11255,8 +11255,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (kindOf(e.to) === 'triggerSubject') {
         checkSubjectRef(e.to as ObjectRef, 'permanent', `${path}.to`, scope, out);
+      } else if (kindOf(e.to) === 'chosenPlayer') {
+        checkPlayerSelector(e.to as PlayerSelector, `${path}.to`, scope, out);
       } else {
-        checkObjectSelector(e.to, `${path}.to`, scope, out);
+        checkObjectSelector(e.to as ObjectSelector, `${path}.to`, scope, out);
       }
       if (e.amount !== 'power' && (!isCount(e.amount) || e.amount < 1)) {
         issue(
@@ -11511,7 +11513,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     }
     case 'createToken':
       checkTokenSpec(e.token, `${path}.token`, scope, out);
-      checkAmount(e.count, `${path}.count`, scope, out);
+      // The Curse of Fenric (CR 608.2c): "for each creature destroyed this way, its controller creates a token": the whole amount, read for each player `controller` names.
+      if (
+        kindOf(e.count) === 'thisWay' &&
+        (e.count as { what?: unknown }).what === 'destroyedCreaturesOfAffected'
+      ) {
+        if (e.controller === undefined) {
+          issue(out, `${path}.count`, 'destroyedCreaturesOfAffected needs the players who create');
+        } else if (!(scope.thisWay ?? []).includes('destroyedCreaturesOfAffected')) {
+          issue(
+            out,
+            `${path}.count`,
+            'destroyedCreaturesOfAffected needs a destroy effect before it',
+          );
+        }
+      } else {
+        checkAmount(e.count, `${path}.count`, scope, out);
+      }
       // CR 111.2: the player who creates a token owns it and controls it.
       if (e.controller !== undefined) {
         checkPlayerSelector(e.controller, `${path}.controller`, scope, out);
@@ -13056,6 +13074,31 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // D-662 (CR 603.7, 510.3a): a delayed ability that triggers on combat damage to a player by a source the filter names, until end of turn; what it does is about the card an
       // earlier effect of the same sequence exiled, the only thing it can name (CR 603.7c).
       checkFilter(e.filter, `${path}.filter`, out);
+      if (e.anySource !== undefined) {
+        // The Sea Devils (CR 603.7, 603.3d): the delayed ability is validated as the triggered ability it becomes, with its own targets.
+        if (e.anySource !== true || e.to !== undefined || e.filter?.zone !== undefined) {
+          issue(
+            out,
+            `${path}.anySource`,
+            'anySource is true, with no `to` and no zone in the filter',
+          );
+          break;
+        }
+        scope.checkAbility(
+          {
+            kind: 'triggered',
+            trigger: { kind: 'dealsCombatDamage', what: e.filter, to: 'player' },
+            ...(e.targets === undefined ? {} : { targets: e.targets }),
+            effect: e.effect,
+          },
+          `${path}.ability`,
+          out,
+        );
+        break;
+      }
+      if (e.targets !== undefined) {
+        issue(out, `${path}.targets`, 'targets only with anySource');
+      }
       if (e.to !== undefined) {
         // Issue 77 (Right of Vengeance, CR 603.7c, 510.2): combat damage dealt to the controller, by a source of any player, which what the ability does may name (`triggerSubject`).
         if (e.to !== 'you') issue(out, `${path}.to`, "to is 'you' when present");
@@ -14226,6 +14269,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.counter !== undefined && (typeof e.counter !== 'string' || e.counter === '')) {
         issue(out, `${path}.counter`, 'moveCounter names a kind of counter');
       }
+      break;
+    case 'addChosenCounters':
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       break;
     case 'removeChosenCounters':
       // CR 122.1, 608.2d: the permanents the counters may come off, and at most `upTo` of them.

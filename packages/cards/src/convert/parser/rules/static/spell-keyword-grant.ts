@@ -360,6 +360,8 @@ export const STATIC_EACH_SPELL_YOU_CAST_HAS_REPLICATE = defineRule<IrStatic>({
     'Each Sliver spell you cast has replicate. The replicate cost is equal to its mana cost.',
     'Each creature spell you cast has replicate. The replicate cost is equal to its mana cost.',
     'Each red creature spell you cast has replicate. The replicate cost is equal to its mana cost.',
+    // Ian Chesterton (CR 205.3h: Saga is an enchantment type).
+    'Each Saga spell you cast has replicate. The replicate cost is equal to its mana cost.',
   ],
   rejects: [
     'Each Sliver spell you cast has replicate.',

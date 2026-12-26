@@ -260,6 +260,12 @@ const ONE_CREATURE = [
 ] as const;
 /** The creature fought: a target, or (Grothama, All-Devouring) the permanent that grants the ability the fight is in. Hivespine Wolverine (CR 111.1): a target creature token. */
 const AGAINST = ['noun.target-permanent', 'noun.granter', 'noun.target-creature-token'] as const;
+
+/** The creature fought: one named ("another target creature named Fenric") is read first, since the permanent rule reads it up to the name. */
+const AGAINST_NOUN = choice(
+  family<IrNoun>('noun', { only: ['noun.target-named'] }),
+  family<IrNoun>('noun', { only: AGAINST }),
+);
 const isOne = (noun: IrNoun): boolean => !noun.plural && !noun.upTo && noun.count === undefined;
 /** "Up to one target creature" (Primal Might): the creature fought is optional, and nothing is fought when no target was chosen (CR 701.14b, 115.1). */
 const isOneOrUpToOne = (noun: IrNoun): boolean =>
@@ -330,7 +336,7 @@ export const EFFECT_FIGHT = defineRule<Clauses>({
         sequence(
           satisfy(family<IrNoun>('noun', { only: ONE_CREATURE }), isOneOrUpToOne),
           literal(' fights '),
-          satisfy(family<IrNoun>('noun', { only: AGAINST }), isOneOrUpToOne),
+          satisfy(AGAINST_NOUN, isOneOrUpToOne),
         ),
         // Only one of the two creatures may be an "up to one" target: with neither chosen nothing would be said.
         ([fighter, , against]) => !(fighter.upTo && against.upTo),
@@ -341,7 +347,7 @@ export const EFFECT_FIGHT = defineRule<Clauses>({
           literal('have '),
           satisfy(family<IrNoun>('noun', { only: ONE_CREATURE }), isOne),
           literal(' fight '),
-          satisfy(family<IrNoun>('noun', { only: AGAINST }), isOne),
+          satisfy(AGAINST_NOUN, isOne),
         ),
         ([, fighter, , against]): [IrNoun, string, IrNoun] => [fighter, ' fights ', against],
       ),
@@ -486,6 +492,8 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a nonland card. Put that card into your hand and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order',
+    // An Unearthly Child: any of a subtype or a keyword.
+    "reveal cards from the top of your library until you reveal a Doctor card, a card with doctor's companion, or a Vehicle card. Put that card into your hand and the rest on the bottom of your library in a random order",
     // Foster (CR 404.1): the card goes to the hand and the rest into the graveyard.
     'reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest into your graveyard',
     // Gamekeeper (CR 404.1): the other cards revealed go to the graveyard.
@@ -525,6 +533,7 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
               only: ['noun.library-card-shares-type-with-that-permanent'],
             }),
           ),
+          quiet(family<IrNoun>('noun', { only: ['noun.library-card-list'] })),
           family<IrNoun>('noun', { only: ['noun.library-card'] }),
         ),
         literal('. put that card '),

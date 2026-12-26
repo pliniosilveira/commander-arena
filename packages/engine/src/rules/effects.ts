@@ -3905,6 +3905,7 @@ function runEffect(
                 // Issue 77 (Right of Vengeance, CR 510.2): combat damage dealt to the controller of the delayed ability.
                 to: effect.to ?? ('player' as const),
               },
+              ...(effect.targets === undefined ? {} : { targets: effect.targets }),
               effect: baked,
             },
           },
@@ -6373,15 +6374,22 @@ function runEffect(
           performed: created.length,
         };
       }
+      // CR 608.2c (The Curse of Fenric): "for each creature destroyed this way, its controller creates a token": each creator's own number.
+      const ownCount =
+        typeof effect.count === 'object' &&
+        effect.count.kind === 'thisWay' &&
+        effect.count.what === 'destroyedCreaturesOfAffected';
       for (const attachHost of attachHosts) {
         for (const seat of creators) {
+          const made0 = ownCount ? (ctx.thisWay?.destroyedCreaturesBy?.[seat] ?? 0) : count;
+          if (ownCount && made0 === 0) continue;
           // D-221 (CR 616.1): the replacement effects of the creation are settled with the creator's answers; then the tokens are made, those that ask (D-185:
           // a choice, riot, devour, a land copy's question) one instruction each.
           const made = makeSettled(
             next,
             res,
             seat,
-            [{ definition, count, original: true }],
+            [{ definition, count: made0, original: true }],
             effect.tapped === true,
             flow,
             effect.token.kind === 'copyOf' && effect.token.embalmed === true,
@@ -8065,6 +8073,25 @@ function runEffect(
         ],
       );
     }
+
+    case 'addChosenCounters':
+      // CR 122.1, 608.2d: the controller picks a kind for each permanent they like (rules/counter-pick.ts).
+      return done(
+        next,
+        [],
+        [
+          {
+            kind: 'counterPick',
+            mode: 'add',
+            objects: resolveObjects(state, effect.objects, ctx, targets),
+            to: null,
+            left: null,
+            removed: 0,
+            chosen: null,
+            added: [],
+          },
+        ],
+      );
 
     case 'removeChosenCounters': {
       // CR 122.1, 608.2d: the controller takes counters off the permanents the selector names, one at a time (rules/counter-pick.ts).

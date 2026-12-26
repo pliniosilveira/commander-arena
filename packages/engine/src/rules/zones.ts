@@ -119,6 +119,7 @@ import {
   keywordEntryCounters,
   riotGivesHaste,
   sunburstCounters,
+  withGrantedReadAhead,
 } from './enters-keywords';
 import {
   entersRemoveCountersOf,
@@ -875,7 +876,19 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           ...(copyRule.addTriggered ?? []),
           ...(copiedNow === undefined ? [] : vanishingException(state, copyRule, copiedNow)),
         ];
-  const entering = copyAbilities === null ? ownEntering : { abilities: copyAbilities };
+  const baseEntering = copyAbilities === null ? ownEntering : { abilities: copyAbilities };
+  // CR 702.155a, 614.12: read ahead another permanent gives ("Sagas you control have read ahead") is applied as this one enters.
+  const readAheadView: GameObject = {
+    ...old,
+    zone: 'battlefield',
+    zoneOwner: null,
+    controller: enterController,
+    face: faceIndex,
+  };
+  const entering =
+    baseEntering === null || to !== 'battlefield'
+      ? baseEntering
+      : { abilities: withGrantedReadAhead(before, baseEntering.abilities, readAheadView) };
   // CR 614.12: the permanent as it would be on the battlefield, for the replacement effects that read it there.
   const entryLook = (): UncastEntry => ({
     entering: {
@@ -1331,7 +1344,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       counters = { ...counters, defense: face.defense };
     }
     // CR 707.9, 614.12a: a permanent that enters as a copy has the abilities of what it copies as it enters: its "enters tapped" and "enters with counters" apply.
-    const abilities = copyAbilities ?? face?.abilities ?? [];
+    const abilities = withGrantedReadAhead(
+      nextBefore,
+      copyAbilities ?? face?.abilities ?? [],
+      readAheadView,
+    );
     // CR 614.12: its conditions look at the battlefield without it, which is what `next` is.
     if (entersTapped(nextBefore, abilities, enterCtx)) tapped = true;
     // CR 614.1c, 614.12 (Vesuva): "enter tapped as a copy of any land": tapped only when it did enter as a copy.

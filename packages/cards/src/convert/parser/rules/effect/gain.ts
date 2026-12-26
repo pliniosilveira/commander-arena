@@ -35,6 +35,7 @@ import type {
 import { FOR_EACH_TAIL } from '../amount/scaled';
 import { KEYWORD_WORD, KEYWORD_WORDS, keywordWordsOf } from '../keyword/list';
 import { PROTECTION_COLORS } from '../keyword/protection';
+import { CREATURE_TYPES } from '../noun/creature-types';
 import { defineRule, family, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
 import { type Clauses, makeClause } from './operands';
@@ -711,8 +712,12 @@ const LEAD_GRANTED_ABILITY: Parser<Clauses> = (ctx, pos) => {
     subject.value.det === 'anaphor' && /^that creature$/iu.test(subject.value.filter.raw);
   const thoseCreatures =
     subject.value.det === 'anaphor' && /^those creatures$/iu.test(subject.value.filter.raw);
+  // "target Time Lord you control" (Time Lord Regeneration): a creature type names a creature (CR 205.3m).
+  const namesCreatureType =
+    subject.value.filter.subtypes?.every((type) => CREATURE_TYPES.has(type)) === true;
   if (
     subject.value.filter.types?.includes('creature') !== true &&
+    !namesCreatureType &&
     !thatCreature &&
     !thoseCreatures
   ) {
@@ -778,6 +783,8 @@ export const EFFECT_LEAD_GRANTED_ABILITY = defineRule<Clauses>({
     'Until end of turn, that creature gains "When ~ dies, return it to the battlefield tapped under its owner\'s control."',
     // Open into Wonder (CR 608.2c): the group an earlier sentence chose.
     'Until end of turn, those creatures gain "Whenever ~ deals combat damage to a player, draw a card."',
+    // Time Lord Regeneration.
+    'Until end of turn, target Time Lord you control gains "When ~ dies, draw a card."',
   ],
   rejects: [
     'Until end of turn, those creatures gains "Whenever ~ attacks, draw a card."',

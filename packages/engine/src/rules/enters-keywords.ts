@@ -22,6 +22,7 @@ import { derive } from './derive';
 import { manaSpentOf } from './mana-spent';
 import { mayHaveStatic } from './printed-statics';
 import { cantBeSacrificed } from './sacrifice-prevention';
+import { finalChapterOf, hasReadAhead } from './saga';
 import { matchesFilter } from './select';
 import { staticConditionHolds } from './static-conditions';
 
@@ -56,16 +57,22 @@ function keywordInstances(
   state: GameState,
   abilities: readonly Ability[],
   entering: GameObject,
-  kind: 'riot' | 'unleash',
+  kind: EntryKeyword,
 ): number {
   let count = abilities.filter((a) => a.kind === 'keyword' && a.keyword.kind === kind).length;
   for (const grant of keywordGrants(state, kind)) {
-    if (matchesFilter(state, entering, grant.filter, grant.ctx)) count += 1;
+    // Read ahead is asked only of a permanent with chapter abilities, a Saga whatever card it is (a copy of one too), so the Saga subtype is not read off the card.
+    const { subtypes, ...others } = grant.filter;
+    const filter = kind === 'readAhead' && subtypes?.includes('Saga') ? others : grant.filter;
+    if (matchesFilter(state, entering, filter, grant.ctx)) count += 1;
   }
   return count;
 }
 
-/** One static ability of a permanent on the battlefield that gives riot or unleash to the permanents its filter names, and whose condition holds. */
+/** The keywords a permanent's static ability gives that are applied as another permanent enters (CR 614.12). */
+type EntryKeyword = 'riot' | 'unleash' | 'readAhead';
+
+/** One static ability of a permanent on the battlefield that gives riot, unleash or read ahead to the permanents its filter names, and whose condition holds. */
 interface KeywordGrant {
   readonly filter: ObjectFilter;
   readonly ctx: { readonly controller: SeatId; readonly source: ObjectId };
@@ -75,9 +82,9 @@ interface KeywordGrant {
  * The abilities that give the keyword `kind` in `state`, in the order of the battlefield. They depend on `state` alone, so the tokens created together, which all look at the
  * game before them (`rules/token-batch.ts`), read them once. The cache only saves work.
  */
-const grantsCache = new WeakMap<GameState, Map<'riot' | 'unleash', readonly KeywordGrant[]>>();
+const grantsCache = new WeakMap<GameState, Map<EntryKeyword, readonly KeywordGrant[]>>();
 
-function keywordGrants(state: GameState, kind: 'riot' | 'unleash'): readonly KeywordGrant[] {
+function keywordGrants(state: GameState, kind: EntryKeyword): readonly KeywordGrant[] {
   let perState = grantsCache.get(state);
   const hit = perState?.get(kind);
   if (hit !== undefined) return hit;
@@ -265,4 +272,19 @@ export function sunburstCounters(
     (spell.stack.gainedKeywords?.filter((k) => k.kind === 'sunburst').length ?? 0);
   const count = instances * manaSpentOf(spell, undefined, false, true);
   return count > 0 ? { [isCreature ? PLUS_COUNTER : CHARGE_COUNTER]: count } : {};
+}
+
+/**
+ * `abilities` with Read ahead added when a permanent already on the battlefield gives it to `entering` ("Sagas you control have read ahead", CR 702.155a, 614.12): the Saga
+ * then asks the chapter it starts at, as a printed one does (CR 702.155b). Only a permanent with chapter abilities is affected; a second instance is redundant (CR 702.155c).
+ */
+export function withGrantedReadAhead(
+  state: GameState,
+  abilities: readonly Ability[],
+  entering: GameObject,
+): readonly Ability[] {
+  if (finalChapterOf(abilities) === 0 || hasReadAhead(abilities)) return abilities;
+  return keywordInstances(state, abilities, entering, 'readAhead') > 0
+    ? [...abilities, { kind: 'keyword', keyword: { kind: 'readAhead' } }]
+    : abilities;
 }

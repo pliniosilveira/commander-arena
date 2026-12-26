@@ -358,6 +358,50 @@ export const EFFECT_DESTROY_PER_OPPONENT = defineRule<Clauses>({
 });
 
 /**
+ * `effect.destroy-per-player`: "for each player, destroy up to one target creature that player controls" (The Curse of Fenric; CR 115.1, 601.2c): one slot of any number of
+ * creatures, no two controlled by the same player (the engine's `differentControllers`), the caster's included. "Up to one" only.
+ */
+export const EFFECT_DESTROY_PER_PLAYER = defineRule<Clauses>({
+  id: 'effect.destroy-per-player',
+  family: 'effect',
+  leading: ['for'],
+  cites: ['CR 115.1 (Targets)', 'CR 601.2c (Casting Spells)', 'CR 701.8a (Destroy)'],
+  examples: ['for each player, destroy up to one target creature that player controls'],
+  rejects: [
+    'for each player, destroy target creature that player controls',
+    'for each player, destroy up to one target creature',
+    'for each player, destroy up to two target creatures that player controls',
+    'for each player, destroy up to one target creature you control',
+    'for each player, destroy up to one target artifact or enchantment that player controls',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.destroy-per-player';
+    const head = literal('for each player, destroy up to one target creature')(ctx, pos);
+    if (!head.ok) return head;
+    const that = pattern(new RegExp(` that player controls${BOUNDARY}`, 'iu'))(ctx, head.pos);
+    if (!that.ok) return that;
+    const span = { start: pos, end: that.pos };
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: { raw: 'creature', types: ['creature'], zone: 'battlefield' },
+      anyNumber: true,
+      differentControllers: true,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos + 'for each player, destroy up to one '.length, end: that.pos },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: [makeClause(id, 'destroy', { objects: noun }, span)],
+      pos: that.pos,
+    };
+  },
+});
+
+/**
  * `effect.destroy-any-number-of-opponents`: "for any number of opponents, destroy target nonland permanent that player controls" (Windgrace's Judgment; CR 115.1, 601.2c: one target for
  * each opponent the controller chooses, none for the rest; CR 701.8a: destroy). The same slot as "for each opponent, destroy up to one target ... that player controls" (the engine's
  * `onePerOpponent`: at most one target controlled by each opponent still in the game, and none at all is allowed), read for the words that say the choice of opponents is the
@@ -798,6 +842,7 @@ export const ANGEL_EFFECT_RULES = [
   EFFECT_PROLIFERATE_TIMES,
   EFFECT_EXILE_PER_OPPONENT,
   EFFECT_DESTROY_PER_OPPONENT,
+  EFFECT_DESTROY_PER_PLAYER,
   EFFECT_DESTROY_ANY_NUMBER_OF_OPPONENTS,
   EFFECT_ONCE_EACH_TURN,
   EFFECT_SPEND_ONLY,

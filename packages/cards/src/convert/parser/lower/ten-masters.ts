@@ -221,6 +221,35 @@ const EXILE_OWN_WITH_TAKEOVER: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Exile a nontoken creature you control." (The War Games): the controller chooses one of theirs. */
+const EXILE_OWN_NONTOKEN: Lowering<IrClause, Effects> = {
+  head: 'exileOwnNontokenCreature',
+  id: 'lower.exile-own-nontoken-creature',
+  needs: ['effect:moveToZone', 'selector:choose'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: {
+            kind: 'choose',
+            filter: {
+              zone: 'battlefield',
+              types: ['creature'],
+              controller: 'you',
+              token: false,
+            },
+          },
+          to: 'exile',
+          player: { kind: 'you' },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TEN_MASTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   OWNER_SHUFFLES_TARGET,
   SELF_ISNT_CREATURE,
@@ -231,4 +260,5 @@ export const TEN_MASTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   IT_BECOMES_ISLAND,
   SHUFFLE_ENTRIES_FROM_EXILE,
   EXILE_OWN_WITH_TAKEOVER,
+  EXILE_OWN_NONTOKEN,
 ];
