@@ -39,6 +39,7 @@ import { AHOY_G3_EFFECT_RULES } from './ahoy-g3';
 import { AHOY_G7_EFFECT_RULES } from './ahoy-g7';
 import { AHOY_G8_EFFECT_RULES } from './ahoy-g8';
 import { AHOY_G10_EFFECT_RULES } from './ahoy-g10';
+import { AIRBEND_EFFECT_RULES } from './airbend';
 import { ALEXANDER_EFFECT_RULES } from './alexander';
 import { ALL_CREATURE_TYPES_RULES } from './all-creature-types';
 import { ANGEL_EFFECT_RULES, UNTIL_SOURCE_LEAVES } from './angels';
@@ -2955,6 +2956,7 @@ export const EFFECT_RULES = [
   // Dance of the Elements deck: "You may play target Elemental card from your graveyard without paying its mana cost".
   ...GRAVECAST_EFFECT_RULES,
   ...GRAVEYARD_CAST_EFFECT_RULES,
+  ...AIRBEND_EFFECT_RULES,
   ...CANT_GAIN_LIFE_EFFECT_RULES,
   ...PLOTTED_EFFECT_RULES,
   ...ANIMATE_FOR_GOOD_EFFECT_RULES,

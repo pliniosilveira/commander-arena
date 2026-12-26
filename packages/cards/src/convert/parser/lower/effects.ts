@@ -35,6 +35,7 @@ import {
   revealCopyCreaturesLowering,
   revealEachTokenLowering,
 } from './ahoy-g10';
+import { AIRBEND_LOWERINGS } from './airbend';
 import { ALEXANDER_LOWERINGS } from './alexander';
 import { lowerAmount } from './amounts';
 import { ANGEL_LOWERINGS } from './angels';
@@ -5614,6 +5615,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVIVAL_TRANCE_LOWERINGS,
   ...GRAVECAST_LOWERINGS,
   ...GRAVEYARD_CAST_LOWERINGS,
+  ...AIRBEND_LOWERINGS,
   ...CANT_GAIN_LIFE_LOWERINGS,
   // Flare of Fortitude: "Until end of turn, your life total can't change".
   ...LIFE_TOTAL_LOCK_LOWERINGS,

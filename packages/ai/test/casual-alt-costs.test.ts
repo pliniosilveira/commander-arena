@@ -485,3 +485,92 @@ describe('Warp', () => {
     expect(await answer(g)).toEqual({ kind: 'castSpell', object: g.id(WARPER.name) });
   });
 });
+
+describe('Airbend', () => {
+  const AIRBENT: CardDefinition = {
+    oracleId: null,
+    support: 'supported',
+    name: 'SYNTHETIC Airbent Scout',
+    layout: 'normal',
+    colorIdentity: ['R'],
+    faces: [
+      {
+        name: 'SYNTHETIC Airbent Scout',
+        manaCost: ['4', 'R', 'R'],
+        supertypes: [],
+        types: ['creature'],
+        subtypes: ['Scout'],
+        colors: ['R'],
+        power: 6,
+        toughness: 6,
+        loyalty: null,
+        defense: null,
+        oracleText: '',
+        abilities: [],
+        spell: null,
+      },
+    ],
+  } as unknown as CardDefinition;
+  // SYNTHETIC: exiles every creature and lets each owner cast it for {2}.
+  const GUST: CardDefinition = {
+    oracleId: null,
+    support: 'supported',
+    name: 'SYNTHETIC Gust',
+    layout: 'normal',
+    colorIdentity: [],
+    faces: [
+      {
+        name: 'SYNTHETIC Gust',
+        manaCost: ['0'],
+        supertypes: [],
+        types: ['sorcery'],
+        subtypes: [],
+        colors: [],
+        power: null,
+        toughness: null,
+        loyalty: null,
+        defense: null,
+        oracleText: '',
+        abilities: [],
+        spell: {
+          effect: {
+            kind: 'sequence',
+            effects: [
+              {
+                kind: 'exile',
+                objects: { kind: 'each', filter: { zone: 'battlefield', types: ['creature'] } },
+              },
+              {
+                kind: 'mayPlay',
+                objects: { kind: 'moved' },
+                byOwner: true,
+                castOnly: true,
+                airbend: true,
+                lasts: 'whileExiled',
+              },
+            ],
+          },
+        },
+      },
+    ],
+  } as unknown as CardDefinition;
+
+  test('the airbent creature is cast from exile for {2}', async () => {
+    const g = scenario()
+      .define(AIRBENT)
+      .define(GUST)
+      .seat(0)
+      .hand(GUST.name)
+      .battlefield(AIRBENT.name)
+      .battlefield('Mountain', { count: 2 })
+      .build();
+    g.act(0).cast(GUST.name, { pay: true });
+    g.passAll();
+    g.expect.zone(AIRBENT.name, 'exile');
+    expect(await answer(g)).toEqual({
+      kind: 'castSpell',
+      object: g.id(AIRBENT.name),
+      alternative: 'airbend',
+    });
+  });
+});

@@ -773,6 +773,8 @@ export interface StackData {
   readonly offspringGranted?: true;
   /** True when the spell was cast by paying life equal to its mana value rather than its mana cost (`nextSpellPayLife`, CR 118.9, 202.3e). */
   readonly lifeForMana?: true;
+  /** True when the spell was cast for {2} rather than its mana cost, as a card airbent into exile (CR 701.65a). */
+  readonly airbend?: true;
   /** The energy counters paid when the spell was cast by paying energy rather than its mana cost, which a static ability of a permanent allowed (`grantEnergyAlternative`, issue 105, CR 118.9, 107.14). */
   readonly energyGrant?: number;
   /** The mana paid rather than the mana cost, which a static ability of a permanent allowed (`grantManaAlternative`, CR 118.9): kept on the spell, so it stays when the permanent leaves. */
@@ -4286,6 +4288,8 @@ export type ContinuousChange =
       readonly undaunted?: true;
       /** "... you may cast it if it's a creature spell" (`mayPlay.creatureSpellsOnly`, Vivien, CR 601.2): only a creature card may be cast with this permission. */
       readonly creatureSpellsOnly?: true;
+      /** Airbend (CR 701.65a, `mayPlay.airbend`): the spell is cast by the alternative cost `airbend`, {2}, and no other way. */
+      readonly airbend?: true;
       /** "If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (`mayPlay.lifeForMana`, Nashi, CR 118.9): the spell is cast by the alternative cost `lifeForMana`, and no other way. */
       readonly lifeForMana?: true;
       /** "You may play one of those cards" (`mayPlay.oneOf`, Nashi): the permissions of one effect share this key, and casting or playing one of the cards ends the others (`rules/play-permission-one.ts`). */
@@ -4440,6 +4444,7 @@ export type ContinuousChange =
       readonly kind: 'playerCantCastSpells';
       readonly spellTypes?: readonly CardType[];
       readonly notOfTypes?: readonly CardType[];
+      readonly fromOutsideOwnHand?: true;
     }
   /** The players of the effect can't gain life until the effect ends (`playerCantGainLife`, CR 119.7): read by `cannotGainLife`. */
   | { readonly kind: 'playerCantGainLife' }

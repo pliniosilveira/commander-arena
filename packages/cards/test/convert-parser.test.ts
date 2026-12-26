@@ -2043,6 +2043,8 @@ describe('unmatched abilities', () => {
       'effect.may-cast-it-from-graveyard-this-turn',
       'effect.cant-cast-additional-spells',
       'effect.players-cant-cast-types-until-end-of-your-next-turn',
+      'effect.airbend-all-other-creatures',
+      'effect.opponents-cast-only-from-hand',
       'effect.opponents-cant-gain-life-this-turn',
       'effect.becomes-plotted',
       'effect.look-exile-nonland-plotted-rest-hand',

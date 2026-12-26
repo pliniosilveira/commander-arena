@@ -111,7 +111,38 @@ const KILL = importCard(
   NO_OVERRIDES,
 ).definition;
 
+const WRATH = real("Avatar's Wrath");
+
+// SYNTHETIC: an instant that can be cast from the graveyard too.
+const AGAIN = importCard(
+  syntheticCard({
+    name: 'SYNTHETIC Again',
+    manaCost: '{R}',
+    typeLine: 'Instant',
+    oracleText: 'You gain 1 life.\nFlashback {R}',
+  }),
+  undefined,
+  NO_OVERRIDES,
+).definition;
+
+// SYNTHETIC: a creature with toxic 1 of its own, to be given another.
+const VENOM = importCard(
+  syntheticCard({
+    name: 'SYNTHETIC Venom Mite',
+    manaCost: '{W}',
+    typeLine: 'Creature — Mite',
+    oracleText: 'Toxic 1',
+    power: '1',
+    toughness: '1',
+  }),
+  undefined,
+  NO_OVERRIDES,
+).definition;
+
 const CARDS = [
+  VENOM,
+  AGAIN,
+  WRATH,
   KILL,
   SEPHIROTH,
   PURGE,
@@ -336,6 +367,15 @@ describe('Skrelv, Defector Mite', () => {
     expect(seat(g, 1).poison).toBe(1);
     expect(checkInvariants(g.state)).toEqual([]);
   });
+
+  test('a granted toxic adds to the toxic the creature has', () => {
+    const g = table((b) => b.seat(0).battlefield(SKRELV.name, 'Plains').battlefield(VENOM.name));
+    g.act(0).activate(SKRELV.name, { targets: [VENOM.name], pay: true });
+    g.passAll();
+    g.act(0).chooseOption('B');
+    g.playCombat({ attack: [{ attacker: VENOM.name, target: { player: 2 } }] });
+    expect(seat(g, 2).poison).toBe(2);
+  });
 });
 
 describe('Caduceus, Staff of Hermes', () => {
@@ -457,5 +497,72 @@ describe('Sephiroth, Fabled SOLDIER', () => {
     answer();
     expect(seat(g, 1).life).toBe(35);
     expect(checkInvariants(g.state)).toEqual([]);
+  });
+});
+
+describe("Avatar's Wrath", () => {
+  test('airbends the other creatures, their owners recast for {2}, and nothing from elsewhere', () => {
+    const g = table(
+      (b) =>
+        b
+          .seat(0)
+          .hand(WRATH.name)
+          .battlefield('Grizzly Bears', { label: 'mine' })
+          .battlefield('Plains', 'Plains', 'Plains', 'Plains')
+          .seat(1)
+          .battlefield(BRUTE.name, { label: 'brute' })
+          .battlefield('Mountain', 'Mountain')
+          .seat(2)
+          .battlefield(SKRELV.name),
+      4,
+    );
+    g.act(0).cast(WRATH.name, { targets: ['mine'], pay: true });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'battlefield');
+    g.expect.zone(BRUTE.name, 'exile');
+    g.expect.zone(SKRELV.name, 'exile');
+    g.expect.zone(WRATH.name, 'exile');
+    expect(checkInvariants(g.state)).toEqual([]);
+
+    // Seat 1 cannot use it until a time it could cast a creature, and then only for {2}; it is not from their hand, so not before seat 0's next turn.
+    const offers = () => {
+      const d = g.state.pending;
+      return d?.kind === 'priority'
+        ? d.options.filter((o) => o.kind === 'castSpell' && o.alternative === 'airbend')
+        : [];
+    };
+    g.advanceTo('precombatMain', { turn: 'next' });
+    expect(g.state.turn.activeSeat).toBe(1);
+    expect(offers()).toEqual([]);
+    // Seat 0's next turn has begun, so the lock is over; seat 1 casts its creature for {2} with two Mountains.
+    g.advanceTo('precombatMain', { turn: 8 });
+    expect(g.state.turn.activeSeat).toBe(1);
+    expect(offers()).toHaveLength(1);
+    g.act(1).cast(BRUTE.name, { alternative: 'airbend', pay: true });
+    g.passAll();
+    g.expect.zone(BRUTE.name, 'battlefield');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('until then the opponents cast from their hands only', () => {
+    const g = table((b) =>
+      b
+        .seat(0)
+        .hand(WRATH.name)
+        .battlefield('Plains', 'Plains', 'Plains', 'Plains')
+        .seat(1)
+        .hand(AGAIN.name)
+        .graveyard(AGAIN.name)
+        .battlefield('Mountain', 'Mountain'),
+    );
+    g.act(0).cast(WRATH.name, { targets: [], pay: true });
+    g.passAll();
+    g.act(0).pass();
+    const d = g.state.pending;
+    if (d?.kind !== 'priority') throw new Error('no priority');
+    expect(d.seat).toBe(1);
+    const casts = d.options.filter((o) => o.kind === 'castSpell');
+    expect(casts).toHaveLength(1);
+    expect(casts[0]).not.toHaveProperty('alternative');
   });
 });

@@ -6318,6 +6318,8 @@ export const CAST_ALTERNATIVE_KINDS = [
   'madness',
   'miracle',
   'foretell',
+  // Airbend (CR 701.65a): {2} rather than the mana cost, of a card the permission of `mayPlay.airbend` names.
+  'airbend',
   'morph',
   'disguise',
   'tapPermanents',

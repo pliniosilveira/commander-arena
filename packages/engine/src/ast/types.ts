@@ -6475,6 +6475,11 @@ export type Effect =
        * "Its owner may cast this card after the current turn has ended" (Warp, CR 702.185a): the permission cannot be used in the turn in which it was made. Only `true`.
        */
       readonly afterThisTurn?: true;
+      /**
+       * Airbend (CR 701.65a, 118.9; Avatar's Wrath): the permission is to cast the card for {2} rather than its mana cost, the alternative cost `airbend` and no other way.
+       * With `castOnly`, `byOwner` and `lasts` `whileExiled`.
+       */
+      readonly airbend?: true;
       /** How long the permission lasts. Named `lasts`, not `until`: `exile` has an `until` of another kind, which would make it a discriminant of the union. */
       readonly lasts: PlayUntil;
       /**
@@ -8804,6 +8809,11 @@ export type Effect =
        * the stack) is stopped, so an artifact creature spell is not. Not written with `spellTypes`.
        */
       readonly notOfTypes?: readonly CardType[];
+      /**
+       * "Your opponents can't cast spells from anywhere other than their hands." (Avatar's Wrath; CR 101.2, 601.2a): only a spell the player would cast from somewhere other than
+       * their own hand is stopped. Not written with `spellTypes` or `notOfTypes`.
+       */
+      readonly fromOutsideOwnHand?: true;
     }
   /**
    * "Your opponents can't gain life this turn" (Atarka's Command, CR 119.7, 611.2a): until end of turn the players `player` names (as the effect resolves) can't gain life, by any means

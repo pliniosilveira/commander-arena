@@ -230,6 +230,8 @@ export function runMayPlay(
         ...(effect.castOnly === true ? { castOnly: true as const } : {}),
         // Warp (CR 702.185a): "after the current turn has ended".
         ...(effect.afterThisTurn === true ? { afterTurn: state.turn.number } : {}),
+        // Airbend (CR 701.65a).
+        ...(effect.airbend === true ? { airbend: true as const } : {}),
         // Issue 101 (Neriv): "during any turn you attacked with a commander".
         ...(effect.duringTurnsAttackedWithCommander === true
           ? { whenAttackedWithCommander: true as const }

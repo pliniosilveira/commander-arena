@@ -80,6 +80,8 @@ const ALTERNATIVES = [
   // Sneak: from the hand during the declare blockers step of the caster's turn.
   'sneak',
   // `nextSpellPayLife`: not listed on a face, but granted by an effect (the list of cards is the one of the ordinary cast).
+  // CR 701.65a: a card airbent into exile, for {2}.
+  'airbend',
   'lifeForMana',
   // Issue 105: `grantEnergyAlternative`, listed beside the ordinary cast when a permanent gives it.
   'energyGrant',

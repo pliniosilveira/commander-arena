@@ -21,6 +21,8 @@ export const ALTERNATIVE_NAMES: Readonly<Record<NamedAlternative, string>> = {
   dash: 'Dash',
   // CR 702.185a: exiled at the next end step, then castable again from exile.
   warp: 'Warp',
+  // CR 701.65a: a card airbent into exile, cast for {2}.
+  airbend: 'Airbend',
   // CR 702.103: cast as an Aura spell that enchants a creature.
   bestow: 'Bestow',
   // CR 702.140a: cast targeting a non-Human creature with the same owner, to merge with it.
@@ -94,6 +96,7 @@ export function alternativeLogWords(kind: NamedAlternative): string {
   if (kind === 'lifeForMana') return 'by paying life rather than mana';
   // CR 118.9: the mana is what a permanent names, which the cast event does not carry.
   if (kind === 'manaGrant') return 'for a granted mana cost';
+  if (kind === 'airbend') return 'from exile for {2}';
   return `for its ${kind} cost`;
 }
 
