@@ -98,9 +98,11 @@ export const EFFECT_RETURN_WITHIN_TOTAL_POWER = defineRule<Clauses>({
   parse: single(
     'effect.return-if-mana-value-within-total-power',
     sequence(
+      // Read the ending first, so a plain "return ..." stays `effect.return`'s to report.
+      pattern(/(?=return [^.]* if its mana value is less than or equal to their total power)/iu),
       literal('return '),
       satisfy(
-        family<IrNoun>('noun'),
+        family<IrNoun>('noun', { only: ['noun.target-graveyard-card'] }),
         (n) =>
           n.det === 'target' &&
           !n.upTo &&
@@ -110,7 +112,7 @@ export const EFFECT_RETURN_WITHIN_TOTAL_POWER = defineRule<Clauses>({
       ),
       literal(' to the battlefield if its mana value is less than or equal to their total power'),
     ),
-    ([, objects]) => ({ verb: 'returnWithinTotalPower', args: { objects } }),
+    ([, , objects]) => ({ verb: 'returnWithinTotalPower', args: { objects } }),
   ),
 });
 
@@ -136,7 +138,7 @@ export const EFFECT_EACH_OTHER_ARTIFACT_BECOMES_COPY = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const r = sequence(
       satisfy(
-        family<IrNoun>('noun'),
+        family<IrNoun>('noun', { only: ['noun.each-permanent'] }),
         (n) =>
           n.det === 'each' &&
           n.other === true &&
@@ -145,7 +147,7 @@ export const EFFECT_EACH_OTHER_ARTIFACT_BECOMES_COPY = defineRule<Clauses>({
       ),
       literal(' becomes a copy of '),
       satisfy(
-        family<IrNoun>('noun'),
+        family<IrNoun>('noun', { only: ['noun.that-object'] }),
         (n) => n.det === 'anaphor' && n.filter.raw === 'that artifact',
       ),
       literal(' '),
