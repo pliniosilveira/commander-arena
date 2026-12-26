@@ -33,7 +33,21 @@ const PERI = 'Peri Brown';
 const CUT = 'Cut Short';
 const CLEANSING = 'Temporal Cleansing';
 const ANGEL = 'Angel of Salvation';
-const NAMES = [WAND, PHANTOM, KASLA, SCULPTOR, TRAFT, LOXODON, DUST, PERI, CUT, CLEANSING, ANGEL];
+const BIGGER = 'Bigger on the Inside';
+const NAMES = [
+  WAND,
+  PHANTOM,
+  KASLA,
+  SCULPTOR,
+  TRAFT,
+  LOXODON,
+  DUST,
+  PERI,
+  CUT,
+  CLEANSING,
+  ANGEL,
+  BIGGER,
+];
 const CARDS = new Map(NAMES.map((n) => [n, real(n)]));
 
 const FILLER = Array.from({ length: 12 }, () => 'Plains');
@@ -352,5 +366,46 @@ describe('Angel of Salvation (CR 601.2d, 615.7)', () => {
     if (g.state.pending?.kind === 'payMana') g.act(1).payAuto();
     g.passAll();
     expect(g.state.seats[0]?.life).toBe(17);
+  });
+});
+
+describe('Bigger on the Inside (CR 106.4, 605.1a, 702.85a)', () => {
+  test('the target player adds two mana of a color it picks, and its next spell has cascade', () => {
+    let b = scenario({ seats: 3 });
+    for (const c of CARDS.values()) b = b.define(c);
+    const g = b
+      .seat(0)
+      .life(20)
+      .hand(BIGGER, 'Grizzly Bears')
+      .battlefield(...many('Plains', 2), ...many('Mountain', 2), ...many('Forest', 2))
+      .library(...FILLER)
+      .seat(1)
+      .life(20)
+      .hand('Grizzly Bears')
+      .library('Llanowar Elves', ...FILLER)
+      .seat(2)
+      .life(20)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(BIGGER, { targets: [{ name: 'Forest', nth: 0 }] });
+    if (g.state.pending?.kind === 'payMana') g.act(0).payAuto();
+    g.passAll();
+    g.advanceTo('precombatMain', { turn: 6 });
+    const forest = g.id({ name: 'Forest', zone: 'battlefield', seat: 0, nth: 0 });
+    g.act(0).activate(forest, { targets: [{ player: 0 }] });
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseOption') throw new Error(`asked ${d?.kind}`);
+    expect(d.seat).toBe(0);
+    g.act(0).choose({ kind: 'chooseOption', option: 'green' });
+    expect(g.state.seats[0]?.manaPool.map((m) => m.color)).toEqual(['G', 'G']);
+    expect(g.state.continuousEffects.map((e) => e.change)).toContainEqual(
+      expect.objectContaining({ kind: 'nextSpell', seat: 0, grants: 'cascade' }),
+    );
+    // The mana pays for a creature, which cascades as it is cast.
+    g.act(0).cast('Grizzly Bears');
+    if (g.state.pending?.kind === 'payMana') g.act(0).payAuto();
+    expect(g.state.stack).toHaveLength(2);
   });
 });

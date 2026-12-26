@@ -6366,6 +6366,8 @@ export type Effect =
    */
   | {
       readonly kind: 'nextSpellModifier';
+      /** "The next spell they cast this turn has cascade" (Bigger on the Inside): the next spell of this target player, not of the controller. */
+      readonly player?: PlayerSelector;
       readonly spells: ObjectFilter;
       readonly lessGeneric?: Amount;
       readonly grants?: 'storm' | 'cascade' | 'undaunted' | 'convoke';

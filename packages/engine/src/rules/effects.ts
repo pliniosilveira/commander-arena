@@ -5435,7 +5435,7 @@ function runEffect(
       return runMayPlay(state, res, effect, ctx);
     case 'nextSpellModifier':
       // Issue 121 (CR 601.2f, 702.40a): "the next instant or sorcery spell you cast this turn costs {X} less / has storm" (rules/next-spell.ts).
-      return runNextSpellModifier(state, res, effect, ctx);
+      return runNextSpellModifier(state, res, effect, ctx, targets);
     case 'playerSpellsCostLess':
       // CR 601.2f, 118.7a, 611.2a: "Until your next turn, ... spells that player casts cost {2} less to cast" (rules/spell-discount.ts).
       return runPlayerSpellsCostLess(state, effect, ctx, targets);

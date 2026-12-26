@@ -2094,6 +2094,8 @@ describe('unmatched abilities', () => {
       'effect.planechase',
       'effect.counter-on-each-convoker',
       'effect.exile-all-but-convoker-types',
+      'effect.player-adds-any-one-color',
+      'effect.their-next-spell-has-cascade',
       'effect.vote-for-nonland-permanent',
       'effect.exile-most-voted',
       'effect.vote-for-graveyard-card',

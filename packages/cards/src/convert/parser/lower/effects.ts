@@ -426,6 +426,7 @@ import { SUSPECT_LOWERINGS } from './suspect';
 import { SUSPEND_GRANT_LOWERINGS } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT } from './tap-for-each-opponent';
 import { THE_TOKEN_LOWERINGS } from './the-token';
+import { THEIR_NEXT_SPELL_LOWERINGS } from './their-next-spell';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
 import { TOKEN_CONTROL_LOWERINGS } from './token-control';
 import { lowerTokenAbilities, tokenRulesText } from './tokens';
@@ -5402,6 +5403,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...NEXT_SPELL_LOWERINGS,
   ...PLANECHASE_LOWERINGS,
   ...CONVOKE_LOWERINGS,
+  ...THEIR_NEXT_SPELL_LOWERINGS,
   ...KENRITH_LOWERINGS,
   ...JUDITH_MANA_LOWERINGS,
   ...PUT_MILLED_LOWERINGS,

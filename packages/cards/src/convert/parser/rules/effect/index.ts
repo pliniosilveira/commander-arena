@@ -570,6 +570,7 @@ import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
 import { THAT_MUCH_MANA_EFFECT_RULES } from './that-much-mana';
 import { THAT_SPELL_EFFECT_RULES } from './that-spell';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
+import { THEIR_NEXT_SPELL_EFFECT_RULES } from './their-next-spell';
 import { THEN_MAY_RETURN_EFFECT_RULES } from './then-may-return';
 import { THRONE_EFFECT_RULES } from './throne';
 import { TIMED_FLASH_COUNTERS_EFFECT_RULES } from './timed-flash-counters';
@@ -2999,6 +3000,7 @@ export const EFFECT_RULES = [
   ...PLANECHASE_EFFECT_RULES,
   EFFECT_CONVOKERS_COUNTER,
   EFFECT_EXILE_ALL_BUT_CONVOKER_TYPES,
+  ...THEIR_NEXT_SPELL_EFFECT_RULES,
   // Council's Judgment: a vote for permanents and the exile of those with the most votes.
   ...VOTE_PERMANENTS_EFFECT_RULES,
   // Seize the Spotlight: each opponent chooses a word, then a reward for each player who chose it.

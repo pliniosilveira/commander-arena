@@ -7,9 +7,15 @@
 import type { Effect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { allocateTimestamp, opponentsOf, patchObject } from '../state/ops';
-import type { ContinuousEffect, GameObject, GameState, ResolutionContext } from '../state/types';
+import type {
+  ChosenTarget,
+  ContinuousEffect,
+  GameObject,
+  GameState,
+  ResolutionContext,
+} from '../state/types';
 import { amountOf } from './amounts';
-import { matchesFilter, type SelectContext } from './select';
+import { matchesFilter, resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
 type NextSpellEffect = ContinuousEffect & {
@@ -26,7 +32,15 @@ export function runNextSpellModifier(
   res: ResolutionContext,
   effect: Extract<Effect, { kind: 'nextSpellModifier' }>,
   ctx: SelectContext,
+  targets: readonly ChosenTarget[] = [],
 ): StepOutcome {
+  // The next spell of a target player (Bigger on the Inside): no such player left (CR 608.2b) means no effect.
+  let seat = res.controller;
+  if (effect.player !== undefined) {
+    const [named] = resolvePlayers(state, effect.player, ctx, targets);
+    if (named === undefined) return done(state);
+    seat = named;
+  }
   const less =
     effect.lessGeneric === undefined
       ? 0
@@ -41,7 +55,7 @@ export function runNextSpellModifier(
     until: 'endOfTurn',
     change: {
       kind: 'nextSpell',
-      seat: res.controller,
+      seat,
       spells: effect.spells,
       lessGeneric: less,
       ...(effect.grants === undefined ? {} : { grants: effect.grants }),
