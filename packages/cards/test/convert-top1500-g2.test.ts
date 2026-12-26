@@ -1,7 +1,7 @@
 // Top 1,500 cards, group 2: the REAL Oracle texts (golden.jsonl) through the grammar with no override, played through applyAction.
 import { readFileSync } from 'node:fs';
 import type { CardDefinition } from '@commander-arena/engine';
-import { validateCard } from '@commander-arena/engine';
+import { applyAction, getLegalActions, validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
@@ -619,5 +619,43 @@ describe("Agatha's Soul Cauldron", () => {
     g.expect.zone('Lightning Bolt', 'exile');
     g.expect.counters('Grizzly Bears', { '+1/+1': 0 });
     g.expect.stack([]);
+  });
+});
+
+describe('what a player is offered with these cards on the battlefield', () => {
+  const names = [
+    'Teferi, Time Raveler',
+    'Chromatic Orrery',
+    'Forge Anew',
+    "Liberator, Urza's Battlethopter",
+    'Marvin, Murderous Mimic',
+    "Agatha's Soul Cauldron",
+  ];
+
+  test('every legal action offered is accepted, turn after turn', () => {
+    const cards = names.map(real);
+    const boots = real('Swiftfoot Boots');
+    const builder = scenario({ seats: 3 }).define(boots);
+    for (const c of cards) builder.define(c);
+    for (const seat of [0, 1, 2] as const) {
+      builder
+        .seat(seat)
+        .battlefield('Island', 'Forest', 'Mountain', 'Grizzly Bears', 'Llanowar Elves')
+        .hand('Lightning Bolt', 'Counterspell', 'Grizzly Bears')
+        .graveyard('Llanowar Elves')
+        .library('Island', 'Forest', 'Mountain', 'Lightning Bolt', 'Island', 'Forest');
+    }
+    builder.seat(0).battlefield(...names, boots.name);
+    let state = builder.at('precombatMain', { active: 0, turn: 4 }).build().state;
+    for (let step = 0; step < 300 && state.pending !== null && state.result === null; step += 1) {
+      const { seat } = state.pending;
+      const actions = getLegalActions(state, seat);
+      const action = actions[(step * 7 + 3) % Math.max(1, actions.length)];
+      if (action === undefined) break;
+      const next = applyAction(state, seat, action);
+      expect(next.ok, `${step}: ${JSON.stringify(action)}`).toBe(true);
+      if (!next.ok) return;
+      state = next.state;
+    }
   });
 });
