@@ -8321,6 +8321,11 @@ export type Effect =
   | {
       readonly kind: 'setTypes';
       readonly objects: ObjectSelector;
+      /**
+       * "Put four +1/+1 counters on each artifact that became a creature this way" (Rise and Shine, CR 608.2c): the objects the selector names as this runs are what `moved` names
+       * afterwards, so a later instruction reads them even when the change made them no longer match (a noncreature artifact that is now a creature).
+       */
+      readonly remember?: true;
       readonly types?: readonly CardType[];
       readonly subtypes?: readonly Subtype[];
       readonly additive?: true;

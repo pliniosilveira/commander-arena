@@ -222,6 +222,9 @@ function checkSetTypes(
   path: string,
   out: AstIssue[],
 ): void {
+  if (e.remember !== undefined && e.remember !== true) {
+    issue(out, `${path}.remember`, 'remember must be true when present');
+  }
   if (e.removeTypes !== undefined) {
     if (
       !Array.isArray(e.removeTypes) ||

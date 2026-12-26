@@ -3,10 +3,11 @@
  * contract as effects.ts: each declares the engine features it needs and is checked before it runs.
  */
 
-import type { Cost } from '@commander-arena/engine';
+import type { Cost, PlayerSelector } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { amountArg, arg, type Effects, eachObject, failure } from './clauses';
 import { lowerCost } from './costs';
+import { playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /** "Tap those creatures" (CR 701.26a): the engine's `tap` of the `triggerSources` of a `combatDamageBatch` trigger. Refused in any other ability. */
@@ -128,12 +129,26 @@ const INCUBATE: Lowering<IrClause, Effects> = {
   id: 'lower.incubate',
   needs: ['effect:createToken', 'token:Incubator', 'effect:addCounters', 'selector:moved'],
   lower(clause, ctx) {
+    // "Its controller incubates X" (Excise the Imperfect, CR 111.2): the player named creates the token.
+    const who = arg(clause, 'player');
+    let controller: PlayerSelector | undefined;
+    if (who !== undefined) {
+      if (who.kind !== 'noun') return failure(clause);
+      const player = playerSelectorOf(who, ctx);
+      if (!player.ok) return player;
+      controller = player.value;
+    }
     const count = amountArg(clause, 'count', ctx);
     if (!count.ok) return count;
     return {
       ok: true,
       value: [
-        { kind: 'createToken', token: { kind: 'preset', preset: 'Incubator' }, count: 1 },
+        {
+          kind: 'createToken',
+          token: { kind: 'preset', preset: 'Incubator' },
+          count: 1,
+          ...(controller === undefined ? {} : { controller }),
+        },
         { kind: 'addCounters', objects: { kind: 'moved' }, counter: '+1/+1', count: count.value },
       ],
       rule: clause.rule,

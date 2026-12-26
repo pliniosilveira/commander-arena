@@ -8063,6 +8063,8 @@ function movesObjects(e: Effect): boolean {
   }
   // D-139: a `createToken` produces objects `moved` names too ("create a token, then attach this to it").
   return (
+    // Rise and Shine: a `setTypes` with `remember` names what it changed ("that became a creature this way").
+    (e?.kind === 'setTypes' && 'remember' in e && e.remember === true) ||
     e?.kind === 'exile' ||
     e?.kind === 'destroy' ||
     e?.kind === 'moveToZone' ||

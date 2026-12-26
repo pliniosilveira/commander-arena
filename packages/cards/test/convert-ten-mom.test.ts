@@ -10,6 +10,12 @@ const GIMBAL = real('Gimbal, Gremlin Prodigy');
 const RIDERS = real('Sandsteppe War Riders');
 const BRIMAZ = real('Brimaz, Blight of Oreskos');
 const THIEF = real('Schema Thief');
+const EXCISE = real('Excise the Imperfect');
+const VECTOR = real('Filigree Vector');
+const RISE = real('Rise and Shine');
+const IDOL = parsed('SYNTHETIC Parsed Idol', 'Artifact', '{T}: You gain 1 life.', {
+  manaCost: '{2}',
+});
 
 const TOKENS = parsed(
   'SYNTHETIC Parsed Hoard',
@@ -33,7 +39,21 @@ const TRINKET = parsed('SYNTHETIC Parsed Trinket', 'Artifact', '{T}: You gain 1 
 const KILL = parsed('SYNTHETIC Parsed Kill', 'Instant', 'Destroy target creature.', {
   manaCost: '{B}',
 });
-const DEFINED = [GIMBAL, RIDERS, BRIMAZ, THIEF, TOKENS, BEAR, PHYRE, TRINKET, KILL];
+const DEFINED = [
+  GIMBAL,
+  RIDERS,
+  BRIMAZ,
+  THIEF,
+  TOKENS,
+  BEAR,
+  PHYRE,
+  TRINKET,
+  KILL,
+  EXCISE,
+  VECTOR,
+  RISE,
+  IDOL,
+];
 
 type Game = ReturnType<ReturnType<typeof table>['build']>;
 const table = (seats = 3) => {
@@ -153,5 +173,88 @@ describe('Schema Thief', () => {
     }
     g.expect.life(2, 37);
     expect(tokens(g, 0)).toHaveLength(1);
+  });
+});
+
+describe('Excise the Imperfect', () => {
+  test("the permanent's controller incubates its mana value, three seats", () => {
+    const g = table()
+      .seat(0)
+      .hand(EXCISE.name)
+      .battlefield('Plains', 'Plains', 'Plains')
+      .seat(2)
+      .battlefield(TRINKET.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(EXCISE.name, { targets: [TRINKET.name], pay: true });
+    g.passAll();
+    g.expect.zone(TRINKET.name, 'exile');
+    expect(tokens(g, 0)).toHaveLength(0);
+    const [egg] = tokens(g, 2);
+    expect(egg?.counters['+1/+1']).toBe(3);
+  });
+});
+
+describe('Filigree Vector', () => {
+  test('a +1/+1 counter on each chosen creature and a charge counter on each chosen artifact', () => {
+    const g = table()
+      .seat(0)
+      .hand(VECTOR.name)
+      .battlefield('Plains', 'Plains', 'Plains', 'Plains')
+      .battlefield(BEAR.name)
+      .seat(1)
+      .battlefield(IDOL.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(VECTOR.name, { pay: true });
+    for (let i = 0; i < 6 && g.state.pending?.kind !== 'targets'; i += 1) g.pass();
+    // Two "any number" slots in one question: each target says its slot.
+    g.choose({
+      kind: 'chooseTargets',
+      targets: [
+        { kind: 'object', id: g.id(BEAR.name), specId: 't1' },
+        { kind: 'object', id: g.id(IDOL.name), specId: 't2' },
+      ],
+    });
+    g.passAll();
+    g.expect.counters(BEAR.name, { '+1/+1': 1 });
+    g.expect.counters(IDOL.name, { charge: 1 });
+  });
+});
+
+describe('Rise and Shine', () => {
+  const start = () =>
+    table()
+      .seat(0)
+      .hand(RISE.name)
+      .battlefield(...Array<string>(6).fill('Island'))
+      .battlefield(IDOL.name, TRINKET.name)
+      .seat(2)
+      .battlefield(IDOL.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the target becomes a 0/0 artifact creature with four counters', () => {
+    const g = start();
+    g.act(0).cast(RISE.name, {
+      targets: [g.find({ name: TRINKET.name })[0]?.id as never],
+      pay: true,
+    });
+    g.passAll();
+    g.expect.counters(TRINKET.name, { '+1/+1': 4 });
+    g.expect.pt(TRINKET.name, 4, 4);
+    g.expect.derived(TRINKET.name, { types: ['artifact', 'creature'] });
+  });
+
+  test('overloaded, each noncreature artifact you control gets them, and no one else', () => {
+    const g = start();
+    g.act(0).cast(RISE.name, { alternative: 'overload', pay: true });
+    g.passAll();
+    g.expect.pt(TRINKET.name, 4, 4);
+    const idols = g.find({ name: IDOL.name, zone: 'battlefield' });
+    const mine = idols.find((o) => o.controller === 0);
+    const theirs = idols.find((o) => o.controller === 2);
+    expect(mine?.counters['+1/+1']).toBe(4);
+    expect(theirs?.counters['+1/+1']).toBeUndefined();
   });
 });
