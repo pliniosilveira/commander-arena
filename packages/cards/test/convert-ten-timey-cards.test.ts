@@ -34,6 +34,7 @@ const FIREPLACE = real('The Girl in the Fireplace');
 const NINTH = real('The Ninth Doctor');
 const WAR = real('The War Doctor');
 const RING = real('Wedding Ring');
+const IDRIS = real('Idris, Soul of the TARDIS');
 
 const BEARS = 'Grizzly Bears';
 const LIBRARY = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -556,6 +557,38 @@ describe('Wedding Ring', () => {
     g.advanceTo('precombatMain', { turn: 5 });
     g.passAll();
     expect(hand()).toBe(before + 1);
+    g.expect.invariants();
+  });
+});
+
+describe('Idris, Soul of the TARDIS', () => {
+  test('has the abilities of the exiled artifact and grows by its mana value', () => {
+    const g = table(IDRIS, MOMENT)
+      .seat(0)
+      .hand(IDRIS.name)
+      .battlefield(MOMENT.name, { label: 'moment' })
+      .battlefield('Island', { count: 2 })
+      .battlefield('Mountain', { count: 1 })
+      .library(...LIBRARY)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(IDRIS.name, { pay: true });
+    g.passAll();
+    g.passAll();
+    const idris = () => g.view(0).battlefield.find((o) => o.name === IDRIS.name);
+    expect(g.object('moment').zone).toBe('exile');
+    // Printed 3/3, and The Moment's mana value is 2.
+    expect(idris()?.power).toBe(5);
+    expect(idris()?.toughness).toBe(5);
+    // The exiled card's upkeep trigger is Idris's: a time counter besides the three of vanishing, less the one vanishing takes.
+    g.advanceTo('upkeep', { turn: 6 });
+    g.passAll();
+    g.passAll();
+    expect(idris()?.counters.time).toBe(3);
     g.expect.invariants();
   });
 });

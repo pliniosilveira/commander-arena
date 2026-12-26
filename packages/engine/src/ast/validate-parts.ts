@@ -5704,15 +5704,8 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
-  // CR 607.2a, 202.3, 604.3 (Living Lore): "the exiled card's mana value": a characteristic-defining ability's amount only.
+  // CR 607.2a, 202.3 (Living Lore's characteristic-defining ability, and Idris's "+X/+X, where X is the exiled card's mana value").
   if (amount?.kind === 'linkedExileManaValue') {
-    if (plain) {
-      issue(
-        out,
-        path,
-        'a linked exile mana value is the amount of a characteristic-defining ability',
-      );
-    }
     return;
   }
   // CR 607.2a, 613.4c (Drach'Nyen): "the exiled card's power": plain (+X/+X) only.

@@ -2069,7 +2069,13 @@ export function staticEffectsOn(
           ...intrinsicManaAbilities(printed.types, printed.subtypes),
         ];
         for (const ability of abilities) {
-          if (ability.kind !== 'activated' && ability.kind !== 'mana') continue;
+          if (
+            ability.kind !== 'activated' &&
+            ability.kind !== 'mana' &&
+            !(mod.triggered === true && ability.kind === 'triggered')
+          ) {
+            continue;
+          }
           grants.push({
             ability: mod.oncePerTurnEach === true ? onceEachTurn(ability, card.id) : ability,
             timestamp: source.object.timestamp,

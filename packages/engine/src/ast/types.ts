@@ -16668,6 +16668,11 @@ export type StaticEffect =
    */
   | {
       readonly kind: 'grantActivatedAbilitiesOfLinkedExile';
+      /**
+       * "has all activated and triggered abilities of the exiled card" (Idris, Soul of the TARDIS; CR 613.1f, 607.2a): the triggered abilities of the cards are given too. Only with
+       * the cards exiled with the permanent (no graveyard, counter or battlefield variant).
+       */
+      readonly triggered?: true;
       readonly subject: StaticSubject;
       readonly from: ObjectFilter;
       /**

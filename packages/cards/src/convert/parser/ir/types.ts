@@ -3640,6 +3640,8 @@ export type IrStaticEffect =
    */
   | {
       readonly kind: 'grantActivatedAbilitiesOfLinkedExile';
+      /** "has all activated and triggered abilities of the exiled card" (Idris, CR 613.1f). */
+      readonly triggered?: true;
       readonly from: IrFilter;
       /** Trazyn the Infinite: the cards are those of the controller's graveyard, not the exiled ones. */
       readonly yourGraveyard?: true;
