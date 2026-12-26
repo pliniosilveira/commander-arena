@@ -377,6 +377,14 @@ describe('Aryel, Knight of Windgrace', () => {
       .battlefield('Serra Angel', { label: 'angel' })
       .build();
 
+  test('only the values of X that leave a target are offered', () => {
+    const g = start();
+    g.act(0).activate(ARYEL.name, { ability: 2, pay: true });
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseX') throw new Error(`pending is ${d?.kind}`);
+    expect(d.values).toEqual([2]);
+  });
+
   test('X is the Knights tapped: only creatures with power X or less can be targeted', () => {
     const g = start();
     g.act(0).activate(ARYEL.name, { ability: 2, pay: true });

@@ -1845,13 +1845,13 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         void _limitMana;
         subject = { ...subject, filter: rest };
       }
-      // "Destroy target creature with power X or less" (Aryel, CR 107.3a, 602.2b): the X the ability announces (its cost taps X permanents), read as the target is chosen; never a
-      // trigger, which announces none, or a sentence that defines X itself.
+      // "Destroy target creature with power X or less" (Aryel, CR 107.3a, 602.2b): the X the ability announces (its cost taps X permanents), read as the target is chosen; only in an activated ability, whose
+      // values of X the engine narrows to those that leave a target; not a spell or a trigger, or a sentence that defines X itself.
       let powerAtMostX = false;
       if (subject.filter.powerAtMostX === true) {
         const blockedPower = missingFeatures(['selector:powerAtMostX']);
         if (blockedPower.length > 0) return failure(noun, blockedPower);
-        if (ctx.triggeredBody || ctx.xIs !== null) return failure(noun, []);
+        if (!ctx.activatedBody || ctx.xIs !== null) return failure(noun, []);
         ctx.usesX = true;
         const { powerAtMostX: _p, ...rest } = subject.filter;
         void _p;
