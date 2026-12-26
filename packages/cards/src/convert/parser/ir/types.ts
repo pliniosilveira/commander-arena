@@ -3619,6 +3619,8 @@ export type IrStaticEffect =
       readonly during?: 'combat';
       /** "Each opponent who attacked with a creature this turn" (Angelic Arbiter, CR 508.1): only those opponents. */
       readonly casters?: 'attackedThisTurn';
+      /** "from anywhere other than their hands" (Drannith Magistrate, CR 601.2a). */
+      readonly fromOutsideOwnHand?: true;
     }
   /** "Each opponent who cast a spell this turn can't attack with creatures." (Angelic Arbiter, CR 101.2, 508.1c). The subject is `you`. */
   | { readonly kind: 'opponentsCantAttack'; readonly who: 'castSpellThisTurn' }
