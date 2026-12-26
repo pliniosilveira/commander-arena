@@ -19,6 +19,8 @@ export const ALTERNATIVE_NAMES: Readonly<Record<NamedAlternative, string>> = {
   overload: 'Overload',
   evoke: 'Evoke',
   dash: 'Dash',
+  // CR 702.185a: exiled at the next end step, then castable again from exile.
+  warp: 'Warp',
   // CR 702.103: cast as an Aura spell that enchants a creature.
   bestow: 'Bestow',
   // CR 702.140a: cast targeting a non-Human creature with the same owner, to merge with it.
@@ -120,6 +122,12 @@ const STACK_BADGES: Readonly<Partial<Record<MarkedAlternative, AlternativeBadge>
     title:
       'Cast for its dash cost. It has haste and returns to its owner’s hand at the beginning of the next end step.',
     fact: 'Cast for its dash cost: haste, returns to its owner’s hand at the next end step',
+  },
+  warp: {
+    text: 'warped',
+    title:
+      'Cast for its warp cost. It is exiled at the beginning of the next end step; its owner may cast it from exile on a later turn.',
+    fact: 'Cast for its warp cost: exiled at the next end step, castable again later',
   },
   bestow: {
     text: 'bestowed',

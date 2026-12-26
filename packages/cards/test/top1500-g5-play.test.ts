@@ -1,0 +1,184 @@
+// The last cards of the top 1,500, group 5: their REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with no override and are played through applyAction.
+// Pins: CR 702.185a (warp), 115.3 (two different target players), 603.4 (the condition of "draw a card if ...").
+import { readFileSync } from 'node:fs';
+import type { CardDefinition, ObjectId, PriorityOption } from '@commander-arena/engine';
+import { checkInvariants, validateCard } from '@commander-arena/engine';
+import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { fromGoldenCard, importCard, parseGolden } from '../src/index';
+import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { syntheticCard } from './convert-helpers';
+
+const GOLDEN = parseGolden(
+  readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
+);
+
+function real(name: string): CardDefinition {
+  const card = GOLDEN.find((c) => c.name === name);
+  if (card === undefined) throw new Error(`${name} is not in the golden corpus`);
+  const imported = importCard(fromGoldenCard(card), undefined, NO_OVERRIDES);
+  expect(imported.support.unparsed, name).toEqual([]);
+  expect(imported.support.reasons, name).toEqual([]);
+  expect(imported.support.status, name).toBe('supported');
+  return imported.definition;
+}
+
+const GLEAM = real('Gleaming Splendor');
+const HALIYA = real('Haliya, Guided by Light');
+const SUNBORN = real('Exalted Sunborn');
+const ARDENT = real('Weftstalker Ardent');
+
+// SYNTHETIC: two tokens, to see them doubled.
+const MUSTER = importCard(
+  syntheticCard({
+    name: 'SYNTHETIC Muster',
+    manaCost: '{1}{W}',
+    typeLine: 'Instant',
+    oracleText: 'Create two 1/1 white Soldier creature tokens.',
+  }),
+  undefined,
+  NO_OVERRIDES,
+).definition;
+
+const CARDS = [GLEAM, HALIYA, SUNBORN, ARDENT, MUSTER];
+const LIBRARY = Array.from({ length: 20 }, () => 'Plains');
+
+function table(
+  configure: (b: ReturnType<typeof scenario>) => ReturnType<typeof scenario>,
+  seats = 3,
+) {
+  let s = scenario({ seats });
+  for (const card of CARDS) s = s.define(card);
+  for (let i = 0; i < seats; i += 1) s = s.seat(i).library(...LIBRARY);
+  return configure(s).at('precombatMain', { active: 0, turn: 3 }).build();
+}
+
+/** Answers ordering prompts and passes until nothing is on the stack. */
+function settle(g: ScenarioGame): void {
+  for (let i = 0; i < 60; i += 1) {
+    const d = g.state.pending;
+    if (d?.kind === 'orderTriggers') g.act(d.seat).orderTriggers(...d.triggers.map((_, n) => n));
+    else if (d?.kind === 'priority' && g.state.stack.length > 0) g.passAll();
+    else return;
+  }
+}
+
+const seat = (g: ScenarioGame, n: number) => {
+  const s = g.state.seats[n];
+  if (s === undefined) throw new Error(`no seat ${n}`);
+  return s;
+};
+const zoneNames = (g: ScenarioGame, ids: readonly ObjectId[]) =>
+  ids.map((id) => {
+    const card = g.state.objects[id]?.card;
+    return card === null || card === undefined
+      ? ''
+      : (g.state.definitions[g.state.cards[card]?.definition ?? '']?.faces[0]?.name ?? '');
+  });
+const onBattlefield = (g: ScenarioGame) => zoneNames(g, g.state.battlefield);
+const castOptions = (g: ScenarioGame): PriorityOption[] => {
+  const d = g.state.pending;
+  return d?.kind === 'priority' ? d.options.filter((o) => o.kind === 'castSpell') : [];
+};
+
+test('the cards are valid', () => {
+  for (const card of CARDS) expect(validateCard(card)).toEqual([]);
+});
+
+describe('Gleaming Splendor', () => {
+  test('two different target players each draw a card', () => {
+    const g = table((b) => b.seat(0).battlefield(GLEAM.name, 'Plains', 'Plains', 'Plains'), 4);
+    g.act(0).activate(GLEAM.name, { targets: [{ player: 2 }, { player: 3 }], pay: true });
+    settle(g);
+    expect([0, 1, 2, 3].map((n) => seat(g, n).hand.length)).toEqual([0, 0, 1, 1]);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('the same player cannot be targeted twice', () => {
+    const g = table((b) => b.seat(0).battlefield(GLEAM.name, 'Plains', 'Plains', 'Plains'));
+    expect(() =>
+      g.act(0).activate(GLEAM.name, { targets: [{ player: 1 }, { player: 1 }], pay: true }),
+    ).toThrow();
+  });
+});
+
+describe('Haliya, Guided by Light', () => {
+  test.each([
+    [3, 1],
+    [2, 0],
+  ])('after %i life gained the end step draws %i', (creatures, drawn) => {
+    const g = table((b) =>
+      b
+        .seat(0)
+        .hand(HALIYA.name)
+        .hand(...Array.from({ length: creatures - 1 }, () => 'Sol Ring'))
+        .battlefield('Plains', 'Plains', 'Plains', 'Plains', 'Plains'),
+    );
+    g.act(0).cast(HALIYA.name, { pay: true });
+    settle(g);
+    for (let i = 0; i < creatures - 1; i += 1) {
+      g.act(0).cast(`Sol Ring[0]`, { pay: true });
+      settle(g);
+    }
+    expect(seat(g, 0).life).toBe(40 + creatures);
+    const before = seat(g, 0).hand.length;
+    g.advanceTo('end');
+    settle(g);
+    expect(seat(g, 0).hand.length).toBe(before + drawn);
+  });
+});
+
+describe('warp (CR 702.185a)', () => {
+  test('cast for the warp cost, exiled at the end step, cast again only in a later turn', () => {
+    const g = table((b) => b.seat(0).hand(ARDENT.name).battlefield('Mountain', 'Sol Ring'));
+    g.act(0).cast(ARDENT.name, { alternative: 'warp', pay: true });
+    settle(g);
+    expect(onBattlefield(g)).toContain(ARDENT.name);
+    g.advanceTo('end');
+    settle(g);
+    expect(onBattlefield(g)).not.toContain(ARDENT.name);
+    expect(zoneNames(g, g.state.exile)).toContain(ARDENT.name);
+    // Not in the turn it was exiled.
+    expect(castOptions(g)).toEqual([]);
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.advanceTo('precombatMain', { turn: 6 });
+    // Its owner's turn again: offered for its own cost, without the warp alternative.
+    const offered = castOptions(g);
+    expect(offered).toHaveLength(1);
+    expect(offered[0]).not.toHaveProperty('alternative');
+  });
+
+  test('the ordinary cast stays on the battlefield', () => {
+    const g = table((b) =>
+      b.seat(0).hand(ARDENT.name).battlefield('Mountain', 'Mountain', 'Mountain'),
+    );
+    g.act(0).cast(ARDENT.name, { pay: true });
+    settle(g);
+    g.advanceTo('end');
+    settle(g);
+    expect(onBattlefield(g)).toContain(ARDENT.name);
+  });
+
+  test('a commander is not warped from the command zone', () => {
+    const g = table((b) => b.seat(0).commander(SUNBORN.name).battlefield('Plains', 'Plains'));
+    expect(castOptions(g)).toEqual([]);
+  });
+
+  test('Weftstalker Ardent damages each opponent as an artifact of its controller enters', () => {
+    const g = table((b) => b.seat(0).hand('Sol Ring').battlefield('Mountain', ARDENT.name), 4);
+    g.act(0).cast('Sol Ring', { pay: true });
+    settle(g);
+    expect([0, 1, 2, 3].map((n) => seat(g, n).life)).toEqual([40, 39, 39, 39]);
+  });
+
+  test('Exalted Sunborn, warped, doubles tokens', () => {
+    const g = table((b) =>
+      b.seat(0).hand(SUNBORN.name, MUSTER.name).battlefield('Plains', 'Plains', 'Plains', 'Plains'),
+    );
+    g.act(0).cast(SUNBORN.name, { alternative: 'warp', pay: true });
+    settle(g);
+    g.act(0).cast(MUSTER.name, { pay: true });
+    settle(g);
+    expect(g.state.battlefield.filter((id) => g.state.objects[id]?.card === null)).toHaveLength(4);
+  });
+});

@@ -4,7 +4,7 @@
 // cannot be paid and the card has an enters ability worth the mana; Dash when the ordinary cast cannot be
 // paid, or in the first main phase when nothing untapped can block the creature. Every cast it makes is one
 // the engine lists (the agent never sends an option the engine did not offer).
-import type { Action, NamedAlternativeKind } from '@commander-arena/engine';
+import type { Action, CardDefinition, NamedAlternativeKind } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { chooseNamedAlternative } from '../src/casual-alt-costs';
@@ -434,5 +434,54 @@ describe('Overload of a counterspell', () => {
     expect(choose([])).toBeUndefined();
     expect(choose([0])).toBeUndefined();
     expect(choose([1])).toBe('overload');
+  });
+});
+
+describe('Warp', () => {
+  const WARPER: CardDefinition = {
+    oracleId: null,
+    support: 'supported',
+    name: 'SYNTHETIC Warp Scout',
+    layout: 'normal',
+    colorIdentity: ['R'],
+    faces: [
+      {
+        name: 'SYNTHETIC Warp Scout',
+        manaCost: ['3', 'R'],
+        supertypes: [],
+        types: ['creature'],
+        subtypes: ['Scout'],
+        colors: ['R'],
+        power: 2,
+        toughness: 2,
+        loyalty: null,
+        defense: null,
+        oracleText: 'Warp {R}',
+        abilities: [],
+        spell: null,
+        alternativeCosts: [{ kind: 'warp', cost: [{ kind: 'mana', symbols: ['R'] }] }],
+      },
+    ],
+  } as unknown as CardDefinition;
+  const board = (lands: number) =>
+    scenario()
+      .define(WARPER)
+      .seat(0)
+      .hand(WARPER.name)
+      .battlefield('Mountain', { count: lands })
+      .build();
+
+  test('only the warp cost payable: warped', async () => {
+    const g = board(1);
+    expect(await answer(g)).toEqual({
+      kind: 'castSpell',
+      object: g.id(WARPER.name),
+      alternative: 'warp',
+    });
+  });
+
+  test('the full cost payable: the ordinary cast', async () => {
+    const g = board(4);
+    expect(await answer(g)).toEqual({ kind: 'castSpell', object: g.id(WARPER.name) });
   });
 });

@@ -353,6 +353,10 @@ export function checkCastFace(
   if (alternatives.some((a) => a?.kind === 'evoke') && !permanent) {
     issue(out, `${path}.alternativeCosts`, 'evoke is on a permanent card (CR 702.74a)');
   }
+  // CR 702.185a: warp exiles the permanent the spell becomes, so it is on a permanent card.
+  if (alternatives.some((a) => a?.kind === 'warp') && !permanent) {
+    issue(out, `${path}.alternativeCosts`, 'warp is on a permanent card (CR 702.185a)');
+  }
   // CR 702.109a: dash gives haste and returns a creature, so it is on a creature card.
   if (alternatives.some((a) => a?.kind === 'dash') && !face.types.includes('creature')) {
     issue(out, `${path}.alternativeCosts`, 'dash is on a creature card (CR 702.109a)');

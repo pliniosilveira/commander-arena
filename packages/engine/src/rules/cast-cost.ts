@@ -216,6 +216,7 @@ export function isNamedAlternative(
     alternative === 'overload' ||
     alternative === 'evoke' ||
     alternative === 'dash' ||
+    alternative === 'warp' ||
     alternative === 'bestow' ||
     alternative === 'mutate' ||
     alternative === 'spectacle' ||
@@ -1620,6 +1621,8 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
   ]) {
     // Madness and miracle are cast only as their ability resolves (CR 702.35a, 702.94a), never from a hand: no cast option, so no cost to show.
     if (!isNamedAlternative(alt.kind) || alt.kind === 'madness' || alt.kind === 'miracle') continue;
+    // CR 702.185a: warp casts the card from the hand only, never a commander from the command zone.
+    if (alt.kind === 'warp' && zone !== 'hand') continue;
     // Where each is cast from: escape from a graveyard, foretell from exile, the others from a hand or a command zone.
     const home =
       alt.kind === 'escape' ||

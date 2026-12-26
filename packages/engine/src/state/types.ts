@@ -4247,6 +4247,8 @@ export type ContinuousChange =
   | {
       readonly kind: 'playPermission';
       readonly seat: SeatId;
+      /** `mayPlay.afterThisTurn` (Warp, CR 702.185a): the turn number the permission was made in; it is usable only in a later turn. */
+      readonly afterTurn?: number;
       /** "You may cast it this turn" (`mayPlay.castOnly`, Lorehold group 1): the card may be cast, not played as a land. */
       readonly castOnly?: true;
       /** "During any turn you attacked with a commander, you may play those cards" (`mayPlay.duringTurnsAttackedWithCommander`, issue 101): usable only in a turn the seat declared a commander as an attacker. */

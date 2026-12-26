@@ -3694,6 +3694,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'overload',
     'evoke',
     'dash',
+    'warp',
     'bestow',
     // CR 702.140: Mutate.
     'mutate',
@@ -6301,6 +6302,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'overload',
   'evoke',
   'dash',
+  'warp',
   'bestow',
   'mutate',
   'spectacle',

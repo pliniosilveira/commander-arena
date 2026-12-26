@@ -57,6 +57,8 @@ const ALTERNATIVES = [
   'overload',
   'evoke',
   'dash',
+  // CR 702.185a: Warp, from the hand.
+  'warp',
   'bestow',
   // CR 702.140a: Mutate.
   'mutate',

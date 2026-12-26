@@ -15,10 +15,11 @@ import { defineRule, family, spanned } from '../registry';
 export const CONDITION_LIFE_GAINED_THIS_TURN = defineRule<IrCondition>({
   id: 'condition.life-gained-this-turn',
   family: 'condition',
-  leading: ['you', 'your'],
+  leading: ['you', "you've", 'you’ve', 'your'],
   cites: ['CR 119.3 (Life)', 'CR 603.4 (Handling Triggered Abilities)', 'CR 102.4 (Players)'],
   examples: [
     'you gained 3 or more life this turn',
+    "you've gained 3 or more life this turn",
     'you gained 4 or more life this turn',
     'you gained five or more life this turn',
     // D-363 (the Hashaton deck, Ob Nixilis): "you gained life this turn" is at least 1 life gained (CR 119.9: a gain of 0 life is no event).
@@ -61,15 +62,14 @@ export const CONDITION_LIFE_GAINED_THIS_TURN = defineRule<IrCondition>({
         pos: gainedAndLost.pos,
       };
     }
-    const bare = pattern(new RegExp(`(?:you|your team) gained life this turn${BOUNDARY}`, 'iu'))(
-      ctx,
-      pos,
-    );
+    const bare = pattern(
+      new RegExp(`(?:you(?:['’]ve)?|your team) gained life this turn${BOUNDARY}`, 'iu'),
+    )(ctx, pos);
     const r = bare.ok
       ? { ...bare, value: 1 }
       : (() => {
           const counted = sequence(
-            pattern(/(?:you|your team) gained /iu),
+            pattern(/(?:you(?:['’]ve)?|your team) gained /iu),
             spanned(satisfy(quantity, (n) => n >= 1)),
             pattern(new RegExp(` or more life this turn${BOUNDARY}`, 'iu')),
           )(ctx, pos);

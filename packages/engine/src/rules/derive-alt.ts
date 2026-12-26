@@ -125,6 +125,29 @@ export const DASH_RETURN_ABILITY: TriggeredAbility = {
 };
 
 /**
+ * CR 702.185a (Warp): "exile the permanent this spell becomes at the beginning of the next end step. Its owner may cast this card after the current turn has ended for as long as it
+ * remains exiled": the delayed triggered ability a resolving warp spell creates. Like Dash's return it is not an ability of the permanent (CR 603.7e).
+ */
+export const WARP_EXILE_ABILITY: TriggeredAbility = {
+  kind: 'triggered',
+  trigger: { kind: 'endStep', whose: 'each' },
+  effect: {
+    kind: 'sequence',
+    effects: [
+      { kind: 'exile', objects: { kind: 'this' } },
+      {
+        kind: 'mayPlay',
+        objects: { kind: 'moved' },
+        castOnly: true,
+        byOwner: true,
+        afterThisTurn: true,
+        lasts: 'whileExiled',
+      },
+    ],
+  },
+};
+
+/**
  * CR 702.152a (Blitz; the rules text was not available to check the number): "When this creature dies, draw a card": an ability of the permanent while `GameObject.alt` says
  * `blitz`, so a copy of the permanent (which has no `alt`, CR 707.2) and a permanent that lost its abilities (CR 613.1f) do not have it.
  */

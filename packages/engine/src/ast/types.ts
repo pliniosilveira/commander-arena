@@ -3833,6 +3833,8 @@ export type NamedAlternativeKind =
   | 'overload'
   | 'evoke'
   | 'dash'
+  // CR 702.185a (Warp): the `cost` (mana only, no X) is paid instead of the mana cost of a permanent spell cast from the hand.
+  | 'warp'
   | 'bestow'
   | 'spectacle'
   | 'freerunning'
@@ -3889,6 +3891,8 @@ export type PermanentAlternativeKind =
  *   permanent has haste as long as its dash cost was paid, and a delayed triggered ability created as
  *   the spell resolves returns it to its owner's hand at the beginning of the next end step (the engine
  *   adds both: `GameObject.alt`, `GameState.delayedTriggers`, `rules/derive-alt.ts`).
+ * - `warp` (CR 702.185a): the `cost` is paid instead of the mana cost of a permanent spell cast from the hand (not the command zone). As the spell resolves a delayed triggered ability
+ *   is created that exiles the permanent at the beginning of the next end step; its owner may then cast the card (paying its cost) from exile after that turn has ended, for as long as it stays there.
  * - `bestow` (CR 702.103, not checked against the rules text): the `cost` is paid instead of the mana cost of a creature spell; the spell is an Aura enchantment
  *   spell, not a creature spell, with "enchant creature" (it targets a creature), and if that target is illegal as it resolves it resolves as a creature instead (CR 702.103e). The
  *   permanent is an Aura enchantment, not a creature, only while it is attached, and a bestow permanent that becomes unattached stays as a creature (CR 702.103f). The engine reads
@@ -6467,6 +6471,10 @@ export type Effect =
        * Not with `castOnly`, and not with the commander form.
        */
       readonly duringTurnsAttackedWithToken?: true;
+      /**
+       * "Its owner may cast this card after the current turn has ended" (Warp, CR 702.185a): the permission cannot be used in the turn in which it was made. Only `true`.
+       */
+      readonly afterThisTurn?: true;
       /** How long the permission lasts. Named `lasts`, not `until`: `exile` has an `until` of another kind, which would make it a discriminant of the union. */
       readonly lasts: PlayUntil;
       /**
