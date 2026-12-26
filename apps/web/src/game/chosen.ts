@@ -222,6 +222,11 @@ export interface ChosenLabel {
 export function chosenLabel(object: Pick<ObjectView, 'chosen'>): ChosenLabel | null {
   const { chosen } = object;
   if (chosen === undefined) return null;
+  // CR 607.2d (Psychic Paper): the card name and creature type an Equipment chose as it became attached.
+  if (chosen.cardName !== undefined && chosen.creatureType !== undefined) {
+    const both = `${chosen.cardName}, ${chosen.creatureType}`;
+    return { short: both, title: `Chosen name and type: ${both}`, heading: 'Chosen name and type' };
+  }
   if (chosen.creatureType !== undefined) {
     return {
       short: chosen.creatureType,

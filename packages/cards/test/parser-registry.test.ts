@@ -429,6 +429,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.you-control-attached': asIs,
   'static.group-then-conditional-also': asIs,
   'static.attached-then-conditional-more': asIs,
+  'static.attached-chosen-name-and-type': asIs,
   'static.group-also-conditional-suffix': asIs,
   // Seht's Tiger (issue 147): the clauses are read inside an enters trigger.
   'effect.you-gain-protection-from-chosen-color': permanent((e) => `When ~ enters, ${e}.`),

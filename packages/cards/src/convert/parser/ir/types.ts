@@ -2473,6 +2473,8 @@ export interface IrChoiceArg extends IrNode {
     | 'eachPlayerOption'
     | 'cardType'
     | 'planeswalkerType'
+    // "choose a creature card name and a creature type" as an Equipment becomes attached (Psychic Paper).
+    | 'cardNameAndType'
     | 'lifePaid'
     // CR 614.12a, 607.2d (Sewer Nemesis, Phyrexian Revoker): "As this creature enters, choose a player" and "choose a nonland card name".
     | 'player'
@@ -3147,6 +3149,8 @@ export type IrRestrictionKind =
   | 'canBlockAnyNumberOfCreatures';
 
 export type IrStaticEffect =
+  // "its name and creature type are the last chosen name and creature type" (Psychic Paper, CR 612.8, 607.2d).
+  | { readonly kind: 'chosenNameAndType' }
   | { readonly kind: 'pt'; readonly power: number; readonly toughness: number }
   /**
    * "gets +1/+1 for each artifact you control", "get -1/-1 for each ..." (stage P20, D-115, CR 611.3a):

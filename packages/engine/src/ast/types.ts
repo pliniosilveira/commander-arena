@@ -14840,9 +14840,11 @@ export type Replacement =
    * attaches it to a permanent it was not attached to (CR 701.3b: attaching it to what it is attached to already does nothing, so nothing is asked), its controller chooses a color
    * (a `chooseOption` decision of purpose `resolvingColor`) before it is attached, and the answer replaces the one it kept before (`GameObject.chosen.color`), which `protection`
    * from `chosenColor` ("the last chosen color") reads. Asked by the effects that attach (`attach`, `attachChosen`: the equip ability, "attach target Equipment you control to ...");
-   * an Equipment that enters attached, or that is attached by an effect that names no attach instruction, is not asked. Only a permanent asks (`validateCard`).
+   * an Equipment that an effect puts onto the battlefield attached is asked before it enters. Only a permanent asks (`validateCard`).
+   * `what` `cardNameAndType` (Psychic Paper): "choose a creature card name and a creature type": a `resolvingCardName` question and then a `creatureType` one, asked at each new
+   * attachment; the answers replace the ones kept before (`GameObject.chosen.cardName` and `.creatureType`), which `nameAndTypeAsChosen` reads ("the last chosen").
    */
-  | { readonly kind: 'asAttachedChoose'; readonly what: 'color' }
+  | { readonly kind: 'asAttachedChoose'; readonly what: 'color' | 'cardNameAndType' }
   /**
    * "As this creature enters, roll X d6" (Neverwinter Hydra, CR 614.12, 706.1, 706.2, 107.3m): as the permanent enters, its controller rolls X dice of `sides` sides, X being the X of the
    * spell it came from (no dice for a permanent that was not cast, CR 107.3g). The dice are rolled one after the other (`dieRolled` events) and the total of the results is what an
@@ -16662,6 +16664,15 @@ export type StaticEffect =
        * loses any names it had, applied with the type-changing effects in timestamp order like the continuous effect `setTypes.name`. Not empty; needs `types` and no `additive`.
        */
       readonly name?: string;
+    }
+  /**
+   * "... its name and creature type are the last chosen name and creature type." (Psychic Paper; CR 612.8, 613.1c, 613.1d, 205.1a, 607.2d): the permanent the Equipment is
+   * attached to (an `attached` subject) has the name the Equipment last chose (layer 3, it loses its other names) and the creature type it last chose (layer 4, which replaces its
+   * creature types; card types and other subtypes stay). Nothing changes while nothing was chosen. Needs `asAttachedChoose` of `cardNameAndType` on the same face.
+   */
+  | {
+      readonly kind: 'nameAndTypeAsChosen';
+      readonly subject: StaticSubject;
     }
   /**
    * "Enchanted creature is a green Elk creature" (D-145, CR 613.1e, 105.3): the subject's colors are replaced by `colors` (an empty list

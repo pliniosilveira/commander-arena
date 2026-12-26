@@ -75,6 +75,11 @@ interface PermanentSpellTypes {
   readonly onlyTypes?: readonly CardType[];
 }
 
+/** "... its name and creature type are the last chosen name and creature type." (Psychic Paper): what the permanent chose as it last became attached. */
+interface ChosenNameAndType {
+  readonly kind: 'chosenNameAndType';
+}
+
 interface ChosenCreatureType {
   readonly kind: 'chosenCreatureType';
   readonly alsoCardsAndSpells: boolean;
@@ -92,7 +97,8 @@ interface TypeSource {
     | AllCreatureTypes
     | OffBattlefieldTypes
     | PermanentSpellTypes
-    | ChosenCreatureType;
+    | ChosenCreatureType
+    | ChosenNameAndType;
   /** "As long as ..." (D-151, Celebration): a condition that reads no characteristic, read each time the effects are looked at (CR 611.3a). */
   readonly condition?: Condition;
   /** The static `animate` this source is the layer 4 part of (CR 613.6): the permanents it applies to are remembered for its parts in layers 6 and 7b. */
@@ -166,6 +172,7 @@ const TYPE_AND_COLOR_KINDS: ReadonlySet<StaticEffect['kind']> = new Set<StaticEf
   'setColors',
   'takeFromLinkedExile',
   'animate',
+  'nameAndTypeAsChosen',
 ]);
 
 /**
@@ -296,6 +303,13 @@ function scan(state: GameState): Index {
             ...(s.supertypes === undefined ? {} : { supertypes: s.supertypes }),
             ...(s.name === undefined ? {} : { name: s.name }),
           },
+          ...condition,
+        });
+      } else if (s.kind === 'nameAndTypeAsChosen') {
+        sources.push({
+          object,
+          subject: s.subject,
+          what: { kind: 'chosenNameAndType' },
           ...condition,
         });
       } else if (s.kind === 'loseTypes') {
@@ -764,6 +778,21 @@ export function groupTypeEffects(
     }
     if (src.what.kind === 'allCreatureTypes') {
       out.push({ ...base, change: { kind: 'setTypes', subtypes: CREATURE_TYPES, additive: true } });
+      continue;
+    }
+    if (src.what.kind === 'chosenNameAndType') {
+      // CR 612.8, 613.1c, 205.1a (Psychic Paper): the name it chose replaces the object's names (layer 3, read with these layer 4 effects by `nameSetBy`), and the creature type it
+      // chose replaces its creature types (layer 4). CR 607.2d: nothing chosen, nothing changes.
+      const { cardName, creatureType } = src.object.chosen ?? {};
+      if (cardName === undefined && creatureType === undefined) continue;
+      out.push({
+        ...base,
+        change: {
+          kind: 'setTypes',
+          ...(creatureType === undefined ? {} : { subtypes: [creatureType] }),
+          ...(cardName === undefined ? {} : { name: cardName }),
+        },
+      });
       continue;
     }
     if (src.what.kind === 'chosenCreatureType') {

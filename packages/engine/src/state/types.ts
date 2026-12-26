@@ -2007,6 +2007,9 @@ export type Instruction =
   | {
       readonly kind: 'chooseColor';
       readonly chosen: string | null;
+      /** Asked as the permanent `forAttach` becomes attached (`rules/attach-as-choose.ts`): `seat` chooses, and the answer goes on the instruction that attaches it. */
+      readonly forAttach?: ObjectId;
+      readonly seat?: SeatId;
     }
   /**
    * `chooseCardName` (CR 201.4, 608.2d, 101.4): `seat` chooses a card name, null until then, asked as a `chooseOption` decision of purpose `resolvingCardName`. The answer is added to
@@ -2018,16 +2021,18 @@ export type Instruction =
       readonly chosen: string | null;
       readonly creature?: true;
       readonly remember?: true;
+      /** As `chooseColor.forAttach` (Psychic Paper). */
+      readonly forAttach?: ObjectId;
     }
   /**
-   * `attachNow` (Sanctuary Blade, CR 701.3): attaches `object` to `host`. With `asked`, the instruction before it was a `chooseColor` the object's own "As this Equipment becomes
-   * attached to a creature, choose a color" (`asAttachedChoose`) asked, and the color chosen becomes the one the object keeps (`GameObject.chosen.color`) if it became attached.
+   * `attachNow` (Sanctuary Blade, CR 701.3): attaches `object` to `host`. `asAttached` holds the answers of the questions before it that the object's own "As this Equipment becomes
+   * attached to a creature, choose ..." (`asAttachedChoose`) asked; they become the choice the object keeps (`GameObject.chosen`) if it became attached.
    */
   | {
       readonly kind: 'attachNow';
       readonly object: ObjectId;
       readonly host: ObjectId;
-      readonly asked: boolean;
+      readonly asAttached?: ChosenValues;
     }
   /**
    * `chooseCounterKind` (Aven Courier, Contractual Safeguard, Crystalline Giant; CR 122.1, 608.2d): the kind of counter picked, null until then; "" when no kind could be chosen. It becomes
@@ -2061,6 +2066,8 @@ export type Instruction =
       readonly permanentType?: true;
       /** The player who chooses (`chooseCreatureType.players`): the controller when absent. Every chooser's answer is added to `ResolutionContext.chosenCreatureTypes`. */
       readonly seat?: SeatId;
+      /** As `chooseColor.forAttach` (Psychic Paper). */
+      readonly forAttach?: ObjectId;
     }
   /**
    * "[Player] ventures into [a dungeon]" (CR 701.49, 309.5; `venture`): `seat` moves their venture marker, enters a dungeon or completes it and enters one again. On a room with two arrows
@@ -3606,6 +3613,8 @@ export type Instruction =
       readonly linkTo?: ObjectId;
       /** The Aura enters attached to this permanent (CR 303.4f, `auraEntry`, D-149). */
       readonly attachTo?: ObjectId;
+      /** What the entering Equipment chose as it becomes attached (`asAttachedChoose`, `rules/attach-as-choose.ts`), kept by the permanent if it enters attached. */
+      readonly asAttached?: ChosenValues;
       /** The permanent enters as an Aura enchantment with only the abilities of this (`moveToZone.asAura`, CR 303.4f, 613.1d, 613.1f): applied as it is made, before it is attached. */
       readonly asAura?: AsAura;
       /** The permanent enters as a creature of this power and toughness besides its other types (`moveToZone.asCreature`, CR 205.1b, 613.1d, 613.4b): applied as it is made. */

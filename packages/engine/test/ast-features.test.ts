@@ -557,6 +557,7 @@ describe('the dimensions', () => {
       'giveChosenCreatureType',
       'giveTypesToCardsOffBattlefield',
       'giveTypesToPermanentSpells',
+      'nameAndTypeAsChosen',
       'grantEncoreToGraveyardCards',
       'grantUnearthToGraveyardCards',
       'grantScavengeToGraveyardCards',

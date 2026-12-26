@@ -742,8 +742,8 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'asAttachedChoose':
-      // CR 607.2d (Sanctuary Blade): only a color is chosen as an Equipment becomes attached.
-      if ((r.what as string) !== 'color') {
+      // CR 607.2d (Sanctuary Blade, Psychic Paper): a color, or a creature card name and a creature type, is chosen as an Equipment becomes attached.
+      if ((r.what as string) !== 'color' && (r.what as string) !== 'cardNameAndType') {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
       }
       break;
@@ -1248,6 +1248,16 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           out,
           `${path}.what`,
           "the permanents are named by what they are: no zone, owner, stackKind or combat, and the controller is 'you' or absent",
+        );
+      }
+      break;
+    case 'nameAndTypeAsChosen':
+      checkStaticSubject(s.subject, `${path}.subject`, out);
+      if ((s.subject as { kind?: unknown } | undefined)?.kind !== 'attached') {
+        issue(
+          out,
+          `${path}.subject`,
+          'the chosen name and type are given to the attached permanent',
         );
       }
       break;

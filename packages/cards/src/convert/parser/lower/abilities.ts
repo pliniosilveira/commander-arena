@@ -1876,13 +1876,15 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       rule: ability.rule,
     };
   }
-  // Sanctuary Blade (CR 701.3, 607.2d): "As ~ becomes attached to a creature, choose a color."
+  // Sanctuary Blade, Psychic Paper (CR 701.3, 607.2d): "As ~ becomes attached to a creature, choose a color." / "... a creature card name and a creature type."
   if (event.verb === 'attachedChoose') {
     const what = event.args.what;
-    if (what?.kind !== 'choiceKind' || what.what !== 'color') return failure(ability);
+    if (what?.kind !== 'choiceKind' || (what.what !== 'color' && what.what !== 'cardNameAndType')) {
+      return failure(ability);
+    }
     const blocked = gate(ability, ['ability:replacement', 'replacement:asAttachedChoose']);
     if (blocked !== null) return blocked;
-    return built({ kind: 'asAttachedChoose', what: 'color' });
+    return built({ kind: 'asAttachedChoose', what: what.what });
   }
   if (event.verb === 'entersChoose') {
     // D-100: "As ~ enters, choose a creature type / a color". On a permanent face only; the engine
@@ -1930,6 +1932,8 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         ? failure(ability)
         : built({ kind: 'asEntersChoose', what: 'cardType', options: [...what.options] });
     }
+    // "a creature card name and a creature type" is asked as an Equipment becomes attached only (`attachedChoose`).
+    if (what.what === 'cardNameAndType') return failure(ability);
     return built({
       kind: 'asEntersChoose',
       what: what.what,

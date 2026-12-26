@@ -3166,6 +3166,7 @@ describe('unmatched abilities', () => {
       'static.group-then-conditional-also',
       'static.group-also-conditional-suffix',
       'static.attached-then-conditional-more',
+      'static.attached-chosen-name-and-type',
       'static.combat-creature-limit-planeswalkers',
       'static.all-able-block-self',
       'static.all-able-block-self-or-enchanted',

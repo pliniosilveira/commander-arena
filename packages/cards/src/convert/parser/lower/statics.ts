@@ -419,6 +419,11 @@ function effectOf(
       // CR 702.122a, 613.1f (Kotori, Pilot Prodigy; Swift Reconfiguration): a Crew ability given to the subject; the engine expands the keyword where it derives the abilities.
       return ok({ kind: 'grantKeyword', subject, keyword: { kind: 'crew', power: effect.power } });
     }
+    case 'chosenNameAndType':
+      // CR 612.8, 607.2d (Psychic Paper): only the permanent the Equipment is attached to is given its chosen name and type.
+      return subject.kind === 'attached'
+        ? ok({ kind: 'nameAndTypeAsChosen', subject })
+        : failure(at);
     case 'grantUmbraArmor': {
       // CR 702.89a, 613.1f (Umbra Mystic): the engine's `grantAbility` of a replacement `umbraArmor` to a group of Auras; `validateCard` holds the subject to Auras.
       return ok({
@@ -1035,6 +1040,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeyword', 'keyword:ward'];
     case 'grantUmbraArmor':
       return ['static:grantAbility', 'replacement:umbraArmor'];
+    case 'chosenNameAndType':
+      return ['static:nameAndTypeAsChosen'];
     case 'grantProtection':
       return ['static:grantKeyword', 'keyword:protection'];
     case 'grantQuoted':
