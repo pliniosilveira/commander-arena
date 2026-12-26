@@ -17214,8 +17214,13 @@ export type StaticEffect =
   /**
    * "Creatures entering don't cause abilities to trigger." (Hushwing Gryff, Torpor Orb; CR 603.2, 603.6a, 604.1): while the permanent has the ability, no ability triggers on the entering
    * of a permanent `filter` matches, as it is on the battlefield (`rules/enter-silence.ts`), whoever controls the ability or the permanent. Replacement effects are not stopped. No condition.
+   * With `abilitiesOfOpponents` (Elesh Norn, Mother of Machines) only the abilities of permanents that opponents of this permanent's controller control do not trigger.
    */
-  | { readonly kind: 'entersDontTrigger'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'entersDontTrigger';
+      readonly filter: ObjectFilter;
+      readonly abilitiesOfOpponents?: true;
+    }
   /**
    * "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23, 614.1a, 604.1): while the permanent has the
    * ability, a search of a library by an opponent of its controller finds only among the top `count` cards of that library (the library is shuffled afterwards as the search says). Read from

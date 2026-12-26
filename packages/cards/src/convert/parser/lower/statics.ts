@@ -1290,6 +1290,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'damageAsThoughWither':
       return ['static:damageAsThoughWither'];
     case 'creaturesEnteringDontTrigger':
+    case 'permanentsEnteringDontTriggerOpponents':
       return ['static:entersDontTrigger'];
     case 'damageNoLifeLoss':
       return ['static:damageNoLifeLoss'];

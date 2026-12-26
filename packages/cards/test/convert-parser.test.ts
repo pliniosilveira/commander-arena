@@ -3382,6 +3382,7 @@ describe('unmatched abilities', () => {
       'static.skip-your-draw-step',
       'static.radiation-gains-life',
       'static.creatures-entering-dont-trigger',
+      'static.permanents-entering-dont-trigger-opponents',
       'static.opponent-search-top-only',
       'static.players-cant-gain-life',
       'static.damage-cant-be-prevented',

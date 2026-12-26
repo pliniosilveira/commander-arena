@@ -1430,6 +1430,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.damage-cant-be-prevented': asIs,
   'static.all-damage-as-though-wither': asIs,
   'static.creatures-entering-dont-trigger': asIs,
+  'static.permanents-entering-dont-trigger-opponents': asIs,
   // Phyrexian Revoker: the line stands alone.
   'static.activated-abilities-of-chosen-name': asIs,
   'static.players-cant-activate-loyalty-abilities': asIs,

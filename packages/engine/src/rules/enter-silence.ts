@@ -3,10 +3,12 @@
  * whose event is a permanent entering (`entersBattlefield`, `entersBatch`, `landfall`, whoever controls the ability) does not see the entering of a permanent the filter matches. The
  * permanent is looked at as it is on the battlefield, with the continuous effects (a noncreature artifact animated as it enters counts), and replacement effects and "as ... enters"
  * are not abilities that trigger. A permanent that has the ability applies to the entries that happen while it is on the battlefield: with those entering at the same time as it
- * (itself included), and not to one that entered before it did.
+ * (itself included), and not to one that entered before it did. With `abilitiesOfOpponents` ("Permanents entering don't
+ * cause abilities of permanents your opponents control to trigger") the ability stops only the abilities of permanents an opponent of its controller controls; who
+ * controls the permanent that enters does not matter, and abilities that are not of a permanent (of a card in a graveyard, an emblem) trigger as usual.
  */
 import type { StaticEffect } from '../ast/types';
-import type { ObjectId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
@@ -30,12 +32,16 @@ function sameTime(events: readonly GameEvent[], index: number): Set<ObjectId> {
   return out;
 }
 
-/** Whether the entering of `entering`, the event `events[index]`, causes no ability to trigger. */
+/**
+ * Whether the entering of `entering`, the event `events[index]`, causes no ability to trigger. `abilityOf` is the controller of the permanent whose ability is asked about
+ * (absent for an ability that is not of a permanent): a static with `abilitiesOfOpponents` stops only the abilities of permanents its controller's opponents control.
+ */
 export function entryDoesNotTrigger(
   state: GameState,
   entering: ObjectId,
   events: readonly GameEvent[],
   index: number,
+  abilityOf?: SeatId,
 ): boolean {
   // The permanents that left after this entry were there for it (CR 603.6a, 603.10a): their abilities as they last were.
   const departed = events.slice(index + 1).flatMap((e) => {
@@ -77,6 +83,8 @@ export function entryDoesNotTrigger(
         (a) =>
           a.kind === 'static' &&
           a.static.kind === KIND &&
+          ((a.static as EntersDontTrigger).abilitiesOfOpponents !== true ||
+            (abilityOf !== undefined && abilityOf !== source.controller)) &&
           matchesFilter(state, object, (a.static as EntersDontTrigger).filter, {
             controller: source.controller,
             source: source.id,
