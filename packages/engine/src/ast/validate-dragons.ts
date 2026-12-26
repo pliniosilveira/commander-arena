@@ -1951,6 +1951,9 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
       issue(out, `${path}`, 'exiling two cards is a "may" and the copy lasts for good');
     }
   }
+  if (r.keepsOwnAbilities !== undefined && r.keepsOwnAbilities !== true) {
+    issue(out, `${path}.keepsOwnAbilities`, 'keepsOwnAbilities is true when present');
+  }
   if (r.keepName !== undefined && r.keepName !== true) {
     issue(out, `${path}.keepName`, 'keepName is true when present');
   }

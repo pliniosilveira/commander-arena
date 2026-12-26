@@ -448,6 +448,7 @@ describe('unmatched abilities', () => {
       'replacement.enters-as-copy-impostor',
       'replacement.enters-as-copy-except-triggered',
       'replacement.enters-as-copy-except-triggered-controlled',
+      'replacement.enters-as-copy-keeps-own-abilities',
       'replacement.enters-or-turned-up-as-copy',
       'replacement.enters-as-copy-except-type-activated-quoted',
       'replacement.enters-as-copy-except-activated-quoted',

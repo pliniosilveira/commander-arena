@@ -15242,6 +15242,11 @@ export type Replacement =
       readonly duration: Duration;
       readonly gains?: readonly Keyword[];
       /**
+       * "..., except it has ~'s other abilities" (Sakashima of a Thousand Faces, CR 707.9a, 707.9b): the copy also has every ability the entering permanent has itself but
+       * this one, as part of its copiable values.
+       */
+      readonly keepsOwnAbilities?: true;
+      /**
        * "..., except it enters with X additional +1/+1 counters on it" (CR 707.9b, 614.12, 107.3m, 122.6): the permanent that enters as the copy also enters with this many
        * counters of the kind, the X of the spell it came from (0 when it was not cast). Counters are not copied (CR 707.2), so they come from the exception, and only
        * when the copy is made. Only on a card whose mana cost has an {X}.

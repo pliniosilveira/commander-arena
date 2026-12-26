@@ -361,11 +361,11 @@ function givenName(name: string): string | undefined {
 }
 
 /**
- * "<Name> of <Title>": a legendary creature named for a person and the place or thing it is of, which Oracle text shortens to the first word ("When Sharae enters": Sharae of Numbing
+ * "<Name> of <Title>" (also "of the" and "of a": Sakashima of a Thousand Faces): a legendary creature named for a person and what it is of, which Oracle text shortens to the first word ("When Sharae enters": Sharae of Numbing
  * Depths, D-515). The title starts with a capital (a "of the" is a place of the plane, not a name: "Liliana of the Veil"), and the word is no possessive and no type of permanent.
  */
 function creatureOfName(name: string): string | undefined {
-  const m = /^(\p{Lu}[\p{L}'’-]{2,}) of (the )?\p{Lu}/u.exec(name);
+  const m = /^(\p{Lu}[\p{L}'’-]{2,}) of (the |a )?\p{Lu}/u.exec(name);
   const first = m?.[1];
   if (first === undefined || /['’]s$/u.test(first) || NOT_A_GIVEN_NAME.has(first)) return undefined;
   // "Ureni of the Unwritten" is "Ureni" (a legendary creature), but "of the" after a planeswalker type is a place of the plane ("Gideon of the Trials", "Liliana of the Veil"): that

@@ -477,3 +477,61 @@ describe('Kambal (CR 603.2c, 608.2h, 707.2)', () => {
     expect(tokensOf(g, 0)).toHaveLength(2);
   });
 });
+
+const SAKASHIMA = real('Sakashima of a Thousand Faces');
+
+describe('Sakashima of a Thousand Faces (CR 614.12, 707.2, 707.9a, 704.5j)', () => {
+  function sakashima(seats: 3 | 4, mine: string[]) {
+    let b = scenario({ seats }).define(SAKASHIMA.definition).define(HERO).define(BEAR);
+    b = b
+      .seat(0)
+      .library(...FILLER)
+      .hand(SAKASHIMA.definition.name)
+      .battlefield('Island', 'Island', 'Island', 'Island', ...mine);
+    b = b
+      .seat(1)
+      .library(...FILLER)
+      .battlefield(BEAR.name);
+    b = b.seat(2).library(...FILLER);
+    if (seats === 4) b = b.seat(3).library(...FILLER);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  }
+  const onBattlefield = (g: ReturnType<typeof sakashima>) =>
+    g.state.battlefield.filter((id) => g.state.objects[id]?.controller === 0).length;
+
+  test('read', () => {
+    expect(SAKASHIMA.support.status).toBe('supported');
+    expect(validateCard(SAKASHIMA.definition)).toEqual([]);
+  });
+
+  test.each([3, 4] as const)(
+    '%i seats: a copy of your legendary creature, and both stay with no legend rule',
+    (seats) => {
+      const g = sakashima(seats, [HERO.name]);
+      g.act(0).cast(SAKASHIMA.definition.name, { pay: true });
+      g.passAll();
+      const pending = g.state.pending;
+      // Only the creature you control may be copied.
+      expect(pending).toMatchObject({ kind: 'choosePermanent', seat: 0, min: 0 });
+      expect((pending as { legal: readonly unknown[] }).legal).toHaveLength(1);
+      g.act(0).choosePermanents(HERO.name);
+      g.passAll();
+      // Two permanents named Quiet Hero, both legendary, and the four Islands.
+      expect(onBattlefield(g)).toBe(6);
+      const copies = g.state.battlefield.filter(
+        (id) => g.state.objects[id]?.controller === 0 && g.state.objects[id]?.card !== null,
+      );
+      expect(copies).toHaveLength(6);
+      // The copy has Sakashima's partner besides what it copied (CR 707.9a).
+      g.expect.derived(`${HERO.name}[1]`, { keywords: ['partner'], supertypes: ['legendary'] });
+    },
+  );
+
+  test('with no other creature of yours it enters as itself', () => {
+    const g = sakashima(3, []);
+    g.act(0).cast(SAKASHIMA.definition.name, { pay: true });
+    g.passAll();
+    g.expect.zone(SAKASHIMA.definition.name, 'battlefield');
+    g.expect.derived(SAKASHIMA.definition.name, { keywords: ['partner'] });
+  });
+});

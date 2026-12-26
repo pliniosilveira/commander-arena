@@ -1960,6 +1960,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.setTypes === undefined ? [] : (['ability:copyEntersSetsTypes'] as const)),
       ...(event.args.addStatic === undefined ? [] : (['ability:copyEntersAddsStatics'] as const)),
       ...(event.args.tapped === undefined ? [] : (['ability:copyEntersTapped'] as const)),
+      ...(event.args.keepOwn === undefined ? [] : (['ability:copyEntersKeepsOwn'] as const)),
       ...(event.args.manaSpentLimit === undefined
         ? []
         : (['ability:copyEntersManaSpent', 'selector:manaValueAtMost'] as const)),
@@ -2156,6 +2157,9 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         ? { addTypes: addedTypes.cardTypes as CardType[] }
         : {}),
       ...(gains.length > 0 ? { gains } : {}),
+      ...(event.args.keepOwn?.kind === 'flag' && event.args.keepOwn.value
+        ? { keepsOwnAbilities: true as const }
+        : {}),
       ...(exceptTypes?.kind === 'typeList' ? { addSubtypes: [...exceptTypes.subtypes] } : {}),
       ...(setTypesList?.kind === 'typeList' && setTypesList.cardTypes !== undefined
         ? {
