@@ -36,8 +36,8 @@ import {
 } from './combat';
 import {
   attackCandidates,
-  blockNeedsOf,
   blockCandidates,
+  blockNeedsOf,
   exactlyOneBlocker,
   minBlockersOf,
   mustAttackWithOne,

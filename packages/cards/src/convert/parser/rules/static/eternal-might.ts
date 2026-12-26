@@ -2,7 +2,16 @@
  * Static rules of the Eternal Might deck (issue 104): "Creatures you control are every creature type. The same is true for creature spells you control and creature
  * cards you own that aren't on the battlefield." (Maskwood Nexus, CR 205.3m, 613.1d, 604.3).
  */
-import { choice, fail, literal, map, type Parser, pattern, quiet, sequence } from '../../combinators';
+import {
+  choice,
+  fail,
+  literal,
+  map,
+  type Parser,
+  pattern,
+  quiet,
+  sequence,
+} from '../../combinators';
 import type { IrCost, IrNoun, IrStatic } from '../../ir/types';
 import { CARD_TYPES, typeWords } from '../noun/phrases';
 import { defineRule, family } from '../registry';

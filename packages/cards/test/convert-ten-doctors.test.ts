@@ -106,7 +106,12 @@ describe('Ace, Fearless Rebel', () => {
 describe("Bessie, the Doctor's Roadster", () => {
   test('another legendary creature can’t be blocked this turn', () => {
     const s = table(BESSIE, THIRD);
-    s.seat(0).battlefield("Bessie, the Doctor's Roadster", 'The Third Doctor', BEARS, 'Giant Spider');
+    s.seat(0).battlefield(
+      "Bessie, the Doctor's Roadster",
+      'The Third Doctor',
+      BEARS,
+      'Giant Spider',
+    );
     s.seat(1).battlefield('Llanowar Elves');
     const g = s.at('precombatMain').build();
     g.act(0).activate("Bessie, the Doctor's Roadster");
@@ -134,7 +139,9 @@ describe('The Third Doctor', () => {
     const g = s.at('precombatMain').build();
     g.act(0).cast('The Third Doctor', { pay: true });
     g.passAll();
-    g.act(0).chooseOption(g.state.pending?.kind === 'chooseOption' ? (g.state.pending.options[2] ?? '') : '');
+    g.act(0).chooseOption(
+      g.state.pending?.kind === 'chooseOption' ? (g.state.pending.options[2] ?? '') : '',
+    );
     g.passAll();
     expect(names(g)).toContain('Treasure');
     g.expect.pt('The Third Doctor', 3, 3);
@@ -157,9 +164,7 @@ describe('Banish to Another Universe', () => {
 
   test('a permanent that is not historic does not reduce the cost', () => {
     const s = table(BANISH);
-    s.seat(0)
-      .hand('Banish to Another Universe')
-      .battlefield(BEARS, 'Plains', 'Plains', 'Plains');
+    s.seat(0).hand('Banish to Another Universe').battlefield(BEARS, 'Plains', 'Plains', 'Plains');
     const g = s.at('precombatMain').build();
     expect(() => g.act(0).cast('Banish to Another Universe', { pay: true })).toThrow();
   });
@@ -168,9 +173,7 @@ describe('Banish to Another Universe', () => {
 describe('Gallifrey Council Chamber', () => {
   test('its colored mana pays for a Time Lord spell and no other', () => {
     const s = table(COUNCIL, THIRD);
-    s.seat(0)
-      .hand('The Third Doctor', BEARS)
-      .battlefield('Gallifrey Council Chamber', 'Island');
+    s.seat(0).hand('The Third Doctor', BEARS).battlefield('Gallifrey Council Chamber', 'Island');
     const g = s.at('precombatMain').build();
     // The {G} can only come from the Chamber, whose colored mana is for Time Lords and Aliens.
     expect(() => g.act(0).cast(BEARS, { pay: true })).toThrow();
@@ -230,7 +233,9 @@ describe('The Five Doctors', () => {
 describe('Vrestin, Menoptra Leader', () => {
   test('puts a counter on each Insect that attacked, and on no other attacker', () => {
     const s = table(VRESTIN);
-    s.seat(0).battlefield('Vrestin, Menoptra Leader', { counters: { '+1/+1': 2 } }).battlefield(BEARS);
+    s.seat(0)
+      .battlefield('Vrestin, Menoptra Leader', { counters: { '+1/+1': 2 } })
+      .battlefield(BEARS);
     const g = s.at('precombatMain').build();
     g.advanceTo('declareAttackers');
     g.act(0).attack(['Vrestin, Menoptra Leader', BEARS], { player: 1 });
@@ -244,13 +249,12 @@ describe('Twice Upon a Time', () => {
   const lands = Array.from({ length: 6 }, () => 'Island');
   test('can be cast only with two or more Doctors, and takes an extra turn', () => {
     const one = table(TWICE, THIRD);
-    one.seat(0)
+    one
+      .seat(0)
       .hand('Twice Upon a Time // Unlikely Meeting')
       .battlefield('The Third Doctor', ...lands);
     const g1 = one.at('precombatMain').build();
-    expect(() =>
-      g1.act(0).cast('Twice Upon a Time // Unlikely Meeting', { pay: true }),
-    ).toThrow();
+    expect(() => g1.act(0).cast('Twice Upon a Time // Unlikely Meeting', { pay: true })).toThrow();
 
     const two = table(TWICE, THIRD, SPARE);
     two
@@ -269,9 +273,7 @@ describe('Twice Upon a Time', () => {
 describe('Jo Grant', () => {
   test('historic cards in hand can be cycled, other cards cannot, and cycling puts a counter on her', () => {
     const s = table(JO, THIRD);
-    s.seat(0)
-      .hand('The Third Doctor', BEARS)
-      .battlefield('Jo Grant', 'Plains', 'Plains', 'Plains');
+    s.seat(0).hand('The Third Doctor', BEARS).battlefield('Jo Grant', 'Plains', 'Plains', 'Plains');
     const g = s.at('precombatMain').build();
     expect(() => g.act(0).activate(BEARS)).toThrow();
     g.act(0).activate('The Third Doctor', { pay: true });
@@ -302,9 +304,9 @@ describe('The Fifth Doctor', () => {
       (id) => (g.state.objects[id]?.counters?.['+1/+1'] ?? 0) > 0,
     );
     // Only the Doctor, who did not attack and was not cast this turn.
-    expect(counted.map((id) => getView(g.state, 0).battlefield.find((o) => o.id === id)?.name)).toEqual(
-      ['The Fifth Doctor'],
-    );
+    expect(
+      counted.map((id) => getView(g.state, 0).battlefield.find((o) => o.id === id)?.name),
+    ).toEqual(['The Fifth Doctor']);
     g.expect.tapped('The Fifth Doctor', false);
   });
 });
@@ -335,7 +337,9 @@ describe("Ace's Baseball Bat", () => {
 
   test('attacking: first strike, +3/+0 and a Dalek must block when one can', () => {
     const s = table(BAT, dalek);
-    s.seat(0).battlefield(BEARS, { label: 'bears' }).battlefield("Ace's Baseball Bat", { attachedTo: 'bears' });
+    s.seat(0)
+      .battlefield(BEARS, { label: 'bears' })
+      .battlefield("Ace's Baseball Bat", { attachedTo: 'bears' });
     s.seat(1).battlefield('SYNTHETIC Dalek', 'Llanowar Elves');
     const g = s.at('precombatMain').build();
     g.advanceTo('declareAttackers');
@@ -350,7 +354,9 @@ describe("Ace's Baseball Bat", () => {
 
   test('with no Dalek nothing is required', () => {
     const s = table(BAT);
-    s.seat(0).battlefield(BEARS, { label: 'bears' }).battlefield("Ace's Baseball Bat", { attachedTo: 'bears' });
+    s.seat(0)
+      .battlefield(BEARS, { label: 'bears' })
+      .battlefield("Ace's Baseball Bat", { attachedTo: 'bears' });
     s.seat(1).battlefield('Llanowar Elves');
     const g = s.at('precombatMain').build();
     g.advanceTo('declareAttackers');

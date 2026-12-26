@@ -2232,12 +2232,12 @@ function lowerThoseGroup(
             e.objects.filter.notAttackedThisTurn === true
           ? e.objects
           : e.kind === 'gainControl' && e.objects.kind === 'target'
-          ? e.objects
-          : // Call for Aid (CR 611.2c, 400.7j): the permanents a group `gainControl` took are "those creatures": the engine's `moved`, as the filter of the group (the creatures the other player
-            // controls) no longer names them once they are controlled by you.
-            e.kind === 'gainControl' && e.objects.kind === 'each'
-            ? ({ kind: 'moved' } as const)
-            : null,
+            ? e.objects
+            : // Call for Aid (CR 611.2c, 400.7j): the permanents a group `gainControl` took are "those creatures": the engine's `moved`, as the filter of the group (the creatures the other player
+              // controls) no longer names them once they are controlled by you.
+              e.kind === 'gainControl' && e.objects.kind === 'each'
+              ? ({ kind: 'moved' } as const)
+              : null,
   );
   // Champions from Beyond (CR 508.1): with no instruction before it, "those creatures" of an attack batch trigger are the creatures the attack declared.
   if (before === undefined && ctx.attackBatchThose) {

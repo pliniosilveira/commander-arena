@@ -197,7 +197,9 @@ function completeRequiredBlocks(
     d.candidates.length === 0 ||
     (!d.attackers.some(
       (a) =>
-        a.mustBeBlocked === true || a.mustBeBlockedByAll === true || a.mustBeBlockedBy !== undefined,
+        a.mustBeBlocked === true ||
+        a.mustBeBlockedByAll === true ||
+        a.mustBeBlockedBy !== undefined,
     ) &&
       !d.candidates.some((c) => c.mustBlock === true || c.mustBlockAttackers !== undefined))
   ) {

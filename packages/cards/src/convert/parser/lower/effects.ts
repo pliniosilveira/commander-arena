@@ -3,7 +3,7 @@
  * understands more than the engine runs; `needs` is what turns the difference into a precise
  * "recognised, not runnable" diagnostic (D-063, D-068).
  */
-import { GUESS_ARTIFACTS_CAST } from './guess-hand-card';
+
 import type {
   Ability,
   Amount,
@@ -257,6 +257,7 @@ import { GRAVEYARD_CHOICE_LOWERINGS } from './graveyard-choice';
 import { GRAVEYARD_COPY_LOWERINGS } from './graveyard-copy';
 import { GRAVEYARD_GREATEST_LOWERINGS } from './graveyard-greatest';
 import { GROUP_BECOMES_COPY_LOWERINGS } from './group-becomes-copy';
+import { GUESS_ARTIFACTS_CAST } from './guess-hand-card';
 import { GUFF_LOWERINGS } from './guff';
 import { GUIDED_NATURE_LOWERINGS } from './guided-nature';
 import { GYCAST_LOWERINGS } from './gycast';

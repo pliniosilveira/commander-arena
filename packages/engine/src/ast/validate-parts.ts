@@ -13591,7 +13591,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (
           typeof ex !== 'object' ||
           ex === null ||
-          (ex.setPt === undefined && ex.addSubtypes === undefined && ex.notLegendary === undefined) ||
+          (ex.setPt === undefined &&
+            ex.addSubtypes === undefined &&
+            ex.notLegendary === undefined) ||
           e.count !== undefined ||
           e.forEach !== undefined ||
           e.copier !== undefined ||

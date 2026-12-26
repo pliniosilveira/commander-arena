@@ -704,7 +704,8 @@ export function lowerAngelStatic(
         if (subject.det !== 'self' || effects.length !== 1) return failure(ability);
         // Twice Upon a Time (CR 601.3): the condition of "only if"; `cantCastThis` while it does not hold.
         if (effect.onlyIf !== undefined) {
-          if (effect.turns !== undefined || effect.onlyDuring !== undefined) return failure(ability);
+          if (effect.turns !== undefined || effect.onlyDuring !== undefined)
+            return failure(ability);
           const blockedIf = missingFeatures([
             'ability:static',
             'static:cantCastThis',

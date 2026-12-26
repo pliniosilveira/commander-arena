@@ -17,9 +17,7 @@ import { matchesFilter } from './select';
 
 /** Whether `obj`, a card in a library, is the top card of the library of `seat`, and a permanent `seat` controls lets them play it as a land. */
 export function libraryLandPermission(state: GameState, seat: SeatId, obj: GameObject): boolean {
-  return (
-    unlimitedLibraryLand(state, seat, obj) || libraryLandOnceUse(state, seat, obj) !== null
-  );
+  return unlimitedLibraryLand(state, seat, obj) || libraryLandOnceUse(state, seat, obj) !== null;
 }
 
 /** The unused once-each-turn permission (`playFromLibraryTopOnceEachTurn`) that lets `seat` play `obj`, the top card of their library, as a land, or null. */

@@ -264,7 +264,11 @@ export const STATIC_GROUP_ENTERS_AS_CREATURE = defineRule<IrStatic>({
   id: 'static.group-enters-as-creature',
   family: 'static',
   leading: ['as'],
-  cites: ['CR 614.1c (Replacement Effects)', 'CR 614.12 (Replacement Effects)', 'CR 613.2a (Interaction of Continuous Effects)'],
+  cites: [
+    'CR 614.1c (Replacement Effects)',
+    'CR 614.12 (Replacement Effects)',
+    'CR 613.2a (Interaction of Continuous Effects)',
+  ],
   examples: [
     'As a historic permanent you control enters, it becomes a 7/7 Dinosaur creature in addition to its other types.',
   ],

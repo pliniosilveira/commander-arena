@@ -41,7 +41,11 @@ export const GUESS_ARTIFACTS_CAST: Lowering<IrClause, Effects> = {
         kind: 'sequence',
         effects: [
           { kind: 'castFree', objects: card, fromHand: true },
-          { kind: 'conditional', condition: { kind: 'not', term: { kind: 'didPrevious' } }, effect: clue },
+          {
+            kind: 'conditional',
+            condition: { kind: 'not', term: { kind: 'didPrevious' } },
+            effect: clue,
+          },
         ],
       },
       else: clue,

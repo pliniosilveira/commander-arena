@@ -5,7 +5,7 @@
  * Zones (CR 400): each seat owns library, hand, graveyard and command zone; battlefield, stack
  * and exile are shared. Every list holds ObjectIds. Library lists are ordered top first.
  */
-import type { LibraryOnceUse } from '../rules/library-once';
+
 import type {
   Ability,
   Condition,
@@ -42,6 +42,7 @@ import type {
 import type { CardId, ObjectId, SeatId } from '../ids';
 import type { ManaColor, ManaObject, ManaRestriction } from '../mana/types';
 import type { RngState } from '../rng/types';
+import type { LibraryOnceUse } from '../rules/library-once';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
 import type { PendingDecision } from './decisions';
