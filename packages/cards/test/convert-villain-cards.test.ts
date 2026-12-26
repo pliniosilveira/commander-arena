@@ -1,7 +1,7 @@
 // The villainous choice and Cyberman cards of the Masters of Evil group (CR 701.55, 708). The REAL Oracle texts (the golden corpus's golden.jsonl) go through the grammar with
 // no override and are played at tables of three seats.
 import { readFileSync } from 'node:fs';
-import type { CardDefinition } from '@commander-arena/engine';
+import type { CardDefinition, ObjectId } from '@commander-arena/engine';
 import { getView, validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
@@ -39,9 +39,7 @@ const NAMES = [
   'The Cyber-Controller',
 ] as const;
 
-const CARDS = new Map(
-  [...NAMES, 'Solemn Simulacrum'].map((name) => [name, real(name)]),
-);
+const CARDS = new Map([...NAMES, 'Solemn Simulacrum'].map((name) => [name, real(name)]));
 
 const LIBRARY = ['Grizzly Bears', 'Plains', 'Lightning Bolt', 'Plains', 'Plains', 'Plains'];
 const BEARS = 'Grizzly Bears';
@@ -65,14 +63,14 @@ const table = (seats = 3) => {
 };
 
 type G = ReturnType<ReturnType<typeof scenario>['build']>;
-const nameOf = (g: G, id: string) =>
+const nameOf = (g: G, id: ObjectId) =>
   getView(g.state, 0).battlefield.find((o) => o.id === id)?.name;
 const tokens = (g: G) => g.state.battlefield.filter((id) => g.state.objects[id]?.token !== null);
 const faceDown = (g: G) =>
   g.state.battlefield.filter((id) => g.state.objects[id]?.faceDown !== undefined);
 const life = (g: G, seat: number) => g.state.seats[seat]?.life;
 const handSize = (g: G, seat: number) => g.state.seats[seat]?.hand.length;
-const asked = (g: G) => (g.state.pending.kind === 'chooseOption' ? g.state.pending : undefined);
+const asked = (g: G) => (g.state.pending?.kind === 'chooseOption' ? g.state.pending : undefined);
 /** Answers the choice on top with the option whose words start with `start`, for the seat asked. */
 const answer = (g: G, seat: number, start: string) => {
   const pending = asked(g);
@@ -117,9 +115,7 @@ describe('The Dalek Emperor and Davros', () => {
 
   test('Davros asks only the opponents who lost 3 life', () => {
     const s = table();
-    s.seat(0)
-      .hand('Lightning Bolt')
-      .battlefield('Davros, Dalek Creator', 'Mountain');
+    s.seat(0).hand('Lightning Bolt').battlefield('Davros, Dalek Creator', 'Mountain');
     s.seat(1).hand(BEARS);
     const g = s.at('precombatMain').build();
     g.act(0).cast('Lightning Bolt', { pay: true, targets: [{ player: 1 }] });
@@ -180,7 +176,7 @@ describe("Great Intelligence's Plan and The Valeyard", () => {
     cast(g, "Great Intelligence's Plan", { targets: [{ player: 1 }] });
     answer(g, 1, 'They discard');
     answer(g, 1, 'They discard');
-    expect(g.state.pending.kind).not.toBe('chooseOption');
+    expect(g.state.pending?.kind).not.toBe('chooseOption');
   });
 });
 
@@ -221,7 +217,7 @@ describe('Hunted by The Family', () => {
     g.passAll();
     g.expect.pt('Giant Spider', 1, 1);
     expect(tokens(g)).toHaveLength(1);
-    expect(g.state.objects[tokens(g)[0] as string]?.controller).toBe(0);
+    expect(g.state.objects[tokens(g)[0] as ObjectId]?.controller).toBe(0);
   });
 });
 
@@ -235,9 +231,9 @@ describe("The Master, Gallifrey's End", () => {
     const g = s.at('precombatMain').build();
     g.act(0).cast('Lightning Bolt', { pay: true, targets: ['Solemn Simulacrum'] });
     g.passAll();
-    if (g.state.pending.kind === 'orderTriggers') g.act(0).orderTriggers(0, 1);
+    if (g.state.pending?.kind === 'orderTriggers') g.act(0).orderTriggers(0, 1);
     g.passAll();
-    while (g.state.pending.kind === 'confirmOptional') {
+    while (g.state.pending?.kind === 'confirmOptional') {
       g.act(0).accept();
       g.passAll();
     }
@@ -283,7 +279,7 @@ describe('Midnight Crusader Shuttle', () => {
     answer(g, 1, 'You gain control');
     g.act(0).choosePermanents({ name: 'Serra Angel', seat: 1 });
     g.passAll();
-    const angel = g.state.battlefield.find((id) => nameOf(g, id) === 'Serra Angel') as string;
+    const angel = g.state.battlefield.find((id) => nameOf(g, id) === 'Serra Angel') as ObjectId;
     expect(g.state.objects[angel]?.tapped).toBe(true);
     expect(g.state.combat?.attackers.map((a) => a.object)).toContain(angel);
   });
@@ -372,7 +368,9 @@ describe('Cyber cards', () => {
 
   test('Death in Heaven returns the creature cards it exiled', () => {
     const s = table();
-    s.seat(0).hand('Death in Heaven').battlefield(...LANDS);
+    s.seat(0)
+      .hand('Death in Heaven')
+      .battlefield(...LANDS);
     const g = s.at('precombatMain').build();
     g.act(0).cast('Death in Heaven', { pay: true });
     g.passAll();
@@ -388,6 +386,6 @@ describe('Cyber cards', () => {
       }
     }
     expect(faceDown(g)).toHaveLength(1);
-    expect(g.state.objects[faceDown(g)[0] as string]?.owner).toBe(1);
+    expect(g.state.objects[faceDown(g)[0] as ObjectId]?.owner).toBe(1);
   });
 });

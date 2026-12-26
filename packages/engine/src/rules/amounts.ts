@@ -153,7 +153,10 @@ export function historyCount(
   if (amount.kind === 'diedThisTurn' && amount.stat === 'power') {
     return Math.max(
       0,
-      matching.reduce((sum, e) => sum + ('power' in e && typeof e.power === 'number' ? e.power : 0), 0),
+      matching.reduce(
+        (sum, e) => sum + ('power' in e && typeof e.power === 'number' ? e.power : 0),
+        0,
+      ),
     );
   }
   return matching.length;

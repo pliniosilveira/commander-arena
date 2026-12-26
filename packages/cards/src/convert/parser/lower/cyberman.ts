@@ -4,7 +4,7 @@
 import type { Effect, ObjectSelector } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, eachObject, failure } from './clauses';
-import { objectSelectorOf, playerSelectorOf } from './nouns';
+import { playerSelectorOf } from './nouns';
 import type { Lowering, LowerResult } from './types';
 
 const ok = (clause: IrClause, value: readonly Effect[]): LowerResult<Effects> => ({

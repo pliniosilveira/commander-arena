@@ -9,7 +9,6 @@
  */
 
 import type { Action, ChooseOptionDecision, GameView, ObjectView } from '@commander-arena/engine';
-import { chooseVillainous } from './casual-villainous';
 import { chooseCardType } from './casual-card-type';
 import {
   chooseCardNameOption,
@@ -33,6 +32,7 @@ import { chooseSuccessionDirection } from './casual-succession';
 import { chooseTwoColors } from './casual-two-colors';
 import { chooseTwoPlayers, drainsOtherChosenPlayer } from './casual-two-players';
 import { isLand, ownCommandZone, ownHand } from './casual-view';
+import { chooseVillainous } from './casual-villainous';
 import { chooseColorWord, chooseVote } from './casual-vote';
 import { chooseWalkerType } from './casual-walker-type';
 import { chooseDrawOrder } from './draw-order';

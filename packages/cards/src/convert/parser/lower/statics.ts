@@ -1312,6 +1312,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:surveilLookAdditional'];
     case 'extraVote':
       return ['static:extraVote'];
+    case 'extraVillainousChoice':
+      return ['static:extraVillainousChoice'];
     case 'playSurveiledFromGraveyard':
       return ['static:playSurveiledFromGraveyard'];
     case 'playFromGraveyardYourTurn':

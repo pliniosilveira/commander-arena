@@ -152,6 +152,7 @@ import { COUNTER_KIND_CHOICE_LOWERINGS } from './counter-kind-choice';
 import { COUNTER_KINDS_LOWERINGS } from './counter-kinds';
 import { counterYourChoiceLowerings } from './counter-your-choice';
 import { CREATURES_SHARE_KEYWORDS } from './creatures-share-keywords';
+import { CYBERMAN_LOWERINGS } from './cyberman';
 import { DACK_LOWERINGS } from './dack';
 import { DAMAGE_BATCH_LOWERINGS } from './damage-batch';
 import { DAMAGE_COUNT_OF_PLAYER_LOWERINGS } from './damage-count-of-player';
@@ -299,8 +300,6 @@ import { LOREHOLD_G2_LOWERINGS } from './lorehold-g2';
 import { MAESTROS_G3_LOWERINGS } from './maestros-g3';
 import { MANA_THAT_PLAYER_LOWERINGS } from './mana-that-player';
 import { MANIFEST_COUNTERS_LOWERINGS } from './manifest-counters';
-import { VILLAINOUS_LOWERINGS } from './villainous';
-import { CYBERMAN_LOWERINGS } from './cyberman';
 import { MANIFEST_DREAD_LOWERINGS } from './manifest-dread';
 import { MARDU_SURGE_LOWERINGS } from './mardu-surge';
 import { MAY_PLAY_THIS_WAY_FREE_LOWERINGS } from './may-play-this-way-free';
@@ -445,6 +444,7 @@ import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
 import { VAULT_112_LOWERINGS } from './vault-112';
 import { VEHICLE_ANIMATE_LOWERINGS } from './vehicle-animate';
 import { VELOCI_B_LOWERINGS } from './veloci-b';
+import { villainousLowerings } from './villainous';
 import { VOTE_CREATURE_OR_DRAW_LOWERINGS } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
@@ -5143,7 +5143,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PREVENT_DAMAGE_COUNTERS,
   ATTACH,
   ...DINOSAUR_LOWERINGS,
-  ...VILLAINOUS_LOWERINGS,
+  ...villainousLowerings((clause, ctx) => lowerClause(clause, ctx)),
   ...CYBERMAN_LOWERINGS,
   // Quandrix Unlimited deck, group G: "Distribute X +1/+1 counters among any number of target creatures you control".
   ...QUANDRIX_G_LOWERINGS,

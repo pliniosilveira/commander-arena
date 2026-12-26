@@ -42,7 +42,10 @@ function rule(
     id,
     family: 'effect',
     leading: [leading],
-    cites: ['CR 708.2 (Face-Down Spells and Permanents)', 'CR 708.3 (Face-Down Spells and Permanents)'],
+    cites: [
+      'CR 708.2 (Face-Down Spells and Permanents)',
+      'CR 708.3 (Face-Down Spells and Permanents)',
+    ],
     examples,
     rejects,
     parse: (ctx, pos) => {
@@ -95,7 +98,9 @@ export const EFFECT_PUT_TOP_CYBERMEN = rule(
   [
     "put the top two cards of that player's library onto the battlefield face down under your control. They're 2/2 Cyberman artifact creatures",
   ],
-  ["put the top two cards of that player's library onto the battlefield face down under your control"],
+  [
+    "put the top two cards of that player's library onto the battlefield face down under your control",
+  ],
 );
 
 export const EFFECT_PUT_MILLED_CYBERMEN = rule(
@@ -121,11 +126,7 @@ export const EFFECT_PUT_EXILED_CYBERMEN = rule(
   'put',
   'putExiledCybermen',
   map(
-    sequence(
-      pattern(/put all creature cards exiled with ~ /i),
-      pattern(FACE_DOWN),
-      pattern(MANY),
-    ),
+    sequence(pattern(/put all creature cards exiled with ~ /i), pattern(FACE_DOWN), pattern(MANY)),
     () => ({}),
   ),
   [

@@ -5,17 +5,20 @@
 import type { Effect, InlineChoice, ObjectSelector, PlayerSelector } from '@commander-arena/engine';
 import type { IrClause, IrVillain, IrVillainAct } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
-import { lowerClause } from './effects';
 import { objectSelectorOf, playerSelectorOf } from './nouns';
-import type { LowerContext, LowerResult, Lowering } from './types';
+import type { LowerContext, Lowering, LowerResult } from './types';
 
 const CHOSEN: PlayerSelector = { kind: 'chosenPlayer' };
 const PICK = 'villain';
 const PICKED: ObjectSelector = { kind: 'chosen', id: PICK };
 const MOVED: ObjectSelector = { kind: 'moved' };
 
+/** How another clause is lowered (`lowerClause`, passed in: `effects.ts` imports this file). */
+type LowerOne = (clause: IrClause, ctx: LowerContext) => LowerResult<Effects>;
+
 /** The effects of one option, in order. */
 function effectsOf(
+  lowerOne: LowerOne,
   act: IrVillainAct,
   clause: IrClause,
   ctx: LowerContext,
@@ -35,7 +38,7 @@ function effectsOf(
     case 'createToken': {
       const made: Effect[] = [];
       for (const inner of act.clauses) {
-        const lowered = lowerClause(inner, ctx);
+        const lowered = lowerOne(inner, ctx);
         if (!lowered.ok) return lowered;
         made.push(...lowered.value);
       }
@@ -164,13 +167,14 @@ function effectsOf(
 }
 
 function optionsOf(
+  lowerOne: LowerOne,
   villain: IrVillain,
   clause: IrClause,
   ctx: LowerContext,
 ): LowerResult<readonly InlineChoice[]> {
   const options: InlineChoice[] = [];
   for (const option of villain.options) {
-    const made = effectsOf(option.act, clause, ctx);
+    const made = effectsOf(lowerOne, option.act, clause, ctx);
     if (!made.ok) return made;
     const [first] = made.value;
     if (first === undefined) return failure(clause);
@@ -183,7 +187,7 @@ function optionsOf(
   return { ok: true, value: options, rule: clause.rule };
 }
 
-const VILLAINOUS_CHOICE: Lowering<IrClause, Effects> = {
+const villainousChoice = (lowerOne: LowerOne): Lowering<IrClause, Effects> => ({
   head: 'villain',
   id: 'lower.villainous-choice',
   needs: ['effect:villainousChoice'],
@@ -232,7 +236,7 @@ const VILLAINOUS_CHOICE: Lowering<IrClause, Effects> = {
       if (!seats.ok) return seats;
       players = seats.value;
     }
-    const options = optionsOf(villain, clause, ctx);
+    const options = optionsOf(lowerOne, villain, clause, ctx);
     if (!options.ok) return options;
     const effect: Effect = {
       kind: 'villainousChoice',
@@ -242,6 +246,6 @@ const VILLAINOUS_CHOICE: Lowering<IrClause, Effects> = {
     };
     return { ok: true, value: [...before, effect], rule: clause.rule };
   },
-};
+});
 
-export const VILLAINOUS_LOWERINGS = [VILLAINOUS_CHOICE];
+export const villainousLowerings = (lowerOne: LowerOne) => [villainousChoice(lowerOne)];

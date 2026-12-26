@@ -91,8 +91,7 @@ describe('putting cards onto the battlefield face down (CR 708.3)', () => {
       .library(...FILLER)
       .hand(HARVEST)
       .battlefield('Island');
-    b.seat(1)
-      .library('Grizzly Bears', 'Lightning Bolt', 'Plains');
+    b.seat(1).library('Grizzly Bears', 'Lightning Bolt', 'Plains');
     b.seat(2).library(...FILLER);
     const g = b.at('precombatMain').build();
     g.act(0).cast(HARVEST, { pay: true, targets: [{ player: 1 }] });

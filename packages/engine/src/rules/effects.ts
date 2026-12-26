@@ -79,7 +79,6 @@ import { bakeChosenKind, bakeChosenRemoval, runChooseCounterKind } from './choos
 import { runChooseEach } from './choose-each';
 import { runChooseNumber } from './choose-number';
 import { runChooseOne } from './choose-one';
-import { runVillainFace, runVillainousChoice } from './villainous';
 import { askBeforeEffect, opponentOf, runChooseOpponent } from './choose-opponent';
 import { ownedCardNames } from './chosen';
 import { newClash, runClash } from './clash';
@@ -338,6 +337,7 @@ import { reverseTurnOrder } from './turn-order';
 import { runTurnUpAttach } from './turn-up-attach';
 import { runTurnUpCopy } from './turn-up-copy';
 import { untapPermanent } from './untap';
+import { runVillainFace, runVillainousChoice } from './villainous';
 import { runVote } from './vote';
 import { winTheGame } from './win-game';
 import { moveObject } from './zones';
@@ -434,8 +434,8 @@ export function runInstruction(
                   Math.max(...all.map((other) => getSeat(state, other).life)),
               )
           : instruction.among === 'player'
-          ? alive // "choose a player at random" (Wildfire Devils): any player still in the game, the controller too
-          : alive.filter((seat) => getSeat(state, seat).life === top);
+            ? alive // "choose a player at random" (Wildfire Devils): any player still in the game, the controller too
+            : alive.filter((seat) => getSeat(state, seat).life === top);
     // No opponent qualifies: nobody is chosen and the instruction is over (what reads "that player" reads nobody).
     if (candidates.length === 0) return done(state);
     const [only] = candidates;

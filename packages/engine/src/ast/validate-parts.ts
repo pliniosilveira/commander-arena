@@ -4936,7 +4936,10 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       if (!isOneOf(a.controller, ['you', 'any'])) {
         issue(out, `${path}.controller`, 'history controller is you or any');
       }
-      if ('stat' in a && (a.kind !== 'diedThisTurn' || a.stat !== 'power' || a.leftBattlefield === true)) {
+      if (
+        'stat' in a &&
+        (a.kind !== 'diedThisTurn' || a.stat !== 'power' || a.leftBattlefield === true)
+      ) {
         issue(out, `${path}.stat`, "stat is 'power', not with leftBattlefield");
       }
       if (a.token !== undefined && typeof a.token !== 'boolean') {
@@ -17236,7 +17239,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'villainousChoice': {
       // CR 701.55a, 701.55d: the facing players, or the objects whose controllers face it, and two offered instructions.
       if ((e.players === undefined) === (e.forEach === undefined)) {
-        issue(out, path, 'a villainous choice names the players, or the objects, not both or neither');
+        issue(
+          out,
+          path,
+          'a villainous choice names the players, or the objects, not both or neither',
+        );
       }
       if (e.players !== undefined) checkPlayerSelector(e.players, `${path}.players`, scope, out);
       if (e.forEach !== undefined) checkObjectSelector(e.forEach, `${path}.forEach`, scope, out);

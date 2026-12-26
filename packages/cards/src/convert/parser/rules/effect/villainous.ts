@@ -2,26 +2,30 @@
  * "[Player] faces a villainous choice — [option], or [option]" (CR 701.55a): the header names who faces the choice, the two options are each a wording of
  * the list below. The lowering is in `lower/villainous.ts`, which writes the engine's `villainousChoice`.
  */
-import {
-  choice,
-  map,
-  type Parser,
-  pattern,
-  sequence,
-} from '../../combinators';
+import { choice, map, type Parser, pattern, sequence } from '../../combinators';
 import type { IrNoun, IrVillain, IrVillainAct } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
 const ID = 'effect.villainous-choice';
 
-const NUMBERS: Readonly<Record<string, number>> = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
+const NUMBERS: Readonly<Record<string, number>> = {
+  a: 1,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+};
 
 const act = (re: RegExp, build: (m: RegExpExecArray) => IrVillainAct): Parser<IrVillainAct> =>
   map(pattern(re), build);
 
 const createTokenAct: Parser<IrVillainAct> = map(
-  sequence(pattern(/you (?=create )/i), family<Clauses>('effect', { only: ['effect.create-token'] })),
+  sequence(
+    pattern(/you (?=create )/i),
+    family<Clauses>('effect', { only: ['effect.create-token'] }),
+  ),
   ([, clauses]) => ({ kind: 'createToken', clauses }),
 );
 
@@ -34,10 +38,13 @@ const OPTION: Parser<IrVillainAct> = choice<IrVillainAct>(
   })),
   createTokenAct,
   act(/you draw a card/i, () => ({ kind: 'youDraw' })),
-  act(/(?:that player|they) discards? (a|one|two|three|four|five) cards?(?![\p{L}\p{N}])/iu, (m) => ({
-    kind: 'theyDiscard',
-    count: NUMBERS[(m[1] ?? 'a').toLowerCase()] ?? 1,
-  })),
+  act(
+    /(?:that player|they) discards? (a|one|two|three|four|five) cards?(?![\p{L}\p{N}])/iu,
+    (m) => ({
+      kind: 'theyDiscard',
+      count: NUMBERS[(m[1] ?? 'a').toLowerCase()] ?? 1,
+    }),
+  ),
   act(
     /that opponent discards all the cards in their hand, then draws that many cards minus one/i,
     () => ({ kind: 'discardHandDrawLess' }),
@@ -89,7 +96,9 @@ type Header = Pick<IrVillain, 'lostAtLeast' | 'perTarget' | 'chooseMostLife'> & 
 
 const HEADER: Parser<Header> = choice<Header>(
   map(
-    pattern(/(?:then )?each opponent who lost (\d+) or more life this turn faces a villainous choice — /i),
+    pattern(
+      /(?:then )?each opponent who lost (\d+) or more life this turn faces a villainous choice — /i,
+    ),
     (m) => ({ lostAtLeast: Number(m[1]) }),
   ),
   map(
