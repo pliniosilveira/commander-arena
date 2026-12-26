@@ -495,6 +495,8 @@ describe('the dimensions', () => {
       // Enhanced Surveillance: "You may look at an additional two cards each time you surveil."
       'surveilLookAdditional',
       'extraVote',
+      // CR 701.55c (The Valeyard): a villainous choice is faced an additional time.
+      'extraVillainousChoice',
       'castFromTopOfLibrary',
       'playFromGraveyardOnceEachTurn',
       // Eye of Duskmantle: play lands and cast spells from among the cards you surveilled this turn, for life.
