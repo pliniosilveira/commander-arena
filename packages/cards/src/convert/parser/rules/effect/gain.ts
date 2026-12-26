@@ -35,10 +35,10 @@ import type {
 import { FOR_EACH_TAIL } from '../amount/scaled';
 import { KEYWORD_WORD, KEYWORD_WORDS, keywordWordsOf } from '../keyword/list';
 import { PROTECTION_COLORS } from '../keyword/protection';
+import { CREATURE_TYPES } from '../noun/creature-types';
 import { defineRule, family, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
 import { type Clauses, makeClause } from './operands';
-import { CREATURE_TYPES } from '../noun/creature-types';
 import { GAIN_SUBJECTS, PLURAL_STARTS, ptChange } from './pump';
 
 interface GainParts {

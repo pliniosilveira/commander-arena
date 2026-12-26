@@ -19,9 +19,17 @@ function probe(): CardDefinition {
         ...face,
         name,
         manaCost: ['1'],
-        typeLine: { ...face.typeLine, types: ['sorcery'], subtypes: [] },
+        types: ['sorcery'],
+        subtypes: [],
+        power: null,
+        toughness: null,
         abilities: [],
-        spell: { effect: { kind: 'addChosenCounters', objects: { kind: 'each', filter: { zone: 'battlefield' } } } },
+        spell: {
+          effect: {
+            kind: 'addChosenCounters',
+            objects: { kind: 'each', filter: { zone: 'battlefield' } },
+          },
+        },
       },
     ],
   } as CardDefinition;

@@ -259,11 +259,7 @@ const ONE_CREATURE = [
   'noun.attached-permanent',
 ] as const;
 /** The creature fought: a target, or (Grothama, All-Devouring) the permanent that grants the ability the fight is in. Hivespine Wolverine (CR 111.1): a target creature token. */
-const AGAINST = [
-  'noun.target-permanent',
-  'noun.granter',
-  'noun.target-creature-token',
-] as const;
+const AGAINST = ['noun.target-permanent', 'noun.granter', 'noun.target-creature-token'] as const;
 
 /** The creature fought: one named ("another target creature named Fenric") is read first, since the permanent rule reads it up to the name. */
 const AGAINST_NOUN = choice(

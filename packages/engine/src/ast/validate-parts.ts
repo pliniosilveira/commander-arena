@@ -11493,7 +11493,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (e.controller === undefined) {
           issue(out, `${path}.count`, 'destroyedCreaturesOfAffected needs the players who create');
         } else if (!(scope.thisWay ?? []).includes('destroyedCreaturesOfAffected')) {
-          issue(out, `${path}.count`, 'destroyedCreaturesOfAffected needs a destroy effect before it');
+          issue(
+            out,
+            `${path}.count`,
+            'destroyedCreaturesOfAffected needs a destroy effect before it',
+          );
         }
       } else {
         checkAmount(e.count, `${path}.count`, scope, out);
@@ -13032,7 +13036,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.anySource !== undefined) {
         // The Sea Devils (CR 603.7, 603.3d): the delayed ability is validated as the triggered ability it becomes, with its own targets.
         if (e.anySource !== true || e.to !== undefined || e.filter?.zone !== undefined) {
-          issue(out, `${path}.anySource`, 'anySource is true, with no `to` and no zone in the filter');
+          issue(
+            out,
+            `${path}.anySource`,
+            'anySource is true, with no `to` and no zone in the filter',
+          );
           break;
         }
         scope.checkAbility(

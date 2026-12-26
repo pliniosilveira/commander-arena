@@ -4,7 +4,6 @@
  * permanent phrase), the player nouns and "any target" first because they cannot be permanents.
  */
 
-import { NOUN_TARGET_NAMED } from './target-named';
 import {
   choice,
   fail,
@@ -37,9 +36,9 @@ import { CHOOSE_NOUN_RULES, NOUN_UP_TO_GRAVEYARD_CARDS, NOUN_UP_TO_ONE_PERMANENT
 import { CHOSEN_BY_PLAYER_NOUN_RULES } from './chosen-by-player';
 import { COLOR_CHOICE_NOUN_RULES } from './color-choice';
 import {
+  NOUN_EACH_DESTROYED_CREATURE_CONTROLLER,
   NOUN_EACH_EXILED_CONTROLLER,
   NOUN_EACH_GRAVEYARDED_CONTROLLER,
-  NOUN_EACH_DESTROYED_CREATURE_CONTROLLER,
   NOUN_ITS_CONTROLLER,
   NOUN_ITS_CONTROLLER_OR_THAT_PLAYER,
   NOUN_ITS_OWNER,
@@ -148,6 +147,7 @@ import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stac
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { EXCEPT_FOR_SUBTYPES, withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
+import { NOUN_TARGET_NAMED } from './target-named';
 import { TEN_MASTERS_NOUN_RULES } from './ten-masters';
 import { THAT_MANY_GRAVEYARD_NOUN_RULES } from './that-many-graveyard';
 import { fromThatPlayersGraveyard } from './that-players-graveyard';

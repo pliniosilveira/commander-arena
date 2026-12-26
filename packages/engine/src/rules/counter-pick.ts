@@ -105,8 +105,7 @@ export function runCounterPick(
   res: ResolutionContext,
   ins: CounterPick,
 ): StepOutcome {
-  const finish = (): StepOutcome =>
-    ins.mode === 'add' ? putChosen(state, ins) : finishTaking();
+  const finish = (): StepOutcome => (ins.mode === 'add' ? putChosen(state, ins) : finishTaking());
   const finishTaking = (): StepOutcome => ({
     ...done(state),
     // CR 608.2c: "the number of counters removed this way" and "if you do" read what was taken (a move takes one and puts it on: that is not a removal count).
@@ -120,7 +119,9 @@ export function runCounterPick(
   const picks = counterPickOptions(state, ins);
   if (picks.length === 0) return finish();
   const mayStop =
-    ins.mode === 'add' || (ins.mode === 'remove' && ins.required !== true) || ins.anyNumber === true;
+    ins.mode === 'add' ||
+    (ins.mode === 'remove' && ins.required !== true) ||
+    ins.anyNumber === true;
   if (ins.chosen === null) {
     // A move takes exactly one counter: with only one that can go, there is nothing to ask.
     const only = !mayStop && picks.length === 1 ? picks[0] : undefined;

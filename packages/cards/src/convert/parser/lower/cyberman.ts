@@ -53,7 +53,9 @@ const RETURN_CYBERMAN: Lowering<IrClause, Effects> = {
       ctx,
       // CR 400.7: after a death it is the card in the graveyard (D-230), not the permanent the trigger is about.
       (objects): Effect => ({
-        ...(enter(objects.kind === 'triggerSubject' ? { kind: 'triggerCard' } : objects) as MoveToZone),
+        ...(enter(
+          objects.kind === 'triggerSubject' ? { kind: 'triggerCard' } : objects,
+        ) as MoveToZone),
         tapped: true,
       }),
       'objects',

@@ -39,7 +39,6 @@ const plain: CardDefinition = (() => {
     subtypes: ['Saga'],
     colors: ['W'],
     colorIdentity: ['W'],
-  colorIdentity: ['W'],
     oracleText: 'SYNTHETIC',
     abilities: [1, 2, 3].map((n) => ({
       kind: 'triggered' as const,

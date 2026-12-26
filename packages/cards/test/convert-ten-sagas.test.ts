@@ -6,8 +6,8 @@ import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
-import { syntheticCard } from './convert-helpers';
 import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { syntheticCard } from './convert-helpers';
 
 const GOLDEN = parseGolden(
   readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
@@ -75,9 +75,9 @@ describe('Ian Chesterton with Barbara Wright', () => {
     g.passAll();
     // The copy resolves first (CR 405.5) and asks; it is a token Saga.
     g.act(0).chooseOption('2');
-    expect(
-      g.state.battlefield.filter((id) => g.state.objects[id]?.token).length,
-    ).toBeGreaterThan(0);
+    expect(g.state.battlefield.filter((id) => g.state.objects[id]?.token).length).toBeGreaterThan(
+      0,
+    );
     g.passAll();
     g.act(0).chooseOption('1');
     g.passAll();
@@ -117,7 +117,11 @@ function synthetic(oracleText: string, name: string, typeLine: string): CardDefi
 describe('Romana II', () => {
   const ROMANA = real('Romana II');
   test('copies a token that entered this turn, tapped', () => {
-    const maker = synthetic('Create a 1/1 white Soldier creature token.', 'SYNTHETIC Muster', 'Sorcery');
+    const maker = synthetic(
+      'Create a 1/1 white Soldier creature token.',
+      'SYNTHETIC Muster',
+      'Sorcery',
+    );
     let s = scenario().define(ROMANA).define(maker);
     s = s.seat(1).library(...LIBRARY);
     const g = s
@@ -130,9 +134,7 @@ describe('Romana II', () => {
     g.passAll();
     g.act(0).activate(ROMANA.name, { targets: ['Soldier'], pay: true });
     g.passAll();
-    const tokens = g.state.battlefield
-      .map((id) => g.state.objects[id])
-      .filter((o) => o?.token);
+    const tokens = g.state.battlefield.map((id) => g.state.objects[id]).filter((o) => o?.token);
     expect(tokens).toHaveLength(2);
     expect(tokens.filter((o) => o?.tapped)).toHaveLength(1);
   });
@@ -143,7 +145,11 @@ describe('Reverse the Polarity', () => {
   const game = () => {
     let s = scenario({ seats: 3 }).define(POLARITY);
     for (const seat of [1, 2] as const) {
-      s = s.seat(seat).library(...LIBRARY).hand('Lightning Bolt').battlefield('Mountain');
+      s = s
+        .seat(seat)
+        .library(...LIBRARY)
+        .hand('Lightning Bolt')
+        .battlefield('Mountain');
     }
     return s
       .seat(0)
@@ -181,17 +187,27 @@ describe('Time Lord Regeneration', () => {
   const ROMANA = real('Romana II');
   test('the Time Lord that dies this turn brings the next Time Lord card onto the battlefield', () => {
     let s = scenario().define(REGENERATION).define(ROMANA);
-    s = s.seat(1).library(...LIBRARY).hand('Lightning Bolt').battlefield('Mountain');
+    s = s
+      .seat(1)
+      .library(...LIBRARY)
+      .hand('Lightning Bolt')
+      .battlefield('Mountain');
     const g = s
       .seat(0)
       .hand(REGENERATION.name)
       .library('Grizzly Bears', ROMANA.name, 'Plains')
       .battlefield(ROMANA.name, 'Island')
       .build();
-    g.act(0).cast(REGENERATION.name, { targets: [{ name: ROMANA.name, zone: 'battlefield' }], pay: true });
+    g.act(0).cast(REGENERATION.name, {
+      targets: [{ name: ROMANA.name, zone: 'battlefield' }],
+      pay: true,
+    });
     g.passAll();
     g.pass();
-    g.act(1).cast('Lightning Bolt', { targets: [{ name: ROMANA.name, zone: 'battlefield' }], pay: true });
+    g.act(1).cast('Lightning Bolt', {
+      targets: [{ name: ROMANA.name, zone: 'battlefield' }],
+      pay: true,
+    });
     g.passAll();
     g.expect.zone('Grizzly Bears', 'library', { seat: 0 });
     // The one that died is in the graveyard; the one revealed below Grizzly Bears is on the battlefield.
@@ -207,8 +223,14 @@ describe('The Sea Devils', () => {
 
   test('the tokens have islandwalk, and chapter III makes a Salamander that hits a player hit their creature too', () => {
     let s = scenario({ seats: 3 }).define(DEVILS).define(salamander);
-    s = s.seat(1).library(...LIBRARY).battlefield('Grizzly Bears', 'Raging Goblin');
-    s = s.seat(2).library(...LIBRARY).battlefield('Wall of Stone');
+    s = s
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Grizzly Bears', 'Raging Goblin');
+    s = s
+      .seat(2)
+      .library(...LIBRARY)
+      .battlefield('Wall of Stone');
     const g = s
       .seat(0)
       .library(...LIBRARY)
@@ -297,11 +319,13 @@ describe('The War Games', () => {
     g.act(0).cast(GAMES.name, { pay: true });
     g.passAll();
     const goads = g.state.continuousEffects.filter((e) => e.change.kind === 'goaded');
-    const tokens = goads.flatMap((e) => ('objects' in e ? e.objects : [])).map((id) => {
-      const o = g.state.objects[id];
-      if (o === undefined) throw new Error('a goaded token is gone');
-      return o;
-    });
+    const tokens = goads
+      .flatMap((e) => ('objects' in e ? e.objects : []))
+      .map((id) => {
+        const o = g.state.objects[id];
+        if (o === undefined) throw new Error('a goaded token is gone');
+        return o;
+      });
     expect(tokens).toHaveLength(9);
     expect(tokens.every((t) => t.tapped)).toBe(true);
     for (const seat of [0, 1, 2]) {
@@ -315,7 +339,10 @@ describe('The War Games', () => {
 
   test('chapter IV may exile a nontoken creature, and then every Warrior is exiled', () => {
     let s = scenario({ seats: 3 }).define(GAMES).define(VETERAN);
-    s = s.seat(1).library(...LIBRARY).battlefield(VETERAN.name);
+    s = s
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield(VETERAN.name);
     s = s.seat(2).library(...LIBRARY);
     const g = s
       .seat(0)
@@ -416,7 +443,7 @@ describe('The Curse of Fenric', () => {
     expect(mutants().map((m) => m.controller)).toEqual([1]);
 
     // Walks on, answering only the combat steps, until the condition holds; a chapter that has a choice of targets is given it.
-    const walk = (done: () => boolean, ...targets: (string | { id: string })[]) => {
+    const walk = (done: () => boolean, ...targets: string[]) => {
       for (let i = 0; i < 400 && !done(); i += 1) {
         const d = g.state.pending;
         if (d?.kind === 'declareBlockers') g.act(d.seat).noBlocks();
@@ -430,9 +457,7 @@ describe('The Curse of Fenric', () => {
     walk(() => g.view(0).battlefield.some((o) => o.name === 'Fenric'), 'Wall of Stone');
     g.expect.pt('Wall of Stone', 6, 6);
     // Chapter III: the Mutant fights Fenric.
-    const [mutant] = mutants();
-    if (mutant === undefined) throw new Error('no Mutant');
-    walk(() => mutants().length === 0, { id: mutant.id }, 'Wall of Stone');
+    walk(() => mutants().length === 0, 'Mutant', 'Wall of Stone');
     // The 3/3 deathtouch Mutant and the 6/6 deal damage to each other: both die.
     g.expect.zone('Wall of Stone', 'graveyard', { seat: 0 });
   });

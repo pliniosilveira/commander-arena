@@ -51,6 +51,7 @@ import { BARD_MISC_LOWERINGS } from './bard-misc';
 import { BECOME_COPY_EXCEPT_TYPES_LOWERINGS } from './become-copy-except-types';
 import { BECOME_COPY_EXILED_LOWERINGS } from './become-copy-exiled';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
+import { BECOMES_NAMED_CREATURE } from './becomes-named';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
 import { BERSERKER_LOWERINGS } from './berserker';
 import { BLIGHT_LOWERINGS } from './blight';
@@ -237,15 +238,14 @@ import { GISA_G4_LOWERINGS } from './gisa-g4';
 import { GRAND_LARCENY_B_LOWERINGS } from './grand-larceny-b';
 import { GRAND_LARCENY_C_LOWERINGS } from './grand-larceny-c';
 import {
+  COMBAT_DAMAGE_TRIGGER_THIS_TURN,
   GAIN_ACTIVATED_ABILITIES,
   GRANT_ABILITY,
   GRANT_ABILITY_PERMANENTLY,
   GRANT_CANT_BE_SACRIFICED,
   GRANT_MANA_ABILITY,
   GRANT_TRIGGERED_UNTIL_NEXT_TURN,
-  COMBAT_DAMAGE_TRIGGER_THIS_TURN,
 } from './granted-ability';
-import { BECOMES_NAMED_CREATURE } from './becomes-named';
 import {
   BECOMES_FOR_GOOD,
   BECOMES_LOSES_ALL,

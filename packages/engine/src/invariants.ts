@@ -26,12 +26,12 @@ import {
   entersOptions,
   remembersChosenPlayer,
 } from './rules/enters';
-import { finalChapterOf, hasReadAhead } from './rules/saga';
 import { hasFuse } from './rules/layouts';
 import { faceOf } from './rules/legality';
 import { cardsOf, isCommanderCardId, meldCardsIssue } from './rules/melded';
 import { modalOfObject } from './rules/modes';
 import { linkedPartnerOf } from './rules/pairing';
+import { finalChapterOf, hasReadAhead } from './rules/saga';
 import { abilityXCost, definesXByPayment, hasX, NO_X, spellXCost } from './rules/x-value';
 import { definitionOf, printedCard } from './state/ops';
 import type { GameState } from './state/types';

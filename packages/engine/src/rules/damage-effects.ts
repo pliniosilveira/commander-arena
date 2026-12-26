@@ -371,9 +371,7 @@ function dealDamageFromEachOne(
   // CR 608.2h, 120.8 (The Bears of Littjara): "equal to its power" is read for every source before any damage is dealt; a source with power 0 or less deals none.
   const batch = sources.flatMap((source) => {
     const amount = effect.amount === 'power' ? powerOf(state, source) : effect.amount;
-    return amount <= 0
-      ? []
-      : recipients.map((to) => ({ source, to, amount }));
+    return amount <= 0 ? [] : recipients.map((to) => ({ source, to, amount }));
   });
   // CR 615.7: the sources deal their damage at the same time, so a shielded creature's controller chooses which damage the shield prevents.
   const ordered = orderForShields(state, batch, false, flow);

@@ -421,7 +421,10 @@ export const NOUN_EACH_DESTROYED_CREATURE_CONTROLLER = defineRule<IrNoun>({
   id: 'noun.each-destroyed-creature-controller',
   family: 'noun',
   leading: ['for'],
-  cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 608.2h (Resolving Spells and Abilities)'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 608.2h (Resolving Spells and Abilities)',
+  ],
   examples: [
     'for each creature destroyed this way, its controller',
     'For each creature destroyed this way, its controller',

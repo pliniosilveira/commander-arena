@@ -16,7 +16,6 @@ import { entryCounters } from './counter-bonus';
 import { quietFlow } from './damage-order';
 import { commandersCastCount } from './derive-count';
 import { entersAsSaga, entersTapped, entersWithCounters } from './enters';
-import { withGrantedReadAhead } from './enters-keywords';
 import {
   addCounterMaps,
   addEntrySubtypes,
@@ -24,12 +23,12 @@ import {
   groupEntryCounters,
   groupEntrySubtypes,
 } from './enters-group';
+import { withGrantedReadAhead } from './enters-keywords';
 import { becomePrepared } from './prepare';
 import { countMatching } from './select';
 import { tokenControllerOf } from './token-control';
-import { settleTokens, type TokenBatch } from './token-replacement';
-
 import { hypotheticalToken } from './token-object';
+import { settleTokens, type TokenBatch } from './token-replacement';
 
 export { hypotheticalToken } from './token-object';
 

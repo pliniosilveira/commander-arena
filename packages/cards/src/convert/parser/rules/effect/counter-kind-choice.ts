@@ -165,7 +165,6 @@ export const EFFECT_PUT_COUNTER_OF_CHOSEN_KIND = defineRule<Clauses>({
   },
 });
 
-
 /**
  * `effect.additional-counter-on-each`: "for each non-Saga permanent, choose a counter on it. You may put an additional counter of that kind on that permanent." (The Caves of
  * Androzani; CR 122.1, 608.2d): the engine's `addChosenCounters` of the permanents "each ..." names. Not read: the choice with no additional counter, a mandatory one, or a

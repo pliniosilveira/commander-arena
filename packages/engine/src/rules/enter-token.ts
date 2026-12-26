@@ -36,9 +36,9 @@ import {
   devourQualityOf,
   entryQuestion,
   entryQuestionCount,
-  withGrantedReadAhead,
   keywordEntryCounters,
   riotGivesHaste,
+  withGrantedReadAhead,
 } from './enters-keywords';
 import {
   entersRemoveCountersOf,

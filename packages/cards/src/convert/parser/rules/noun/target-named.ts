@@ -12,7 +12,11 @@ export const NOUN_TARGET_NAMED = defineRule<IrNoun>({
   leading: ['target', 'another'],
   cites: ['CR 115.1 (Targets)', 'CR 201.2 (Name)'],
   examples: ['another target creature named Fenric', 'target creature named Fenric'],
-  rejects: ['another target creature named fenric', 'another target creature', 'a creature named Fenric'],
+  rejects: [
+    'another target creature named fenric',
+    'another target creature',
+    'a creature named Fenric',
+  ],
   parse: map(
     sequence(
       family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
