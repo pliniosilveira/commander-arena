@@ -188,3 +188,60 @@ describe('Herd Heirloom (CR 611.2a, 613.1f, 514.2, 702.19)', () => {
     ).toThrow();
   });
 });
+
+const GUIDE = real('Guide of Souls');
+
+describe('Guide of Souls (CR 122.1b, 603.12, 107.14)', () => {
+  function souls(seats: 3 | 4, energy: number) {
+    let b = scenario({ seats }).define(GUIDE.definition).define(GIANT);
+    b = b
+      .seat(0)
+      .energy(energy)
+      .library(...FILLER)
+      .battlefield(GUIDE.definition.name, GIANT.name);
+    b = b
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER);
+    if (seats === 4) b = b.seat(3).library(...FILLER);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  }
+
+  test('read', () => {
+    expect(GUIDE.support.status).toBe('supported');
+    expect(validateCard(GUIDE.definition)).toEqual([]);
+  });
+
+  test.each([3, 4] as const)('%i seats: paying three energy makes a flying Angel', (seats) => {
+    const g = souls(seats, 4);
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([
+      { attacker: GIANT.name, target: { player: 1 } },
+      { attacker: GUIDE.definition.name, target: { player: 2 } },
+    ]);
+    g.passAll();
+    g.act(0).accept();
+    g.act(0).chooseTargets(GIANT.name);
+    g.passAll();
+    g.expect.energy(0, 1);
+    g.expect.counters(GIANT.name, { '+1/+1': 2, flying: 1 });
+    g.expect.derived(GIANT.name, { keywords: ['flying'], subtypes: ['Giant', 'Angel'] });
+    g.expect.pt(GIANT.name, 6, 6);
+  });
+
+  test('declined, or with too little energy, nothing happens', () => {
+    const g = souls(3, 4);
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: GIANT.name, target: { player: 1 } }]);
+    g.passAll();
+    g.act(0).decline();
+    g.expect.energy(0, 4);
+    const poor = souls(3, 2);
+    poor.advanceTo('declareAttackers', { attack: false });
+    poor.act(0).declareAttackers([{ attacker: GIANT.name, target: { player: 1 } }]);
+    poor.advanceTo('postcombatMain');
+    poor.expect.energy(0, 2);
+    poor.expect.counters(GIANT.name, {});
+  });
+});
