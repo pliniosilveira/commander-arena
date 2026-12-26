@@ -154,6 +154,24 @@ describe('Weeping Angel', () => {
   });
 });
 
+describe('Weeping Angel, attacking', () => {
+  // CR 506.4: a permanent that stops being a creature is removed from combat.
+  test('is removed from combat', () => {
+    const s = table(['Weeping Angel']);
+    s.seat(0).battlefield('Weeping Angel');
+    s.seat(1).hand('SYNTHETIC Flash Dinosaur').battlefield('Mountain');
+    const g = s.at('precombatMain').build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('Weeping Angel', { player: 1 });
+    g.act(0).pass();
+    g.act(1).cast('SYNTHETIC Flash Dinosaur', { pay: true });
+    g.passAll();
+    expect(g.state.combat?.attackers).toEqual([]);
+    g.advanceTo('postcombatMain');
+    expect(life(g, 1)).toBe(40);
+  });
+});
+
 describe('Blink', () => {
   test('chapters I and III shuffle and investigate, II and IV make an Angel with the ability', () => {
     const s = table(['Blink']);

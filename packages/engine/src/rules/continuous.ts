@@ -37,6 +37,7 @@ import { copiableValues, valuesToCopy } from './copiable';
 import { alsoOnFlip, withCopyExceptions } from './copy-exceptions';
 import { derive } from './derive';
 import { ptAmountOf } from './effect-support';
+import { removeFromCombat } from './combat-removal';
 import { boundToExiled } from './granted-exiled';
 import { resolveObjects, resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
@@ -365,8 +366,13 @@ export function runContinuous(
       performed: 1,
     };
   }
+  let after: GameState = { ...stamped, continuousEffects: [...stamped.continuousEffects, created] };
+  // CR 506.4: a permanent that stops being a creature is removed from combat.
+  if (node.kind === 'setTypes' && node.removeTypes?.includes('creature') === true) {
+    for (const id of affected) after = removeFromCombat(after, id).state;
+  }
   return {
-    ...done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] }),
+    ...done(after),
     ...(node.kind === 'setTypes' ? { performed: 1 } : {}),
   };
 }
