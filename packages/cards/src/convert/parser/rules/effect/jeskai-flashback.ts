@@ -3,7 +3,7 @@
  * flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 118.9, 611.2a, 611.2c). The engine runs `gainFlashbackFromManaCost`
  * (`rules/flashback-grant.ts`); what can be lowered is the lowering's business (`lower/jeskai-flashback.ts`).
  */
-import { fail, literal, type Parser, pattern, satisfy, sequence } from '../../combinators';
+import { fail, literal, type Parser, pattern, satisfy, sequence, optional } from '../../combinators';
 import type { IrAmount, IrFilter, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { BOUNDARY, CARD_TYPES, typeChoice } from '../noun/phrases';
@@ -208,6 +208,8 @@ export const EFFECT_GAIN_ESCAPE_FROM_MANA_COST = defineRule<Clauses>({
     'CR 115.1 (Targets)',
   ],
   examples: [
+    // Confession Dial: any quality the noun reads, with no "that's" tail.
+    'target legendary creature card in your graveyard gains escape until end of turn. The escape cost is equal to its mana cost plus exile three other cards from your graveyard',
     "target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards from your graveyard",
     "target creature card in your graveyard that's an artifact or that has mana value 2 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile three other cards from your graveyard",
   ],
@@ -226,10 +228,16 @@ export const EFFECT_GAIN_ESCAPE_FROM_MANA_COST = defineRule<Clauses>({
         family<IrNoun>('noun', { only: ['noun.target-cards-in-your-graveyard'] }),
         (n) => !n.plural && !n.upTo,
       ),
-      pattern(/ that['’]s an artifact or that has mana value /iu),
-      spanned(satisfy(quantity, (n) => n >= 0)),
+      optional(
+        sequence(
+          pattern(/ that['’]s an artifact or that has mana value /iu),
+          spanned(satisfy(quantity, (n) => n >= 0)),
+          pattern(/ or less(?= gains escape)/iu),
+        ),
+        null,
+      ),
       pattern(
-        / or less gains escape until end of turn\. the escape cost is equal to its mana cost plus exile /iu,
+        / gains escape until end of turn\. the escape cost is equal to its mana cost plus exile /iu,
       ),
       spanned(satisfy(quantity, (n) => n >= 1 && n <= 100)),
       pattern(
@@ -237,15 +245,18 @@ export const EFFECT_GAIN_ESCAPE_FROM_MANA_COST = defineRule<Clauses>({
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [noun, , mv, , exile] = r.value;
+    const [noun, qualifier, , exile] = r.value;
     const span = { start: pos, end: r.pos };
-    const filter: IrFilter = {
-      ...noun.filter,
-      anyOf: [
-        { types: ['artifact'], raw: 'artifact' },
-        { manaValue: { cmp: 'atMost', value: mv.value }, raw: 'mana value' },
-      ],
-    };
+    const filter: IrFilter =
+      qualifier === null || qualifier === undefined
+        ? noun.filter
+        : {
+            ...noun.filter,
+            anyOf: [
+              { types: ['artifact'], raw: 'artifact' },
+              { manaValue: { cmp: 'atMost', value: qualifier[1].value }, raw: 'mana value' },
+            ],
+          };
     const count: IrAmount = { kind: 'number', value: exile.value, span: exile.span };
     return {
       ok: true,

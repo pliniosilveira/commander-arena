@@ -1648,7 +1648,7 @@ const FLASHBACK_COST_IS_MANA_COST = /^the flashback cost is equal to its mana co
  * (`effect.gain-escape-from-mana-cost`).
  */
 const GAINS_ESCAPE_TARGET =
-  /^target [^.,]* cards? in your graveyard that['’]s an artifact or that has mana value \d+ or less gains escape until end of turn\.$/i;
+  /^target [^.,]* cards? in your graveyard(?: that['’]s an artifact or that has mana value \d+ or less)? gains escape until end of turn\.$/i;
 const ESCAPE_COST_IS_MANA_COST_PLUS =
   /^the escape cost is equal to its mana cost plus exile \w+ other cards? from your graveyard\.$/i;
 
