@@ -11,7 +11,15 @@
 import type { CardDefinition } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { BANNER_CAPTAIN, CURSED_IDOL, LIBRARY_LAMP, PINGER, SCRY_ORB, SERVO_WORKS } from './cards';
+import {
+  BANNER_CAPTAIN,
+  COUNTER_STAFF,
+  CURSED_IDOL,
+  LIBRARY_LAMP,
+  PINGER,
+  SCRY_ORB,
+  SERVO_WORKS,
+} from './cards';
 import { blunderAgent, isActivation, playUntilPass } from './drive';
 
 const V1 = 'SYNTHETIC Vanilla 1/1';
@@ -183,6 +191,12 @@ describe('abilities that waste or hurt are left alone', () => {
   test('"{T}: You lose 3 life" is not activated', async () => {
     // Wrong here: nothing on the board turns the life loss into a gain, so it only costs 3 life.
     const g = ownMain([CURSED_IDOL.name, 'Island'], { defs: [CURSED_IDOL] });
+    expect(await activationsOf(g)).toEqual([]);
+  });
+
+  test('"{T}, Pay 3 life: Proliferate" is not activated with no counter anywhere', async () => {
+    // Wrong here (found by the blunder rate in a precon game): nothing has a counter, so it only costs 3 life.
+    const g = ownMain([COUNTER_STAFF.name, 'Island'], { defs: [COUNTER_STAFF] });
     expect(await activationsOf(g)).toEqual([]);
   });
 

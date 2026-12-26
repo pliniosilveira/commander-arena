@@ -9,6 +9,10 @@
  * also counted with a creature cast from the hand that attacks at once (`hiddenAttackersOf` in
  * `heuristic-threats.ts`: haste, or flash), in the share of the chance that the opponent holds one. A deck with
  * no such creature it can pay for is feared for its battlefield alone.
+ *
+ * An attacker whose text, or the text of an Aura or Equipment on it, reads "Whenever ... attacks, ... tap target
+ * creature" (Octopus Umbra) takes a blocker away as it attacks: the blockers are counted without the ones those
+ * triggers would tap, the worst for the agent first (`afterTaps`).
  */
 import type { GameView, ObjectId, ObjectView, SeatId } from '@commander-arena/engine';
 import { hasKeyword } from './casual-view';
@@ -16,6 +20,49 @@ import { creatureValue, LOSS, lifeValue } from './evaluate';
 import { breakthrough, futureAttackers, untappedCreatures, verdict } from './heuristic-danger';
 import type { HiddenAttacker } from './heuristic-threats';
 import type { AgentWeights } from './weights';
+
+/** "Whenever enchanted creature attacks, you may tap target creature with power 8 or less." */
+const TAPS_ON_ATTACK =
+  /whenever (?:this creature|enchanted creature|equipped creature) attacks,[^.]*?\btap (?:up to one )?target (?:creature|permanent)([^.]*)/i;
+const POWER_AT_MOST = /with power (\d+) or less/i;
+
+/** The most power a creature may have to be tapped by each attack trigger of `attackers` that taps a creature. */
+function tapTriggers(view: GameView, attackers: readonly ObjectView[]): number[] {
+  const limits: number[] = [];
+  for (const a of attackers) {
+    const texts = [
+      a.oracleText,
+      ...(a.attachments ?? []).map((id) => view.battlefield.find((o) => o.id === id)?.oracleText),
+    ];
+    for (const text of texts) {
+      const found = text === undefined ? null : TAPS_ON_ATTACK.exec(text);
+      if (found === null) continue;
+      const limit = POWER_AT_MOST.exec(found[1] ?? '');
+      limits.push(limit === null ? Number.POSITIVE_INFINITY : Number(limit[1]));
+    }
+  }
+  return limits;
+}
+
+/** `blockers` less the ones the attack triggers of `attackers` tap: each trigger takes the blocker whose loss lets the most damage through. */
+export function afterTaps(
+  view: GameView,
+  attackers: readonly ObjectView[],
+  blockers: readonly ObjectView[],
+): readonly ObjectView[] {
+  let left = blockers;
+  for (const limit of tapTriggers(view, attackers)) {
+    let worst: { without: ObjectView[]; life: number } | null = null;
+    for (const b of left) {
+      if ((b.power ?? 0) > limit) continue;
+      const without = left.filter((o) => o !== b);
+      const life = breakthrough(view, attackers, without).life;
+      if (worst === null || life > worst.life) worst = { without, life };
+    }
+    if (worst !== null) left = worst.without;
+  }
+  return left;
+}
 
 /**
  * What the opponents' next attack could cost the agent in this position (a score penalty, 0 or more; see the
@@ -40,7 +87,8 @@ export function crackBackPenalty(
     if (other.id === me || other.hasLost) continue;
     const attackers = futureAttackers(view, other.id);
     const cost = (extra: readonly ObjectView[]): number | 'lethal' => {
-      const b = breakthrough(view, [...attackers, ...extra], blockers);
+      const all = [...attackers, ...extra];
+      const b = breakthrough(view, all, afterTaps(view, all, blockers));
       const v = verdict(view, me, b, weights.danger);
       if (v.lethal) return 'lethal';
       return (
@@ -97,8 +145,16 @@ export function guardHome<C extends { readonly attacker: ObjectId; readonly obje
     );
     const inDanger = opps.some(
       (opp) =>
-        verdict(view, me, breakthrough(view, futureAttackers(view, opp), home), weights.danger)
-          .danger,
+        verdict(
+          view,
+          me,
+          breakthrough(
+            view,
+            futureAttackers(view, opp),
+            afterTaps(view, futureAttackers(view, opp), home),
+          ),
+          weights.danger,
+        ).danger,
     );
     if (!inDanger) break;
     const best = going

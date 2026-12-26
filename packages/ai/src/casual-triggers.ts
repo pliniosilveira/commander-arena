@@ -45,6 +45,8 @@ export interface SlotPlan {
    * even ask about it).
    */
   readonly cast?: true;
+  /** "Tap target creature": a creature that is tapped already is the last one to aim at, since tapping it does nothing. */
+  readonly tap?: true;
   /** "... without paying its mana cost" (`castCard.free`): the card is cast for nothing, so the mana at hand is no limit, and the dearest card is the best. */
   readonly free?: true;
 }
@@ -99,9 +101,10 @@ export function planFor(effect: Effect, id: string): SlotPlan | null {
       return isTarget(effect.to, id)
         ? harm(typeof effect.amount === 'number' ? effect.amount : null)
         : null;
+    case 'tap':
+      return isTarget(effect.objects, id) ? { ...harm(), tap: true } : null;
     case 'destroy':
     case 'exile':
-    case 'tap':
     case 'counter':
     case 'loseAllAbilities':
     case 'setPt':
@@ -193,6 +196,8 @@ function score(view: GameView, t: ChosenTarget, plan: SlotPlan): number {
     // Damage is worth aiming at a creature only if it kills it; otherwise the player takes it.
     return toughnessOf(o) - o.damage <= plan.damage ? value + 10 : 2;
   }
+  // Tapping a tapped creature does nothing: any untapped one comes first (the biggest of them).
+  if (plan.tap === true && o.tapped) return 1 + powerOf(o) / 100;
   return plan.untap && o.tapped ? value + 5 : value;
 }
 

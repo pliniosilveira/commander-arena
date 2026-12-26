@@ -20,6 +20,18 @@ const counted = (o: ObjectView, bad: boolean): number =>
     0,
   );
 
+/** Whether the agent wants `o` to get one more of each counter it has. */
+const worthOneMore = (view: GameView, o: ObjectView): boolean => {
+  const good = counted(o, false);
+  const bad = counted(o, true);
+  return o.controller === view.viewer ? good > bad : bad > good;
+};
+
+/** Whether a proliferate would give the agent anything: a permanent `chooseProliferate` would choose, or an opponent with a poison counter. */
+export const proliferateHelps = (view: GameView): boolean =>
+  view.battlefield.some((o) => worthOneMore(view, o)) ||
+  view.seats.some((s) => s.id !== view.viewer && s.poison > 0);
+
 /**
  * Proliferate: every permanent the agent controls that has more good counters than bad (it gets one more of each kind, so a +1/+1 counter
  * next to a -1/-1 counter is a wash), and every opponent's permanent that has more bad counters than good (a -1/-1 or stun counter);
@@ -28,10 +40,7 @@ const counted = (o: ObjectView, bad: boolean): number =>
 export function chooseProliferate(view: GameView, d: ChoosePermanentDecision): Action {
   const objects = d.legal.filter((id) => {
     const o = findObject(view, id);
-    if (o === undefined) return false;
-    const good = counted(o, false);
-    const bad = counted(o, true);
-    return o.controller === view.viewer ? good > bad : bad > good;
+    return o !== undefined && worthOneMore(view, o);
   });
   const players = (d.players ?? []).filter((seat) => seat !== view.viewer);
   return { kind: 'choosePermanents', objects, ...(players.length > 0 ? { players } : {}) };

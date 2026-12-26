@@ -68,6 +68,14 @@ export const CURSED_IDOL = permanent(
   [activated([{ kind: 'tap' }], { kind: 'loseLife', player: YOU, amount: 3 })],
 );
 
+/** SYNTHETIC: "{T}, Pay 3 life: Proliferate." (the shape of Staff of Compleation): with no counter anywhere it only costs life. */
+export const COUNTER_STAFF = permanent(
+  'SYNTHETIC Counter Staff',
+  ['artifact'],
+  '{T}, Pay 3 life: Proliferate.',
+  [activated([{ kind: 'tap' }, { kind: 'payLife', amount: 3 }], { kind: 'proliferate' })],
+);
+
 /** SYNTHETIC: "{1}: Scry 1." A cheap filler ability that changes nothing the board shows. */
 export const SCRY_ORB = permanent('SYNTHETIC Scrying Orb', ['artifact'], '{1}: Scry 1.', [
   activated([{ kind: 'mana', symbols: ['1'] }], { kind: 'scry', player: YOU, count: 1 }),
@@ -465,6 +473,27 @@ export const GOLD_INGOT = permanent(
 );
 
 const T1 = { kind: 'target', id: 't1' } as const;
+
+/** SYNTHETIC: a 6/6 with "Whenever this creature attacks, tap target creature." (the shape of Octopus Umbra's trigger): its attack removes a blocker. */
+export const TAPPER_BRUTE = permanent(
+  'SYNTHETIC Tapper Brute',
+  ['creature'],
+  'Whenever this creature attacks, tap target creature.',
+  [
+    {
+      kind: 'triggered',
+      trigger: { kind: 'attacks', what: { kind: 'this' } },
+      targets: [
+        {
+          id: 't1',
+          what: { kind: 'object', filter: { zone: 'battlefield', types: ['creature'] } },
+        },
+      ],
+      effect: { kind: 'tap', objects: T1 },
+    },
+  ],
+  { power: 6, toughness: 6 },
+);
 
 /** SYNTHETIC: a 1/3 creature that may exile another target creature as it enters, until it leaves (Fiend Hunter-like, issue 1073). */
 export const JAILER = permanent(
