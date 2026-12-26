@@ -1450,6 +1450,14 @@ const IF_THEY_DONT_CREATURES_CANT_ATTACK_COMBAT =
 const THAT_PLAYER_MAY_PAY_COST = /(?:^|, )that player may pay (?:\{[^}]+\})+\.$/i;
 const IF_THE_PLAYER_DOESNT_YOU_CREATE =
   /^if (?:the player|they|that player) (?:doesn['’]t|don['’]t), you create [^.]*\.$/i;
+/** "... they may pay {2}. If they don't, you may copy that spell. You may choose new targets for the copy." (Wandering Archaic, CR 118.12a): read as one instruction. */
+const IF_THEY_DONT_COPY =
+  /^if they don['’]t, you may copy that spell\.(?: you may choose new targets for the copy\.)?$/i;
+/** "Each player looks at the top five cards of their library and may reveal ... Each player puts the cards they revealed ..." (Explore the Vastlands): read as one instruction. */
+const EACH_PLAYER_LOOKS_AND_MAY_REVEAL =
+  /^each player looks at the top [a-z]+ cards of their library and may reveal a land card and\/or an instant or sorcery card from among them\.$/i;
+const EACH_PLAYER_PUTS_REVEALED =
+  /^each player puts the cards they revealed this way into their hand and the rest on the bottom of their library in a random order\.$/i;
 const IF_THEY_DONT_CANT_ATTACK =
   /^if they don['’]t, creatures they control can['’]t attack [\p{L}]+ you control this turn\.$/iu;
 
@@ -4021,8 +4029,16 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       b !== undefined &&
+      said(a, EACH_PLAYER_LOOKS_AND_MAY_REVEAL) &&
+      said(b, EACH_PLAYER_PUTS_REVEALED)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
       said(a, THEY_MAY_PAY) &&
-      said(b, IF_THEY_DONT_CANT_ATTACK)
+      (said(b, IF_THEY_DONT_CANT_ATTACK) || said(b, IF_THEY_DONT_COPY))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
