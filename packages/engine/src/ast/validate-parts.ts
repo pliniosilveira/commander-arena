@@ -10620,8 +10620,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         // Kamiz (CR 608.2d): "choose another attacking creature with lesser power" is forced, among the attackers of any player.
         !(e.filter.controller === undefined && e.filter.attacking === true) &&
         e.filter.controller !== 'you' &&
-        // "A creature of your choice that player controls" (CR 608.2d): among the permanents of the player chosen before.
-        e.filter.controller !== 'chosenPlayer' &&
+        // "A creature of your choice that player controls" (CR 608.2d), said of the defending player.
+        e.filter.controller !== 'defendingPlayer' &&
         !(
           e.filter.controller === undefined &&
           (e.exactly !== true || e.differentPowers === true)

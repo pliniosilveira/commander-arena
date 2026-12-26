@@ -58,7 +58,7 @@ function effectsOf(
       return ok({
         kind: 'dealDamage',
         to: CHOSEN,
-        amount: { kind: 'countOf', filter: { zone: 'hand', controller: 'chosenPlayer' } },
+        amount: { kind: 'cardsInHandOfAffected' },
       });
     case 'castFromHand':
       return ok({
@@ -113,11 +113,12 @@ function effectsOf(
         { kind: 'dealDamage', to: CHOSEN, amount: { kind: 'movedTotal', stat: 'manaValue' } },
       );
     case 'gainControlAttacking':
+      // "That player" is the defending player (the header of the only card that has this option), so their creatures are read as the defending player's.
       return ok(
         {
           kind: 'chooseObjects',
           id: PICK,
-          filter: { zone: 'battlefield', types: ['creature'], controller: 'chosenPlayer' },
+          filter: { zone: 'battlefield', types: ['creature'], controller: 'defendingPlayer' },
           count: 1,
           exactly: true,
         },
@@ -173,8 +174,9 @@ function optionsOf(
     if (!made.ok) return made;
     const [first] = made.value;
     if (first === undefined) return failure(clause);
+    const name = ctx.selfName || ctx.cardName;
     options.push({
-      label: option.label,
+      label: name === '' ? option.label : option.label.split('~').join(name),
       effect: made.value.length === 1 ? first : { kind: 'sequence', effects: [...made.value] },
     });
   }
@@ -220,6 +222,12 @@ const VILLAINOUS_CHOICE: Lowering<IrClause, Effects> = {
       players = CHOSEN;
     } else {
       if (who?.kind !== 'noun') return failure(clause);
+      if (
+        villain.options.some((o) => o.act.kind === 'gainControlAttacking') &&
+        who.det !== 'defendingPlayer'
+      ) {
+        return failure(clause);
+      }
       const seats = playerSelectorOf(who, ctx);
       if (!seats.ok) return seats;
       players = seats.value;

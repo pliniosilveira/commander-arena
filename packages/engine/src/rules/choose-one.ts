@@ -40,8 +40,11 @@ export function runChooseOne(
       purpose: instruction.villainous === true ? 'villainousChoice' : 'effect',
       option: picked.label,
     };
-    const moved = instruction.moved === undefined ? {} : { moved: instruction.moved };
-    return done(state, [event], [{ kind: 'effect', effect: picked.effect, ...moved }]);
+    const next = done(state, [event], [{ kind: 'effect', effect: picked.effect }]);
+    // What "that creature" means in the option (CR 701.55a, one choice for each of several targets) stays through its instructions.
+    return instruction.moved === undefined
+      ? next
+      : { ...next, lastMoved: instruction.moved, lastMovedFrom: [] };
   }
   const info = sourceInfo(state, res.source);
   return {

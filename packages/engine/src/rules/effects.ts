@@ -559,10 +559,15 @@ export function runInstruction(
   if (instruction.kind === 'chooseObjects') {
     if (instruction.chosen !== null) return done(state);
     // CR 701.38a (`perVote`): the filter is read for the voter, who is "you" in it.
-    const readFor =
+    const read =
       instruction.asVoter === undefined && instruction.asChooser !== true
         ? contextOf(state, res)
         : { ...contextOf(state, res), controller: instruction.seat ?? res.controller };
+    // CR 108.3: "another creature they own": the owner the filter names is read now.
+    const readFor =
+      instruction.filter.owner === undefined
+        ? read
+        : { ...read, owners: resolvePlayers(state, instruction.filter.owner, read, []) };
     // CR 608.2c (Ripples of Potential): "permanents you control that had a counter put on them this way": only the permanents the effect before it produced (`moved`).
     // Benthic Anomaly (CR 608.2d): "one of those creatures": only the permanents an earlier choice of this resolution remembered under the id.
     const among =
