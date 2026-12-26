@@ -3,7 +3,7 @@
  */
 import { literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrNoun, IrToken } from '../../ir/types';
-import { defineRule, family, spanned } from '../registry';
+import { defineRule, family, quietly, spanned } from '../registry';
 import { number } from './dragons';
 import { type Clauses, makeClause, operands, single } from './operands';
 
@@ -315,7 +315,7 @@ export const EFFECT_UNTAP_PHASE_OUT_WHILE_TAPPED = defineRule<Clauses>({
 });
 
 export const TIMEY_EFFECT_RULES = [
-  EFFECT_UNTAP_PHASE_OUT_WHILE_TAPPED,
+  quietly(EFFECT_UNTAP_PHASE_OUT_WHILE_TAPPED),
   EFFECT_EXILE_UNTIL_LEGENDARY_PLAY,
   EFFECT_CHOOSE_THEN_EXILE_OTHERS,
   EFFECT_ADDITIONAL_UPKEEP_AFTER_STEP,
