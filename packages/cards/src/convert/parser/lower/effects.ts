@@ -427,6 +427,7 @@ import { STACK_SPELLS_D_LOWERINGS } from './stack-spells-d';
 import { SUSPECT_LOWERINGS } from './suspect';
 import { SUSPEND_GRANT_LOWERINGS } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT } from './tap-for-each-opponent';
+import { TEN_MASTERS_LOWERINGS } from './ten-masters';
 import { THE_TOKEN_LOWERINGS } from './the-token';
 import { THEIR_NEXT_SPELL_LOWERINGS } from './their-next-spell';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
@@ -5384,6 +5385,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...VEHICLE_ANIMATE_LOWERINGS,
   ...QUANDRIX_LOWERINGS,
   ...BOTTOM_GRAVEYARD_LOWERINGS,
+  ...TEN_MASTERS_LOWERINGS,
   ...ELVEN_COUNCIL_LOWERINGS,
   // Quandrix Unlimited deck, group D2: reveal X cards or until X cards of a kind, the cards of the kind onto the battlefield tapped.
   ...QUANDRIX_D2_LOWERINGS,

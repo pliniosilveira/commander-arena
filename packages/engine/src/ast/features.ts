@@ -404,6 +404,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'populateTapped',
     // "You may have ~ enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legendary Trill in addition to her other types" (`entersAsCopy.fromGraveyard`, `keepName`, `addSupertypes`, CR 614.12, 707.9, 700.4).
     'copyEntersFromGraveyard',
+    // The Master, Formed Anew: `entersAsCopy.fromExile`.
+    'copyEntersFromExile',
     // "~ becomes a copy of target creature card in your graveyard with mana value X, except ... it has this ability" (`becomeCopy.withThisAbility`, CR 707.9b, 707.2).
     'becomeCopyWithThisAbility',
     // "As ~ enters, you may exile two creature cards from graveyards. If you do, it enters as a copy of one of those cards with a number of additional +1/+1 counters on it equal to the power of the other card" (`entersAsCopy.exileTwoFromGraveyards`, CR 614.12, 707.9b, 122.6).
@@ -1125,6 +1127,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileInsteadOfGraveyardThisTurn',
     // "If a card would be put into your graveyard from anywhere this turn, exile that card instead."
     'exileYourCardsInsteadOfGraveyardThisTurn',
+    // Don't Blink: creatures that would enter from exile this turn are shuffled away instead.
+    'shuffleEnteringFromExileThisTurn',
     // D-145: "reveal cards from the top of your library until you reveal a land card. Put it onto the battlefield tapped and the rest
     // on the bottom in a random order" (CR 701.20).
     'revealUntil',
@@ -2478,6 +2482,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 509.1h (UNVERIFIED number; Ninjutsu): `ObjectFilter.unblocked`, an attacker no creature blocked.
     'unblocked',
     'powerLessThanSource',
+    'powerAtMostSource',
+    'nameChosenBySource',
     // Conformer Shuriken: `ObjectFilter.powerGreaterThanSource`, "that creature has greater power than this creature".
     'powerGreaterThanSource',
     // CR 725.1 (monarch): `ObjectFilter.controller` 'monarch', "creatures the monarch controls"; and CR 509.1b: `restrict.blockers`, "can't be blocked this turn except by Spirits".
@@ -3033,6 +3039,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forAsLongAsThisRemains',
     // CR 611.2b (Immovable Rod): "for as long as this artifact remains tapped".
     'forAsLongAsThisRemainsTapped',
+    // Zygon Infiltrator: `becomeCopy.duration`, "for as long as that creature remains tapped".
+    'whileCopiedRemainsTapped',
     'untilNextUntapStep',
     'thisCombat',
     // CR 500.5a, 611.2a (Tahngarth, First Mate): `gainControl`, "until end of combat".
@@ -3297,6 +3305,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantBeTargetedBySources',
     // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
     'legendRuleDoesntApply',
+    // The Master, Multiplied.
+    'creatureTokensSafeFromOwnTriggers',
     // Space Beleren (Unfinity): "Space sculptor", the sectors alpha, beta and gamma.
     'spaceSculptor',
     // "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types." (CR 613.1d), "Each Sliver creature card in your graveyard has encore {X}" (CR 702.141a).
@@ -4163,6 +4173,8 @@ export const ABILITY_FEATURES = [
   'populateTapped',
   /** "... enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legendary Trill in addition to her other types" (CR 614.12, 707.9, 700.4): the engine's `entersAsCopy.fromGraveyard`, `keepName` and `addSupertypes`. */
   'copyEntersFromGraveyard',
+  /** "... enter as a copy of a creature card in exile with a takeover counter on it": the engine's `entersAsCopy.fromExile`. */
+  'copyEntersFromExile',
   /** "... becomes a copy of target creature card in your graveyard with mana value X, except ... it has this ability" (CR 707.9b, 707.2): the engine's `becomeCopy.withThisAbility`, the ability that is resolving as one of the abilities of the copy. */
   'becomeCopyWithThisAbility',
   /** "As ~ enters, you may exile two creature cards from graveyards. If you do, it enters as a copy of one of those cards with a number of additional +1/+1 counters on it equal to the power of the other card" (CR 614.12, 707.9b, 122.6): the engine's `entersAsCopy.exileTwoFromGraveyards`. */
@@ -4899,6 +4911,10 @@ export const SELECTOR_KINDS = [
   'unblocked',
   /** "With power less than this creature's power" (CR 702.134a, D-120): the engine's `ObjectFilter.powerLessThanSource`. */
   'powerLessThanSource',
+  /** "With power less than or equal to ~'s power" (The Master, Mesmerist, CR 208.1): the engine's `ObjectFilter.powerAtMostSource`. */
+  'powerAtMostSource',
+  /** "Creatures with a name chosen for ~" (Day of the Moon, CR 607.2d): the engine's `ObjectFilter.nameChosenBySource`. */
+  'nameChosenBySource',
   /** "That creature has greater power than this creature" (Conformer Shuriken, CR 208.1): the engine's `ObjectFilter.powerGreaterThanSource`. */
   'powerGreaterThanSource',
   /** "Creatures the monarch controls" (CR 725.1): the engine's `ObjectFilter.controller` 'monarch'. */
@@ -5489,6 +5505,8 @@ export type ConditionKind = (typeof CONDITION_KINDS)[number];
 export const DURATION_KINDS = [
   'untilEndOfTurn',
   'untilYourNextTurn',
+  /** "For as long as that creature remains tapped" (CR 611.2b): `becomeCopy.duration`. */
+  'whileCopiedRemainsTapped',
   /** "For as long as that creature has a shadow counter on it" (CR 611.2b): `setTypes.whileHasCounter`. */
   'whileHasCounter',
   'untilEndOfNextTurn',
@@ -5783,6 +5801,8 @@ export const STATIC_KINDS = [
   'cantBeTargetedBySources',
   /** "The \"legend rule\" doesn't apply to Slivers you control" (CR 704.5j): the engine's `legendRuleDoesntApply`. */
   'legendRuleDoesntApply',
+  /** "Triggered abilities you control can't cause you to sacrifice or exile creature tokens you control" (CR 101.2): the engine's `creatureTokensSafeFromOwnTriggers`. */
+  'creatureTokensSafeFromOwnTriggers',
   /** "Space sculptor" (Space Beleren): the engine's `spaceSculptor`. */
   'spaceSculptor',
   /** "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types" (CR 613.1d): the engine's `giveChosenCreatureType`. */
@@ -6376,6 +6396,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersManaSpent: true,
   populateTapped: true,
   copyEntersFromGraveyard: true,
+  copyEntersFromExile: true,
   becomeCopyWithThisAbility: true,
   copyEntersExilesTwo: true,
   copyEntersAddsStatics: true,
@@ -6800,6 +6821,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileIfDiesThisTurn: true,
   exileInsteadOfGraveyardThisTurn: true,
   exileYourCardsInsteadOfGraveyardThisTurn: true,
+  shuffleEnteringFromExileThisTurn: true,
   proliferate: true,
   timeTravel: true,
   changeChosenCounter: true,

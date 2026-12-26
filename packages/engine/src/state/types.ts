@@ -573,6 +573,8 @@ export interface ChosenValues {
   readonly controlOpponent?: SeatId;
   /** The card name "As this enters, choose a nonland card name" chose (CR 201.2): any non-empty text, as the engine has no list of every card. */
   readonly cardName?: string;
+  /** The card names a permanent's abilities have chosen and kept (`chooseCardName.remember`, CR 607.2d). */
+  readonly cardNames?: readonly string[];
   /** A name chosen from a list the card gives (D-151: "choose Khans or Dragons"). */
   readonly option?: string;
   /** What each player chose of the names the card gives ("each player chooses war or peace", CR 101.4, 614.12a, 607.2d), by seat. */
@@ -1319,6 +1321,11 @@ export interface TurnState {
    */
   readonly exileCardsFor?: readonly SeatId[];
   /**
+   * "Until end of turn, if one or more creatures would enter from exile or after being cast from exile, their owners shuffle them into their libraries instead" (Don't Blink;
+   * `shuffleEnteringFromExileThisTurn`, CR 614.1a, 611.2a): gone with the turn. Read by `moveObject`.
+   */
+  readonly shuffleEnteringFromExile?: true;
+  /**
    * Phases added to this turn that have not begun yet (CR 500.8, D-151, D-187), in the order they will occur. An effect that adds a phase "after this
    * phase" puts it directly after the phase that is going on, so it goes first in this list (CR 500.8: the most recently created one occurs first);
    * when a phase ends, the first of the list begins, and when the list is empty the turn goes on with the phase after the one of its own sequence
@@ -1983,6 +1990,8 @@ export type Instruction =
       readonly kind: 'chooseCardName';
       readonly seat: SeatId;
       readonly chosen: string | null;
+      readonly creature?: true;
+      readonly remember?: true;
     }
   /**
    * `attachNow` (Sanctuary Blade, CR 701.3): attaches `object` to `host`. With `asked`, the instruction before it was a `chooseColor` the object's own "As this Equipment becomes
@@ -5129,6 +5138,8 @@ export interface TurnLog {
     readonly fromGraveyard?: true;
     /** The spell was cast from its caster's own graveyard (CR 601.2a, 404.1; Sevinne, the Chronoclasm: "your first instant or sorcery spell from your graveyard each turn"). */
     readonly fromOwnGraveyard?: true;
+    /** The spell was legendary (CR 205.4d): "your first nonlegendary artifact spell each turn" (Ashad, the Lone Cyberman). */
+    readonly legendary?: true;
     /** The spell was cast from exile (Wild-Magic Sorcerer, CR 601.2a: "the first spell you cast from exile each turn"). */
     readonly fromExile?: true;
     /** The spell was cast from its caster's hand (CR 601.2a): "each spell you've cast this turn from anywhere other than your hand" counts those without it. */

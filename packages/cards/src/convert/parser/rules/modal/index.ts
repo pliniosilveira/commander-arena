@@ -441,6 +441,8 @@ export const MODAL_CHOOSE_REPEATABLE = defineRule<IrModeHeader>({
     'Choose three. You may choose the same mode more than once.',
     'choose two. you may choose the same mode more than once.',
     'Choose up to five. You may choose the same mode more than once.',
+    // Doomsday Confluence (CR 107.3): the number is the X of the spell's cost.
+    'Choose X. You may choose the same mode more than once.',
   ],
   rejects: [
     'Choose three. You may choose the same mode more than once',
@@ -449,12 +451,22 @@ export const MODAL_CHOOSE_REPEATABLE = defineRule<IrModeHeader>({
     'Choose up to one. You may choose the same mode more than once.',
     'Choose three —',
     'Choose three.',
-    'Choose X. You may choose the same mode more than once.',
     'Choose eleven. You may choose the same mode more than once.',
     'Choose one or more. You may choose the same mode more than once.',
     'Choose three. You may choose the same mode more than once. —',
   ],
   parse: (ctx, pos) => {
+    const x = pattern(/choose X\. you may choose the same mode more than once\.$/i)(ctx, pos);
+    if (x.ok) {
+      const xHeader: IrModeHeader = {
+        kind: 'modeHeader',
+        // The most an X may be announced here: a cap on the sets listed, well above what a game reaches.
+        choose: { min: 0, max: 12, repeatable: true, countIsX: true },
+        span: { start: pos, end: x.pos },
+        rule: 'modal.choose-repeatable',
+      };
+      return { ok: true, value: xHeader, pos: x.pos };
+    }
     const r = pattern(
       /choose (up to )?(two|three|four|five|six|seven|eight|nine|ten)\. you may choose the same mode more than once\.$/i,
     )(ctx, pos);

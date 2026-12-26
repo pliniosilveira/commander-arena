@@ -98,6 +98,7 @@ export function checkStaticSubject(
             modified: _modified,
             goaded,
             powerLessThanSource,
+            powerAtMostSource,
             attackingOpponents,
             attackingChosenPlayer: _attackingChosenPlayer,
             // CR 509.1h (Throatseeker): "unblocked" is read from the combat in progress, as `attacking` is (`subjectAffects`).
@@ -113,6 +114,7 @@ export function checkStaticSubject(
           if (attackingOpponents !== undefined && attackingOpponents !== 'players') return true;
           // CR 701.15a (Baeloth Barrityl): only the group a static ability goads may compare power with its source: `derive` reads the source's power before the goad pass.
           if (powerLessThanSource !== undefined && !allowSourcePower) return true;
+          if (powerAtMostSource !== undefined) return true;
           return (
             readsCombatOrSourceBesidesCommander(rest) || (goaded !== undefined && !allowGoaded)
           );

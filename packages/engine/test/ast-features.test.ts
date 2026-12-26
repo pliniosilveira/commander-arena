@@ -113,6 +113,8 @@ describe('the dimensions', () => {
       'forAsLongAsThisRemains',
       // Immovable Rod (CR 611.2b): "for as long as this artifact remains tapped".
       'forAsLongAsThisRemainsTapped',
+      // Zygon Infiltrator (CR 611.2b): "for as long as that creature remains tapped", `becomeCopy.duration`.
+      'whileCopiedRemainsTapped',
       // D-517: "doesn't untap during its controller's next untap step".
       'untilNextUntapStep',
       'thisCombat',
@@ -545,6 +547,8 @@ describe('the dimensions', () => {
       'cantBeTargetedBySources',
       // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
       'legendRuleDoesntApply',
+      // The Master, Multiplied (CR 101.2): the creature tokens its own triggered abilities may not sacrifice or exile.
+      'creatureTokensSafeFromOwnTriggers',
       'spaceSculptor',
       'giveChosenCreatureType',
       'giveTypesToCardsOffBattlefield',

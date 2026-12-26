@@ -1338,11 +1338,9 @@ function occurrences(
     case 'chapter':
       // CR 714.2b, 714.2c: once for each chapter number the lore counters newly reached.
       if (event.kind !== 'counterAdded' || lore === null) return [];
-      return chaptersReached(lore, trigger.from, trigger.to).map((chapter) => ({
-        subject: event.object,
-        seat: null,
-        chapter,
-      }));
+      return chaptersReached(lore, trigger.from, trigger.to)
+        .filter((chapter) => trigger.only === undefined || trigger.only.includes(chapter))
+        .map((chapter) => ({ subject: event.object, seat: null, chapter }));
     case 'classLevel':
       return event.kind === 'classLevelReached' && event.level === trigger.level
         ? [{ subject: event.object, seat: null }]
@@ -2280,6 +2278,8 @@ function matches(
       }
       if (trigger.to === 'opponent')
         return to.kind === 'player' && to.seat !== candidate.controller;
+      // CR 108.3 (The Beast): the player damaged owns the source, as it is or as it last was.
+      if (trigger.to === 'owner') return to.kind === 'player' && to.seat === subject?.owner;
       // CR 113.7a (Teysa, Envoy of Ghosts): "deals combat damage to you": the player damaged is the controller of the ability.
       if (trigger.to === 'you') return to.kind === 'player' && to.seat === candidate.controller;
       // A creature: the filter, when there is one, narrows it. It has not left yet (state-based

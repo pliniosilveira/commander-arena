@@ -146,6 +146,15 @@ const asChapter = permanent((e) => `${e} — You gain 1 life.`);
 const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
+  // The goad, copy and shuffle cards of the Masters of Evil group.
+  'replacement.enchanted-deals-double-combat': asIs,
+  'replacement.enters-as-copy-artifact-myriad': asIs,
+  'replacement.enters-as-copy-of-exiled-takeover': asIs,
+  'static.prevent-and-shuffle': asIs,
+  'static.creature-tokens-safe-from-own-triggers': asIs,
+  'noun.target-face-up-card-they-own-in-exile': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, put ${e} on the bottom of their library.`,
+  ),
   'keyword.enchant-creature-planeswalker-or-clue': asIs,
   'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,

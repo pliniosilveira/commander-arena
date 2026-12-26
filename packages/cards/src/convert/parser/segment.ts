@@ -1247,6 +1247,20 @@ const SHUFFLE_THEN_REVEAL =
 const IF_ITS_CARD_PUT_ONTO = /^if it['’]s an? [^.,]* card, they put it onto the battlefield\.$/i;
 
 /**
+ * "Choose target creature. Its owner shuffles it into their library, then investigates." (Blink): "it" is the creature the first sentence chose, so the two are one instruction
+ * (`effect.owner-shuffles-target`).
+ */
+const ITS_OWNER_SHUFFLES_IT = /^its owner shuffles it into their library, then investigates\.$/i;
+
+/**
+ * "You may have an opponent gain control of it. If you do, it's goaded for as long as they control it." (Vislor Turlough): one instruction
+ * (`effect.offer-opponent-control-and-goad`).
+ */
+const OFFER_AN_OPPONENT_CONTROL = /(?:^|, )(?:you may )?have an opponent gain control of it\.$/i;
+const IF_YOU_DO_GOADED_WHILE_THEY_CONTROL =
+  /^if you do, it['’]s goaded for as long as they control it\.$/i;
+
+/**
  * "Look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand."
  * (stage P34, D-152): two sentences that are one instruction, kept together for `effect.look-top-take`.
  */
@@ -2131,7 +2145,7 @@ const COPY_ONE_OF_THOSE =
 const CREATE_AURA_TOKEN = /^create [^.]* Aura enchantment token [^.]*\.$/i;
 // Estrid, the Masked (CR 702.5a, 702.89a): "The token has enchant permanent and umbra armor."
 const TOKEN_HAS_ENCHANT =
-  /^(?:the token|it) has enchant (?:creature|land|permanent)(?:\.| and umbra armor\.?| and ["“].*["”]\.?)$/i;
+  /^(?:the token|that token|it) has enchant (?:creature|land|permanent)(?:\.| and umbra armor\.?| and ["“].*["”]\.?)$/i;
 
 /**
  * "Look at the top four cards of your library. You may put a land card from among them onto the battlefield tapped. If you don't, put a card from among them into your hand. Put
@@ -3451,6 +3465,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, LOOK_TOP_X_WHERE) && said(b, IF_YOU_DO_ONE_ON_TOP_REST_BOTTOM)) ||
         (said(a, REVEAL_THAT_MANY) && said(b, PUT_ONE_REVEALED_HAND_REST_GRAVEYARD)) ||
         (said(a, SHUFFLE_THEN_REVEAL) && said(b, IF_ITS_CARD_PUT_ONTO)) ||
+        (said(a, CHOOSE_TARGET_CREATURE) && said(b, ITS_OWNER_SHUFFLES_IT)) ||
+        (said(a, OFFER_AN_OPPONENT_CONTROL) && said(b, IF_YOU_DO_GOADED_WHILE_THEY_CONTROL)) ||
         (said(a, CREATE_TOKENS) && said(b, TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_NAMED_TOKEN) && said(b, NAMED_TOKEN_ENTERS_TAPPED_ATTACKING)) ||
         (said(a, CREATE_COPY_TOKEN) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING_THAT_PLAYER)) ||
@@ -4448,6 +4464,13 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
   // Cosmic Intervention (CR 611.2a, 614.1a): "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it ...": the replacement is
   // made by the spell for the turn, so the text is a spell of two sentences (`effect.exile-instead-this-turn-return`).
   if (EXILE_INSTEAD_RETURN_SPELL.test(text)) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
+  // Don't Blink (CR 611.2a, 614.1a): "Until end of turn, if one or more creatures would enter from exile ..." is the effect of a spell for the turn, not a replacement effect of a permanent.
+  if (
+    /^until end of turn, if one or more creatures would enter from exile or after /iu.test(text)
+  ) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 

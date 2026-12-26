@@ -145,6 +145,7 @@ import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stac
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { EXCEPT_FOR_SUBTYPES, withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
+import { TEN_MASTERS_NOUN_RULES } from './ten-masters';
 import { THAT_MANY_GRAVEYARD_NOUN_RULES } from './that-many-graveyard';
 import { fromThatPlayersGraveyard } from './that-players-graveyard';
 import { THOSE_CARDS_NOUN_RULES } from './those-cards';
@@ -2061,6 +2062,7 @@ export const NOUN_RULES = [
   ...LOREHOLD_G2_NOUN_RULES,
   // Mystic Intellect deck (issue 204, Runic Repetition): "target exiled card with flashback you own".
   ...EXILED_CARD_NOUN_RULES,
+  ...TEN_MASTERS_NOUN_RULES,
   // Espers to Magicite (issue 97): "up to one target creature card exiled this way", read by `effect.choose-card-exiled-this-way` only.
   ...ESPERS_NOUN_RULES,
   // D-517 (Hylda deck, group 2): "those creatures" and "X target creatures".

@@ -635,6 +635,14 @@ export function matchesFilterWith(
     const chosen = ctx.chosenCardNames?.find((c) => c.seat === ctx.controller)?.name;
     if (chosen === undefined || d.name === '' || d.name !== chosen) return false;
   }
+  // CR 607.2d, 201.2 (Day of the Moon): a name the source of the ability chose and keeps.
+  if (filter.nameChosenBySource === true) {
+    const chooser =
+      ctx.source === null
+        ? undefined
+        : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
+    if (!d.name || chooser?.chosen?.cardNames?.includes(d.name) !== true) return false;
+  }
   if (filter.types && !filter.types.every((t) => d.types.includes(t))) return false;
   if (filter.notTypes?.some((t) => d.types.includes(t))) return false;
   if (filter.supertypes && !filter.supertypes.every((t) => d.supertypes.includes(t))) return false;
@@ -681,8 +689,11 @@ export function matchesFilterWith(
   // CR 708.2, 701.40: "face-down" (true) or "face-up" (false) is the status the permanent has now.
   if (
     filter.facing !== undefined &&
-    (d.isFaceDown ??
-      (obj.zone === 'battlefield' || obj.zone === 'stack' ? isFaceDown(obj) : undefined)) !==
+    // CR 406.3: a card in exile is face down only when an effect exiled it so.
+    (obj.zone === 'exile'
+      ? obj.exiledFaceDown === true
+      : (d.isFaceDown ??
+        (obj.zone === 'battlefield' || obj.zone === 'stack' ? isFaceDown(obj) : undefined))) !==
       (filter.facing === 'down')
   ) {
     return false;
@@ -992,6 +1003,8 @@ export function matchesFilterWith(
         e.seat === controllerOf(state, obj) &&
         e.object !== obj.id &&
         (filter.facing !== 'down' || e.faceDown === true) &&
+        // CR 205.4d: with "nonlegendary", an earlier legendary spell is no spell of the kind.
+        (filter.notSupertypes?.includes('legendary') !== true || e.legendary !== true) &&
         e.types.some((t) => firstOfTypes.includes(t)),
     )
   ) {
@@ -1083,6 +1096,14 @@ export function matchesFilterWith(
       return false;
     }
     if (!(d.power < power)) return false;
+  }
+  // CR 208.1 (The Master, Mesmerist): "with power less than or equal to ~'s power".
+  if (filter.powerAtMostSource === true) {
+    const power = ctx.sourcePower;
+    if (power === null || power === undefined || d.power === null || d.power === undefined) {
+      return false;
+    }
+    if (!(d.power <= power)) return false;
   }
   // CR 208.1, 608.2c (Conformer Shuriken): "has greater power than this creature": more than the power of this ability's source.
   if (filter.powerGreaterThanSource === true) {

@@ -127,6 +127,9 @@ export function bonusesFor(
       const effect: Bonus = a.replacement;
       // CR 120.2b: "noncombat damage" leaves out combat damage; "to an opponent" leaves out the permanents an opponent controls.
       if (effect.noncombatOnly === true && event.combat === true) return;
+      // CR 120.2a (The Sound of Drums): "would deal combat damage".
+      if (effect.kind === 'damageDouble' && effect.combatOnly === true && event.combat !== true)
+        return;
       if (effect.kind === 'damageBonus') {
         if (effect.opponentPlayersOnly === true && event.to.kind !== 'player') return;
       }

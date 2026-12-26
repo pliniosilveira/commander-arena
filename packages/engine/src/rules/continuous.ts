@@ -31,6 +31,7 @@ import type {
 } from '../state/types';
 import { manaSymbolsOf } from './alt-costs';
 import { amountOf } from './amounts';
+import { removeFromCombat } from './combat-removal';
 import { controllerOf } from './control';
 import { dropEffects, endOf } from './control-effects';
 import { copiableValues, valuesToCopy } from './copiable';
@@ -103,6 +104,7 @@ function changeOf(
         return { kind: 'setTypes', subtypes: CREATURE_TYPES, additive: true };
       }
       if (node.loseCreatureTypes === true) return { kind: 'setTypes', loseCreatureTypes: true };
+      if (node.removeTypes !== undefined) return { kind: 'setTypes', remove: node.removeTypes };
       return {
         kind: 'setTypes',
         ...(node.types === undefined ? {} : { types: node.types }),
@@ -364,8 +366,13 @@ export function runContinuous(
       performed: 1,
     };
   }
+  let after: GameState = { ...stamped, continuousEffects: [...stamped.continuousEffects, created] };
+  // CR 506.4: a permanent that stops being a creature is removed from combat.
+  if (node.kind === 'setTypes' && node.removeTypes?.includes('creature') === true) {
+    for (const id of affected) after = removeFromCombat(after, id).state;
+  }
   return {
-    ...done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] }),
+    ...done(after),
     ...(node.kind === 'setTypes' ? { performed: 1 } : {}),
   };
 }
@@ -431,17 +438,26 @@ export function copyEffect(
   /** The controller of the effect: whose next turn "until your next turn" ends with. */
   controller?: SeatId,
 ): StepOutcome {
+  // CR 611.2b (Zygon Infiltrator): a duration that is over before it begins makes no effect.
+  if (
+    node.duration === 'whileCopiedRemainsTapped' &&
+    !(source.zone === 'battlefield' && source.tapped)
+  ) {
+    return done(state);
+  }
   const until: EffectEnd =
-    node.duration === 'untilEndOfTurn'
-      ? 'endOfTurn'
-      : node.duration === 'untilYourNextTurn' && controller !== undefined
-        ? // CR 500.1, 611.2a (Shapesharer): it ends as the next turn of the controller begins, the turn it resolves in not counted.
-          {
-            kind: 'turnStart',
-            seat: controller,
-            turnsTaken: (state.seats[controller]?.turnsTaken ?? 0) + 1,
-          }
-        : 'permanent';
+    node.duration === 'whileCopiedRemainsTapped'
+      ? { kind: 'whileTapped', source: source.id }
+      : node.duration === 'untilEndOfTurn'
+        ? 'endOfTurn'
+        : node.duration === 'untilYourNextTurn' && controller !== undefined
+          ? // CR 500.1, 611.2a (Shapesharer): it ends as the next turn of the controller begins, the turn it resolves in not counted.
+            {
+              kind: 'turnStart',
+              seat: controller,
+              turnsTaken: (state.seats[controller]?.turnsTaken ?? 0) + 1,
+            }
+          : 'permanent';
   // CR 707.9, 110.5c, 707.3: the exceptions are part of the copiable values of both halves of a flip card (`alsoOnFlip`), each half read as its own original.
   const excepted = (original: CopiableValues): CopiableValues => {
     // D-217 (CR 707.9b): "except it's an artifact in addition to its other types" changes the copiable values the copy effect gives.

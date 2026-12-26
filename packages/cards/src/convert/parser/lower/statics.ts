@@ -1185,6 +1185,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeywordToSpells', 'keyword:offspring'];
     case 'spellReplicate':
       return ['static:grantKeywordToSpells', 'keyword:replicate'];
+    case 'tokensSafeFromOwnTriggers':
+      return ['static:creatureTokensSafeFromOwnTriggers'];
     case 'legendRuleDoesntApply':
     case 'chosenTypeGroups':
     case 'creaturesAreTypesEverywhere':
@@ -2547,6 +2549,14 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (isSpellReplicateStatic(first)) return lowerSpellOffspringStatic(ability);
   // Issue 133 (CR 704.5j, 613.1d, 702.141a): the legend rule that does not apply, a chosen type for groups, Encore for the cards of a graveyard.
   if (isSliverLordStatic(first)) return lowerSliverLordStatic(ability);
+  // The Master, Multiplied (CR 101.2): the creature tokens a player's own triggered abilities can't sacrifice or exile.
+  if (first.kind === 'tokensSafeFromOwnTriggers') {
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'creatureTokensSafeFromOwnTriggers' } }],
+      rule: ability.rule,
+    };
+  }
   // CR 702.34a, 118.9, 613.1f: "Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card's mana cost."
   if (isGraveyardFlashbackStatic(first)) return lowerGraveyardFlashbackStatic(ability, ctx);
   // CR 702.94a, 702.138a, 118.9: "Each enchantment card in your hand has miracle. Its miracle cost is equal to its mana cost reduced by {4}.", the escape of a graveyard.

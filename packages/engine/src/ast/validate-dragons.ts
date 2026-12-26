@@ -1800,7 +1800,8 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
           !(
             (r.fromGraveyard === true || r.exileTwoFromGraveyards !== undefined) &&
             f.zone === 'graveyard'
-          )) ||
+          ) &&
+          !(r.fromExile === true && f.zone === 'exile')) ||
         f.stackKind !== undefined ||
         f.attacking !== undefined ||
         f.attackingYou !== undefined ||
@@ -1852,6 +1853,21 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
   // Federation Fleet deck (CR 614.12, 707.9, 700.4): "... a copy of any creature card in your graveyard that was put there from the battlefield this turn".
   if (r.fromGraveyard !== undefined && r.fromGraveyard !== true) {
     issue(out, `${path}.fromGraveyard`, 'fromGraveyard is true when present');
+  }
+  // The Master, Formed Anew (CR 406.1): the card copied is in exile.
+  if (
+    r.fromExile !== undefined &&
+    (r.fromExile !== true ||
+      r.what?.zone !== 'exile' ||
+      r.fromGraveyard !== undefined ||
+      r.exileTwoFromGraveyards !== undefined ||
+      r.orTurnedFaceUp !== undefined)
+  ) {
+    issue(
+      out,
+      `${path}.fromExile`,
+      'fromExile is true, with what in the zone exile and no other source',
+    );
   }
   // Voq, Torchbearer (issue 77, CR 404.1): "a creature card in a graveyard": any player's graveyard.
   if (r.anyGraveyard !== undefined && (r.anyGraveyard !== true || r.fromGraveyard !== true)) {

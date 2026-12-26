@@ -124,6 +124,7 @@ import { counterRemovalLocked } from './counter-lock';
 import { runCounterPick } from './counter-pick';
 import { blocks, counterBlocked, counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
+import { creatureCardNames } from './creature-card-names';
 import { runCreaturePiles, startCreaturePiles } from './creature-piles';
 import {
   asking,
@@ -240,6 +241,7 @@ import { nextMainStep, nextMainStepThisTurn } from './next-main';
 import { runNextSpellModifier } from './next-spell';
 import { runNextSpellPayLife } from './next-spell-life';
 import { runOpponentsChoose, startOpponentsChoose } from './opponents-choose';
+import { sparedFromOwnTrigger } from './own-trigger-ban';
 import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-choice';
 import { partyInstruction, runChooseParty } from './party-choice';
 import { runPayLifeOrPutOnTop } from './pay-or-top';
@@ -523,7 +525,10 @@ export function runInstruction(
         kind: 'chooseOption',
         seat: instruction.seat,
         purpose: 'resolvingCardName',
-        options: ownedCardNames(state, instruction.seat),
+        options:
+          instruction.creature === true
+            ? creatureCardNames(state, instruction.seat)
+            : ownedCardNames(state, instruction.seat),
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
@@ -1919,7 +1924,13 @@ function runEffect(
         (effect.players === undefined
           ? [res.controller]
           : apnapOrder(state, resolvePlayers(state, effect.players, ctx, targets))
-        ).map((seat) => ({ kind: 'chooseCardName' as const, seat, chosen: null })),
+        ).map((seat) => ({
+          kind: 'chooseCardName' as const,
+          seat,
+          chosen: null,
+          ...(effect.creature === true ? { creature: true as const } : {}),
+          ...(effect.remember === true ? { remember: true as const } : {}),
+        })),
       );
     case 'chooseCounterKind':
       return done(
@@ -2374,7 +2385,8 @@ function runEffect(
         .filter(
           (id) =>
             state.objects[id] !== undefined &&
-            (effect.fromZone === undefined || state.objects[id]?.zone === effect.fromZone),
+            (effect.fromZone === undefined || state.objects[id]?.zone === effect.fromZone) &&
+            !sparedFromOwnTrigger(state, id),
         );
       // Issue 121 (Arcane Bombardment, CR 701.13, 701.9b analogue): "exile an instant or sorcery card at random from your graveyard": the one card is picked by the game's seeded generator.
       // Issue 97 (Kefka, CR 101.4): `perOwner`: one pick for each owner, the owners in APNAP order, each pick drawing from the generator in turn.
@@ -5122,6 +5134,9 @@ function runEffect(
               },
             },
       );
+
+    case 'shuffleEnteringFromExileThisTurn':
+      return done({ ...state, turn: { ...state.turn, shuffleEnteringFromExile: true } });
 
     case 'exileInsteadOfGraveyardThisTurn':
       // CR 614.1a, 611.2a (Cosmic Intervention): for the rest of this turn the permanents the filter names are exiled instead of dying (`rules/turn-exile-replacement.ts`).

@@ -72,6 +72,8 @@ export function lowerModes(
   const max = choose.max === 'all' ? count : choose.max;
   // CR 700.2d (D-344): a repeatable choice may be for more modes than there are, and "up to" has a minimum of 0.
   const repeatable = choose.repeatable === true;
+  // Only a spell announces X for its modes.
+  if (choose.countIsX === true && ctx.owner !== 'spell') return refuse(modal);
   if (
     choose.min < (repeatable || triggered ? 0 : 1) ||
     choose.min > max ||
@@ -179,6 +181,8 @@ export function lowerModes(
     ...(choose.notRepeatedBySource === true ? { notRepeatedBySource: true as const } : {}),
     // "You may choose the same mode more than once" (D-344, CR 700.2d): the modes chosen are a multiset.
     ...(repeatable ? { repeatable: true as const } : {}),
+    // "Choose X" (CR 107.3): the number of modes is the X of a spell's cost.
+    ...(choose.countIsX === true ? { countIsX: true as const } : {}),
     ...(choose.allOrNone === true ? { allOrNone: true as const } : {}),
     ...(choose.random === true ? { random: true as const } : {}),
     ...(choose.randomUnlessDiscarded === true ? { randomUnlessDiscarded: true as const } : {}),

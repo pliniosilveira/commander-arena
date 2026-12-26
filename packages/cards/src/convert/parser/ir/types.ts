@@ -813,6 +813,8 @@ export interface IrFilter {
   readonly controllerOfNamed?: true;
   /** "with power less than ~'s power" (issue 160, D-628, CR 208.1): the engine's `powerLessThanSource`. */
   readonly powerLessThanSource?: true;
+  /** "with power less than or equal to ~'s power" (The Master, Mesmerist): the engine's `powerAtMostSource`. */
+  readonly powerAtMostSource?: true;
   /** "with mana value less than ~'s power" (Pollywog Prodigy, CR 202.3, 208.1): the engine's `manaValueBelow` of the power of the permanent with the ability, as it is when the spell is cast. */
   readonly manaValueBelowSourcePower?: true;
   /** "with mana value less than the revealed card's mana value" (Calamity of the Titans, CR 202.3, 608.2h): the engine's `manaValueBelow` of the amount `revealedCard`. */
@@ -2839,6 +2841,7 @@ export interface IrTrigger extends IrNode {
     | 'creature'
     | 'playerOrPlaneswalker'
     | 'playerOrBattle' // Furnace Reins: "to a player or battle"
+    | 'owner' // The Beast: "to its owner" (CR 108.3)
     | 'you'
     // 'dealsDamage' (Hellish Rebuke, CR 603.2): "deals damage to the player who cast ¤", the player who cast the spell that gave the ability.
     | 'spellCaster'
@@ -3989,8 +3992,11 @@ export type IrStaticEffect =
   | {
       readonly kind: 'preventDamageAround';
       readonly scope: 'all' | 'combat' | 'noncombat';
+      /** Weeping Angel: the damaged creature's owner shuffles it into their library. */
+      readonly shuffleRecipient?: true;
       readonly events:
         | 'dealtByThis'
+        | 'dealtByThisToCreatures'
         | 'dealtByAttached'
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
@@ -4277,6 +4283,7 @@ export type IrStaticEffect =
    * controller `you`) are not subject to the legend rule while the permanent has the ability.
    */
   | { readonly kind: 'legendRuleDoesntApply' }
+  | { readonly kind: 'tokensSafeFromOwnTriggers' }
   /**
    * "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types. The same is true for creature spells you control and creature
    * cards you own that aren't on the battlefield." (issue 133, CR 613.1d, 607.2d): the subject is the group of permanents (a noun whose filter is the choice of the two groups); the
@@ -4390,6 +4397,8 @@ export interface IrKeyword extends IrNode {
 export interface IrModeChoice {
   readonly min: number;
   readonly max: number | 'all';
+  /** "Choose X" (Doomsday Confluence, CR 107.3): the engine's `ModeChoice.countIsX`. */
+  readonly countIsX?: true;
   /** The wording only fits this many modes ("both"): any other number of bullets is not read. */
   readonly exactly?: number;
   readonly widen?: IrCondition;

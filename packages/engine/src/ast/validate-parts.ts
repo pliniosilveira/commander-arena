@@ -653,7 +653,9 @@ export function checkFilter(
     'blocking',
     'unblocked',
     'powerLessThanSource',
+    'powerAtMostSource',
     'powerGreaterThanSource',
+    'nameChosenBySource',
     'sharesColorWithTriggerMana',
     'powerAboveBase',
     'toughnessAbovePower',
@@ -950,11 +952,16 @@ export function checkFilter(
   if (f.facing !== undefined) {
     if (f.facing !== 'down' && f.facing !== 'up') {
       issue(out, `${path}.facing`, "facing must be 'down' or 'up'");
-    } else if (f.zone !== undefined && f.zone !== 'battlefield' && f.zone !== 'stack') {
+    } else if (
+      f.zone !== undefined &&
+      f.zone !== 'battlefield' &&
+      f.zone !== 'stack' &&
+      f.zone !== 'exile'
+    ) {
       issue(
         out,
         `${path}.facing`,
-        'only a permanent on the battlefield or a spell on the stack is face down or face up',
+        'only a permanent on the battlefield, a spell on the stack or a card in exile is face down or face up',
       );
     }
   }
@@ -1593,6 +1600,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.blockedBySource !== undefined ||
   f.unblocked !== undefined ||
   f.powerLessThanSource === true ||
+  f.powerAtMostSource === true ||
   f.powerGreaterThanSource === true ||
   f.sharesColorWithTriggerMana === true ||
   f.powerAboveBase === true ||
@@ -12279,7 +12287,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'becomeCopy':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       checkCopySource(e.of, `${path}.of`, scope, out);
-      if (!isOneOf(e.duration, ['untilEndOfTurn', 'untilYourNextTurn', 'permanent'])) {
+      if (
+        !isOneOf(e.duration, [
+          'untilEndOfTurn',
+          'untilYourNextTurn',
+          'permanent',
+          'whileCopiedRemainsTapped',
+        ])
+      ) {
         issue(out, `${path}.duration`, `unknown duration ${JSON.stringify(e.duration)}`);
       }
       if (e.keepName !== undefined && e.keepName !== true) {
@@ -12439,6 +12454,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
         if (e.forever === true || e.whileSourceRemains === true) {
           issue(out, `${path}.whileYouControlSource`, 'a goad has one end');
+        }
+      }
+      // CR 611.2b (Vislor Turlough): "for as long as they control it", the one end of the goad.
+      if (e.whileControllerKeeps !== undefined) {
+        if (e.whileControllerKeeps !== true) {
+          issue(
+            out,
+            `${path}.whileControllerKeeps`,
+            'whileControllerKeeps must be true when present',
+          );
+        }
+        if (
+          e.forever === true ||
+          e.whileSourceRemains === true ||
+          e.whileYouControlSource === true
+        ) {
+          issue(out, `${path}.whileControllerKeeps`, 'a goad has one end');
         }
       }
       break;
@@ -13921,6 +13953,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.ifDamageDealt !== undefined && e.ifDamageDealt !== true) {
         issue(out, `${path}.ifDamageDealt`, 'ifDamageDealt must be true when present');
       }
+      break;
+    case 'shuffleEnteringFromExileThisTurn':
+      // CR 614.1a: no operand.
       break;
     case 'exileYourCardsInsteadOfGraveyardThisTurn':
       // CR 614.1a: no operand; the cards of the controller of the effect.

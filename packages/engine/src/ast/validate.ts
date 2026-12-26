@@ -1223,6 +1223,9 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'spaceSculptor':
       // Space Beleren: no parameters.
       break;
+    case 'creatureTokensSafeFromOwnTriggers':
+      // No parameters.
+      break;
     case 'legendRuleDoesntApply':
       // CR 704.5j: "The "legend rule" doesn't apply to Slivers you control": the permanents on the battlefield a filter names, as the permanents they are (`controller` is "you").
       if (s.what === undefined || s.what === null || typeof s.what !== 'object') {
@@ -2565,6 +2568,21 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           'the last chapter of a chapter ability cannot be before its first',
         );
       }
+      if (
+        t.only !== undefined &&
+        (!Array.isArray(t.only) ||
+          t.only[0] !== t.from ||
+          t.only[t.only.length - 1] !== t.to ||
+          t.only.some(
+            (n, i) => !isCount(n) || (i > 0 && n <= ((t.only as readonly number[])[i - 1] ?? 0)),
+          ))
+      ) {
+        issue(
+          out,
+          `${path}.only`,
+          'only lists the chapter numbers in order, from the first to the last',
+        );
+      }
       break;
     case 'state':
       // CR 603.8 (D-139): a state trigger reads a condition of the game, as a plain condition does.
@@ -3105,6 +3123,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           'any',
           'playerOrPlaneswalker',
           'playerOrBattle',
+          'owner',
         ])
       ) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);

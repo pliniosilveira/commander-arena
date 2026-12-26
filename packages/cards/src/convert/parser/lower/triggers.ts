@@ -227,10 +227,15 @@ function whoOf(actor: IrNoun | undefined): 'you' | 'opponent' | 'any' | null {
 function lowerChapter(t: IrTrigger): LowerResult<Trigger> {
   const chapters = t.chapters ?? [];
   const [from] = chapters;
-  if (from === undefined || chapters.some((n, i) => n !== from + i)) return failure(t);
+  // CR 714.2a: the numbers are listed in order; "I, III" (Blink) skips one, which the trigger then lists (`only`).
+  if (from === undefined || chapters.some((n, i) => i > 0 && n <= (chapters[i - 1] ?? n))) {
+    return failure(t);
+  }
+  const to = chapters[chapters.length - 1] ?? from;
+  const contiguous = chapters.length === to - from + 1;
   return {
     ok: true,
-    value: { kind: 'chapter', from, to: from + chapters.length - 1 },
+    value: { kind: 'chapter', from, to, ...(contiguous ? {} : { only: chapters }) },
     rule: t.rule,
   };
 }

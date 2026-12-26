@@ -28,6 +28,8 @@ export function lowerThoseRestriction(
 ): LowerResult<Effect[]> {
   const [clause] = sentence.clauses;
   const [first] = before?.effects ?? [];
+  const duration =
+    clause?.duration?.scope === 'untilEndOfTurn' ? 'untilEndOfTurn' : 'untilYourNextTurn';
   if (
     clause === undefined ||
     sentence.clauses.length !== 1 ||
@@ -42,11 +44,12 @@ export function lowerThoseRestriction(
     before.effects.length !== 1 ||
     first?.kind !== 'goad' ||
     first.forever === true ||
-    first.objects.kind !== 'each'
+    (first.objects.kind !== 'each' && duration !== 'untilEndOfTurn') ||
+    (first.objects.kind !== 'each' && first.objects.kind !== 'target')
   ) {
     return refuse(sentence);
   }
-  const blocked = missingFeatures(['effect:restrict', 'duration:untilYourNextTurn']);
+  const blocked = missingFeatures(['effect:restrict', `duration:${duration}`]);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   return {
     ok: true,
@@ -55,7 +58,7 @@ export function lowerThoseRestriction(
         kind: 'restrict',
         objects: first.objects,
         restriction: 'cantBlock',
-        duration: 'untilYourNextTurn',
+        duration,
       },
     ],
     rule: clause.rule,
