@@ -322,6 +322,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   hideawaySource: 'controllerOnly',
   attachments: 'public',
   regenerationShields: 'public',
+  damageByToughness: 'public',
   kicked: 'public',
   kicks: 'public',
   replicated: 'public',

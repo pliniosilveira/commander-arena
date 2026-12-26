@@ -11,6 +11,7 @@
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { askHeuristic, creature } from '../heuristic-helpers';
+import { TAPPER_BRUTE } from './cards';
 import { blunderAgent, nameOf } from './drive';
 
 const V1 = 'SYNTHETIC Vanilla 1/1';
@@ -72,6 +73,27 @@ describe('never die to the crack-back', () => {
     const g = attackSetup([V3, V3, V3], tapped, { life: 6 });
     // Wrong here: 9 damage does not kill an opponent at 20, and three tapped 3/3s let 12 power through against 6 life.
     expect((await attackers(g)).length).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('the crack-back with an attack trigger that taps a blocker', () => {
+  test('at 6 life the 5/5 stays home: the 6/6 that untaps taps one blocker as it attacks', async () => {
+    // Found by the blunder rate in a precon game (Octopus Umbra). Wrong to attack with the 5/5: the Angel that stays
+    // back is tapped by the trigger, and 6 + 3 unblocked kill a player at 6. With the 5/5 home, one of the two blocks.
+    const g = scenario()
+      .define(TAPPER_BRUTE)
+      .seat(0)
+      .life(6)
+      .battlefield(ANGEL, V5)
+      .library('Island', { count: 10 })
+      .seat(1)
+      .battlefield(TAPPER_BRUTE.name, { tapped: true })
+      .battlefield(V3, { tapped: true })
+      .library('Island', { count: 10 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers', { attack: false });
+    expect(await attackers(g)).not.toContain(V5);
   });
 });
 

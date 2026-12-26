@@ -27,6 +27,8 @@
 //                    (tools/ai/blunders/wasted-play.ts)
 //   fatal block      the agent's blocks lose the game in this combat, and another declaration of blocks survives it
 //                    (tools/ai/blunders/fatal-block.ts)
+//   dominated block  another declaration of blocks ends the turn the same, except that the agent keeps more
+//                    (tools/ai/blunders/dominated-block.ts)
 //   lost for nothing an attacker is removed by blockers with nothing else to block, and the combat ends as if it had
 //                    stayed home (tools/ai/blunders/wasted.ts)
 // All are proven by playing the combat through the engine, on the board as it stands (no spell or ability by anyone),

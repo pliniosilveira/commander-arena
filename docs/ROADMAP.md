@@ -136,6 +136,7 @@ Unbuilt designs: decision log D-117.
 
 ## Unread wordings and small limits
 
+- **Damage by toughness**: AI counts it against players, not in fights.
 - **Villainous choice**: only the option wordings of its printed cards are read.
 - **Tokens turned face down**: only by an effect that makes 2/2 Cybermen.
 - **"It's attacking that player"** (after gaining control): only the defending player of an attack trigger.

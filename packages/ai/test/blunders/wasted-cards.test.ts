@@ -107,6 +107,26 @@ const SMASH = card(
   },
 );
 
+/** SYNTHETIC: "{1}{G} instant. Each opponent sacrifices an artifact or enchantment of their choice." (the shape of Tribute to the Wild) */
+const TRIBUTE = card(
+  'SYNTHETIC Wild Toll',
+  ['instant'],
+  'Each opponent sacrifices an artifact or enchantment of their choice.',
+  {
+    cost: ['1', 'G'],
+    spell: {
+      effect: {
+        kind: 'sacrifice',
+        objects: {
+          kind: 'choose',
+          filter: { anyOf: [{ types: ['artifact'] }, { types: ['enchantment'] }] },
+        },
+        player: { kind: 'eachOpponent' },
+      },
+    },
+  },
+);
+
 /** Seat 0 in its precombat main phase with `mine` and `hand`; seat 1 with `theirs`. */
 function ownMain(
   mine: readonly string[],
@@ -115,7 +135,7 @@ function ownMain(
   options: { landsPlayed?: number } = {},
 ) {
   let b = scenario();
-  for (const d of [BOUNCE_LAND, SMASH]) b = b.define(d);
+  for (const d of [BOUNCE_LAND, SMASH, TRIBUTE]) b = b.define(d);
   b = b
     .seat(0)
     .battlefield(...mine)
@@ -199,5 +219,36 @@ describe('removal with only a permanent of its own to hit (issue 1104)', () => {
       landsPlayed: 1,
     });
     expect((await playUntilPass(g, 0)).cast).toEqual([]);
+  });
+});
+
+describe('"each opponent sacrifices an artifact or enchantment" with none to sacrifice', () => {
+  /** Seat 0 holds priority in seat 1's end step with two Forests and the instant in hand. */
+  function endStep(theirs: readonly string[]) {
+    const g = scenario()
+      .define(TRIBUTE)
+      .seat(0)
+      .battlefield('Forest', 'Forest')
+      .hand(TRIBUTE.name)
+      .library('Island', LIBRARY)
+      .seat(1)
+      .battlefield(...theirs)
+      .library('Island', LIBRARY)
+      .at('end', { active: 1 })
+      .build();
+    g.act(1).pass();
+    return g;
+  }
+
+  // Found by the blunder rate in a precon game (Tribute to the Wild), in the opponent's end step: the opponent had
+  // only lands and creatures, so the spell did nothing and the card was gone.
+  test('it is kept while no opponent has an artifact or enchantment', async () => {
+    const { cast } = await playUntilPass(endStep(['Plains', 'Grizzly Bears']), 0);
+    expect(cast).toEqual([]);
+  });
+
+  test('it is cast when the opponent has one', async () => {
+    const { cast } = await playUntilPass(endStep(['Plains', 'Sol Ring']), 0);
+    expect(cast).toEqual([TRIBUTE.name]);
   });
 });

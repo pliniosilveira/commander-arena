@@ -15,6 +15,7 @@
  *
  * A land that would be sacrificed as it enters is never played (issue 1230): "sacrifice it unless you return an
  * untapped Plains you control to its owner's hand" with no such land on the battlefield costs the card and the drop.
+ * So does "sacrifice it unless you pay {1}" with no untapped mana left to pay it.
  *
  * Holding the land drop (PRIOR_ART heuristic 6): in the first main phase the land is NOT played when it
  * adds nothing the hand can spend this turn, a creature of the agent can attack, and no permanent of
@@ -49,8 +50,23 @@ export const entersTapped = (o: ObjectView): boolean =>
 const RETURN_OR_LOSE =
   /sacrifice it unless you return an? (untapped )?(?:(non-)?(\w+) )?(?:land )?you control to its owner['’]s hand/i;
 
-/** Whether a land would be sacrificed as it enters: no other land of the agent is what its text asks to return. */
+/** "sacrifice it unless you pay {1}" (Rupture Spire): the mana it asks for. */
+const PAY_OR_LOSE = /sacrifice it unless you pay ((?:\{[^}]+\})+)/i;
+
+/** How much mana the symbols of a cost are, X as 0. */
+const manaIn = (symbols: string): number =>
+  [...symbols.matchAll(/\{([^}]+)\}/g)].reduce(
+    (sum, [, t = '']) => sum + (/^\d+$/.test(t) ? Number(t) : t === 'X' ? 0 : 1),
+    0,
+  );
+
+/**
+ * Whether a land would be sacrificed as it enters: no other land of the agent is what its text asks to return, or
+ * the agent has less untapped mana than its text asks to pay.
+ */
 function lostOnEntering(view: GameView, land: ObjectView): boolean {
+  const toll = PAY_OR_LOSE.exec(land.oracleText);
+  if (toll !== null) return ownUnits(view).length < manaIn(toll[1] ?? '');
   const asked = RETURN_OR_LOSE.exec(land.oracleText);
   if (asked === null) return false;
   const [, untapped, non, word] = asked;
