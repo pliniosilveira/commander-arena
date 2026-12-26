@@ -279,6 +279,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   counters: 'public',
   level: 'public',
   monstrous: 'public',
+  harnessed: 'public',
   renowned: 'public',
   flipped: 'masked', // a face-up permanent's status only (CR 110.5c: kept under a face-down status, not shown)
   solved: 'public',
@@ -324,6 +325,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   regenerationShields: 'public',
   damageByToughness: 'public',
   kicked: 'public',
+  bargained: 'public',
   kicks: 'public',
   replicated: 'public',
   spliced: 'public',
@@ -443,6 +445,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   poisonChanged: [],
   counterAdded: [],
   becameMonstrous: [],
+  becameHarnessed: [],
   becameRenowned: [],
   flipped: [],
   becameCrewed: [],
