@@ -1574,6 +1574,15 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       if (s.mayLook !== undefined && s.mayLook !== true) {
         issue(out, `${path}.mayLook`, 'mayLook must be true when present');
       }
+      if (
+        s.lifeForMana !== undefined &&
+        (s.lifeForMana !== true ||
+          s.turnPlayer !== undefined ||
+          s.byExiler !== undefined ||
+          s.anyManaColor !== undefined)
+      ) {
+        issue(out, `${path}.lifeForMana`, 'lifeForMana is true, for the plain permission only');
+      }
       if (s.turnPlayer !== undefined) {
         const tp = s.turnPlayer as { anyManaColor?: unknown };
         if (typeof tp !== 'object' || tp === null) {

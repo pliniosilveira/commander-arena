@@ -90,6 +90,68 @@ export const STATIC_PLAY_LINKED_EXILE = defineRule<IrStatic>({
 });
 
 /**
+ * `static.play-linked-exile-for-life`: "During your turn, you may play cards exiled with ~. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost."
+ * (Valgavoth, Terror Eater; CR 607.2a, 601.2a, 305.1, 118.9, 119.4): the engine's `playFromLinkedExile` with `lifeForMana` and the condition of the turn. Not read: a missing "During your
+ * turn" or second sentence, another cost, "cast" for "play".
+ */
+export const STATIC_PLAY_LINKED_EXILE_FOR_LIFE = defineRule<IrStatic>({
+  id: 'static.play-linked-exile-for-life',
+  family: 'static',
+  leading: ['during'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 601.2a (Casting Spells)',
+    'CR 118.9 (Costs)',
+    'CR 119.4 (Life)',
+  ],
+  examples: [
+    'During your turn, you may play cards exiled with ~. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.',
+  ],
+  rejects: [
+    'During your turn, you may play cards exiled with ~.',
+    'You may play cards exiled with ~. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.',
+    'During your turn, you may cast cards exiled with ~. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.',
+    'During your turn, you may play cards exiled with ~. If you cast a spell this way, pay life equal to its mana value.',
+    'During your turn, you may play cards exiled with ~. If you cast a spell this way, pay {E} equal to its mana value rather than pay its mana cost.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.play-linked-exile-for-life';
+    const r = pattern(
+      /during your turn, you may play cards exiled with ~\. if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'you',
+      filter: { raw: 'you' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'linkedExilePlay', lifeForMana: true }],
+        condition: {
+          kind: 'condition',
+          test: { kind: 'yourTurn' },
+          span: { start: pos, end: pos + 'during your turn'.length },
+          rule: id,
+        },
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.play-linked-exile-lands-and-spells`: "During your turn, if an opponent lost life this turn, you may play lands and cast spells from among cards exiled with ~." (Theater of Horrors;
  * CR 607.2a, 601.2a, 305.1, 604.1): the same permission as `static.play-linked-exile`, worded as the two actions that playing a card is (a land as a land play, a spell cast), under "During
  * your turn" and an "if" condition read where the card is played. Not read: a missing "During your turn", "as long as" for "if", "cast spells" alone, "play cards", a card exiled with another
@@ -618,6 +680,7 @@ export const LINKED_EXILE_PLAY_STATIC_RULES = [
   STATIC_PLAY_LINKED_EXILE_SPELLS,
   STATIC_PLAY_LINKED_EXILE_ANY_COLOR,
   STATIC_PLAY_LINKED_EXILE,
+  STATIC_PLAY_LINKED_EXILE_FOR_LIFE,
   STATIC_PLAY_LINKED_EXILE_LANDS_AND_SPELLS,
   STATIC_PLAY_LINKED_EXILE_EACH_TURN,
   STATIC_CAST_LINKED_EXILE_CREATURES_REMOVING_COUNTERS,

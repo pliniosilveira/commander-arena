@@ -1823,6 +1823,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'wouldDie',
     // Issue 102 (Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it".
     'exileInsteadOfOpponentGraveyard',
+    // Valgavoth, Terror Eater: the cards "you didn't control", exiled with the permanent.
+    'exileLinkedInsteadOfOpponentGraveyard',
     // Hades, Sorcerer of Eld: "If a card or token would be put into your graveyard from anywhere, exile it instead."
     'exileInsteadOfYourGraveyard',
     // Abandoned Sarcophagus: "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead".
@@ -7345,6 +7347,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asEntersEmblem: true,
   wouldDie: true,
   exileInsteadOfOpponentGraveyard: true,
+  exileLinkedInsteadOfOpponentGraveyard: true,
   exileUncycledCyclingCardInsteadOfGraveyard: true,
   exileInsteadOfGraveyard: true,
   shuffleIntoLibraryInsteadOfGraveyard: true,

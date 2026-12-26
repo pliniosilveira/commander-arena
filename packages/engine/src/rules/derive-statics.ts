@@ -364,6 +364,8 @@ export interface LinkedExilePlaySource {
   readonly onceEachTurn?: true;
   /** `byExiler` of the ability (Shared Fate): each player plays the cards they exiled that the permanent remembers, whoever controls the permanent. */
   readonly byExiler?: true;
+  /** `lifeForMana` of the ability (Valgavoth): a spell is cast with this permission for life equal to its mana value only. */
+  readonly lifeForMana?: true;
   /** `cast` of the ability (Dawnhand Dissident): only the cards it matches may be cast with this permission. */
   readonly cast?: ObjectFilter;
   /** `ownedByYou` of the ability (Dawnhand Dissident): only the cards the holder owns. */
@@ -1241,6 +1243,7 @@ function buildIndex(state: GameState): BoardIndex {
           ...(a.static.what === undefined ? {} : { what: a.static.what }),
           ...(a.static.onceEachTurn === true ? { onceEachTurn: true as const } : {}),
           ...(a.static.byExiler === true ? { byExiler: true as const } : {}),
+          ...(a.static.lifeForMana === true ? { lifeForMana: true as const } : {}),
           ...(a.static.cast === undefined ? {} : { cast: a.static.cast }),
           ...(a.static.ownedByYou === true ? { ownedByYou: true as const } : {}),
           ...(a.static.removeCounters === undefined

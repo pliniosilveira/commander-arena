@@ -10,9 +10,34 @@ import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { exilesOwnGraveyardOf } from './die-replacement';
+import { exilesOwnGraveyardOf, linkingExileControllerOf } from './die-replacement';
 import { printedFaceOf } from './layouts';
 import { manaSpentOf } from './mana-spent';
+
+/**
+ * "If a card you didn't control would be put into an opponent's graveyard from anywhere, exile it instead." (Valgavoth, Terror Eater; CR 614.1a, 400.3, 607.2a): the permanent whose
+ * replacement exiles `card`, which remembers it, or null. The card is in the graveyard of an opponent of that permanent's controller and, when it is a permanent or a spell, was not
+ * controlled by them. The oldest permanent's applies when several do (CR 616.1, `docs/ROADMAP.md`). `sources` are the permanents named before the first of several objects that leave
+ * together moved (CR 614.12); left out, the battlefield as it is.
+ */
+export function linkingGraveyardReplacement(
+  state: GameState,
+  card: GameObject,
+  sources: readonly ObjectId[] = state.battlefield,
+): ObjectId | null {
+  if (card.card === null) return null;
+  const ordered = [...sources].sort(
+    (a, b) => (state.objects[a]?.timestamp ?? 0) - (state.objects[b]?.timestamp ?? 0),
+  );
+  const controlled = card.zone === 'battlefield' || card.zone === 'stack';
+  for (const id of ordered) {
+    const controller = linkingExileControllerOf(state, id);
+    if (controller === null || card.owner === controller) continue;
+    if (controlled && controllerOf(state, card) === controller) continue;
+    return id;
+  }
+  return null;
+}
 
 /** The counter the card is exiled with, or null when no permanent replaces it going to its owner's graveyard. */
 export function opponentGraveyardReplacement(state: GameState, card: GameObject): string | null {

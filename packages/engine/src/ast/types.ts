@@ -15083,6 +15083,12 @@ export type Replacement =
    * When several apply to one card the oldest permanent's is used and no choice is offered (CR 616.1, see `docs/ROADMAP.md`).
    */
   /**
+   * "If a card you didn't control would be put into an opponent's graveyard from anywhere, exile it instead." (Valgavoth, Terror Eater; CR 614.1a, 400.3, 607.2a): a replacement effect of
+   * a permanent on the battlefield for every card (never a token) that would go to the graveyard of an opponent of its controller, except a permanent or a spell its controller
+   * controlled. The permanent remembers each card it exiles (`linkedExile`), for "cards exiled with ~".
+   */
+  | { readonly kind: 'exileLinkedInsteadOfOpponentGraveyard' }
+  /**
    * "If ~ would be put into a graveyard from anywhere, exile it instead." (Luminous Phantom, issue 839; CR 614.1a, 614.6, 400.3): the replacement effect of the object itself, which
    * works in every zone where the object has the face with the ability up (the battlefield, the stack): wherever it would go to a graveyard, it is exiled. A permanent that lost its
    * abilities no longer has it (CR 614.6: it works only while the object has the ability).
@@ -17726,6 +17732,11 @@ export type StaticEffect =
        * and a player who later takes control of it may look at them too.
        */
       readonly mayLook?: true;
+      /**
+       * "If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Valgavoth, Terror Eater; CR 118.9, 119.4, 107.3b): a spell is cast with this
+       * permission for the alternative cost `lifeForMana` only; a land is played as usual. Not with `turnPlayer`, `byExiler` or `anyManaColor`.
+       */
+      readonly lifeForMana?: true;
       /**
        * "You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells." (the emblem of Tibalt, Cosmic Impostor, CR 609.4b): the mana
        * to cast a spell with this permission (not used up, unlike `turnPlayer`) may be spent as though it were mana of any color.

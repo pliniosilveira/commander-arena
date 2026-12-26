@@ -1005,6 +1005,16 @@ function linkExile(
       refused: [],
     };
   }
+  // Valgavoth (CR 607.2a): the replacement that exiles the cards "you didn't control" remembers them with the permanent itself, so the readers keep it when nothing else exiles.
+  if (
+    exilers.length === 0 &&
+    abilities.some(
+      (a) =>
+        a.kind === 'replacement' && a.replacement.kind === 'exileLinkedInsteadOfOpponentGraveyard',
+    )
+  ) {
+    return { abilities: [...abilities], refused: [] };
+  }
   // Shared Fate (CR 607.2a): the draw replacement exiles the cards with the permanent itself (the engine remembers them), so the readers keep it.
   if (
     exilers.length === 0 &&

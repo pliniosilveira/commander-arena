@@ -4276,6 +4276,8 @@ export type IrStaticEffect =
    */
   | {
       readonly kind: 'linkedExilePlay';
+      /** "If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Valgavoth, CR 118.9), with "During your turn". */
+      readonly lifeForMana?: true;
       /**
        * "You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells." (the emblem of Tibalt, Cosmic Impostor, CR 609.4b): the mana rider
        * is written, and the statement has no condition.

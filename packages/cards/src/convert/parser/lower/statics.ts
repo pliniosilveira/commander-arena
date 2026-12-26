@@ -2344,6 +2344,31 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
         rule: ability.rule,
       };
     }
+    // Valgavoth (CR 118.9): "During your turn ... pay life equal to its mana value rather than pay its mana cost."
+    if (first.lifeForMana === true) {
+      if (
+        more.length > 0 ||
+        statement.condition?.test.kind !== 'yourTurn' ||
+        statement.also !== undefined
+      ) {
+        return failure(ability);
+      }
+      const lowered = lowerCondition(statement.condition, false, ctx);
+      if (!lowered.ok) return lowered;
+      const missing = missingFeatures(['ability:static', 'static:playFromLinkedExile']);
+      if (missing.length > 0) return failure(ability, missing);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'static',
+            static: { kind: 'playFromLinkedExile', lifeForMana: true },
+            condition: lowered.value,
+          },
+        ],
+        rule: ability.rule,
+      };
+    }
     // Hedonist's Trove (CR 305.1, 601.2a): "You may play lands from among cards exiled with ~." and "You may cast spells from among cards exiled with ~. You can't cast more than one spell
     // this way each turn.": the permission for the lands or for the spells, with no condition.
     if (first.what !== undefined) {
