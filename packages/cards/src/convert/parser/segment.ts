@@ -1237,6 +1237,11 @@ const PUT_FOUND_BATTLEFIELD_OR_HAND = /^put that card onto the battlefield or in
 const MAY_CAST_FREE_IF =
   /^you may cast it without paying its mana cost if that spell['’]s mana value is \d+ or less\.$/i;
 const ELSE_INTO_HAND = /^if you don['’]t, put that card into your hand\.$/i;
+/** Ryan Sinclair: the second and third sentences of `effect.exile-until-cast-by-power`. */
+const MAY_CAST_EXILED_BY_POWER =
+  /^you may cast the exiled card without paying its mana cost if it['’]s a spell with mana value less than or equal to [^.]+['’]s power\.$/i;
+const PUT_NOT_CAST_BOTTOM =
+  /^put the exiled cards not cast this way on the bottom of your library in a random order\.$/i;
 
 /**
  * "The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they
@@ -3241,6 +3246,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, EXILE_IT_THEN_UNTIL_NONLAND) &&
       said(b, DAMAGE_DIFFERENCE_OF_SPELL_AND_FOUND) &&
       said(c, MAY_CAST_THAT_CARD_FREE)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, /(?:^|, )exile cards from the top of your library until you exile a nonland card\.$/i) &&
+      said(b, MAY_CAST_EXILED_BY_POWER) &&
+      said(c, PUT_NOT_CAST_BOTTOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

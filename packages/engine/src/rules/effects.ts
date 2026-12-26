@@ -8462,8 +8462,11 @@ function runEffect(
               ...(effect.foundAtMost === undefined
                 ? {}
                 : { foundAtMost: amountOf(state, effect.foundAtMost, ctx, targets) }),
-              ...(effect.castAtMost === undefined ? {} : { castAtMost: effect.castAtMost }),
+              ...(effect.castAtMost === undefined
+                ? {}
+                : { castAtMost: amountOf(state, effect.castAtMost, ctx, targets) }),
               rest: effect.rest,
+              ...(effect.notCast === undefined ? {} : { notCast: effect.notCast }),
             },
           },
         ],

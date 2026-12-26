@@ -3262,6 +3262,8 @@ export type Instruction =
         readonly foundAtMost?: number;
         readonly castAtMost?: number;
         readonly rest: 'bottomRandom' | 'stayExiled';
+        /** Ryan Sinclair: the card found that is not cast goes on the bottom with the others. */
+        readonly notCast?: 'bottom';
         /**
          * `revealTopCast` (CR 701.20a, 608.2g): the card is the top card of the library, revealed and not exiled, and may be cast, from the library, only when it
          * is not a land and its mana value is less than `below` (read as the effect ran); a card that is not cast goes into the hand.

@@ -559,8 +559,15 @@ export function checkDragonsEffect(
           checkAmount(e.foundAtMost, `${path}.foundAtMost`, scope, out);
         }
       }
-      if (e.castAtMost !== undefined && (!Number.isSafeInteger(e.castAtMost) || e.castAtMost < 0)) {
-        issue(out, `${path}.castAtMost`, 'castAtMost must be a non-negative whole number');
+      if (e.castAtMost !== undefined) {
+        if (typeof e.castAtMost !== 'number') {
+          checkAmount(e.castAtMost, `${path}.castAtMost`, scope, out);
+        } else if (!Number.isSafeInteger(e.castAtMost) || e.castAtMost < 0) {
+          issue(out, `${path}.castAtMost`, 'castAtMost must be a non-negative whole number');
+        }
+      }
+      if (e.notCast !== undefined && (e.notCast !== 'bottom' || e.rest !== 'bottomRandom')) {
+        issue(out, `${path}.notCast`, 'notCast is "bottom" and goes with rest "bottomRandom"');
       }
       if (!isOneOf(e.rest, ['bottomRandom', 'stayExiled'])) {
         issue(out, `${path}.rest`, `unknown place for the rest ${JSON.stringify(e.rest)}`);

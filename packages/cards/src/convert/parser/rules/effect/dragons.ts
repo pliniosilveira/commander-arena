@@ -520,6 +520,45 @@ export const EFFECT_EXILE_UNTIL_CAST = defineRule<Clauses>({
 });
 
 /**
+ * `effect.exile-until-cast-by-power`: "exile cards from the top of your library until you exile a nonland card. You may cast the exiled card without paying its mana cost if it's a spell with
+ * mana value less than or equal to ~'s power. Put the exiled cards not cast this way on the bottom of your library in a random order." (Ryan Sinclair; CR 608.2g, 401.4: one instruction, kept
+ * together by the segmenter).
+ */
+export const EFFECT_EXILE_UNTIL_CAST_BY_POWER = defineRule<Clauses>({
+  id: 'effect.exile-until-cast-by-power',
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 608.2g (Resolving Spells and Abilities)', 'CR 401.4 (Library)'],
+  examples: [
+    "exile cards from the top of your library until you exile a nonland card. you may cast the exiled card without paying its mana cost if it's a spell with mana value less than or equal to ~'s power. put the exiled cards not cast this way on the bottom of your library in a random order",
+  ],
+  rejects: [
+    "exile cards from the top of your library until you exile a nonland card. you may cast the exiled card without paying its mana cost if it's a spell with mana value less than or equal to ~'s power",
+    "exile cards from the top of your library until you exile a nonland card. you may cast the exiled card without paying its mana cost if it's a spell with mana value less than ~'s power. put the exiled cards not cast this way on the bottom of your library in a random order",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      pattern(/exile cards from the top of your library until you exile a nonland card\. /iu),
+      pattern(
+        /you may cast the exiled card without paying its mana cost if it['’]s a spell with mana value less than or equal to ~['’]s power\. /iu,
+      ),
+      pattern(/put the exiled cards not cast this way on the bottom of your library in a random order/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause('effect.exile-until-cast-by-power', 'exileUntilCastByPower', {}, {
+          start: pos,
+          end: r.pos,
+        }),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.extra-combats-after-main`: "After this main phase, there are two additional combat phases." (Full Throttle; CR 500.8: each added phase directly follows the main phase
  * going on). One `extraCombat` clause for each phase, added only when the spell resolves in a main phase. Said in the text of a sorcery (`validateCard`).
  */
@@ -595,6 +634,7 @@ export const EFFECT_ONLY_LAND_CREATURES_ATTACK = defineRule<Clauses>({
 });
 
 export const DRAGON_EFFECT_RULES = [
+  EFFECT_EXILE_UNTIL_CAST_BY_POWER,
   EFFECT_EXILE_TOP,
   EFFECT_MAY_PLAY,
   EFFECT_EXTRA_COMBAT,

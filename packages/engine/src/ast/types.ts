@@ -6444,8 +6444,13 @@ export type Effect =
       readonly kind: 'exileUntilCast';
       /** An amount read as the effect runs ("Discover X, where X is its toughness", CR 701.57a, 608.2c; a dead creature is read from last-known information, CR 113.7a). */
       readonly foundAtMost?: Amount;
-      readonly castAtMost?: number;
+      readonly castAtMost?: Amount;
       readonly rest: 'bottomRandom' | 'stayExiled';
+      /**
+       * "Put the exiled cards not cast this way on the bottom of your library in a random order." (Ryan Sinclair; CR 401.4): the card found is put there with the others when it is not cast,
+       * not into the hand. Only with `rest` "bottomRandom".
+       */
+      readonly notCast?: 'bottom';
     }
   /**
    * "Until end of turn, for each nonland card type, you may cast a spell of that type from among the exiled cards without paying its mana cost" (CR 601.2, 118.9, 611.2a):
