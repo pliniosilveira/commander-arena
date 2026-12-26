@@ -18120,6 +18120,11 @@ export interface ModeChoice {
    */
   readonly repeatable?: true;
   /**
+   * "Choose X. You may choose the same mode more than once." (Doomsday Confluence; CR 107.3, 700.2a, 601.2b): the number of modes chosen is X, so the modes picked announce X:
+   * a set is offered only when the caster can pay the cost with that X, and a spell cast without paying for X chooses none (CR 107.3b). Only a spell, with `repeatable`, `min` 0.
+   */
+  readonly countIsX?: true;
+  /**
    * "At the beginning of combat on your turn, you may choose two." (CR 700.2, 700.2b): the controller chooses no mode at all or exactly `max` of them, never fewer. `min`
    * is 0. Only a triggered ability (no mode chosen removes it from the stack), not with `repeatable` or `maxIf`, and `max` is at least 2.
    */

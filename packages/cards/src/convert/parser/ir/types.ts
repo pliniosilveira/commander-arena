@@ -4392,6 +4392,8 @@ export interface IrKeyword extends IrNode {
 export interface IrModeChoice {
   readonly min: number;
   readonly max: number | 'all';
+  /** "Choose X" (Doomsday Confluence, CR 107.3): the engine's `ModeChoice.countIsX`. */
+  readonly countIsX?: true;
   /** The wording only fits this many modes ("both"): any other number of bullets is not read. */
   readonly exactly?: number;
   readonly widen?: IrCondition;

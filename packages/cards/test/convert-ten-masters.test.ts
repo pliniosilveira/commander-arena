@@ -464,3 +464,22 @@ describe('Day of the Moon', () => {
     expect(goaded()).toEqual(['Grizzly Bears', 'Grizzly Bears', 'Serra Angel']);
   });
 });
+
+describe('Doomsday Confluence', () => {
+  test('the modes chosen are the X paid for', () => {
+    const s = table(['Doomsday Confluence']);
+    s.seat(0).hand('Doomsday Confluence').battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp');
+    s.seat(1).hand('Raging Goblin', 'Raging Goblin');
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('Doomsday Confluence', { pay: true });
+    g.act(0).chooseModes(1, 2);
+    g.act(0).payAuto();
+    g.passAll();
+    g.act(1).chooseCards('Raging Goblin[0]');
+    g.passAll();
+    const names = getView(g.state, 0).battlefield.map((o) => o.name);
+    expect(names.filter((n) => n === 'Dalek')).toHaveLength(1);
+    expect(zoneNames(g, 1, 'hand')).toHaveLength(1);
+    expect(getView(g.state, 0).battlefield.filter((o) => o.tapped).length).toBe(5);
+  });
+});

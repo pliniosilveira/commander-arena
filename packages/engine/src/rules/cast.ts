@@ -645,6 +645,7 @@ function toModes(state: GameState, events: GameEvent[]): Result {
     state,
     casting,
     withEntwinedSet(state, faceOf(state, spell), modal, ctx, legalModeSets(state, modal, ctx)),
+    modal,
   );
   const only = sets[0];
   if (only === undefined) return fail('That spell has no legal choice of modes');
@@ -656,7 +657,7 @@ function toModes(state: GameState, events: GameEvent[]): Result {
       modes: only,
       automatic: true,
     });
-    return toKicker(setChosenModes(state, casting.object, only), events);
+    return toKicker(withModeX(setChosenModes(state, casting.object, only), modal, only), events);
   }
   return ok(
     setPending(
@@ -699,6 +700,7 @@ function affordableModeSets(
   state: GameState,
   casting: NonNullable<GameState['casting']>,
   sets: readonly (readonly number[])[],
+  modal: ModalText,
 ): readonly (readonly number[])[] {
   const before = casting.snapshot;
   const face = faceOf(before, getObject(state, casting.object));
@@ -708,6 +710,26 @@ function affordableModeSets(
     casting.seat,
     getObject(state, casting.object).face,
   );
+  // CR 107.3, 601.2b (Doomsday Confluence): "choose X": the modes picked are X, which the cost must be paid with; without an X to pay (CR 107.3b) none is chosen.
+  if (modal.choose.countIsX === true) {
+    const x = spellXCostOf(state, getObject(state, casting.object), alternativeOfStack(getObject(state, casting.object).stack));
+    return sets.filter(
+      (set) =>
+        set.length === 0 ||
+        (hasX(x) &&
+          canPayRequest(before, casting.seat, spell, {
+            seat: casting.seat,
+            spell,
+            ...castOrigin(casting),
+            alternative: alternativeOfStack(getObject(state, casting.object).stack),
+            excluded: casting.from,
+            kicked: false,
+            modes: set.length,
+            modeSet: set,
+            x: set.length,
+          })),
+    );
+  }
   // CR 601.2f, 601.2h: nor is one whose targets do not give the discount the caster needs, or that has only targets taxed beyond what they can pay.
   if (
     escalateCostOf(face) === null &&
@@ -732,6 +754,15 @@ function affordableModeSets(
   );
 }
 
+/** CR 601.2b (Doomsday Confluence): with `countIsX` the number of modes chosen is the X of the spell. */
+function withModeX(state: GameState, modal: ModalText | null, modes: readonly number[]): GameState {
+  if (modal?.choose.countIsX !== true) return state;
+  const stack = getObject(state, state.casting?.object ?? '').stack;
+  return stack === null || stack === undefined
+    ? state
+    : patchObject(state, state.casting?.object ?? '', { stack: { ...stack, x: modes.length } });
+}
+
 /**
  * The answer to the modes question of a spell or an activated ability (CR 601.2b, 602.2b, 700.2a): the
  * modes are kept on the object on the stack in printed order, then the cast goes on to the kicker, X and
@@ -741,7 +772,15 @@ export function answerModes(state: GameState, modes: readonly number[]): Result 
   const casting = state.casting;
   if (casting?.stage !== 'modes') return fail('No modes are being chosen');
   const chosen = printedOrder(modes);
-  const chosenState = setChosenModes({ ...state, pending: null }, casting.object, chosen);
+  const spellModal =
+    casting.activation === null
+      ? modalOfSpellText(faceOf(state, getObject(state, casting.object))?.spell)
+      : null;
+  const chosenState = withModeX(
+    setChosenModes({ ...state, pending: null }, casting.object, chosen),
+    spellModal,
+    chosen,
+  );
   const modal = casting.activation === null ? null : modalOfAbility(casting.activation.ability);
   // CR 700.2d: an activated ability that says "that hasn't been chosen" remembers its modes for its source.
   const next =
@@ -1427,6 +1466,10 @@ function toX(state: GameState, events: GameEvent[]): Result {
   const alternative = alternativeOfStack(stack);
   const perX = spellXCostOf(state, spell, alternative);
   if (!hasX(perX)) return toTargets(state, events);
+  // CR 601.2b (Doomsday Confluence): the modes picked announced X already.
+  if (modalOfSpellText(faceOf(state, spell)?.spell)?.choose.countIsX === true && stack.x !== null) {
+    return toTargets(state, events);
+  }
   // D-386 (CR 601.2b-c): X is announced before the targets, so a slot of "X target ..." offers no X larger than the legal targets it has.
   const targetCap = maxTargetCountX(state, targetSpecsOf(state, spell), {
     controller: casting.seat,

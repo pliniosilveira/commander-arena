@@ -134,6 +134,13 @@ function checkChoice(
     return;
   }
   const repeatable = choose.repeatable === true;
+  // CR 107.3 (Doomsday Confluence): "choose X" is a repeatable choice of a spell, from none.
+  if (
+    choose.countIsX !== undefined &&
+    (choose.countIsX !== true || !repeatable || triggered || choose.min !== 0)
+  ) {
+    issue(out, `${p}.countIsX`, 'countIsX is true, for a repeatable spell choice with min 0');
+  }
   if (choose.repeatable !== undefined && choose.repeatable !== true) {
     issue(out, `${p}.repeatable`, 'repeatable is true when present');
   }
