@@ -59,10 +59,12 @@ function markKept(
     if (!derive(next, obj).types.some((t) => ins.types.includes(t))) continue;
     if (blocks(next, blockers, obj, counter)) continue;
     const put = bonusCounters(next, bonuses, obj, counter, 1, res.controller);
-    next = patchObject(next, id, {
-      counters: { ...obj.counters, [counter]: (obj.counters[counter] ?? 0) + put },
-    });
-    events.push({ kind: 'counterAdded', object: id, counter, count: put, by: res.controller });
+    if (put > 0) {
+      next = patchObject(next, id, {
+        counters: { ...obj.counters, [counter]: (obj.counters[counter] ?? 0) + put },
+      });
+      events.push({ kind: 'counterAdded', object: id, counter, count: put, by: res.controller });
+    }
     if (ins.cantAttackYou !== true || controllerOf(next, obj) === res.controller) continue;
     const [timestamp, stamped] = allocateTimestamp(next);
     const effect: ContinuousEffect = {

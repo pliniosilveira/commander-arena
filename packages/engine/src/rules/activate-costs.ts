@@ -16,6 +16,7 @@
  * The legality code (`canPayCosts`) runs exactly the same steps on a copy of the state, so an
  * ability the engine offers is one it can pay.
  */
+
 import type { Cost, ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { PaymentPlan } from '../mana';
@@ -33,6 +34,7 @@ import {
 import { unattach } from './attach';
 import { blightCandidates } from './blight-candidates';
 import { controllerOf } from './control';
+import { counterCountOn } from './counter-bonus';
 import { counterRemovalLocked } from './counter-lock';
 import { counterBlocked } from './counter-prevention';
 import { crewRefusal } from './crew';
@@ -660,15 +662,22 @@ export function payImmediateCosts(
     const obj = state.objects[source];
     // D-380 (CR 122.6, 101.2): a [+N] puts no counters on a permanent that can't have loyalty counters; the cost is paid all the same (the ability is still activated).
     if (obj !== undefined && (costs.loyalty < 0 || !counterBlocked(state, obj, 'loyalty'))) {
-      const count = Math.abs(costs.loyalty);
-      state = patchObject(state, source, {
-        counters: { ...obj.counters, loyalty: (obj.counters.loyalty ?? 0) + costs.loyalty },
-      });
-      events.push(
-        costs.loyalty > 0
-          ? { kind: 'counterAdded', object: source, counter: 'loyalty', count, by: seat }
-          : { kind: 'counterRemoved', object: source, counter: 'loyalty', count },
-      );
+      // CR 614.1a: a [+N] is counters put by the player as a cost; a [-N] removes them as written.
+      const count =
+        costs.loyalty < 0
+          ? -costs.loyalty
+          : counterCountOn(state, obj, 'loyalty', costs.loyalty, seat, true);
+      if (count > 0) {
+        const delta = costs.loyalty < 0 ? -count : count;
+        state = patchObject(state, source, {
+          counters: { ...obj.counters, loyalty: (obj.counters.loyalty ?? 0) + delta },
+        });
+        events.push(
+          costs.loyalty > 0
+            ? { kind: 'counterAdded', object: source, counter: 'loyalty', count, by: seat }
+            : { kind: 'counterRemoved', object: source, counter: 'loyalty', count },
+        );
+      }
     }
   }
   // D-139: "Put a page counter on this artifact": paid with the {T} and the life, before the mana, so the counter is there when
@@ -677,10 +686,12 @@ export function payImmediateCosts(
     const obj = state.objects[source];
     // D-380 (CR 122.6, 101.2): a permanent that can't have counters of the kind gets none, and the cost is paid all the same.
     if (obj === undefined || counterBlocked(state, obj, counter)) continue;
+    const put = counterCountOn(state, obj, counter, count, seat, true);
+    if (put === 0) continue;
     state = patchObject(state, source, {
-      counters: { ...obj.counters, [counter]: (obj.counters[counter] ?? 0) + count },
+      counters: { ...obj.counters, [counter]: (obj.counters[counter] ?? 0) + put },
     });
-    events.push({ kind: 'counterAdded', object: source, counter, count, by: seat });
+    events.push({ kind: 'counterAdded', object: source, counter, count: put, by: seat });
   }
   if (costs.discardThis) {
     // CR 702.29a: the card moves from the hand to its owner's graveyard. A commander in the hand

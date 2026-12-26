@@ -1863,6 +1863,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countersPlus',
     // "..., twice that many +1/+1 counters are put on that creature instead" (Branching Evolution).
     'countersDouble',
+    // "If an opponent would put one or more counters on a permanent or player, they put half that many ..." (Vorinclex).
+    'countersHalve',
     // "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead" (Winding Constrictor).
     'playerCountersPlus',
     'othersEnterWithCounters',
@@ -7343,6 +7345,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   loseGameInstead: true,
   countersPlus: true,
   countersDouble: true,
+  countersHalve: true,
   playerCountersPlus: true,
   othersEnterWithCounters: true,
   tokensInstead: true,

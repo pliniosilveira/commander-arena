@@ -826,16 +826,18 @@ export function runDiscard(
         discardedNonlands,
         controllerOf(next, conniver),
       );
-      next = patchObject(next, conniver.id, {
-        counters: { ...conniver.counters, '+1/+1': (conniver.counters['+1/+1'] ?? 0) + put },
-      });
-      events.push({
-        kind: 'counterAdded',
-        object: conniver.id,
-        counter: '+1/+1',
-        count: put,
-        by: instruction.seat,
-      });
+      if (put > 0) {
+        next = patchObject(next, conniver.id, {
+          counters: { ...conniver.counters, '+1/+1': (conniver.counters['+1/+1'] ?? 0) + put },
+        });
+        events.push({
+          kind: 'counterAdded',
+          object: conniver.id,
+          counter: '+1/+1',
+          count: put,
+          by: instruction.seat,
+        });
+      }
     }
   }
   // CR 701.50f (Connive): the permanent connives once the draw, the discard and the counter are done, even if some or all of them were impossible; its trigger comes after them.

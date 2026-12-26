@@ -3,6 +3,7 @@
  * 707.2, D-151, D-225): the permanent a replacement effect `entersAsCopy` lets the entering permanent become a copy of, and the copy effect itself. A card
  * asks as it is moved to the battlefield (`zones.ts`); a token that is a copy of such a permanent asks as it is created (`enter-token.ts`), the same question.
  */
+
 import type { Ability, ObjectFilter, Replacement, Zone } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
@@ -10,6 +11,7 @@ import { allocateTimestamp, patchObject, seatsInOrderAll } from '../state/ops';
 import type { CopiableValues, GameObject, GameState } from '../state/types';
 import { copiableValues, valuesToCopy } from './copiable';
 import { alsoOnFlip, withCopyExceptions } from './copy-exceptions';
+import { counterCountOn } from './counter-bonus';
 import { counterBlocked } from './counter-prevention';
 import { derive } from './derive';
 import { layoutParts } from './layouts';
@@ -222,15 +224,19 @@ export function becomeCopyAsItEnters(
   ) {
     const obj = next.objects[entering];
     // D-380 (CR 122.6, 101.2): a planeswalker that can't have loyalty counters enters without them.
-    if (obj !== undefined && !counterBlocked(next, obj, 'loyalty')) {
+    const put =
+      obj === undefined || counterBlocked(next, obj, 'loyalty')
+        ? 0
+        : counterCountOn(next, obj, 'loyalty', copiedLoyalty, controller);
+    if (obj !== undefined && put > 0) {
       next = patchObject(next, entering, {
-        counters: { ...obj.counters, loyalty: (obj.counters.loyalty ?? 0) + copiedLoyalty },
+        counters: { ...obj.counters, loyalty: (obj.counters.loyalty ?? 0) + put },
       });
       counterEvents.push({
         kind: 'counterAdded',
         object: entering,
         counter: 'loyalty',
-        count: copiedLoyalty,
+        count: put,
         by: controller,
       });
     }

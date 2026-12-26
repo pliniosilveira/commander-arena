@@ -19,12 +19,14 @@
  *
  * Not yet: abilities that add or remove lore counters beyond the ordinary counter effects; see docs/ROADMAP.md.
  */
+
 import type { Ability } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
+import { counterCountOn } from './counter-bonus';
 import { blocks, counterBlockers } from './counter-prevention';
 import { objectOrLki } from './source-info';
 
@@ -74,10 +76,12 @@ export function addLoreCounters(
     if (!isSaga(d.subtypes) || finalChapterOf(d.abilities) === 0) continue;
     // D-380 (CR 122.6, 101.2): a Saga that can't have lore counters gets none, so no chapter ability triggers.
     if (blocks(input, blockers, obj, LORE)) continue;
+    const put = counterCountOn(input, obj, LORE, 1, input.turn.activeSeat);
+    if (put === 0) continue;
     state = patchObject(state, obj.id, {
-      counters: { ...obj.counters, [LORE]: (obj.counters[LORE] ?? 0) + 1 },
+      counters: { ...obj.counters, [LORE]: (obj.counters[LORE] ?? 0) + put },
     });
-    events.push({ kind: 'counterAdded', object: obj.id, counter: LORE, count: 1 });
+    events.push({ kind: 'counterAdded', object: obj.id, counter: LORE, count: put });
   }
   return { state, events };
 }

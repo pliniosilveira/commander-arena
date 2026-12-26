@@ -8,12 +8,14 @@
  * changed yet), with one it is chosen. "A Jace planeswalker token" is a token that is a planeswalker with the subtype Jace, which a
  * non-Jace planeswalker (a token copy of a card) is not.
  */
+
 import { JACE_TOKEN } from '../cards/tokens';
 import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
+import { counterCountOn } from './counter-bonus';
 import { counterBlocked } from './counter-prevention';
 import { derive } from './derive';
 import { done, type StepOutcome } from './step-outcome';
@@ -73,14 +75,16 @@ export function runEmpowerJace(
   if (obj === undefined || counterBlocked(next, obj, 'loyalty')) return done(next, events);
   // "Empower Jace X" with an X of 0 (CR 107.3c): the token is still created when there was none (CR 701.71a), and no counter is put on it (CR 107.1b: a negative amount is 0).
   if (ins.amount <= 0) return done(next, events);
+  const put = counterCountOn(next, obj, 'loyalty', ins.amount, seat);
+  if (put === 0) return done(next, events);
   next = patchObject(next, picked, {
-    counters: { ...obj.counters, loyalty: (obj.counters.loyalty ?? 0) + ins.amount },
+    counters: { ...obj.counters, loyalty: (obj.counters.loyalty ?? 0) + put },
   });
   events.push({
     kind: 'counterAdded',
     object: picked,
     counter: 'loyalty',
-    count: ins.amount,
+    count: put,
     by: seat,
   });
   return done(next, events);

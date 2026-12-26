@@ -29,6 +29,7 @@ export function putBlightCounters(
   const creature = state.objects[id];
   if (creature === undefined || creature.zone !== 'battlefield') return { state, events: [] };
   const put = bonusCounters(state, counterBonuses(state), creature, BLIGHT_COUNTER, count, by);
+  if (put === 0 && count > 0) return { state, events: [] };
   return {
     state: patchObject(state, id, {
       counters: {

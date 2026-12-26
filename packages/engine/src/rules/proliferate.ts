@@ -87,9 +87,10 @@ export function runProliferate(
       // D-380 (CR 122.6, 101.2): a permanent that can't have counters of a kind is not given one of it.
       if (blocks(next, blockers, obj, counter)) continue;
       const put = bonusCounters(next, bonuses, obj, counter, 1, res.controller);
+      if (put === 0) continue;
       counters[counter] = n + put;
       events.push({ kind: 'counterAdded', object: id, counter, count: put, by: res.controller });
-      if (put > 0 && !counted.includes(id)) counted.push(id);
+      if (!counted.includes(id)) counted.push(id);
     }
     next = patchObject(next, id, { counters });
     given.push(id);

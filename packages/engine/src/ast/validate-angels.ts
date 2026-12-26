@@ -459,6 +459,7 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
     case 'planechaseReplacement':
     case 'rollDiceExtraIgnoreLowest':
     case 'copySpellExtra':
+    case 'countersHalve':
       return true;
     case 'countersDouble':
       // CR 614.1a, 122.6: the permanents whose counters of one kind are doubled.
@@ -483,6 +484,10 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       }
       if (!isCount(r.extra) || r.extra < 1) {
         issue(out, `${path}.extra`, 'the extra counters are a positive whole number');
+      }
+      if (r.byYou !== undefined && r.byYou !== true) issue(out, `${path}.byYou`, 'must be true');
+      if (r.self !== undefined && (r.self !== true || r.byYou !== true)) {
+        issue(out, `${path}.self`, 'self is true, and only with byYou');
       }
       return true;
     case 'playerCountersPlus':

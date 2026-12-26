@@ -15487,6 +15487,10 @@ export type Replacement =
        */
       readonly counter?: string;
       readonly extra: number;
+      /** "If you would put ... on a creature or planeswalker you control or on yourself" (Lae'zel): only the counters the controller of the permanent with the ability puts get more. */
+      readonly byYou?: true;
+      /** "... or on yourself": the counters that player puts on themselves get more too. Only with `byYou`. */
+      readonly self?: true;
     }
   /**
    * "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead." (Winding Constrictor; CR 614.1a, 122.1, 122.6, 614.5): a replacement
@@ -15501,6 +15505,12 @@ export type Replacement =
    * applies once to one putting of counters, so two make four times as many. When effects that add and effects that double both name the permanent the order changes the result (CR 616.1:
    * the player chooses it); the engine always adds first and then doubles, the order that gives the most counters (docs/ROADMAP.md).
    */
+  /**
+   * "If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded
+   * down." (Vorinclex, Monstrous Raider; CR 614.1a, 614.5, 122.6a): every kind of counter an opponent of the permanent's controller puts on any permanent or player is halved, each kind
+   * on its own, rounded down; none are put when that is nothing. It is applied after the effects that add and double (the player is not asked, docs/ROADMAP.md).
+   */
+  | { readonly kind: 'countersHalve' }
   | {
       readonly kind: 'countersDouble';
       readonly what: ObjectFilter;

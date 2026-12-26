@@ -170,3 +170,132 @@ describe('Cloud, Midgar Mercenary', () => {
     expect(hand(run(false))).toBe(2);
   });
 });
+
+// Counters. The spells are SYNTHETIC.
+const synthetic = (
+  name: string,
+  typeLine: string,
+  oracleText: string,
+  extra = {},
+): CardDefinition => {
+  const imported = importCard(
+    syntheticCard({ name, manaCost: '{0}', typeLine, oracleText, ...extra }),
+    undefined,
+    NO_OVERRIDES,
+  );
+  expect(imported.support.unparsed, name).toEqual([]);
+  return imported.definition;
+};
+
+describe('Vorinclex and Lae’zel change the counters put on', () => {
+  const VORINCLEX = real('Vorinclex, Monstrous Raider');
+  const LAEZEL = real("Lae'zel, Vlaakith's Champion");
+  const PUT = synthetic(
+    'SYNTHETIC Three Marks',
+    'Sorcery',
+    'Put three +1/+1 counters on target creature.',
+  );
+  const ONE = synthetic('SYNTHETIC One Mark', 'Sorcery', 'Put a +1/+1 counter on target creature.');
+  const POWER = synthetic('SYNTHETIC Two Sparks', 'Sorcery', 'You get {E}{E}.');
+  const WALKER = synthetic(
+    'SYNTHETIC Walker',
+    'Legendary Planeswalker — Test',
+    '+1: You gain 1 life.',
+    { loyalty: '5' },
+  );
+  const DEFINED = [VORINCLEX, LAEZEL, PUT, ONE, POWER, WALKER];
+
+  function game(
+    caster: number,
+    configure: (b: ReturnType<typeof scenario>) => ReturnType<typeof scenario>,
+  ) {
+    let s = scenario({ seats: 3 });
+    for (const card of DEFINED) s = s.define(card);
+    return configure(
+      s
+        .seat(0)
+        .library(...LIBRARY)
+        .seat(1)
+        .library(...LIBRARY)
+        .seat(2)
+        .library(...LIBRARY),
+    )
+      .at('precombatMain', { active: caster, turn: 3 })
+      .build();
+  }
+
+  const counters = (g: ScenarioGame, name: string): number => {
+    const found = Object.values(g.state.objects).find(
+      (o) =>
+        o.zone === 'battlefield' &&
+        g.state.definitions[g.state.cards[o.card ?? '']?.definition ?? -1]?.name === name,
+    );
+    return found?.counters['+1/+1'] ?? 0;
+  };
+
+  test('the cards are valid', () => {
+    for (const card of DEFINED) expect(validateCard(card)).toEqual([]);
+  });
+
+  const put = (caster: number, spell: CardDefinition, permanent: CardDefinition | null) => {
+    const g = game(caster, (b) => {
+      let s = b.seat(0);
+      if (permanent !== null) s = s.battlefield(permanent.name);
+      s = s.seat(caster).hand(spell.name);
+      return s.seat(1).battlefield('Grizzly Bears');
+    });
+    g.act(caster).cast(spell.name, { targets: ['Grizzly Bears'], pay: true });
+    settle(g);
+    expect(checkInvariants(g.state)).toEqual([]);
+    return counters(g, 'Grizzly Bears');
+  };
+
+  test('Vorinclex doubles what its controller puts and halves what an opponent puts, rounded down', () => {
+    expect(put(0, PUT, VORINCLEX)).toBe(6);
+    expect(put(1, PUT, VORINCLEX)).toBe(1);
+    expect(put(2, ONE, VORINCLEX)).toBe(0);
+    expect(put(2, PUT, null)).toBe(3);
+  });
+
+  test('a planeswalker of an opponent enters with half its loyalty and a [+1] puts nothing on it', () => {
+    const g = game(1, (b) => b.seat(0).battlefield(VORINCLEX.name).seat(1).hand(WALKER.name));
+    g.act(1).cast(WALKER.name, { pay: true });
+    settle(g);
+    const loyalty = () =>
+      Object.values(g.state.objects).find(
+        (o) => o.zone === 'battlefield' && 'loyalty' in o.counters,
+      )?.counters.loyalty;
+    expect(loyalty()).toBe(2);
+    g.act(1).activate(WALKER.name);
+    settle(g);
+    expect(loyalty()).toBe(2);
+    expect(g.state.seats[1]?.life).toBe(41);
+  });
+
+  test("an opponent's energy is halved, the controller's doubled", () => {
+    const energy = (caster: number) => {
+      const g = game(caster, (b) =>
+        b.seat(0).battlefield(VORINCLEX.name).seat(caster).hand(POWER.name),
+      );
+      g.act(caster).cast(POWER.name, { pay: true });
+      settle(g);
+      return g.state.seats[caster]?.energy;
+    };
+    expect(energy(0)).toBe(4);
+    expect(energy(1)).toBe(1);
+  });
+
+  test("Lae'zel gives one more only to what its controller puts on their creatures and themselves", () => {
+    expect(put(0, PUT, LAEZEL)).toBe(3);
+    const g = game(0, (b) =>
+      b.seat(0).battlefield(LAEZEL.name, 'Grizzly Bears').hand(ONE.name, POWER.name),
+    );
+    g.act(0).cast(ONE.name, { targets: ['Grizzly Bears'], pay: true });
+    settle(g);
+    expect(counters(g, 'Grizzly Bears')).toBe(2);
+    g.act(0).cast(POWER.name, { pay: true });
+    settle(g);
+    expect(g.state.seats[0]?.energy).toBe(3);
+    expect(put(1, ONE, LAEZEL)).toBe(1);
+  });
+});

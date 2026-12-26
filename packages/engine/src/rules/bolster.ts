@@ -60,10 +60,12 @@ export function runBolster(state: GameState, res: ResolutionContext, ins: Bolste
   let next = state;
   if (ins.amount > 0) {
     const put = counterCountOn(next, obj, '+1/+1', ins.amount, seat);
-    next = patchObject(next, picked, {
-      counters: { ...obj.counters, '+1/+1': (obj.counters['+1/+1'] ?? 0) + put },
-    });
-    events.push({ kind: 'counterAdded', object: picked, counter: '+1/+1', count: put, by: seat });
+    if (put > 0) {
+      next = patchObject(next, picked, {
+        counters: { ...obj.counters, '+1/+1': (obj.counters['+1/+1'] ?? 0) + put },
+      });
+      events.push({ kind: 'counterAdded', object: picked, counter: '+1/+1', count: put, by: seat });
+    }
   }
   return { ...done(next, events), lastMoved: [picked] };
 }

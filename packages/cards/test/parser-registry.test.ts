@@ -1379,6 +1379,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.counters-double': asIs,
   'replacement.counters-double-each-kind': asIs,
   'replacement.counters-double-you-put': asIs,
+  'replacement.counters-halve': asIs,
+  'replacement.counters-plus-you-put': asIs,
   // Springheart Nantuko: the offer is a landfall trigger's "you may".
   'effect.may-pay-if-attached-copy-else-token': permanent(
     (e) => `Whenever a land you control enters, you may ${e}.`,
