@@ -373,3 +373,49 @@ describe('Thousand-Year Storm copies for the instants and sorceries cast before'
     expect(g.state.seats[0]?.life).toBe(43);
   });
 });
+
+describe('Nyxbloom Ancient and Elesh Norn, the real cards', () => {
+  const NYXBLOOM = real('Nyxbloom Ancient');
+  const NORN = real('Elesh Norn, Mother of Machines');
+  const GREETER = synthetic(
+    'SYNTHETIC Greeter',
+    'Artifact',
+    'When this artifact enters, you gain 2 life.',
+  );
+
+  const start = (caster: number) =>
+    scenario({ seats: 3 })
+      .define(NYXBLOOM)
+      .define(NORN)
+      .define(GREETER)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(NYXBLOOM.name, NORN.name, 'Mountain')
+      .seat(caster)
+      .hand(GREETER.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: caster, turn: 3 })
+      .build();
+
+  test('a land tapped for mana makes three times as much', () => {
+    const g = start(0);
+    g.act(0).tapForMana('Mountain');
+    expect(g.state.seats[0]?.manaPool).toHaveLength(3);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test.each([
+    [0, 44],
+    [1, 40],
+    [2, 40],
+  ])('an enters trigger of seat %i leaves it at %i life', (caster, life) => {
+    const g = start(caster);
+    g.act(caster).cast(GREETER.name, { pay: true });
+    settle(g);
+    expect(g.state.seats[caster]?.life).toBe(life);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});
