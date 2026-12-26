@@ -13,6 +13,7 @@ const THIEF = real('Schema Thief');
 const EXCISE = real('Excise the Imperfect');
 const VECTOR = real('Filigree Vector');
 const RISE = real('Rise and Shine');
+const REPLICATION = real('Masterful Replication');
 const HARVESTER = real('Vulpine Harvester');
 const RELIC = parsed('SYNTHETIC Parsed Relic', 'Artifact', '{T}: You gain 1 life.', {
   manaCost: '{4}',
@@ -59,6 +60,7 @@ const DEFINED = [
   IDOL,
   HARVESTER,
   RELIC,
+  REPLICATION,
 ];
 
 type Game = ReturnType<ReturnType<typeof table>['build']>;
@@ -306,5 +308,38 @@ describe('Vulpine Harvester', () => {
     ]);
     g.passAll();
     g.expect.zone(RELIC.name, 'battlefield');
+  });
+});
+
+describe('Masterful Replication', () => {
+  test("your other artifacts copy the chosen one, not an opponent's", () => {
+    const g = table()
+      .seat(0)
+      .hand(REPLICATION.name)
+      .battlefield(...Array<string>(6).fill('Island'))
+      .battlefield(IDOL.name, TRINKET.name)
+      .seat(2)
+      .battlefield(TRINKET.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    const [mine] = g
+      .find({ name: TRINKET.name, zone: 'battlefield' })
+      .filter((o) => o.controller === 0);
+    const idol = g.find({ name: IDOL.name })[0];
+    g.act(0).cast(REPLICATION.name, {
+      modes: [1],
+      targets: [idol?.id as never],
+      pay: true,
+    });
+    g.passAll();
+    // The Trinket now has the Idol's "{T}: You gain 1 life".
+    g.act(0).activate(mine?.id as never, 0);
+    g.passAll();
+    g.expect.life(0, 41);
+    // The opponent's Trinket copies nothing: it has no ability to activate.
+    const theirs = g
+      .find({ name: TRINKET.name, zone: 'battlefield' })
+      .find((o) => o.controller === 2);
+    g.expect.illegal(2, { activate: theirs?.id as never, abilityIndex: 0 });
   });
 });

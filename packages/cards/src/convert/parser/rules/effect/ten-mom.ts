@@ -2,10 +2,10 @@
  * Effect rules of Rise and Shine (CR 608.2c, 611.2a, 613.1d, 613.4b): a noncreature artifact becomes a 0/0 artifact creature for good, then counters go on those that did; and of
  * Masterful Replication: each other artifact becomes a copy of the chosen one for the turn.
  */
-import { literal, satisfy, sequence } from '../../combinators';
-import type { IrAmount, IrNoun } from '../../ir/types';
+import { fail, literal, satisfy, sequence } from '../../combinators';
+import type { IrAmount, IrDuration, IrNoun } from '../../ir/types';
 import { defineRule, family } from '../registry';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 /**
  * `effect.becomes-artifact-creature-for-good`: "target noncreature artifact you control becomes a 0/0 artifact creature" (CR 611.2a: no duration, so for as long as it stays on
@@ -114,8 +114,68 @@ export const EFFECT_RETURN_WITHIN_TOTAL_POWER = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.each-other-artifact-becomes-copy-of-that`: "each other artifact you control becomes a copy of that artifact until end of turn" (Masterful Replication, after "choose target
+ * artifact you control"; CR 707.2, 613.2a, 611.2c): every other artifact you control copies the chosen one for the turn. Not read: another card type, another duration, "except".
+ */
+export const EFFECT_EACH_OTHER_ARTIFACT_BECOMES_COPY = defineRule<Clauses>({
+  id: 'effect.each-other-artifact-becomes-copy-of-that',
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 707.2 (Copying Objects)',
+    'CR 613.2a (Interaction of Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+  ],
+  examples: ['each other artifact you control becomes a copy of that artifact until end of turn'],
+  rejects: [
+    'each other artifact you control becomes a copy of that artifact',
+    'each other artifact you control becomes a copy of that creature until end of turn',
+    'each other artifact becomes a copy of that artifact until end of turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      satisfy(
+        family<IrNoun>('noun'),
+        (n) =>
+          n.det === 'each' &&
+          n.other === true &&
+          n.filter.controller === 'you' &&
+          n.filter.types?.join() === 'artifact',
+      ),
+      literal(' becomes a copy of '),
+      satisfy(
+        family<IrNoun>('noun'),
+        (n) => n.det === 'anaphor' && n.filter.raw === 'that artifact',
+      ),
+      literal(' '),
+      family<IrDuration>('duration'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [objects, , , , duration] = r.value;
+    if (duration.scope !== 'untilEndOfTurn') return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [
+        {
+          ...makeClause(
+            'effect.each-other-artifact-becomes-copy-of-that',
+            'becomeCopiesOfChosenArtifact',
+            { objects },
+            span,
+          ),
+          duration,
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TEN_MOM_EFFECT_RULES = [
   EFFECT_BECOMES_ARTIFACT_CREATURE_FOR_GOOD,
   EFFECT_COUNTERS_ON_BECAME_CREATURE,
   EFFECT_RETURN_WITHIN_TOTAL_POWER,
+  EFFECT_EACH_OTHER_ARTIFACT_BECOMES_COPY,
 ];

@@ -81,8 +81,48 @@ const RETURN_WITHIN_TOTAL_POWER: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Each other artifact you control becomes a copy of that artifact" (Masterful Replication): "that artifact" is the one target chosen before, and "other" is other than it. */
+const COPIES_OF_CHOSEN_ARTIFACT: Lowering<IrClause, Effects> = {
+  head: 'becomeCopiesOfChosenArtifact',
+  id: 'lower.become-copies-of-chosen-artifact',
+  needs: ['effect:becomeCopy', 'selector:each', 'selector:target', 'duration:untilEndOfTurn'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    const [spec, ...more] = ctx.targets;
+    if (spec === undefined || more.length > 0 || clause.duration?.scope !== 'untilEndOfTurn') {
+      return failure(clause);
+    }
+    if (spec.what.kind !== 'object' || spec.what.filter.types?.join() !== 'artifact') {
+      return failure(clause);
+    }
+    const lowered = eachObject(
+      clause,
+      ctx,
+      (objects) => ({
+        kind: 'becomeCopy',
+        objects,
+        of: { kind: 'target', id: spec.id },
+        duration: 'untilEndOfTurn',
+      }),
+      'objects',
+    );
+    if (!lowered.ok) return lowered;
+    const [only] = lowered.value;
+    if (only?.kind !== 'becomeCopy' || only.objects.kind !== 'each') return failure(clause);
+    const { other: _source, ...filter } = only.objects.filter;
+    return {
+      ok: true,
+      value: [
+        { ...only, objects: { kind: 'each', filter, except: { kind: 'target', id: spec.id } } },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TEN_MOM_LOWERINGS = [
   BECOME_ARTIFACT_CREATURE,
   COUNTERS_ON_BECAME_CREATURE,
   RETURN_WITHIN_TOTAL_POWER,
+  COPIES_OF_CHOSEN_ARTIFACT,
 ];
