@@ -39,6 +39,7 @@ const ROSE = real('Knights of the Black Rose');
 const WURM = real('Emergent Woodwurm');
 const HAAKON = real('Haakon, Stromgald Scourge');
 const COMMAND = real('Dromoka\'s Command');
+const MASTER = real('Mirror-Style Master');
 
 const BEARS = 'Grizzly Bears';
 const LIB = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -46,7 +47,7 @@ const PLAINS = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
 
 const table = () => {
   let s = scenario({ seats: 3 });
-  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM, UNREST, ROSE, WURM, HAAKON, COMMAND]) s = s.define(card);
+  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM, UNREST, ROSE, WURM, HAAKON, COMMAND, MASTER]) s = s.define(card);
   return s;
 };
 
@@ -529,6 +530,37 @@ describe('Dromoka\'s Command', () => {
     expect(g.object('bears').zone).toBe('battlefield');
     expect(g.object('bears').counters['+1/+1']).toBe(1);
     expect(g.object('bears').damage).toBe(0);
+    g.expect.invariants();
+  });
+});
+
+describe('Mirror-Style Master', () => {
+  test('copies the modified attackers, tapped and attacking, until end of combat', () => {
+    const g = table()
+      .seat(0)
+      .library(...LIB)
+      .battlefield(MASTER.name, { label: 'master' })
+      .battlefield(BEARS, { label: 'counted', counters: { '+1/+1': 1 } })
+      .battlefield(BEARS, { label: 'plain' })
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([
+      { attacker: 'master', target: { player: 1 } },
+      { attacker: 'counted', target: { player: 1 } },
+      { attacker: 'plain', target: { player: 1 } },
+    ]);
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind === 'chooseOption') g.act(0).chooseOption('player:1');
+    g.passAll();
+    const tokens = () => g.find({ name: BEARS }).filter((o) => o.zone === 'battlefield');
+    expect(tokens()).toHaveLength(3);
+    g.advanceTo('postcombatMain');
+    expect(tokens()).toHaveLength(2);
     g.expect.invariants();
   });
 });
