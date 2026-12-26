@@ -165,7 +165,7 @@ function effectsOf(
           kind: 'each',
           filter: { zone: 'battlefield', types: ['artifact', 'creature'], controller: 'you' },
         },
-        to: CHOSEN,
+        to: { kind: 'chosenPlayer' },
         amount: 1,
       });
     case 'youDrawChaos':
