@@ -3136,6 +3136,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.player-adds-chosen-color-mana': permanent(
     (e) => `{T}, Sacrifice one or more artifacts: Choose a color. ${cap(e)}.`,
   ),
+  'effect.player-adds-any-one-color': permanent((e) => `{T}: ${cap(e)}.`),
+  'effect.their-next-spell-has-cascade': permanent(
+    (e) => `{T}: Target player adds two mana of any one color. ${cap(e)}.`,
+  ),
+  'effect.secret-number-guess': permanent((e) => `At the beginning of your upkeep, ${e}.`),
   'keyword.partner-with': asIs,
   'keyword.deck-limit': asIs,
   'keyword.champion': asIs,

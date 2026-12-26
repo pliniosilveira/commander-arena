@@ -1067,6 +1067,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseOne',
     // D-194: "starting with you, each player votes for profit or security" (CR 701.38a).
     'vote',
+    'secretNumberGuess',
     // CR 701.38a, 701.38b: "each player votes for a player", "secretly votes for a creature you don't control" (Círdan the Shipwright, Trap the Trespassers).
     'voteFor',
     // CR 101.4, 608.2d: "each opponent chooses fame or fortune" (Seize the Spotlight).
@@ -6733,6 +6734,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   chooseNumber: true,
   addManaCombination: true,
   vote: true,
+  secretNumberGuess: true,
   voteFor: true,
   eachPlayerChooses: true,
   ringTempts: true,

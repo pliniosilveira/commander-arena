@@ -410,6 +410,7 @@ import { SEARCH_OPPONENT_LIBRARY_LOWERINGS } from './search-opponent-library';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
+import { SECRET_NUMBER_GUESS_LOWERINGS } from './secret-number-guess';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
 import { SEIZE_CONTROL_LOWERINGS } from './seize-control';
@@ -5404,6 +5405,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PLANECHASE_LOWERINGS,
   ...CONVOKE_LOWERINGS,
   ...THEIR_NEXT_SPELL_LOWERINGS,
+  ...SECRET_NUMBER_GUESS_LOWERINGS,
   ...KENRITH_LOWERINGS,
   ...JUDITH_MANA_LOWERINGS,
   ...PUT_MILLED_LOWERINGS,

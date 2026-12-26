@@ -3,7 +3,7 @@
 // and Temporal Cleansing.
 // Pins CR 702.51a-c (convoke and the creatures that convoked a spell), 608.2h (as they last were), 700.6 (historic), 310.9 (battles and their protectors).
 import { readFileSync } from 'node:fs';
-import { type CardDefinition, validateCard } from '@commander-arena/engine';
+import { type CardDefinition, createRng, determinize, validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
@@ -34,6 +34,7 @@ const CUT = 'Cut Short';
 const CLEANSING = 'Temporal Cleansing';
 const ANGEL = 'Angel of Salvation';
 const BIGGER = 'Bigger on the Inside';
+const TRAP = "The Toymaker's Trap";
 const NAMES = [
   WAND,
   PHANTOM,
@@ -47,6 +48,7 @@ const NAMES = [
   CLEANSING,
   ANGEL,
   BIGGER,
+  TRAP,
 ];
 const CARDS = new Map(NAMES.map((n) => [n, real(n)]));
 
@@ -407,5 +409,83 @@ describe('Bigger on the Inside (CR 106.4, 605.1a, 702.85a)', () => {
     g.act(0).cast('Grizzly Bears');
     if (g.state.pending?.kind === 'payMana') g.act(0).payAuto();
     expect(g.state.stack).toHaveLength(2);
+  });
+});
+
+describe("The Toymaker's Trap (CR 608.2c-d, 400.7)", () => {
+  const at = (seats: 3 | 4) => {
+    let b = scenario({ seats });
+    for (const c of CARDS.values()) b = b.define(c);
+    let s = b
+      .seat(0)
+      .life(20)
+      .battlefield(TRAP)
+      .library(...FILLER);
+    for (const seat of seats === 3 ? ([1, 2] as const) : ([1, 2, 3] as const)) {
+      s = s
+        .seat(seat)
+        .life(20)
+        .library(...FILLER);
+    }
+    return s.at('upkeep', { active: 0 }).build();
+  };
+  /** To seat 0's next upkeep, its trigger resolved up to the first question. */
+  const upkeep = (g: ReturnType<typeof at>) => {
+    do {
+      g.advanceTo('upkeep', { turn: 'next' });
+    } while (g.state.turn.activeSeat !== 0);
+    g.passAll();
+  };
+  const run = () => {
+    const g = at(3);
+    upkeep(g);
+    return g;
+  };
+
+  test('a wrong guess costs the guesser the number guessed and draws; the number is not offered again', () => {
+    const g = run();
+    const first = g.state.pending;
+    if (first?.kind !== 'chooseOption') throw new Error(`asked ${first?.kind}`);
+    expect([first.seat, first.purpose]).toEqual([0, 'secretNumber']);
+    expect(first.options).toEqual(['1', '2', '3', '4', '5']);
+    g.act(0).choose({ kind: 'chooseOption', option: '3' });
+    g.act(0).choose({ kind: 'chooseOption', option: 'seat:2' });
+    const guess = g.state.pending;
+    if (guess?.kind !== 'chooseOption') throw new Error(`asked ${guess?.kind}`);
+    expect([guess.seat, guess.purpose]).toEqual([2, 'numberGuess']);
+    const hand = g.state.seats[0]?.hand.length ?? 0;
+    g.act(2).choose({ kind: 'chooseOption', option: '5' });
+    expect(g.state.seats.map((s) => s.life)).toEqual([20, 20, 15]);
+    expect(g.state.seats[0]?.hand.length).toBe(hand + 1);
+    const trap = g.state.objects[g.id({ name: TRAP, zone: 'battlefield', seat: 0 })];
+    expect(trap?.numbersChosen).toEqual([3]);
+    g.passAll();
+    upkeep(g);
+    const next = g.state.pending;
+    expect(next?.kind === 'chooseOption' ? next.options : next?.kind).toEqual(['1', '2', '4', '5']);
+  });
+
+  test('a right guess sacrifices it', () => {
+    const g = run();
+    g.act(0).choose({ kind: 'chooseOption', option: '2' });
+    g.act(0).choose({ kind: 'chooseOption', option: 'seat:1' });
+    g.act(1).choose({ kind: 'chooseOption', option: '2' });
+    expect(g.state.seats.map((s) => s.life)).toEqual([20, 20, 20]);
+    expect(Object.values(g.state.objects).find((o) => o.zone === 'graveyard')).toBeDefined();
+  });
+
+  test('the sample another seat plays on does not tell the number', () => {
+    const g = run();
+    g.act(0).choose({ kind: 'chooseOption', option: '3' });
+    g.act(0).choose({ kind: 'chooseOption', option: 'seat:2' });
+    const seen = new Set<number | null>();
+    for (let seed = 0; seed < 40; seed += 1) {
+      const sample = determinize(g.state, 2, createRng(seed));
+      const head = sample.resolution?.queue[0];
+      seen.add(head?.kind === 'secretNumberGuess' ? head.secret : null);
+    }
+    expect(seen.size).toBeGreaterThan(1);
+    const own = determinize(g.state, 0, createRng(1)).resolution?.queue[0];
+    expect(own?.kind === 'secretNumberGuess' ? own.secret : null).toBe(3);
   });
 });

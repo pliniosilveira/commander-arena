@@ -159,6 +159,15 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   // Crosis (CR 105.1): the color an opponent's hand is discarded of (casual-draconic.ts).
   const discardColor = chooseDiscardColor(view, d) ?? chooseBouncedColor(view, d);
   if (discardColor !== null) return discardColor;
+  // The Toymaker's Trap: a number that changes with the turn, so it is not the same one every upkeep; the guess is the lowest number not revealed yet, the cheapest one to be wrong with.
+  if (d.purpose === 'secretNumber') {
+    return { kind: 'chooseOption', option: d.options[view.turn % d.options.length] ?? '' };
+  }
+  if (d.purpose === 'numberGuess') {
+    const used = view.battlefield.find((p) => p.name === d.sourceName)?.numbersChosen ?? [];
+    const option = d.options.find((o) => !used.includes(Number(o))) ?? d.options[0] ?? '';
+    return { kind: 'chooseOption', option };
+  }
   // CR 701.38a (D-194): a vote, from the words and the votes so far.
   if (d.purpose === 'vote') return chooseColorWord(view, d) ?? chooseVote(d);
   // Issue 81 (Dack Fayden): which opponent gains control of a permanent. Nothing in the agent's plans reads it, so the first opponent left, deterministic and always legal.

@@ -1442,6 +1442,25 @@ export function describeEvent(
         );
       }
       // CR 701.38a (D-194): "You vote for profit (Emissary Green)."/ "Opponent votes for security (Emissary Green)." A vote is public.
+      // The Toymaker's Trap: the guess is public; the number chosen is logged when it is revealed.
+      if (event.purpose === 'numberGuess') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'guess', 'guesses')} ${event.option} (${label(event.source)}).`,
+          event.seat,
+          [],
+          'CR 608.2d',
+        );
+      }
+      if (event.purpose === 'secretNumber') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'reveal', 'reveals')} the number ${event.option} (${label(event.source)}).`,
+          event.seat,
+          [],
+          'CR 701.20a',
+        );
+      }
       if (event.purpose === 'vote') {
         return line(
           'major',

@@ -1008,6 +1008,8 @@ export type GameEvent =
         | 'returnUnlessDraw'
         | 'playerChoice'
         | 'chooseOpponent'
+        | 'secretNumber'
+        | 'numberGuess'
         | 'standIn'
         | 'protector'
         | 'sector'

@@ -544,6 +544,7 @@ import { SEARCH_PAIR_RULES } from './search-pair';
 import { SEARCH_REPEAT_EFFECT_RULES } from './search-repeat';
 import { EFFECT_SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
+import { EFFECT_SECRET_NUMBER_GUESS } from './secret-number-guess';
 import { SECRET_NUMBERS_EFFECT_RULES } from './secret-numbers';
 import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
 import { SECRET_VOTES_EFFECT_RULES } from './secret-votes';
@@ -3001,6 +3002,7 @@ export const EFFECT_RULES = [
   EFFECT_CONVOKERS_COUNTER,
   EFFECT_EXILE_ALL_BUT_CONVOKER_TYPES,
   ...THEIR_NEXT_SPELL_EFFECT_RULES,
+  EFFECT_SECRET_NUMBER_GUESS,
   // Council's Judgment: a vote for permanents and the exile of those with the most votes.
   ...VOTE_PERMANENTS_EFFECT_RULES,
   // Seize the Spotlight: each opponent chooses a word, then a reward for each player who chose it.

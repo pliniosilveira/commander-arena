@@ -516,6 +516,8 @@ export interface GameObject {
    * seat (`determinize`). It is the new object's own (CR 400.7): gone when the permanent leaves the battlefield, and not copied (CR 707.2). Absent when nothing was chosen.
    */
   readonly secretChoice?: SecretChoice;
+  /** The numbers already chosen for this permanent's "secretly choose a number that hasn't been chosen" (The Toymaker's Trap), revealed ones only. A new object has none (CR 400.7). */
+  readonly numbersChosen?: readonly number[];
   /**
    * Present (true) on a permanent that chose haste instead of the counter as it entered, for an instance of riot (CR 702.136a, D-185): "If you
    * don't, it gains haste." `derive` gives it haste while this is set (`rules/derive-alt.ts`), so a later "loses all abilities" takes the haste
@@ -3392,6 +3394,15 @@ export type Instruction =
    * cast. The next voter is the first player still in the game, in turn order from the controller of the effect, who is not in `cast`; a
    * `chooseOption` decision (`purpose` 'vote', the words as options) asks them. When everyone has voted the tally goes to `ResolutionContext.votes`.
    */
+  | {
+      /** "Secretly choose a number ... an opponent guesses" (The Toymaker's Trap, rules/secret-number.ts): `secret`, `guesser` and `guess` are null until known. */
+      readonly kind: 'secretNumberGuess';
+      readonly min: number;
+      readonly max: number;
+      readonly secret: number | null;
+      readonly guesser: SeatId | null;
+      readonly guess: number | null;
+    }
   | {
       readonly kind: 'vote';
       readonly options: readonly string[];

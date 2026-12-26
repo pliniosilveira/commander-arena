@@ -82,7 +82,9 @@ export function optionPrompt(
       d.purpose === 'counterPick' ||
       d.purpose === 'drawRevealKind' ||
       d.purpose === 'sector' ||
-      d.purpose === 'vote') &&
+      d.purpose === 'vote' ||
+      d.purpose === 'secretNumber' ||
+      d.purpose === 'numberGuess') &&
     d.options !== undefined
   ) {
     return namedOptionPrompt({

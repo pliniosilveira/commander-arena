@@ -17212,6 +17212,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       });
       break;
     }
+    case 'secretNumberGuess':
+      if (!Number.isInteger(e.min) || !Number.isInteger(e.max) || e.min < 0 || e.max <= e.min) {
+        issue(out, path, 'secretNumberGuess needs whole numbers 0 <= min < max');
+      }
+      break;
     case 'vote': {
       // CR 701.38a, 701.38b (D-194): two to eight options, each a word with no rules meaning, distinct; the voting starts with the controller.
       const options = Array.isArray(e.options) ? e.options : [];

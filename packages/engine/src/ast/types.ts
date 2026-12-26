@@ -5192,6 +5192,15 @@ export type Effect =
    * `startingWith` is `you`, the controller of the spell or ability, the only wording the engine reads today.
    */
   | {
+      /**
+       * "Secretly choose a number between `min` and `max` that hasn't been chosen. If you do, an opponent guesses which number you chose, then you reveal the number you chose. If they
+       * guessed wrong, they lose life equal to the number they guessed and you draw a card. If they guessed right, sacrifice this permanent." (The Toymaker's Trap).
+       */
+      readonly kind: 'secretNumberGuess';
+      readonly min: number;
+      readonly max: number;
+    }
+  | {
       readonly kind: 'vote';
       readonly options: readonly string[];
       readonly startingWith: 'you';

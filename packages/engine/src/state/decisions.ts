@@ -1336,6 +1336,9 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'playerChoice'
     // CR 608.2d, 801.5b: "an opponent separates / chooses / copies ...": the controller of the effect chooses which opponent (`source` is the spell or ability): the options are `seat:<n>`.
     | 'chooseOpponent'
+    // The Toymaker's Trap: the number the controller chooses secretly, and the number an opponent guesses. `options` are the numbers.
+    | 'secretNumber'
+    | 'numberGuess'
     // CR 800.4g: a resolving spell or ability asks a player who has left the game (`standInFor`) a choice that is not about a cost: its controller chooses the player who makes it
     // instead, an opponent still in the game when the player who left was an opponent; the options are `seat:<n>`, and `source` is the spell or ability.
     | 'standIn'

@@ -301,6 +301,7 @@ import {
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
 import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
+import { runSecretNumberGuess } from './secret-number';
 import { runBlockSameSector } from './sector-block';
 import {
   apnapOrder,
@@ -741,6 +742,9 @@ export function runInstruction(
     return runProtectionCardType(state, res, instruction, contextOf(state, res), targets);
   }
   if (instruction.kind === 'vote') return runVote(state, res, instruction);
+  if (instruction.kind === 'secretNumberGuess') {
+    return runSecretNumberGuess(state, res, instruction);
+  }
   if (instruction.kind === 'ringTempts') return runRingTempts(state, res, instruction);
   if (instruction.kind === 'pair') return runPair(state, res, instruction);
   if (instruction.kind === 'empowerJace') return runEmpowerJace(state, res, instruction);
@@ -5271,6 +5275,21 @@ function runEffect(
         ),
       );
 
+    case 'secretNumberGuess':
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'secretNumberGuess',
+            min: effect.min,
+            max: effect.max,
+            secret: null,
+            guesser: null,
+            guess: null,
+          },
+        ],
+      );
     case 'vote':
       // CR 701.38a (D-194): each player votes in turn order from the controller (rules/vote.ts).
       return done(
