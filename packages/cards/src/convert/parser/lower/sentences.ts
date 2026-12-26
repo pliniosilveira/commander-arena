@@ -5484,9 +5484,10 @@ function lowerDividedInstead(
   ctx: LowerContext,
 ): LowerResult<Effects> {
   const [base, ...rest] = previous?.effects ?? [];
+  const test = sentence.condition?.test;
   if (
     sentence.clauses.length !== 1 ||
-    sentence.condition?.test.kind !== 'madnessCostPaid' ||
+    (test?.kind !== 'madnessCostPaid' && test?.kind !== 'xAtLeast') ||
     sentence.where !== undefined ||
     clause.optional ||
     clause.condition !== undefined ||
@@ -5498,11 +5499,20 @@ function lowerDividedInstead(
   ) {
     return refuse(sentence);
   }
-  const blocked = missingFeatures(['effect:dealDividedDamage', 'condition:castForAlternative']);
+  const blocked = missingFeatures([
+    'effect:dealDividedDamage',
+    test.kind === 'xAtLeast' ? 'condition:xAtLeast' : 'condition:castForAlternative',
+  ]);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   const index = ctx.targets.findIndex((t) => t.id === base.to.id);
   const spec = ctx.targets[index];
-  if (spec?.divide === undefined || spec.divide.ifCastFor !== undefined) return refuse(sentence);
+  if (
+    spec?.divide === undefined ||
+    spec.divide.ifCastFor !== undefined ||
+    spec.divide.ifXAtLeast !== undefined
+  ) {
+    return refuse(sentence);
+  }
   ctx.readAsCast = true;
   let total: Amount;
   try {
@@ -5514,7 +5524,13 @@ function lowerDividedInstead(
   }
   ctx.targets[index] = {
     ...spec,
-    divide: { ...spec.divide, ifCastFor: { alternative: 'madness', total } },
+    divide: {
+      ...spec.divide,
+      // "If X is 6 or more, ... twice X damage ... instead": the X announced decides which total is divided.
+      ...(test.kind === 'xAtLeast'
+        ? { ifXAtLeast: { value: test.atLeast, total } }
+        : { ifCastFor: { alternative: 'madness' as const, total } }),
+    },
   };
   return { ok: true, value: [base], rule: clause.rule };
 }

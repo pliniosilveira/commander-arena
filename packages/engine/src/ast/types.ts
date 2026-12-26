@@ -3138,6 +3138,11 @@ export interface TargetSpec {
      * was cast for (its X, when it has one, is announced before the targets are chosen). A spell of the face that lists that alternative cost only.
      */
     readonly ifCastFor?: { readonly alternative: 'madness'; readonly total: Amount };
+    /**
+     * "If X is 6 or more, it deals twice X damage divided as you choose among them instead" (Shatterskull Smashing, CR 601.2d, 608.2c): when the X announced for the spell is at least `value`,
+     * the caster divides `total` (a multiple of that X) instead of the slot's own total. Read as the targets are chosen, after X is announced. Only a spell's own text.
+     */
+    readonly ifXAtLeast?: { readonly value: number; readonly total: Amount };
   };
   /**
    * "For each opponent, exile up to one target nonland permanent that player controls" (CR 115.1, 601.2c, 603.3d, D-149): the slot takes at most

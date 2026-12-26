@@ -2809,6 +2809,28 @@ export function declareTargets(
           checkStateAmount(alt.total, `${p}.divide.ifCastFor.total`, out, 'a division');
         }
       }
+      const atLeast = spec.divide.ifXAtLeast;
+      if (atLeast !== undefined) {
+        if (!Number.isSafeInteger(atLeast.value) || atLeast.value < 1) {
+          issue(out, `${p}.divide.ifXAtLeast.value`, 'the X needed is a whole number of 1 or more');
+        }
+        const total = atLeast.total as { kind?: unknown; factor?: unknown; of?: unknown };
+        if (
+          total?.kind !== 'multiple' ||
+          !Number.isSafeInteger(total.factor) ||
+          (total.factor as number) < 2 ||
+          kindOf(total.of) !== 'x'
+        ) {
+          issue(
+            out,
+            `${p}.divide.ifXAtLeast.total`,
+            'the division of a large X is a multiple of X',
+          );
+        }
+        if (countXAllowed !== true || kindOf(spec.divide.total) !== 'x') {
+          issue(out, `${p}.divide.ifXAtLeast`, 'only a spell that divides the X announced for it');
+        }
+      }
     }
     if (typeof spec.id === 'string' && spec.id !== '' && what !== undefined) {
       if (!declared.has(spec.id)) declared.set(spec.id, what.kind);

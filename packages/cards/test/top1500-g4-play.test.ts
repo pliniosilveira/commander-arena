@@ -7,6 +7,7 @@ import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
 import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { syntheticCard } from './convert-helpers';
 
 const GOLDEN = parseGolden(
   readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
@@ -83,5 +84,64 @@ describe('Peer into the Abyss', () => {
     expect(size(g, 2, 'library')).toBe(2);
     g.expect.life(2, 3);
     g.expect.life(0, 40);
+  });
+});
+
+describe('Shatterskull Smashing', () => {
+  const lands = Array.from({ length: 8 }, () => 'Mountain');
+  const game = () => {
+    const card = real('Shatterskull Smashing // Shatterskull, the Hammer Pass');
+    // SYNTHETIC: a body big enough to survive the damage, so that the shares are seen on it.
+    const wall = importCard(
+      syntheticCard({
+        name: 'SYNTHETIC Wall',
+        manaCost: '{3}',
+        typeLine: 'Creature — Wall',
+        oracleText: '',
+        power: '0',
+        toughness: '20',
+      }),
+      undefined,
+      NO_OVERRIDES,
+    ).definition;
+    const g = scenario({ seats: 3 })
+      .define(card)
+      .define(wall)
+      .seat(0)
+      .hand(card.name)
+      .battlefield(...lands)
+      .library(...LIBRARY)
+      .seat(1)
+      .battlefield(wall.name, { label: 'a' })
+      .library(...LIBRARY)
+      .seat(2)
+      .battlefield(wall.name, { label: 'b' })
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    return { g, card };
+  };
+  const damage = (g: ScenarioGame, label: string): number => g.object(label).damage;
+
+  test('below 6, X is divided as it is', () => {
+    const { g, card } = game();
+    g.act(0)
+      .cast(card.name, { x: 5, targets: ['a', 'b'], divide: [3, 2] })
+      .pay();
+    settle(g);
+    expect([damage(g, 'a'), damage(g, 'b')]).toEqual([3, 2]);
+  });
+
+  test('at 6 or more, twice X is divided', () => {
+    const short = game();
+    expect(() =>
+      short.g.act(0).cast(short.card.name, { x: 6, targets: ['a', 'b'], divide: [3, 3] }),
+    ).toThrow(/12/);
+    const { g, card } = game();
+    g.act(0)
+      .cast(card.name, { x: 6, targets: ['a', 'b'], divide: [11, 1] })
+      .pay();
+    settle(g);
+    expect([damage(g, 'a'), damage(g, 'b')]).toEqual([11, 1]);
   });
 });
