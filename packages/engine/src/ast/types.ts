@@ -2018,6 +2018,11 @@ export interface ObjectFilter {
    */
   readonly powerLessThanSource?: true;
   /**
+   * "with power less than or equal to The Master's power" (The Master, Mesmerist; CR 208.1): the power of the object is at most the power of this ability's source, read as
+   * for `powerLessThanSource`. A filter of a target or a resolving effect only.
+   */
+  readonly powerAtMostSource?: true;
+  /**
    * Only objects whose power is greater than the power of this ability's source (Conformer Shuriken, CR 208.1, 608.2c): "If that creature has greater power than this creature",
    * of the object a condition's reference names. The source's power is read as it is now, or from last-known information if it has left the battlefield (CR 113.7a). Refused where
    * `derive` matches filters (static abilities), as `powerLessThanSource` is.

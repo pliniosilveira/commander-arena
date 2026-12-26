@@ -306,3 +306,19 @@ describe('The Beast, Deathless Prince', () => {
     expect(zoneNames(g, 0, 'hand')).toHaveLength(hand + 1);
   });
 });
+
+describe('The Master, Mesmerist', () => {
+  test('targets only creatures no bigger than itself, and goads with skulk', () => {
+    const s = table(['The Master, Mesmerist']);
+    s.seat(0).battlefield('The Master, Mesmerist');
+    s.seat(1).battlefield('Raging Goblin', 'Serra Angel');
+    s.seat(2).battlefield('Grizzly Bears');
+    const g = s.at('precombatMain').build();
+    expect(() => g.act(0).activate('The Master, Mesmerist', { targets: ['Serra Angel'] })).toThrow();
+    g.act(0).chooseTargets('Raging Goblin');
+    g.passAll();
+    const goblin = getView(g.state, 0).battlefield.find((o) => o.name === 'Raging Goblin');
+    expect(goblin?.keywords).toContain('skulk');
+    expect(goblin?.goadedBy).toEqual([0]);
+  });
+});

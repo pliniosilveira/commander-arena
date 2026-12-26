@@ -2455,6 +2455,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 509.1h (UNVERIFIED number; Ninjutsu): `ObjectFilter.unblocked`, an attacker no creature blocked.
     'unblocked',
     'powerLessThanSource',
+    'powerAtMostSource',
     // Conformer Shuriken: `ObjectFilter.powerGreaterThanSource`, "that creature has greater power than this creature".
     'powerGreaterThanSource',
     // CR 725.1 (monarch): `ObjectFilter.controller` 'monarch', "creatures the monarch controls"; and CR 509.1b: `restrict.blockers`, "can't be blocked this turn except by Spirits".
@@ -4858,6 +4859,8 @@ export const SELECTOR_KINDS = [
   'unblocked',
   /** "With power less than this creature's power" (CR 702.134a, D-120): the engine's `ObjectFilter.powerLessThanSource`. */
   'powerLessThanSource',
+  /** "With power less than or equal to ~'s power" (The Master, Mesmerist, CR 208.1): the engine's `ObjectFilter.powerAtMostSource`. */
+  'powerAtMostSource',
   /** "That creature has greater power than this creature" (Conformer Shuriken, CR 208.1): the engine's `ObjectFilter.powerGreaterThanSource`. */
   'powerGreaterThanSource',
   /** "Creatures the monarch controls" (CR 725.1): the engine's `ObjectFilter.controller` 'monarch'. */

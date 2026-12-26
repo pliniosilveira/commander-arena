@@ -455,6 +455,7 @@ function lowerFilterAt(
   if (filter.blockedBySource === true) parts.push('selector:blockedBySource');
   if (filter.unblocked === true) parts.push('selector:unblocked');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
+  if (filter.powerAtMostSource === true) parts.push('selector:powerAtMostSource');
   // "with lesser mana value" is read only by the target of a trigger (`declareTarget`), which takes the flag off; anywhere else the comparison would be dropped.
   if (filter.lesserThanTriggerSubject === true) return bad([]);
   if (filter.manaValueBelowSourcePower === true) parts.push('selector:manaValueBelow');
@@ -1025,6 +1026,7 @@ function lowerFilterAt(
     ...(filter.blockedBySource === true ? { blockedBySource: true as const } : {}),
     ...(filter.unblocked === true ? { unblocked: true as const } : {}),
     ...(filter.powerLessThanSource === true ? { powerLessThanSource: true as const } : {}),
+    ...(filter.powerAtMostSource === true ? { powerAtMostSource: true as const } : {}),
     ...(filter.manaValueBelowSourcePower === true
       ? { manaValueBelow: { kind: 'powerOf' as const, of: { kind: 'this' as const } } }
       : {}),

@@ -651,6 +651,7 @@ export function checkFilter(
     'blocking',
     'unblocked',
     'powerLessThanSource',
+    'powerAtMostSource',
     'powerGreaterThanSource',
     'sharesColorWithTriggerMana',
     'powerAboveBase',
@@ -1589,6 +1590,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.blockedBySource !== undefined ||
   f.unblocked !== undefined ||
   f.powerLessThanSource === true ||
+  f.powerAtMostSource === true ||
   f.powerGreaterThanSource === true ||
   f.sharesColorWithTriggerMana === true ||
   f.powerAboveBase === true ||

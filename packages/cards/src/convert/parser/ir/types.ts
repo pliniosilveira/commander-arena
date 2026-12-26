@@ -808,6 +808,8 @@ export interface IrFilter {
   readonly controllerOfNamed?: true;
   /** "with power less than ~'s power" (issue 160, D-628, CR 208.1): the engine's `powerLessThanSource`. */
   readonly powerLessThanSource?: true;
+  /** "with power less than or equal to ~'s power" (The Master, Mesmerist): the engine's `powerAtMostSource`. */
+  readonly powerAtMostSource?: true;
   /** "with mana value less than ~'s power" (Pollywog Prodigy, CR 202.3, 208.1): the engine's `manaValueBelow` of the power of the permanent with the ability, as it is when the spell is cast. */
   readonly manaValueBelowSourcePower?: true;
   /** "with mana value less than the revealed card's mana value" (Calamity of the Titans, CR 202.3, 608.2h): the engine's `manaValueBelow` of the amount `revealedCard`. */

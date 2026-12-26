@@ -2,7 +2,7 @@
  * Effect rules of the Masters of Evil deck (issues 1282-1290), group "masters".
  */
 import { literal, pattern, satisfy, sequence } from '../../combinators';
-import type { IrNoun } from '../../ir/types';
+import type { IrFlag, IrNoun } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family } from '../registry';
 import { type Clauses, makeClause } from './operands';
@@ -49,6 +49,12 @@ export const EFFECT_OWNER_SHUFFLES_TARGET = defineRule<Clauses>({
           pattern(new RegExp(`${BOUNDARY}(?!, then)`, 'u')),
         )(ctx, objects.pos);
     if (!rest.ok) return rest;
+    const flag: IrFlag = {
+      kind: 'flag',
+      value: true,
+      span: { start: pos, end: rest.pos },
+      rule: SHUFFLE_ID,
+    };
     return {
       ok: true,
       value: [
@@ -57,9 +63,7 @@ export const EFFECT_OWNER_SHUFFLES_TARGET = defineRule<Clauses>({
           'ownerShufflesTarget',
           {
             objects: objects.value,
-            ...(investigates
-              ? { investigates: { kind: 'flag' as const, span: { start: pos, end: rest.pos } } }
-              : {}),
+            ...(investigates ? { investigates: flag } : {}),
           },
           { start: pos, end: rest.pos },
         ),

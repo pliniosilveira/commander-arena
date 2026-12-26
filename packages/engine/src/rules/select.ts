@@ -508,7 +508,9 @@ export function matchesFilter(
           };
         })()
       : {}),
-    ...((filter.powerLessThanSource === true || filter.powerGreaterThanSource === true) &&
+    ...((filter.powerLessThanSource === true ||
+      filter.powerAtMostSource === true ||
+      filter.powerGreaterThanSource === true) &&
     ctx.source !== null
       ? { sourcePower: powerOfObject(state, ctx.source) }
       : {}),
@@ -653,6 +655,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.manaValueAbove !== undefined ||
     f.sameNameAsSource === true ||
     f.powerLessThanSource === true ||
+    f.powerAtMostSource === true ||
     f.powerGreaterThanSource === true ||
     f.sharesColorWithTriggerMana === true ||
     f.manaValueX === true ||
