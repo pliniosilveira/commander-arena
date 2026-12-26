@@ -501,3 +501,31 @@ describe('Zygon Infiltrator', () => {
     expect(names()).toContain('Zygon Infiltrator');
   });
 });
+
+describe('The Flood of Mars', () => {
+  const attackWith = (target: string) => {
+    const s = table(['The Flood of Mars']);
+    s.seat(0).battlefield('The Flood of Mars');
+    s.seat(1).battlefield('Mountain', 'Grizzly Bears');
+    const g = s.at('precombatMain').build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('The Flood of Mars', { player: 1 });
+    g.act(0).chooseTargets(target);
+    g.passAll();
+    return g;
+  };
+
+  test('a land becomes an Island as well', () => {
+    const g = attackWith('Mountain');
+    const land = getView(g.state, 0).battlefield.find((o) => o.name === 'Mountain');
+    expect(land?.subtypes).toEqual(['Mountain', 'Island']);
+    expect(land?.counters.flood).toBe(1);
+  });
+
+  test('a creature becomes a copy of it', () => {
+    const g = attackWith('Grizzly Bears');
+    const views = getView(g.state, 0).battlefield;
+    expect(views.filter((o) => o.name === 'The Flood of Mars')).toHaveLength(2);
+    expect(views.map((o) => o.name)).not.toContain('Grizzly Bears');
+  });
+});

@@ -169,6 +169,61 @@ export const EFFECT_BECOMES_COPY_WHILE_TAPPED = defineRule<Clauses>({
   },
 });
 
+const IT_COPY_ID = 'effect.it-becomes-copy-of-self';
+const IT_ISLAND_ID = 'effect.it-becomes-island';
+
+/**
+ * `effect.it-becomes-copy-of-self`: "it becomes a copy of ~" (The Flood of Mars; CR 707.2, 613.2a): the object the sentence before named gets the copiable values of this
+ * permanent, with no duration. Not read: an exception, a duration, another subject.
+ */
+export const EFFECT_IT_BECOMES_COPY_OF_SELF = defineRule<Clauses>({
+  id: IT_COPY_ID,
+  family: 'effect',
+  leading: ['it'],
+  cites: ['CR 707.2 (Copying Objects)', 'CR 613.2a (Interaction of Continuous Effects)'],
+  examples: ['it becomes a copy of ~'],
+  rejects: ['it becomes a copy of that creature', 'it becomes a copy of ~ until end of turn'],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<IrNoun>('noun', { only: ['noun.it'] }),
+      pattern(/ becomes a copy of ~(?![\p{L}\p{N}]| until| for| except)/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [of] = r.value;
+    return {
+      ok: true,
+      value: [makeClause(IT_COPY_ID, 'itBecomesCopyOfSelf', { of }, { start: pos, end: r.pos })],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.it-becomes-island`: "it becomes an Island in addition to its other types" (The Flood of Mars; CR 205.1b, 305.7, 613.1d): the land has the type Island besides its own,
+ * with no duration. Not read: another land type, a duration.
+ */
+export const EFFECT_IT_BECOMES_ISLAND = defineRule<Clauses>({
+  id: IT_ISLAND_ID,
+  family: 'effect',
+  leading: ['it'],
+  cites: ['CR 205.1b (Type Line)', 'CR 305.7 (Lands)', 'CR 613.1d (Interaction of Continuous Effects)'],
+  examples: ['it becomes an Island in addition to its other types'],
+  rejects: ['it becomes a Swamp in addition to its other types', 'it becomes an Island'],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<IrNoun>('noun', { only: ['noun.it'] }),
+      pattern(/ becomes an Island in addition to its other types(?![\p{L}\p{N}]| until)/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [of] = r.value;
+    return {
+      ok: true,
+      value: [makeClause(IT_ISLAND_ID, 'itBecomesIsland', { of }, { start: pos, end: r.pos })],
+      pos: r.pos,
+    };
+  },
+});
+
 const NOT_CREATURE_ID = 'effect.self-isnt-creature';
 
 /**
@@ -207,4 +262,6 @@ export const TEN_MASTERS_EFFECT_RULES = [
   EFFECT_OFFER_CONTROL_AND_GOAD,
   EFFECT_CHOOSE_NAME_THEN_GOAD,
   EFFECT_BECOMES_COPY_WHILE_TAPPED,
+  EFFECT_IT_BECOMES_COPY_OF_SELF,
+  EFFECT_IT_BECOMES_ISLAND,
 ];

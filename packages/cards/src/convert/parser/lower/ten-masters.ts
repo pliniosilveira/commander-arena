@@ -131,11 +131,64 @@ const BECOME_COPY_WHILE_TAPPED: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "It becomes a copy of ~." (The Flood of Mars). */
+const IT_BECOMES_COPY_OF_SELF: Lowering<IrClause, Effects> = {
+  head: 'itBecomesCopyOfSelf',
+  id: 'lower.it-becomes-copy-of-self',
+  needs: ['effect:becomeCopy'],
+  lower(clause, ctx) {
+    const noun = operand(clause, 'of');
+    if (noun?.kind !== 'noun') return failure(clause);
+    const objects = objectRefOf(noun, ctx);
+    if (!objects.ok) return objects;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'becomeCopy',
+          objects: objects.value,
+          of: { kind: 'this' },
+          duration: 'permanent',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "It becomes an Island in addition to its other types." (The Flood of Mars). */
+const IT_BECOMES_ISLAND: Lowering<IrClause, Effects> = {
+  head: 'itBecomesIsland',
+  id: 'lower.it-becomes-island',
+  needs: ['effect:setTypes'],
+  lower(clause, ctx) {
+    const noun = operand(clause, 'of');
+    if (noun?.kind !== 'noun') return failure(clause);
+    const objects = objectRefOf(noun, ctx);
+    if (!objects.ok) return objects;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'setTypes',
+          objects: objects.value,
+          subtypes: ['Island'],
+          additive: true,
+          duration: 'permanent',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TEN_MASTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   OWNER_SHUFFLES_TARGET,
   SELF_ISNT_CREATURE,
   OFFER_CONTROL_AND_GOAD,
   CHOOSE_NAME_THEN_GOAD,
   BECOME_COPY_WHILE_TAPPED,
+  IT_BECOMES_COPY_OF_SELF,
+  IT_BECOMES_ISLAND,
 ];
 
