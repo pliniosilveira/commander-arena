@@ -217,6 +217,10 @@ function PreviewDetails({ object }: { object: ObjectView }) {
   if (object.suspected === true) {
     facts.push("Suspected: menace and can't block (CR 701.60)");
   }
+  // CR 701.37b (monstrosity): the designation, which stays until the permanent leaves the battlefield.
+  if (object.monstrous === true) facts.push('Monstrous (CR 701.37)');
+  // CR 702.112b (renown): the same kind of designation.
+  if (object.renowned === true) facts.push('Renowned (CR 702.112)');
   // CR 702.95b (D-286): the creature this one is paired with, while the pair stands (the engine says it only then).
   if (object.pairedWith !== undefined && view !== null) {
     const partner = findObject(view, object.pairedWith);
