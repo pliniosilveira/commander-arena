@@ -230,3 +230,51 @@ describe('The Sea Devils', () => {
     expect(g.state.seats[1]?.life).toBe(39);
   });
 });
+
+describe('The Caves of Androzani', () => {
+  const CAVES = real('The Caves of Androzani');
+
+  test('chapters II and III put one more counter of a chosen kind on each permanent picked', () => {
+    let s = scenario({ seats: 3 }).define(CAVES);
+    s = s
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Wall of Stone', { counters: { '+1/+1': 1, stun: 2 } });
+    s = s
+      .seat(2)
+      .library(...LIBRARY)
+      .battlefield('Raging Goblin', { counters: { shield: 1 } });
+    const g = s
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield('Grizzly Bears', { counters: { '+1/+1': 1 } })
+      .battlefield(CAVES.name, { counters: { lore: 1 } })
+      .at('upkeep', { active: 0, turn: 3 })
+      .build();
+    g.passAll();
+    g.advanceTo('precombatMain');
+    for (let i = 0; i < 4 && g.state.pending?.kind !== 'chooseOption'; i += 1) g.pass();
+    const options = () => {
+      const d = g.state.pending;
+      return d?.kind === 'chooseOption' ? d.options : [];
+    };
+    // Every counter of every permanent that isn't a Saga, and the choice to stop.
+    expect([...options()].sort()).toEqual(
+      [
+        '+1/+1 counter on Grizzly Bears (yours)',
+        "+1/+1 counter on Wall of Stone (opponent's)",
+        "stun counter on Wall of Stone (opponent's)",
+        "shield counter on Raging Goblin (opponent's)",
+        'Done',
+      ].sort(),
+    );
+    g.act(0).chooseOption('+1/+1 counter on Grizzly Bears (yours)');
+    g.act(0).chooseOption("stun counter on Wall of Stone (opponent's)");
+    // One kind for each permanent: the Wall's +1/+1 counter is no longer offered.
+    expect(options()).toEqual(["shield counter on Raging Goblin (opponent's)", 'Done']);
+    g.act(0).chooseOption('Done');
+    expect(g.object('Grizzly Bears').counters['+1/+1']).toBe(2);
+    expect(g.object('Wall of Stone').counters).toMatchObject({ '+1/+1': 1, stun: 3 });
+    expect(g.object('Raging Goblin').counters.shield).toBe(1);
+  });
+});

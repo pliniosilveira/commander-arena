@@ -701,6 +701,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 122.5, 122.1 (Nesting Grounds, Eventide's Shadow, Glissa Sunslayer): the controller chooses which counters to move or remove.
     'moveCounter',
     'removeChosenCounters',
+    'addChosenCounters',
     'removeAllPlayerCounters',
     // CR 122.1i, 728.1: "Target player loses all rad counters" (`removeAllRadCounters`), "You get three rad counters" (`gainRad`) and the effect of the inherent rad ability.
     'removeAllRadCounters',
@@ -6582,6 +6583,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   putCountersOf: true,
   moveCounter: true,
   removeChosenCounters: true,
+  addChosenCounters: true,
   removeCounters: true,
   removeAllPlayerCounters: true,
   removeAllRadCounters: true,

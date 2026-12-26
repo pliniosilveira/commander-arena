@@ -7,6 +7,8 @@
  * names them, parallel to the options) and, when the effect takes "any number" or "up to", a last option that stops. The question is asked again after each counter while another
  * may still be taken. It is not asked when there is nothing to choose between: a move with one kind of counter that can go, or removals that must take the only counter left.
  *
+ * `addChosenCounters` (mode `add`) asks the same way for counters to put: one kind for each permanent the player likes, and they are all put as the player stops.
+ *
  * Removing is not putting, so nothing here is held back by a "can't have counters" effect (CR 122.6 reads counters put on an object). Moving is removing one counter and putting it on the
  * second object (CR 122.5): the move is not possible when the two are the same permanent, the first has no counter of the kind, or the second can't have it, and then nothing happens.
  */
@@ -45,11 +47,15 @@ export function counterPickOptions(state: GameState, ins: CounterPick): CounterP
     if (obj === undefined) continue;
     if (obj.zone !== 'battlefield' && !(ins.mode === 'remove' && obj.zone === 'exile')) continue;
     if (ins.mode === 'move' && id === ins.to) continue;
+    // `addChosenCounters`: one kind for each permanent.
+    if (ins.mode === 'add' && ins.added?.some((a) => a.object === id)) continue;
     for (const [counter, count] of Object.entries(obj.counters)) {
       if (count <= 0) continue;
       if (ins.counterKind !== undefined && counter !== ins.counterKind) continue;
       // CR 122.1d (Fear of Sleep Paralysis): a counter that can't be removed can't be taken or moved.
-      if (counterRemovalLocked(state, obj, counter)) continue;
+      if (ins.mode !== 'add' && counterRemovalLocked(state, obj, counter)) continue;
+      // CR 122.6, 101.2: a counter the permanent can't have is not offered.
+      if (ins.mode === 'add' && counterBlocked(state, obj, counter)) continue;
       if (ins.mode === 'move' && to != null && counterBlocked(state, to, counter)) continue;
       out.push({ object: id, counter, count });
     }
@@ -99,7 +105,9 @@ export function runCounterPick(
   res: ResolutionContext,
   ins: CounterPick,
 ): StepOutcome {
-  const finish = (): StepOutcome => ({
+  const finish = (): StepOutcome =>
+    ins.mode === 'add' ? putChosen(state, ins) : finishTaking();
+  const finishTaking = (): StepOutcome => ({
     ...done(state),
     // CR 608.2c: "the number of counters removed this way" and "if you do" read what was taken (a move takes one and puts it on: that is not a removal count).
     ...(ins.mode === 'remove' && ins.removed > 0
@@ -111,7 +119,8 @@ export function runCounterPick(
   if (ins.left !== null && ins.left <= 0) return finish();
   const picks = counterPickOptions(state, ins);
   if (picks.length === 0) return finish();
-  const mayStop = (ins.mode === 'remove' && ins.required !== true) || ins.anyNumber === true;
+  const mayStop =
+    ins.mode === 'add' || (ins.mode === 'remove' && ins.required !== true) || ins.anyNumber === true;
   if (ins.chosen === null) {
     // A move takes exactly one counter: with only one that can go, there is nothing to ask.
     const only = !mayStop && picks.length === 1 ? picks[0] : undefined;
@@ -128,6 +137,7 @@ export function runCounterPick(
           purpose: 'counterPick',
           options: mayStop ? [...labels, COUNTER_PICK_STOP] : labels,
           counterPicks: picks,
+          ...(ins.mode === 'add' ? { addsCounters: true as const } : {}),
           source: res.object,
           sourceName: info?.name ?? '',
           sourceOracleText: info?.oracleText ?? '',
@@ -145,6 +155,28 @@ export function runCounterPick(
   return takeOne(state, res, ins, pick);
 }
 
+/** The end of `addChosenCounters`: the counters picked are put together, one `addCounters` for each kind (CR 608.2c: replacement effects apply to them as to any counters put). */
+function putChosen(state: GameState, ins: CounterPick): StepOutcome {
+  const added = ins.added ?? [];
+  const kinds = [...new Set(added.map((a) => a.counter))];
+  return done(
+    state,
+    [],
+    kinds.map((counter) => ({
+      kind: 'effect' as const,
+      effect: {
+        kind: 'addCounters' as const,
+        objects: {
+          kind: 'boundObjects' as const,
+          ids: added.filter((a) => a.counter === counter).map((a) => a.object),
+        },
+        counter,
+        count: 1,
+      },
+    })),
+  );
+}
+
 /** Takes the one counter the player picked, and comes round again while the effect may take more. */
 function takeOne(
   state: GameState,
@@ -152,6 +184,10 @@ function takeOne(
   ins: CounterPick,
   pick: CounterPickOption,
 ): StepOutcome {
+  if (ins.mode === 'add') {
+    const added = [...(ins.added ?? []), { object: pick.object, counter: pick.counter }];
+    return done(state, [], [{ ...ins, added, chosen: null }]);
+  }
   const events: GameEvent[] = [
     { kind: 'counterRemoved', object: pick.object, counter: pick.counter, count: 1 },
   ];

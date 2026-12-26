@@ -14201,6 +14201,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.counter`, 'moveCounter names a kind of counter');
       }
       break;
+    case 'addChosenCounters':
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      break;
     case 'removeChosenCounters':
       // CR 122.1, 608.2d: the permanents the counters may come off, and at most `upTo` of them.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);

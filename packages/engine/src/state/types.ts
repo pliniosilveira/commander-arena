@@ -2334,7 +2334,9 @@ export type Instruction =
    */
   | {
       readonly kind: 'counterPick';
-      readonly mode: 'remove' | 'move';
+      /** `add`: `addChosenCounters`, one kind of counter for each permanent, all put as the player stops (`added`). */
+      readonly mode: 'remove' | 'move' | 'add';
+      readonly added?: readonly { readonly object: ObjectId; readonly counter: string }[];
       readonly objects: readonly ObjectId[];
       readonly to: ObjectId | null;
       readonly left: number | null;

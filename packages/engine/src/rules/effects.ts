@@ -8010,6 +8010,25 @@ function runEffect(
       );
     }
 
+    case 'addChosenCounters':
+      // CR 122.1, 608.2d: the controller picks a kind for each permanent they like (rules/counter-pick.ts).
+      return done(
+        next,
+        [],
+        [
+          {
+            kind: 'counterPick',
+            mode: 'add',
+            objects: resolveObjects(state, effect.objects, ctx, targets),
+            to: null,
+            left: null,
+            removed: 0,
+            chosen: null,
+            added: [],
+          },
+        ],
+      );
+
     case 'removeChosenCounters': {
       // CR 122.1, 608.2d: the controller takes counters off the permanents the selector names, one at a time (rules/counter-pick.ts).
       const from = resolveObjects(state, effect.objects, ctx, targets);

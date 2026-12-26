@@ -8030,6 +8030,12 @@ export type Effect =
       readonly counter?: string;
     }
   /**
+   * "For each non-Saga permanent, choose a counter on it. You may put an additional counter of that kind on that permanent." (The Caves of Androzani; CR 122.1, 122.6, 608.2d):
+   * the controller picks, for any of the permanents `objects` names that has a counter, one kind of counter on it (at most one pick for each permanent; a `chooseOption` decision
+   * of purpose `counterPick` with `addsCounters`, asked again until they stop), then every counter picked is put at once. A counter a permanent can't have is not offered.
+   */
+  | { readonly kind: 'addChosenCounters'; readonly objects: ObjectSelector }
+  /**
    * "Remove any number of counters from among permanents on the battlefield" and "Remove up to three counters from target permanent" (CR 122.1, 608.2d; Eventide's Shadow, Glissa
    * Sunslayer): the controller takes counters of any kind off the permanents `objects` names, one at a time, choosing the permanent and the kind each time (a `chooseOption` decision of
    * purpose `counterPick`), as many as they like up to `upTo` (any number when it is left out) and no more than the permanents have. The counters taken are counted for `thisWay`
