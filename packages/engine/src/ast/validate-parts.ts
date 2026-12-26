@@ -9161,6 +9161,22 @@ function checkCopyExceptions(
   if (spec.noManaCost !== undefined && spec.noManaCost !== true) {
     issue(out, `${path}.noManaCost`, 'noManaCost must be true when present');
   }
+  // The Eleventh Hour: "except it's a legendary Alien": exactly these subtypes, and the supertype.
+  if (spec.setSubtypes !== undefined) {
+    if (!Array.isArray(spec.setSubtypes) || spec.setSubtypes.length === 0) {
+      issue(out, `${path}.setSubtypes`, 'setSubtypes is a non-empty list of subtypes');
+    }
+    if (spec.addSubtypes !== undefined || spec.setCreatureTypes !== undefined) {
+      issue(
+        out,
+        `${path}.setSubtypes`,
+        'setSubtypes gives all the subtypes, with no other change of them',
+      );
+    }
+  }
+  if (spec.legendary !== undefined && (spec.legendary !== true || spec.notLegendary === true)) {
+    issue(out, `${path}.legendary`, 'legendary must be true when present, without notLegendary');
+  }
   // Galadriel group 3: "except it's not legendary and its starting loyalty is 1".
   if (spec.notLegendary !== undefined && spec.notLegendary !== true) {
     issue(out, `${path}.notLegendary`, 'notLegendary must be true when present');

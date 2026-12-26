@@ -2396,6 +2396,11 @@ export interface IrToken extends IrNode {
    */
   readonly copyName?: string;
   /**
+   * "..., except it's a legendary Alien named Prisoner Zero" (The Eleventh Hour, CR 707.9b): with `copyOf` and `copyName`, the copy is legendary and has exactly this subtype
+   * (the engine's `copyOf.legendary` and `copyOf.setSubtypes`).
+   */
+  readonly copyLegendaryOnly?: string;
+  /**
    * "..., except they have \"When ~ enters, it fights up to one target creature you don't control.\"" (Aggressive Biomancy, CR 707.9b): with `copyOf`, the abilities in quotes the
    * copies have besides the ones they copy, part of their copiable values (the engine's `copyOf.abilities`).
    */

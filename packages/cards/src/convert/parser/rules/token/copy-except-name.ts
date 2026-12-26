@@ -101,6 +101,46 @@ export const TOKEN_COPY_EXCEPT_NAME_ADDITIVE = defineRule<IrToken>({
 });
 
 /**
+ * `token.copy-except-legendary-named`: "a token that's a copy of target creature, except it's a legendary Alien named Prisoner Zero" (The Eleventh Hour; CR 707.9b, 205.3,
+ * 205.4a, 111.4). The copy is legendary, has the one subtype and no other, and has the name. Not read: a lower-case subtype word, more than one subtype, a second exception.
+ */
+export const TOKEN_COPY_EXCEPT_LEGENDARY_NAMED = defineRule<IrToken>({
+  id: 'token.copy-except-legendary-named',
+  family: 'token',
+  leading: [],
+  cites: ['CR 707.9b (Copying Objects)', 'CR 205.4a (Supertypes)', 'CR 111.4 (Tokens)'],
+  examples: [
+    "a token that's a copy of target creature, except it's a legendary Alien named Prisoner Zero",
+  ],
+  rejects: [
+    "a token that's a copy of target creature, except it's a legendary Alien",
+    "a token that's a copy of target creature, except it's an Alien named Prisoner Zero",
+    "a token that's a copy of target creature, except it's a legendary Alien Warrior named Prisoner Zero",
+  ],
+  parse: node<Bare, IrToken>(
+    'token.copy-except-legendary-named',
+    map(
+      sequence(
+        ONE,
+        pattern(/token that['’]s a copy of /i),
+        COPY_SOURCE,
+        pattern(
+          /, except it['’]s a legendary ([A-Z][a-z]+) named ([A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*)*)(?![\p{L}\p{N}])/u,
+        ),
+      ),
+      ([count, , copyOf, pt]): Bare => ({
+        kind: 'token',
+        copyOf,
+        count,
+        copyLegendaryOnly: pt[1] ?? '',
+        copyName: pt[2] ?? '',
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
+/**
  * `token.copy-that-artifact`: "a token that's a copy of that artifact" (Mirrorworks; CR 707.2, 111.4: a token that is a copy has the copiable values of the artifact an earlier part of the ability
  * named; CR 603.7c is not involved: the binding pass makes "that artifact" the permanent the trigger is about). One token, counted with "a" or "an". Not read: another kind than artifact ("that
  * permanent", "that creature" is `token.copy-that-creature`), a rider or an exception after it, several tokens.
@@ -138,6 +178,7 @@ export const TOKEN_COPY_THAT_ARTIFACT = defineRule<IrToken>({
 });
 
 export const COPY_EXCEPT_NAME_TOKEN_RULES = [
+  TOKEN_COPY_EXCEPT_LEGENDARY_NAMED,
   TOKEN_COPY_EXCEPT_NAME_ADDITIVE,
   TOKEN_COPY_THAT_ARTIFACT,
 ];

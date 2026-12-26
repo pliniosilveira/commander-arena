@@ -146,6 +146,11 @@ const asChapter = permanent((e) => `${e} — You gain 1 life.`);
 const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
+  // Time Travel themes (Donna Noble, The Eleventh Hour).
+  'keyword.vanishing-unnumbered': asIs,
+  'replacement.enters-as-copy-vanishing': asIs,
+  'trigger.self-or-paired-dealt-damage': whenever,
+  'token.copy-except-legendary-named': permanent((e) => `Whenever you attack, create ${e}.`),
   'keyword.enchant-creature-planeswalker-or-clue': asIs,
   'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,

@@ -29,6 +29,7 @@ const FLESH = real('Flesh Duplicate');
 const DONNA = real('Donna Noble');
 const ADIPOSE = real('Adipose Offspring');
 const EVERYBODY = real('Everybody Lives!');
+const ELEVENTH = real('The Eleventh Hour');
 
 const BEARS = 'Grizzly Bears';
 const LIBRARY = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -44,7 +45,7 @@ const nameOf = (g: Game, label: string) =>
   g.view(0).battlefield.find((o) => o.id === g.id(label))?.name;
 
 test('the cards are valid', () => {
-  for (const card of [RUN, OUT, MOMENT, NANO, FLESH, DONNA, ADIPOSE, EVERYBODY])
+  for (const card of [RUN, OUT, MOMENT, NANO, FLESH, DONNA, ADIPOSE, EVERYBODY, ELEVENTH])
     expect(validateCard(card)).toEqual([]);
 });
 
@@ -361,5 +362,38 @@ describe('Everybody Lives!', () => {
     // CR 704.5b: only a draw tried since the last check counts, so the effect ending does not make them lose for it.
     g.advanceTo('upkeep', { turn: 4 });
     expect(g.state.seats[1]?.hasLost).toBe(false);
+  });
+});
+
+describe('The Eleventh Hour', () => {
+  test('its three chapters, ending with a legendary Alien copy of an opponent creature', () => {
+    const g = table(ELEVENTH)
+      .seat(0)
+      .hand(ELEVENTH.name)
+      .battlefield('Island', { count: 4 })
+      .library(...LIBRARY)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .battlefield('Serra Angel', { label: 'angel' })
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(ELEVENTH.name, { pay: true });
+    g.passAll();
+    g.passAll();
+    g.advanceTo('precombatMain', { turn: 6 });
+    g.passAll();
+    const names = () => g.view(0).battlefield.map((o) => o.name);
+    expect(names()).toContain('Human');
+    expect(names()).toContain('Food');
+    g.advanceTo('precombatMain', { turn: 9 });
+    g.act(0).chooseTargets('angel');
+    g.passAll();
+    const copy = g.view(0).battlefield.find((o) => o.name === 'Prisoner Zero');
+    expect(copy?.types).toContain('creature');
+    expect(copy?.supertypes).toContain('legendary');
+    expect(copy?.subtypes).toEqual(['Alien']);
+    g.expect.invariants();
   });
 });

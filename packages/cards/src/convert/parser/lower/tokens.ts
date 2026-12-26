@@ -130,6 +130,8 @@ export function lowerTokenAbilities(
       return { ok: true, value: [only], rule: quoted.rule };
     }
     return only.static.kind === 'characteristicPt' ||
+      // CR 601.2f, 113.6 (The Eleventh Hour): "Doctor spells you cast cost {1} less to cast."
+      only.static.kind === 'costReduction' ||
       only.static.kind === 'crewSaddleBonus' ||
       // CR 611.3a, 613.4c (Digsite Engineer, Minn, Wily Illusionist): "This token gets +1/+1 for each artifact you control.", a bonus of the token to itself.
       (only.static.kind === 'modifyPt' && only.static.subject.kind === 'this') ||

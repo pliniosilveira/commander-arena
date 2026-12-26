@@ -4155,6 +4155,13 @@ export type TokenSpec =
        * the counters its own abilities give it. A replacement effect of its entry, so no copy of the token has it (it is not a copiable value). `count` is at least 1.
        */
       readonly entersWithCounters?: { readonly counter: string; readonly count: number };
+      /**
+       * "..., except it's a legendary Alien" (The Eleventh Hour; CR 707.9b, 205.3, 205.4a): the copy has exactly these subtypes, of every card type it keeps, so it loses its other
+       * subtypes (Human, Vehicle). Never empty, and not with `addSubtypes` or `setCreatureTypes`.
+       */
+      readonly setSubtypes?: readonly Subtype[];
+      /** "..., except it's a legendary ..." (CR 707.9b, 205.4a): the copy has the supertype legendary besides the ones it copies. Only `true`; not with `notLegendary`. */
+      readonly legendary?: true;
       /** "... and it has \"When this token leaves the battlefield, return the exiled card to its owner's graveyard\"" (D-230, CR 707.9b): the abilities the token has besides the ones it copies. */
       readonly abilities?: readonly Ability[];
       /**
