@@ -36,6 +36,7 @@ const ARYEL = real('Aryel, Knight of Windgrace');
 const PALM = real('Bright-Palm, Soul Awakener');
 const UNREST = real('Uncivil Unrest');
 const ROSE = real('Knights of the Black Rose');
+const WURM = real('Emergent Woodwurm');
 
 const BEARS = 'Grizzly Bears';
 const LIB = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -43,7 +44,7 @@ const PLAINS = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
 
 const table = () => {
   let s = scenario({ seats: 3 });
-  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM, UNREST, ROSE]) s = s.define(card);
+  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL, PALM, UNREST, ROSE, WURM]) s = s.define(card);
   return s;
 };
 
@@ -441,5 +442,30 @@ describe('Knights of the Black Rose', () => {
     g.advanceTo('postcombatMain');
     expect(g.state.monarch).toBe(2);
     g.expect.life(2, 40);
+  });
+});
+
+describe('Emergent Woodwurm', () => {
+  test('looks at cards equal to its power and may put a permanent with that mana value onto the battlefield', () => {
+    const g = table()
+      .seat(0)
+      .library('Grizzly Bears', WURM.name, 'Plains', 'Plains', 'Plains', 'Plains', 'Plains')
+      .battlefield(WURM.name, { label: 'wurm', counters: { '+1/+1': 1 } })
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack('wurm', { player: 1 });
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseCards') throw new Error(`pending is ${d?.kind}`);
+    expect(g.object('wurm').counters['+1/+1']).toBe(1);
+    // Power 5: the top five cards, less the Woodwurm itself (mana value 7).
+    expect(d.legal).toHaveLength(4);
+    g.act(0).chooseCards('Grizzly Bears');
+    expect(g.find({ name: BEARS }).map((o) => o.zone)).toContain('battlefield');
+    g.expect.invariants();
   });
 });

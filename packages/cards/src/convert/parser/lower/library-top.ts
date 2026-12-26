@@ -231,7 +231,12 @@ const LOOK_TOP_X_MAY_PUT_BATTLEFIELD: Lowering<IrClause, Effects> = {
         {
           kind: 'lookAtTop',
           count: count.value,
-          take: { filter: filter.value, max: 1, to: 'battlefield' },
+          take: {
+            filter: filter.value,
+            max: 1,
+            to: 'battlefield',
+            ...(arg(clause, 'atMostCount') === undefined ? {} : { manaValueAtMost: count.value }),
+          },
           rest: arg(clause, 'randomOrder') === undefined ? 'bottomChosen' : 'bottomRandom',
         },
       ],
