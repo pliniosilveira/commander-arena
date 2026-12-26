@@ -276,6 +276,8 @@ export function riderOf(
     // "If you cast a spell this way, that artifact enters tapped": a land played this way is not a spell (CR 305.1) and enters as it would.
     ...(source.entersTapped && !asLand ? { entersTapped: true as const } : {}),
     ...(source.gains === undefined ? {} : { gains: source.gains }),
+    // The Eighth Doctor (CR 614.1a): "it gains "If this permanent would leave the battlefield, exile it instead"", land or spell.
+    ...(source.exileIfLeaves === true ? { exileIfLeaves: true as const } : {}),
     ...(source.exileOthers === undefined || asLand ? {} : { exileOthers: source.exileOthers }),
     ...(source.sacrifice === undefined || asLand ? {} : { sacrifice: source.sacrifice }),
     // Kess, Dissident Mage (CR 614.1a): "If a spell cast this way would be put into your graveyard, exile it instead."
@@ -316,6 +318,7 @@ export function applyGraveyardRider(
   let next = state;
   if (next.objects[id] === undefined) return state;
   if (rider.entersTapped === true) next = patchObject(next, id, { tapped: true });
+  if (rider.exileIfLeaves === true) next = patchObject(next, id, { exileIfLeaves: true });
   if (rider.gains !== undefined) {
     const [stamp, stamped] = allocateTimestamp(next);
     next = {

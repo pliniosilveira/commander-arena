@@ -51,7 +51,8 @@ export const EFFECT_PLAYERS_WHO_DID_CANT_ATTACK_YOU = defineRule<Clauses>({
 const THEY_DID_ID = 'effect.they-did-cant-attack-you-or-permanents';
 
 /**
- * `effect.they-did-cant-attack-you-or-permanents`: "If they do, that player can't attack you or permanents you control during their next turn." (Willie Lumpkin; CR 508.1a, 506.3,
+ * `effect.they-did-cant-attack-you-or-permanents`: "If they do, that player can't attack you or permanents you control during their next turn." (Willie Lumpkin) and "Each opponent who does
+ * can't ..." (The Second Doctor) ( CR 508.1a, 506.3,
  * 611.2a, 608.2c): after an offer to a player to draw, the player who drew can't attack the controller or any permanent they control until the end of their next turn. The engine's
  * `creaturesCantAttackYou` with `players` of `actedThisWay` `drew`, `permanents` and `duringTheirNextTurn`. Only right after such an offer: the lowering refuses it after anything
  * else. Not read: "you" only, another duration, "this turn", a group other than that player, "if they don't".
@@ -59,7 +60,7 @@ const THEY_DID_ID = 'effect.they-did-cant-attack-you-or-permanents';
 export const EFFECT_THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS = defineRule<Clauses>({
   id: THEY_DID_ID,
   family: 'effect',
-  leading: ['if'],
+  leading: ['if', 'each'],
   cites: [
     'CR 508.1a (Declare Attackers Step)',
     'CR 506.3 (Combat)',
@@ -69,6 +70,8 @@ export const EFFECT_THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS = defineRule<Clauses>
   examples: [
     "If they do, that player can't attack you or permanents you control during their next turn",
     'if they do, that player can’t attack you or permanents you control during their next turn',
+    // The Second Doctor, after "each player may draw a card".
+    "Each opponent who does can't attack you or permanents you control during their next turn",
   ],
   rejects: [
     "if they do, that player can't attack you or permanents you control",
@@ -82,7 +85,7 @@ export const EFFECT_THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS = defineRule<Clauses>
   parse: single(
     THEY_DID_ID,
     pattern(
-      /if they do, that player can['’]t attack you or permanents you control during their next turn(?![\p{L}\p{N}])/iu,
+      /(?:if they do, that player|each opponent who does) can['’]t attack you or permanents you control during their next turn(?![\p{L}\p{N}])/iu,
     ),
     () => ({ verb: 'theyDidCantAttackYouOrPermanents', args: {} }),
   ),

@@ -292,6 +292,7 @@ import { GROUP_BASE_PT_RULES } from './group-base-pt';
 import { GROUP_BASE_PT_SOURCE_RULES } from './group-base-pt-source';
 import { GROUP_BECOMES_COPY_EFFECT_RULES } from './group-becomes-copy';
 import { GROUP_LOSES_ABILITIES_EFFECT_RULES } from './group-loses-abilities';
+import { GUESS_HAND_CARD_EFFECT_RULES } from './guess-hand-card';
 import { GYCAST_EFFECT_RULES } from './gycast';
 import { HALDIR_EFFECT_RULES } from './haldir';
 import { HAND_BOTTOM_ANY_EFFECT_RULES } from './hand-bottom-any';
@@ -540,6 +541,7 @@ import { SEARCH_RULES } from './search';
 import { SEARCH_CONTROLLED_RULES } from './search-controlled';
 import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
 import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
+import { SEARCH_KICKED_EFFECT_RULES } from './search-kicked';
 import { SEARCH_OPPONENT_LIBRARY_EFFECT_RULES } from './search-opponent-library';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SEARCH_REPEAT_EFFECT_RULES } from './search-repeat';
@@ -2744,6 +2746,7 @@ export const EFFECT_RULES = [
   ...REPEAT_UNLESS_EFFECT_RULES,
   ...PAY_IF_ATTACHED_EFFECT_RULES,
   ...SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES,
+  ...SEARCH_KICKED_EFFECT_RULES,
   ...REVEAL_CHOSEN_TYPE_EFFECT_RULES,
   ...PAY_OR_CANT_ATTACK_EFFECT_RULES,
   // Champions of Minas Tirith: "that opponent may pay {X}, where X is the number of cards in their hand. If they don't, they can't attack you this combat."
@@ -2786,6 +2789,7 @@ export const EFFECT_RULES = [
   ...GOAD_DRACONIC_EFFECT_RULES,
   // Blame Game deck (Orzhov Advokist): the rider of the counters each player may put on a creature they control.
   ...ADVOKIST_EFFECT_RULES,
+  ...GUESS_HAND_CARD_EFFECT_RULES,
   // Blame Game deck (Immortal Obligation): what a creature is held to for as long as it has a counter.
   ...HELD_BY_COUNTER_EFFECT_RULES,
   ...RETURNED_LAND_EFFECT_RULES,

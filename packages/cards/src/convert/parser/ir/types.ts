@@ -703,6 +703,8 @@ export interface IrFilter {
   readonly turnedFaceUpThisTurn?: true;
   /** "that attacked this turn" (Own the Day, CR 508.1): the creature was declared as an attacker this turn (the engine's `attackedThisTurn`). */
   readonly attackedThisTurn?: true;
+  /** "that didn't attack or enter this turn" (The Fifth Doctor): with `notEnteredThisTurn` (CR 508.1). */
+  readonly notAttackedThisTurn?: true;
   /** "target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3): the permanent dealt damage to the controller this turn (the engine's `dealtDamageToYouThisTurn`). */
   readonly dealtDamageToYouThisTurn?: true;
   /** "controlled by a player who was dealt combat damage by three or more Pirates this turn" (Ahoy Mateys deck group 7, CR 510.2): the engine's `controllerDealtCombatDamageByAtLeast`. */
@@ -1603,6 +1605,8 @@ export interface IrCondition extends IrNode {
         readonly who: 'self' | 'it' | 'host';
         readonly via?: 'enchanted' | 'equipped';
       }
+    // "equipped creature is attacking" (Ace's Baseball Bat, CR 508.1)
+    | { readonly kind: 'hostAttacking'; readonly via: 'enchanted' | 'equipped' }
     // "another player controls enchanted creature" (Dog Umbra, CR 303.4e, 613.1b): the permanent the Aura or Equipment is attached to (`via` its word) is controlled by another player
     | { readonly kind: 'attachedControlledByAnother'; readonly via: 'enchanted' | 'equipped' }
     // "~ is attached to a creature" (stage P37, D-180, CR 301.5, 303.4): the permanent this one is attached to, against a filter (`creature`); D-427 (Danitha group 3):
@@ -3542,6 +3546,8 @@ export type IrStaticEffect =
     }
   /** "can't be blocked by Walls", "can't be blocked by creatures with power 2 or less" (stage P31, CR 509.1b): the blockers excluded. */
   | { readonly kind: 'cantBeBlockedBy'; readonly blockers: IrFilter }
+  /** "must be blocked by a Dalek if able" (Ace's Baseball Bat, CR 509.1c): a creature of the kind must block the subject when one can. */
+  | { readonly kind: 'mustBeBlockedBy'; readonly blockers: IrFilter }
   /** "have base power and toughness 5/3" (stage P31, CR 613.4b): the subject's power and toughness are set in layer 7b. */
   | { readonly kind: 'basePt'; readonly power: number; readonly toughness: number }
   /**
@@ -3779,6 +3785,8 @@ export type IrStaticEffect =
   | {
       readonly kind: 'handCycling';
       readonly cardTypes: readonly string[];
+      /** "Each historic card in your hand" (Jo Grant, CR 700.6): artifacts, legendary cards and Sagas; `cardTypes` is then empty. */
+      readonly historic?: true;
       readonly cost: IrCost;
       /** "Each creature card in your hand has ninjutsu {2}{U}{B}." (Satoru Umezawa, CR 702.49a): the keyword given is Ninjutsu, not Cycling. */
       readonly keyword?: 'ninjutsu';
@@ -4040,6 +4048,8 @@ export type IrStaticEffect =
       readonly turns?: number;
       /** "You can't cast ~ unless an opponent lost life this turn." (Rakdos, Lord of Riots; CR 101.2, 119.3): the card can be cast only when an opponent has lost life this turn. */
       readonly unlessOpponentLostLife?: true;
+      /** "Cast ~ only if you control two or more Doctors." (Twice Upon a Time; CR 101.2, 601.3): the card can be cast only while the condition holds for the player who would cast it. */
+      readonly onlyIf?: IrCondition;
       /**
        * "Cast ~ only during the declare blockers step on an opponent's turn." (Illusionist's Gambit; CR 101.2, 601.3): the card can be cast only during `step` and, with `opponentsTurn`,
        * only on a turn of an opponent.
@@ -4148,6 +4158,11 @@ export type IrStaticEffect =
    * of turn." (stage P34, D-152, CR 601.3, 401.5, 702.10): the controller may cast the top card of their library when it is a spell `spells`
    * describes (as the card it is); `gainsHaste` is the second sentence. The subject is `you`.
    */
+  /** "Once each turn, you may play a historic land or cast a historic spell from the top of your library. When you do, create a Food token." (The Fourth Doctor) */
+  | {
+      readonly kind: 'playFromTopOnce';
+      readonly createsToken: 'Food';
+    }
   | {
       readonly kind: 'castFromTop';
       readonly spells: IrFilter;
@@ -4170,6 +4185,10 @@ export type IrStaticEffect =
    */
   | {
       readonly kind: 'graveyardPlay';
+      /** "a historic land" (The Eighth Doctor): the lands that may be played. */
+      readonly lands?: IrFilter;
+      /** The permanent gains "exile it instead" of leaving the battlefield (The Eighth Doctor). */
+      readonly exileIfLeaves?: true;
       readonly cast?: IrFilter;
       readonly land: boolean;
       readonly entersTapped: boolean;
@@ -4240,6 +4259,13 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'groupEntersUntapped' }
   | { readonly kind: 'groupEntersTapped' }
+  /** "As a historic permanent you control enters, it becomes a 7/7 Dinosaur creature in addition to its other types." (CR 614.1c, 613.2a) */
+  | {
+      readonly kind: 'groupEntersAsCreature';
+      readonly power: number;
+      readonly toughness: number;
+      readonly subtypes: readonly string[];
+    }
   /**
    * "Your opponents can't cast spells during your turn." (stage P37, D-180, CR 101.2, 604.1): no opponent of the controller of the permanent casts a
    * spell in a turn of that controller. The subject is `you`; a condition ("As long as ~ is attached to a creature") may go with it.

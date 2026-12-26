@@ -146,6 +146,9 @@ function withCopyExcept(values: CopiableValues, except: CopySpellExcept): Copiab
     characteristics: {
       ...c,
       subtypes,
+      ...(except.notLegendary === true
+        ? { supertypes: c.supertypes.filter((t) => t !== 'legendary') }
+        : {}),
       ...(except.setPt === undefined
         ? {}
         : { power: except.setPt.power, toughness: except.setPt.toughness }),

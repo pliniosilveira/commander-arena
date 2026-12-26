@@ -37,6 +37,7 @@ import {
 import {
   attackCandidates,
   blockCandidates,
+  blockNeedsOf,
   exactlyOneBlocker,
   minBlockersOf,
   mustAttackWithOne,
@@ -278,6 +279,11 @@ function blockCandidatesWithRules(state: GameState, defender: SeatId) {
   }));
 }
 
+/** The decision's list of requirements to be blocked by particular creatures, left out when there is none. */
+function needsField(needs: readonly (readonly ObjectId[])[]) {
+  return needs.length === 0 ? {} : { mustBeBlockedBy: needs };
+}
+
 /** The declare blockers decision of `defender`: the attackers aimed at them (CR 508.5) and who can block them. */
 function blockDecision(
   state: GameState,
@@ -305,6 +311,8 @@ function blockDecision(
         ? { mustBeBlocked: true as const }
         : {}),
       ...(exactlyOneBlocker(state, a.object) ? { mustBeBlockedByExactlyOne: true as const } : {}),
+      // CR 509.1c (Ace's Baseball Bat): "must be blocked by a Dalek if able".
+      ...needsField(blockNeedsOf(state, a.object, candidates)),
       // CR 509.1c (Treeshaker Chimera): "All creatures able to block this creature do so."
       ...(hasRestriction(state, getObject(state, a.object), 'mustBeBlockedByAll')
         ? { mustBeBlockedByAll: true as const }

@@ -26,6 +26,7 @@ import type {
   ObjectFilter,
   Restriction,
   StaticEffect,
+  TokenPreset,
 } from '../ast/types';
 import type { Color } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
@@ -74,6 +75,7 @@ type Modifier = Extract<
       | 'goaded'
       | 'setPt'
       | 'cantBeBlockedBy'
+      | 'mustBeBlockedBy'
       | 'takeFromLinkedExile'
       | 'grantActivatedAbilitiesOfTopCard'
       | 'grantActivatedAbilitiesOfLinkedExile'
@@ -253,6 +255,9 @@ export interface LibraryCastSource {
   readonly condition?: Condition;
   /** The permanent sacrificed as an additional cost of a spell cast this way ("by sacrificing a nonland permanent"); absent for none. */
   readonly sacrifice?: ObjectFilter;
+  /** `playFromLibraryTopOnceEachTurn` (The Fourth Doctor): one use a turn (`TurnLog.oncePerTurnGrants`), and the token the use creates. */
+  readonly once?: true;
+  readonly createsToken?: TokenPreset;
   /** "If you cast a spell this way, you may cast it as though it had flash" (Elsha of the Infinite, CR 601.3b). */
   readonly asThoughFlash: boolean;
 }
@@ -312,7 +317,9 @@ export interface GraveyardPlaySource {
   readonly land: boolean;
   readonly entersTapped: boolean;
   readonly gains: Ability | undefined;
-  /** `playLandsFromGraveyard`: the land cards that may be played (any land when absent); the permission is not used up by a use. */
+  /** The permanent the card becomes is exiled if it would leave the battlefield (The Eighth Doctor). */
+  readonly exileIfLeaves?: true;
+  /** `playLandsFromGraveyard` and a `lands` of `playFromGraveyardOnceEachTurn`: the land cards that may be played (any land when absent). */
   readonly lands?: ObjectFilter;
   readonly unlimited?: true;
   /** `playFromGraveyardOnceEachTurn` with `unlimited` (the emblem of Jaya Ballard): the permission works in any turn, not only the controller's own. */
@@ -598,6 +605,7 @@ function isModifier(a: Ability): a is Extract<Ability, { kind: 'static' }> & { s
       a.static.kind === 'goaded' ||
       a.static.kind === 'setPt' ||
       a.static.kind === 'cantBeBlockedBy' ||
+      a.static.kind === 'mustBeBlockedBy' ||
       a.static.kind === 'takeFromLinkedExile' ||
       a.static.kind === 'grantActivatedAbilitiesOfTopCard' ||
       a.static.kind === 'grantActivatedAbilitiesOfLinkedExile' ||
@@ -797,6 +805,16 @@ function flashesOf(object: GameObject, abilities: readonly Ability[]): FlashPerm
 function libraryCastsOf(object: GameObject, abilities: readonly Ability[]): LibraryCastSource[] {
   const out: LibraryCastSource[] = [];
   for (const a of abilities) {
+    if (a.kind === 'static' && a.static.kind === 'playFromLibraryTopOnceEachTurn') {
+      out.push({
+        object,
+        spells: a.static.spells,
+        gainsHaste: false,
+        asThoughFlash: false,
+        once: true,
+        ...(a.static.createsToken === undefined ? {} : { createsToken: a.static.createsToken }),
+      });
+    }
     if (a.kind === 'static' && a.static.kind === 'castFromTopOfLibrary') {
       out.push({
         object,
@@ -824,6 +842,8 @@ function graveyardPlaysOf(
         land: a.static.land === true,
         entersTapped: a.static.entersTapped === true,
         gains: a.static.gains,
+        ...(a.static.lands === undefined ? {} : { lands: a.static.lands }),
+        ...(a.static.exileIfLeaves === true ? { exileIfLeaves: true as const } : {}),
         ...(a.static.exileOthers === undefined ? {} : { exileOthers: a.static.exileOthers }),
         ...(a.static.sacrifice === undefined ? {} : { sacrifice: a.static.sacrifice }),
         ...(a.static.putElsewhereThisTurn === true ? { putElsewhereThisTurn: true as const } : {}),
@@ -1564,6 +1584,8 @@ export interface StaticEffects {
   readonly sets: readonly StaticSet[];
   /** The creatures this one can't be blocked by (CR 509.1b, D-139). */
   readonly blockLimits: readonly BlockLimit[];
+  /** The creatures that must block it if able (`mustBeBlockedBy`, CR 509.1c): one requirement each. */
+  readonly blockNeeds: readonly BlockLimit[];
   /**
    * The restrictions its static abilities, and those of the permanents that affect it, give it
    * (D-094; `derive` adds the ones continuous effects give). Read where the rule acts, not in a layer.
@@ -1726,6 +1748,7 @@ function otherZoneEffects(grants: readonly StaticGrant[]): StaticEffects {
     toughness: 0,
     sets: [],
     blockLimits: [],
+    blockNeeds: [],
     restrictions: [],
     goadedBy: [],
     affectedBy: NONE,
@@ -1908,6 +1931,7 @@ export function staticEffectsOn(
   const affectedBy: ObjectId[] = [];
   const sets: StaticSet[] = [];
   const blockLimits: BlockLimit[] = [];
+  const blockNeeds: BlockLimit[] = [];
   const apply = (source: ModifierSource, mod: Modifier, view: FilterSubject): boolean => {
     if (mod.animate !== undefined) {
       // CR 613.6: the same set of objects as in layer 4, which the type line of the target settled (asked first, so the answer is there).
@@ -2011,6 +2035,13 @@ export function staticEffectsOn(
         timestamp: source.object.timestamp,
         power: value ?? mod.power,
         toughness: value ?? mod.toughness,
+      });
+    } else if (mod.kind === 'mustBeBlockedBy') {
+      // CR 509.1c (Ace's Baseball Bat): read where blockers are declared, not in a layer.
+      blockNeeds.push({
+        filter: mod.blockers,
+        controller: controllerOf(state, source.object),
+        source: source.object.id,
       });
     } else if (mod.kind === 'cantBeBlockedBy') {
       // CR 509.1b (D-139): read where blockers are declared, not in a layer.
@@ -2212,6 +2243,7 @@ export function staticEffectsOn(
     toughness,
     sets,
     blockLimits,
+    blockNeeds,
     restrictions,
     goadedBy,
     affectedBy,

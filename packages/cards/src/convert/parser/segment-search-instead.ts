@@ -9,4 +9,10 @@ export const SEARCH_INSTEAD_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, Re
     /^if evidence was collected, instead search your library for an? [^.,]+\.$/i,
     /^reveal that card, put it into your hand, then shuffle\.$/i,
   ],
+  // The Five Doctors: the search of several zones, its shuffle and the kicked "instead" (`effect.search-if-kicked-battlefield`).
+  [
+    /^search your library and\/or graveyard for up to .+, reveal them, and put them into your hand\.$/i,
+    /^if you search your library this way, shuffle\.$/i,
+    /^if ~ was kicked, put those cards onto the battlefield instead of putting them into your hand\.$/i,
+  ],
 ];

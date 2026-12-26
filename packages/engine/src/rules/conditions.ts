@@ -11,6 +11,7 @@ import { activationCount, resolutionCount } from './action-taken';
 import { amountOf, playerStatOf, statOf, thisWayCount } from './amounts';
 import {
   attachedControlledByAnother,
+  attachedIsAttacking,
   attackingAloneHolds,
   blockingOrBlockedByHolds,
 } from './blocked-by';
@@ -1140,6 +1141,11 @@ export function evaluateCondition(
       // CR 506.5: read from the combat in progress for the source of the ability, as a static ability reads it.
       const source = ctx.source === null ? undefined : state.objects[ctx.source];
       return source !== undefined && attackingAloneHolds(state, condition, source);
+    }
+    case 'attachedIsAttacking': {
+      // CR 508.1 (Ace's Baseball Bat): read for the source of the ability, as a static ability reads it.
+      const source = ctx.source === null ? undefined : state.objects[ctx.source];
+      return source !== undefined && attachedIsAttacking(state, source);
     }
     case 'attachedControlledByAnother': {
       // CR 303.4e, 613.1b (Dog Umbra): read for the source of the ability, as a static ability reads it.

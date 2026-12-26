@@ -165,6 +165,7 @@ import {
   targetSpecsOf,
   targetsPossible,
 } from './legality';
+import { libraryOnceTriggers } from './library-once';
 import { gainLife } from './life-gain';
 import {
   linkedExileCounterCost,
@@ -530,6 +531,13 @@ export function beginCast(
         : {}),
       // CR 601.3 (Galea, Kindler of Hope): the permanent whose permission the spell is cast from the top of the library with, for "When you cast an Equipment spell this way".
       ...(zone === 'library' ? libraryViaField(state, seat, obj) : {}),
+      ...(() => {
+        const use =
+          zone === 'library' && !resolving && alternative === undefined
+            ? libraryCastPermission(state, seat, obj)?.once
+            : undefined;
+        return use === undefined ? {} : { libraryOnce: use };
+      })(),
       // D-232: "Once during each of your turns, you may cast an artifact spell from your graveyard. If you cast a spell this way, that artifact enters tapped":
       // the card's own permission to be cast from the graveyard is used first; otherwise the permanent's, which is used up for this turn.
       ...(graveyardUse === null
@@ -3139,13 +3147,16 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
         // CR 601.2b (Tlincalli Hunter): "once each turn": the permanent whose alternative cost this spell was cast for has been used.
         // CR 601.2b, 601.2i (`castOnceEachTurn`): and the permanent whose "once during each of your turns, you may cast ..." this spell was cast with.
         // CR 118.9 (Tamiyo, Field Researcher's emblem): a permission with no limit records no use.
-        ...(obj.stack.energyGrantOnce === undefined && onceUsed === undefined
+        ...(obj.stack.energyGrantOnce === undefined &&
+        onceUsed === undefined &&
+        obj.stack.libraryOnce === undefined
           ? {}
           : {
               oncePerTurnGrants: [
                 ...(next.turnLog.oncePerTurnGrants ?? []),
                 ...(obj.stack.energyGrantOnce === undefined ? [] : [obj.stack.energyGrantOnce]),
                 ...(onceUsed === undefined ? [] : [onceUsed]),
+                ...(obj.stack.libraryOnce === undefined ? [] : [obj.stack.libraryOnce.source]),
               ],
             }),
         castSpells: [
@@ -3249,6 +3260,10 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
       ? { expend: { before: spentBefore, after: spentBefore + spentOnSpell } }
       : {}),
   });
+  // CR 603.12 (The Fourth Doctor): "When you do, create a Food token", on top of the spell.
+  if (obj.stack?.libraryOnce !== undefined) {
+    next = libraryOnceTriggers(next, casting.seat, obj.stack.libraryOnce);
+  }
   next = { ...next, turn: { ...next.turn, passedInSuccession: [] } };
   // CR 608.2g: a spell cast during resolution is the topmost object of the stack and no player receives
   // priority: the resolution goes on (rules/cascade-cast.ts hands it back), and what this cast triggered goes

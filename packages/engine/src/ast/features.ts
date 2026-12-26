@@ -1852,6 +1852,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'groupEntersUntapped',
     // D-602: "Creatures your opponents control enter tapped".
     'groupEntersTapped',
+    // Displaced Dinosaurs: "as a historic permanent you control enters, it becomes a 7/7 Dinosaur creature".
+    'groupEntersAsCreature',
     // Infinite Reflection (CR 614.12): the permanents that enter as a copy of the enchanted creature.
     'othersEnterAsCopyOfAttached',
     // D-151: "As this enters, you may have it become a copy of any creature on the battlefield until end of turn".
@@ -2240,6 +2242,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'turnedFaceUpThisTurn',
     // Own the Day: "untap all creatures that attacked this turn" (`ObjectFilter.attackedThisTurn`).
     'attackedThisTurn',
+    // The Fifth Doctor: "each creature you control that didn't attack or enter this turn" (`ObjectFilter.notAttackedThisTurn`).
+    'notAttackedThisTurn',
     // Otherworldly Escort: "target creature that dealt damage to you this turn" (`ObjectFilter.dealtDamageToYouThisTurn`).
     'dealtDamageToYouThisTurn',
     // Lorehold group 2: "target card exiled with this creature" (`ObjectFilter.exiledWithSource`).
@@ -2957,6 +2961,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'blockingOrBlockedBy',
     // CR 506.5 (Security Bypass): "as long as enchanted creature is attacking alone".
     'attackingAlone',
+    // Ace's Baseball Bat: "as long as equipped creature is attacking".
+    'attachedIsAttacking',
     // CR 303.4e, 613.1b (Dog Umbra): "as long as another player controls enchanted creature".
     'attachedControlledByAnother',
     // CR 702.187b: "Mayhem" ("As long as you discarded this card this turn").
@@ -3136,6 +3142,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // card exiled with it", "You may cast artifact spells as though they had flash".
     'setPt',
     'cantBeBlockedBy',
+    // Ace's Baseball Bat: "must be blocked by a Dalek if able".
+    'mustBeBlockedBy',
     'takeFromLinkedExile',
     // Issue 144: "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card."
     'grantActivatedAbilitiesOfTopCard',
@@ -3245,6 +3253,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'extraVillainousChoice',
     // D-151: "You may cast creature spells with power 4 or greater from the top of your library."
     'castFromTopOfLibrary',
+    /** The Fourth Doctor: the engine's `playFromLibraryTopOnceEachTurn`. */
+    'playFromLibraryTopOnceEachTurn',
     // D-232: "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell ... from your graveyard."
     'playFromGraveyardOnceEachTurn',
     // Eye of Duskmantle: "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn. ... you pay life equal to its mana value".
@@ -4623,6 +4633,8 @@ export const SELECTOR_KINDS = [
   'turnedFaceUpThisTurn',
   /** "Creatures that attacked this turn" (CR 508.1, Own the Day): the engine's `ObjectFilter.attackedThisTurn`. */
   'attackedThisTurn',
+  /** "That didn't attack this turn" (CR 508.1, The Fifth Doctor): the engine's `ObjectFilter.notAttackedThisTurn`. */
+  'notAttackedThisTurn',
   /** "Target creature that dealt damage to you this turn" (CR 120.3, Otherworldly Escort): the engine's `ObjectFilter.dealtDamageToYouThisTurn`. */
   'dealtDamageToYouThisTurn',
   /** "Target card exiled with this creature" (CR 607.2a, Lorehold group 2): the engine's `ObjectFilter.exiledWithSource`. */
@@ -5416,6 +5428,8 @@ export const CONDITION_KINDS = [
   'blockingOrBlockedBy',
   /** "As long as enchanted creature is attacking alone" (CR 506.5, Security Bypass): the engine's `attackingAlone`. */
   'attackingAlone',
+  /** "Equipped creature is attacking" (CR 508.1, Ace's Baseball Bat). */
+  'attachedIsAttacking',
   /** "As long as another player controls enchanted creature" (CR 303.4e, 613.1b, Dog Umbra): the engine's `attachedControlledByAnother`. */
   'attachedControlledByAnother',
   /** "Mayhem {cost}" (CR 702.187b): "As long as you discarded this card this turn", the engine's `thisDiscardedThisTurn`. */
@@ -5622,6 +5636,8 @@ export const STATIC_KINDS = [
   'setPt',
   /** "Juggernauts you control can't be blocked by Walls" (CR 509.1b, D-139): the engine's `cantBeBlockedBy`. */
   'cantBeBlockedBy',
+  /** "Must be blocked by a Dalek if able" (CR 509.1c, Ace's Baseball Bat). */
+  'mustBeBlockedBy',
   /** "... has the power, toughness, and creature types of the last creature card exiled with it" (CR 607.2a, D-139). */
   'takeFromLinkedExile',
   /** "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card" (CR 613.1f, issue 144): the engine's `grantActivatedAbilitiesOfTopCard`. */
@@ -5751,6 +5767,8 @@ export const STATIC_KINDS = [
   'extraVillainousChoice',
   /** "You may cast creature spells with power 4 or greater from the top of your library" (CR 601.3, D-151): `castFromTopOfLibrary`. */
   'castFromTopOfLibrary',
+  /** The Fourth Doctor: the engine's `playFromLibraryTopOnceEachTurn`. */
+  'playFromLibraryTopOnceEachTurn',
   /** "Once during each of your turns, you may cast an artifact spell from your graveyard" (CR 601.2a, 305.1, D-232): `playFromGraveyardOnceEachTurn`. */
   'playFromGraveyardOnceEachTurn',
   /** "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn ... you pay life equal to its mana value" (CR 701.25a, 601.2a, 118.9, Eye of Duskmantle): `playSurveiledFromGraveyard`. */
@@ -7226,6 +7244,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   tokensInstead: true,
   groupEntersUntapped: true,
   groupEntersTapped: true,
+  groupEntersAsCreature: true,
   othersEnterAsCopyOfAttached: true,
   entersAsCopy: true,
   redirectDamage: true,

@@ -123,6 +123,7 @@ function checkDamageBonus(
         f.dealtDamageThisTurnBy !== undefined ||
         f.turnedFaceUpThisTurn !== undefined ||
         f.attackedThisTurn !== undefined ||
+        f.notAttackedThisTurn !== undefined ||
         f.dealtDamageToYouThisTurn !== undefined,
     )
   ) {
@@ -235,6 +236,7 @@ export function checkRedirectReplacement(r: Replacement, path: string, out: AstI
         f.dealtDamageThisTurnBy !== undefined ||
         f.turnedFaceUpThisTurn !== undefined ||
         f.attackedThisTurn !== undefined ||
+        f.notAttackedThisTurn !== undefined ||
         f.dealtDamageToYouThisTurn !== undefined,
     )
   ) {

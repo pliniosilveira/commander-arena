@@ -5,6 +5,7 @@
  * Zones (CR 400): each seat owns library, hand, graveyard and command zone; battlefield, stack
  * and exile are shared. Every list holds ObjectIds. Library lists are ordered top first.
  */
+
 import type {
   Ability,
   Condition,
@@ -26,6 +27,7 @@ import type {
   RoomAbilityKey,
   Sector,
   TokenDefinition,
+  TokenPreset,
   Trigger,
   Zone,
 } from '../ast/types';
@@ -634,6 +636,12 @@ export interface ManaSpent {
 /** The exceptions to the copiable values of a copy of a spell (CR 707.9b; `copySpell.except`): its power and toughness, and creature types it has besides the ones it copies. */
 export type CopySpellExcept = Extract<Effect, { kind: 'copySpell' }>['except'] & object;
 
+/** The use of a once-each-turn permission to play or cast from the top of the library (`playFromLibraryTopOnceEachTurn`): its permanent and the token the use creates. */
+export interface LibraryOnceUse {
+  readonly source: ObjectId;
+  readonly createsToken?: TokenPreset;
+}
+
 export interface StackData {
   readonly kind: 'spell' | 'ability';
   /**
@@ -764,6 +772,8 @@ export interface StackData {
    * spell becomes cast. With it the spell's X is 0 (CR 107.3b).
    */
   readonly castOnce?: ObjectId;
+  /** The once-each-turn permission to cast from the top of the library the spell uses (The Fourth Doctor), recorded as the spell becomes cast. */
+  readonly libraryOnce?: LibraryOnceUse;
   /**
    * The opponent the caster promised a gift to as the spell was cast (CR 702.174a, 702.174k, D-135): "the chosen player". Absent
    * when the spell has no gift or the gift was not promised. A copy of the spell has it too (CR 707.10), which makes no
@@ -916,6 +926,8 @@ export interface StackData {
     readonly source: ObjectId;
     readonly entersTapped?: true;
     readonly gains?: Ability;
+    /** The permanent is exiled if it would leave the battlefield (The Eighth Doctor). */
+    readonly exileIfLeaves?: true;
     /** The permanent type this use of a `playFromGraveyardEachType` permission was counted as. */
     readonly slot?: CardType | 'spell';
     /** Issue 102 (Kotis): the other cards of the graveyard exiled as an additional cost of this spell. */

@@ -1702,6 +1702,11 @@ export interface ObjectFilter {
    */
   readonly attackedThisTurn?: true;
   /**
+   * "Each creature you control that didn't attack or enter this turn" (The Fifth Doctor; CR 508.1, 508.4): the permanent was not declared as an attacker in any combat phase this turn (one put
+   * onto the battlefield attacking was never declared). The negation of `attackedThisTurn`, read and refused where that is.
+   */
+  readonly notAttackedThisTurn?: true;
+  /**
    * "Destroy target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3, 400.7): the permanent dealt damage this turn (combat or not, damage that was prevented
    * excluded) to the controller of the ability or spell the filter is read for, and is still the same object as it dealt it. Read from the turn log where the filter is matched against
    * the game (a target slot, an `each` selector); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
@@ -2480,7 +2485,8 @@ export type ObjectRef =
   /**
    * "Those creatures" in the body of a `combatDamageBatch` trigger (Tamiyo, Upriser Crowned; CR 603.2c, 510.2, 400.7): the permanents `what` names that dealt the combat damage that
    * triggered the ability, as long as each is still the same permanent on the battlefield (one that left is a new object, or none, and is skipped). In the body of a `dealtDamage` trigger
-   * with `by` (Vraska the Unseen: "destroy that creature"): the one source of the damage that matched the filter.
+   * with `by` (Vraska the Unseen: "destroy that creature"): the one source of the damage that matched the filter. In the body of an `attackBatch` trigger (Vrestin, "each of them"; CR 508.1):
+   * the creatures of the declaration that the trigger counted.
    */
   | { readonly kind: 'triggerSources' }
   /**
@@ -6897,6 +6903,8 @@ export type Effect =
       readonly except?: {
         readonly setPt?: { readonly power: number; readonly toughness: number };
         readonly addSubtypes?: readonly Subtype[];
+        /** "..., except the copy isn't legendary" (The Sixth Doctor, CR 707.9b, 205.4a): the copy does not have the supertype legendary. */
+        readonly notLegendary?: true;
       };
       /**
        * "... you may copy it. If you do, those spells gain wither." (Spinerock Tyrant, CR 707.10, 613.1f): the spell of the trigger (`triggerSubject`) and each copy this effect makes gain these
@@ -14297,6 +14305,11 @@ export type Condition =
       readonly of: { readonly kind: 'this' } | { readonly kind: 'attached' };
     }
   /**
+   * "As long as equipped creature is attacking, ..." (Ace's Baseball Bat; CR 508.1, 506.4, 611.3a): the permanent the source is attached to is an attacking creature of the combat in
+   * progress (`CombatState.attackers`, which no layer changes). Never holds outside combat. Only for a static ability of an Aura or an Equipment.
+   */
+  | { readonly kind: 'attachedIsAttacking' }
+  /**
    * "As long as another player controls enchanted creature" (Dog Umbra; CR 303.4e, 611.3a, 613.1b): the permanent the source is attached to is controlled by a player other than the
    * controller of the source, both read after layer 2. Looked at all the time, so a change of control of either permanent changes it (Scryfall ruling 2024-06-07). Never holds while the
    * source is attached to nothing.
@@ -15330,6 +15343,18 @@ export type Replacement =
    * of a permanent on the battlefield for matching permanents as they enter.
    */
   | { readonly kind: 'groupEntersTapped'; readonly what: ObjectFilter }
+  /**
+   * "As a historic permanent you control enters, it becomes a 7/7 Dinosaur creature in addition to its other types." (Displaced Dinosaurs; CR 614.1c, 614.12, 613.2a, 707.2): a
+   * replacement effect of a permanent on the battlefield for the other permanents that enter and that `what` matches (`controller: 'you'` is the controller of the permanent with
+   * the ability). Each has the card type creature and `subtypes` besides its own, and the power and toughness, as copiable values (layer 1a), so it is like that as it enters.
+   */
+  | {
+      readonly kind: 'groupEntersAsCreature';
+      readonly what: ObjectFilter;
+      readonly power: number;
+      readonly toughness: number;
+      readonly subtypes: readonly Subtype[];
+    }
   /**
    * "All damage that would be dealt to you and other permanents you control is dealt to this creature instead." (D-192, CR 614.9, 614.1a,
    * 614.5, 616.1, 120.3): a redirection effect of a creature on the battlefield. It replaces damage that would be dealt to the controller of
@@ -16673,6 +16698,15 @@ export type StaticEffect =
       readonly blockers: ObjectFilter;
     }
   /**
+   * "Must be blocked by a Dalek if able" (Ace's Baseball Bat; CR 509.1c): a requirement on the defending player for each object the subject names: a creature that `blockers` matches
+   * (read as the blockers are declared, `controller` relative to the controller of the permanent with this ability) must block it, when one can. It is gone with the ability (CR 613.11).
+   */
+  | {
+      readonly kind: 'mustBeBlockedBy';
+      readonly subject: StaticSubject;
+      readonly blockers: ObjectFilter;
+    }
+  /**
    * "As long as a card exiled with this creature is a creature card, this creature has the power, toughness, and creature types of the last
    * creature card exiled with it. It's still a Shapeshifter." (D-139, CR 607.2a, 613.1d, 613.4b): `from` names the card among those the
    * permanent exiled with its linked ability (`exile.linked`) that counts: the last one in the order they were exiled that matches it. When there is
@@ -17209,6 +17243,17 @@ export type StaticEffect =
    * card only through another ability (`lookAtTopOfLibrary`): casting does not reveal it before it is cast, and every player may see the spell on the
    * stack. Several such abilities each give the permission.
    */
+  /**
+   * "Once each turn, you may play a historic land or cast a historic spell from the top of your library. When you do, create a Food token." (The Fourth Doctor; CR 305.1, 401.5,
+   * 601.3, 603.12): one use a turn of the permanent, shared by the land play and the spell, in any turn (the timing of the card's types applies). Using it creates the reflexive
+   * ability that creates one token of the preset `createsToken`. A permission to cast or play the same card with no limit is used first, and then no use is recorded.
+   */
+  | {
+      readonly kind: 'playFromLibraryTopOnceEachTurn';
+      readonly lands: ObjectFilter;
+      readonly spells: ObjectFilter;
+      readonly createsToken?: TokenPreset;
+    }
   | {
       readonly kind: 'castFromTopOfLibrary';
       readonly spells: ObjectFilter;
@@ -17238,6 +17283,13 @@ export type StaticEffect =
       readonly kind: 'playFromGraveyardOnceEachTurn';
       readonly cast?: ObjectFilter;
       readonly land?: true;
+      /** "you may play a historic land" (The Eighth Doctor, CR 700.6): only a land card this matches. Only with `land`. */
+      readonly lands?: ObjectFilter;
+      /**
+       * "If you do, it gains "If this permanent would leave the battlefield, exile it instead of putting it anywhere else."" (The Eighth Doctor; CR 614.1a, 614.6): the permanent the land or the
+       * spell becomes is marked `GameObject.exileIfLeaves`, as `exileIfLeaves` marks one.
+       */
+      readonly exileIfLeaves?: true;
       readonly entersTapped?: true;
       readonly gains?: Ability;
       /**

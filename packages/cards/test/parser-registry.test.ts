@@ -155,6 +155,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-face-up-card-they-own-in-exile': permanent(
     (e) => `Whenever ~ deals combat damage to a player, put ${e} on the bottom of their library.`,
   ),
+  'static.play-historic-from-top-once': asIs,
   'keyword.enchant-creature-planeswalker-or-clue': asIs,
   'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,
@@ -2000,6 +2001,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.opponents-cant-cast-during-combat': asIs,
   'static.group-enters-untapped': asIs,
   'static.group-enters-tapped': asIs,
+  'static.group-enters-as-creature': asIs,
   'static.spells-cant-be-countered': asIs,
   // Stage P43 (D-193): the damage that stays and the redirection of Ancient Adamantoise, lines of their own.
   'static.keeps-damage': asIs,
@@ -2712,6 +2714,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Security Bypass (CR 506.5): the creature an Aura enchants, while it is attacking alone.
   'condition.attacking-alone': permanent((e) => `As long as ${e}, it can't be blocked.`),
+  'condition.host-is-attacking': permanent((e) => `As long as ${e}, it has first strike.`),
   'condition.another-player-controls-host': permanent((e) => `As long as ${e}, it can't block.`),
   'condition.host-is-color': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),

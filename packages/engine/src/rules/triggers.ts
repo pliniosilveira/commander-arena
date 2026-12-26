@@ -1527,7 +1527,7 @@ function matchesWhat(
     source: candidate.id,
     // CR 701.40b (Kaust): "a creature you control that was turned face up this turn" reads the turn log.
     ...(what.turnedFaceUpThisTurn === true ? { turnedUp: state.turnLog.turnedUp ?? [] } : {}),
-    ...(what.attackedThisTurn === true
+    ...(what.attackedThisTurn === true || what.notAttackedThisTurn === true
       ? { attackedObjects: state.turnLog.attackedWith.map((a) => a.object) }
       : {}),
   });
@@ -3006,6 +3006,16 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
                     controller: trigController,
                     source: id,
                   }).length,
+                  // CR 508.1, 603.2c (Vrestin): "each of them" are the creatures counted (`triggerSources`).
+                  // Only for an ability that reads them: otherwise the triggers of several players stay identical and are not ordered (CR 603.3b).
+                  ...(JSON.stringify(ability.effect ?? null).includes('"triggerSources"')
+                    ? {
+                        cards: attackBatchMembers(state, ability.trigger, occ, trigController, id, {
+                          controller: trigController,
+                          source: id,
+                        }),
+                      }
+                    : {}),
                 }
               : {}),
             ...(occ.targetCount === undefined ? {} : { targetCount: occ.targetCount }),

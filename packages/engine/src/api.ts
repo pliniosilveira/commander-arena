@@ -121,6 +121,8 @@ import { leaveGame } from './rules/leave-game';
 import { goOnAfterLeaving } from './rules/leave-resume';
 import { canPlayLand } from './rules/legality';
 import { applyLegendRule } from './rules/legend-rule';
+import { useLibraryOnce } from './rules/library-once';
+import { libraryLandOnceUse, unlimitedLibraryLand } from './rules/library-play';
 import { linkedExileTurnUse, markLinkedExileTurnUse } from './rules/linked-exile-play';
 import {
   activateManaAbility,
@@ -357,6 +359,11 @@ function playLand(
     graveyardUse === null ? undefined : slotOf(state, seat, obj, graveyardUse, true, permanentType);
   // Share the Spoils (CR 607.2a, 305.1): a land from exile played with the permission of the player whose turn it is uses it for this turn.
   const linkedUse = obj.zone === 'exile' ? linkedExileTurnUse(state, seat, obj, true) : null;
+  // The Fourth Doctor: a land from the top of the library uses a once-each-turn permission only when no other permission gives it.
+  const libraryUse =
+    obj.zone === 'library' && !unlimitedLibraryLand(state, seat, obj)
+      ? libraryLandOnceUse(state, seat, obj)
+      : null;
   // CR 305.1: playing a land is a special action that does not use the stack (CR 116.2a). A modal
   // double-faced card enters with the face the player chose up (CR 712.12).
   const moved = moveObject(state, {
@@ -393,6 +400,7 @@ function playLand(
   // Nashi (CR 305.1): "you may play one of those cards": playing one of them from exile ends the permissions for the others.
   if (obj.zone === 'exile') next = endOneOfPermissions(next, seat, object);
   if (linkedUse !== null) next = markLinkedExileTurnUse(next, linkedUse.object.id);
+  if (libraryUse !== null) next = useLibraryOnce(next, seat, libraryUse);
   if (graveyardUse !== null) {
     // A permission that is not used up ("You may play Forests from your graveyard") is not marked.
     if (graveyardUse.unlimited !== true) {

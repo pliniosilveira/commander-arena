@@ -1037,6 +1037,13 @@ export function matchesFilterWith(
   // CR 508.1 (Own the Day): "creatures that attacked this turn".
   if (filter.attackedThisTurn === true && !(ctx.attackedObjects ?? []).includes(obj.id))
     return false;
+  // CR 508.1 (The Fifth Doctor): "that didn't attack this turn". The log is read by the caller; absent, nothing is known and the flag fails closed.
+  if (
+    filter.notAttackedThisTurn === true &&
+    (ctx.attackedObjects === undefined || ctx.attackedObjects.includes(obj.id))
+  ) {
+    return false;
+  }
   if (filter.dealtDamageThisTurn === true && !(ctx.damagedObjects ?? []).includes(obj.id)) {
     return false;
   }

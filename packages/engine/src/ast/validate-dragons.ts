@@ -1376,6 +1376,32 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
         }
       }
       return true;
+    case 'playFromLibraryTopOnceEachTurn':
+      checkFilter(s.lands, `${path}.lands`, out);
+      checkFilter(s.spells, `${path}.spells`, out);
+      for (const [key, filter] of [
+        ['lands', s.lands],
+        ['spells', s.spells],
+      ] as const) {
+        if (
+          filterSome(
+            filter,
+            (f) =>
+              f.zone !== undefined ||
+              f.owner !== undefined ||
+              f.controller !== undefined ||
+              f.stackKind !== undefined ||
+              readsCombatOrSource(f),
+          )
+        ) {
+          issue(
+            out,
+            `${path}.${key}`,
+            'a card on top of your library: no zone, owner, controller, stackKind, or anything read from the game',
+          );
+        }
+      }
+      return true;
     case 'castFromTopOfLibrary':
       // CR 601.3 (D-151): the spells the top card may be: a filter describing the card as it is in the library.
       checkFilter(s.spells, `${path}.spells`, out);
@@ -1666,6 +1692,14 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       // CR 601.2a, 305.1 (D-232): the spells (as the card in the graveyard is) and/or the land that may be played from the graveyard, once each turn.
       if (s.cast === undefined && s.land !== true) {
         issue(out, path, 'the permission names the spells to cast, a land to play, or both');
+      }
+      // The Eighth Doctor (CR 700.6): "a historic land".
+      if (s.lands !== undefined) {
+        if (s.land !== true) issue(out, `${path}.lands`, 'lands is only with land');
+        else checkFilter(s.lands, `${path}.lands`, out);
+      }
+      if (s.exileIfLeaves !== undefined && s.exileIfLeaves !== true) {
+        issue(out, `${path}.exileIfLeaves`, 'exileIfLeaves must be true when present');
       }
       // Issue 102 (Kotis): "by exiling three other cards from your graveyard": an additional cost of the spell cast this way.
       if (

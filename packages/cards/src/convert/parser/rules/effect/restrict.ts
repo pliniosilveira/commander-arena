@@ -146,7 +146,7 @@ export const targetCreatures = refuseAt(
 export const EFFECT_RESTRICT = defineRule<Clauses>({
   id: RULE,
   family: 'effect',
-  leading: ['target', 'up', 'one', 'x', 'two', 'three'],
+  leading: ['target', 'another', 'up', 'one', 'x', 'two', 'three'],
   cites: [
     'CR 509.1b (Declare Blockers Step)',
     'CR 508.1d (Declare Attackers Step)',
@@ -160,6 +160,9 @@ export const EFFECT_RESTRICT = defineRule<Clauses>({
     "target creature can't block this turn",
     "target creature you don't control can't block this turn",
     'target creature attacks this turn if able',
+    // Bessie, the Doctor's Roadster (CR 115.1, 109.5): a target other than the source.
+    "another target creature can't be blocked this turn",
+    "another target legendary creature can't be blocked this turn",
     'target creature blocks this turn if able',
     "target creature with power 3 or less can't be blocked this turn",
     // Quandrix Unlimited deck, group G (Deekah): a creature token.

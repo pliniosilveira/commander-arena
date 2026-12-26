@@ -683,6 +683,15 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       // D-179: tapped is a state, not something the entering permanent has before it enters; the other fields are read as for the counters.
       checkEnteringFilter(r.what, `${path}.what`, out);
       return true;
+    case 'groupEntersAsCreature':
+      checkEnteringFilter(r.what, `${path}.what`, out);
+      if (!Number.isSafeInteger(r.power) || !Number.isSafeInteger(r.toughness)) {
+        issue(out, `${path}.power`, 'power and toughness are whole numbers');
+      }
+      if (!Array.isArray(r.subtypes) || r.subtypes.some((t) => typeof t !== 'string')) {
+        issue(out, `${path}.subtypes`, 'subtypes is a list of subtypes');
+      }
+      return true;
     default:
       return false;
   }

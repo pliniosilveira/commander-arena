@@ -14,6 +14,7 @@ import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops'
 import type { GameObject, GameState } from '../state/types';
 import {
   attachedControlledByAnother,
+  attachedIsAttacking,
   attackingAloneHolds,
   blockingOrBlockedByHolds,
 } from './blocked-by';
@@ -200,6 +201,8 @@ export function staticConditionHolds(
       return attackingAloneHolds(state, condition, source);
     case 'defendingPlayerControlsMostCreatures':
       return defendingPlayerHasMostCreatures(state, source);
+    case 'attachedIsAttacking': // CR 508.1, 506.4 (Ace's Baseball Bat): the combat in progress, which no layer changes
+      return attachedIsAttacking(state, source);
     case 'attachedControlledByAnother': // CR 303.4e, 613.1b (Dog Umbra): the controllers of the source and its host, after layer 2
       return attachedControlledByAnother(state, source);
     case 'spellsCastThisTurn': // CR 601.2i (Lyse Hext): the turn log, which no layer changes

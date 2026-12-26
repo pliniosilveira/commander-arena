@@ -673,6 +673,22 @@ function effectOf(
         ? ok({ kind: 'cantBeBlockedBy', subject, blockers: blockers.value })
         : blockers;
     }
+    case 'mustBeBlockedBy': {
+      // "Must be blocked by a Dalek if able" (Ace's Baseball Bat, CR 509.1c).
+      const blockers = lowerFilter({
+        kind: 'noun',
+        det: 'a',
+        filter: effect.blockers,
+        upTo: false,
+        plural: false,
+        other: false,
+        span: at.span,
+        rule: at.rule,
+      });
+      return blockers.ok
+        ? ok({ kind: 'mustBeBlockedBy', subject, blockers: blockers.value })
+        : blockers;
+    }
     case 'basePt':
       // "Other creatures you control have base power and toughness 5/3" (stage P31, D-140, CR 613.4b): layer 7b.
       return ok({
@@ -1047,6 +1063,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:castFromGraveyard'];
     case 'cantBeBlockedBy':
       return ['static:cantBeBlockedBy'];
+    case 'mustBeBlockedBy':
+      return ['static:mustBeBlockedBy'];
     case 'basePt':
       return ['static:setPt'];
     case 'addTypes':
@@ -1201,6 +1219,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'playLandsFromGraveyard':
     case 'playFromExiledByYou':
     case 'graveyardPlayEachType':
+    case 'playFromTopOnce':
     case 'activateAsThoughHaste':
     case 'loyaltyActivationLimit':
     case 'boastActivationLimit':
@@ -1358,6 +1377,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
           : []),
       ];
     case 'groupEntersUntapped':
+    case 'groupEntersAsCreature':
+      return ['replacement:groupEntersAsCreature'];
     case 'groupEntersTapped':
       return ['replacement:groupEntersUntapped'];
     case 'opponentsCantCast':
@@ -1648,6 +1669,8 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'addTypes':
     case 'basePt':
     case 'setColors':
+      return true;
+    case 'mustBeBlockedBy':
       return true;
     case 'restriction':
       return effect.restriction !== 'cantBeCountered' && effect.restriction !== 'cantBeCopied';
@@ -3668,6 +3691,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   ...SLIVER_LORD_NEEDS,
   'static:castFromGraveyard',
   'static:cantBeBlockedBy',
+  'static:mustBeBlockedBy',
   'static:setPt',
   'static:castAsThoughFlash',
   'static:opponentsCantCastSpells',

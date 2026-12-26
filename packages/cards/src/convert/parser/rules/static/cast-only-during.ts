@@ -6,6 +6,7 @@ import { fail, literal, pattern, sequence } from '../../combinators';
 import type { IrStatic } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 import { staticOf, subjectNoun } from './angels-words';
+import { STATIC_CONDITION } from './conditional';
 
 const ID = 'static.cast-only-during-step';
 
@@ -47,6 +48,8 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
     'Cast ~ only before combat or during combat before blockers are declared.',
     // Master Warcraft (CR 508.1): every step before the first declare attackers step of the turn.
     'Cast ~ only before attackers are declared.',
+    // Twice Upon a Time.
+    'Cast ~ only if you control two or more Doctors.',
   ],
   rejects: [
     "Cast ~ only during the declare blockers step on an opponent's turn",
@@ -59,6 +62,9 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
     "Cast ~ only before attackers are declared on an opponent's turn.",
     "Cast ~ only before attackers are declared and only if you've been attacked this step.",
     'Cast ~ only before combat.',
+    'Cast ~ only if you control two or more Doctors',
+    'Cast ~ only if you control two or more Doctors and only during your turn.',
+    'Cast creature spells only if you control two or more Doctors.',
     "Cast ~ only during the declare blockers step and only if you've been attacked this step.",
     "Cast ~ only during combat and only if you've been attacked this step.",
     "Cast ~ only during the declare attackers step and only if you've been attacked this turn.",
@@ -69,6 +75,28 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
     "Cast creature spells only during the declare blockers step on an opponent's turn.",
   ],
   parse: (ctx, pos) => {
+    // Twice Upon a Time (CR 601.3): "Cast ~ only if you control two or more Doctors.", a condition of the game read as it is cast.
+    const onlyIf = sequence(
+      pattern(/cast /iu),
+      spanned(literal('~')),
+      literal(' only if '),
+      STATIC_CONDITION,
+      literal('.'),
+    )(ctx, pos);
+    if (onlyIf.ok) {
+      const [, self, , condition] = onlyIf.value;
+      return {
+        ok: true,
+        value: staticOf(
+          ID,
+          subjectNoun('self', '~', self.span, ID),
+          [{ kind: 'cantCastThis', onlyIf: condition }],
+          pos,
+          onlyIf.pos,
+        ),
+        pos: onlyIf.pos,
+      };
+    }
     const r = sequence(
       pattern(/cast /iu),
       spanned(literal('~')),

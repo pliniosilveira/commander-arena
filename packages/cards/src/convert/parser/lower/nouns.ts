@@ -216,6 +216,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:dealtDamageThisTurnBy',
   'selector:turnedFaceUpThisTurn',
   'selector:attackedThisTurn',
+  'selector:notAttackedThisTurn',
   'selector:dealtDamageToYouThisTurn',
   'selector:controllerDealtCombatDamageByAtLeast',
   'selector:modified',
@@ -648,6 +649,10 @@ function lowerFilterAt(
   if (filter.attackedThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:attackedThisTurn');
+  }
+  if (filter.notAttackedThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:notAttackedThisTurn');
   }
   // Otherworldly Escort: "that dealt damage to you this turn" (CR 120.3), read where the filter is matched against the game; never a member of a choice.
   if (filter.dealtDamageToYouThisTurn === true) {
@@ -1125,6 +1130,7 @@ function lowerFilterAt(
     ...(filter.manaCostOneOf === undefined ? {} : { manaCostOneOf: filter.manaCostOneOf }),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),
     ...(filter.attackedThisTurn === true ? { attackedThisTurn: true as const } : {}),
+    ...(filter.notAttackedThisTurn === true ? { notAttackedThisTurn: true as const } : {}),
     ...(filter.dealtDamageToYouThisTurn === true
       ? { dealtDamageToYouThisTurn: true as const }
       : {}),
@@ -2885,7 +2891,13 @@ function selectorOf(
   }
   // CR 603.2c, 510.2 (Heroes in a Half Shell): "those creatures" of "Whenever one or more Mutants you control deal combat damage to a player" are the creatures that dealt the damage,
   // the engine's `triggerSources`; the `triggerSubject` of such a trigger names no one object.
-  if (ctx.damageBatchTrigger && noun.det === 'triggerSubject' && noun.plural) {
+  // Vrestin, Menoptra Leader (CR 508.1, 603.2c): "each of them" of "Whenever you attack with one or more Insects" are the Insects the declaration counted, the engine's
+  // `triggerSources` of an `attackBatch` trigger.
+  if (
+    (ctx.damageBatchTrigger || ctx.attackBatchKind) &&
+    noun.det === 'triggerSubject' &&
+    noun.plural
+  ) {
     if (options.triggerSubject !== true) return failure(noun, []);
     return (
       gate(noun, ['selector:triggerSources']) ?? {

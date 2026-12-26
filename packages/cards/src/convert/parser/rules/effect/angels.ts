@@ -475,6 +475,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast an Elemental spell or activate an ability of an Elemental',
     // Ixalli's Lorekeeper: "an ability of a <Type> source", with an article.
     'spend this mana only to cast a Dinosaur spell or activate an ability of a Dinosaur source',
+    // Gallifrey Council Chamber: two creature types, said again for the abilities of the permanents.
+    'spend this mana only to cast a Time Lord or Alien spell or activate an ability of a Time Lord or Alien',
     // Discreet Retreat (CR 700.12, 106.6): the outlaws, the five creature types.
     'spend this mana only to cast outlaw spells or activate abilities of outlaw sources',
     // Ambulatory Reactor (CR 106.6): one card type and the abilities of the sources of that type.
@@ -533,6 +535,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast a Hero spell or to activate an ability',
     'spend this mana only to cast a Hero spell or activate to an ability of a Hero source',
     'spend this mana only to cast an Elemental spell or activate an ability of a Dragon',
+    'spend this mana only to cast a Time Lord or Alien spell or activate an ability of a Time Lord or Dalek',
+    'spend this mana only to cast a Time Lord or Alien spell or activate an ability of a Time Lord',
     'spend this mana only to cast an Elemental spell or activate an ability of an Elemental you control',
     'spend this mana only to cast outlaw spells or activate abilities of Dragon sources',
     'spend this mana only to cast non-outlaw spells',
@@ -659,6 +663,50 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
         ],
         pos: sourcesEnd,
       };
+    }
+    // Gallifrey Council Chamber (CR 106.6, 109.2): "a Time Lord or Alien spell or activate an ability of a Time Lord or Alien": the same creature types said again, the
+    // permanents that have one of them (no "source", so a permanent).
+    if (
+      article.ok &&
+      filter.types === undefined &&
+      filter.outlaw !== true &&
+      (filter.anyOf?.length ?? 0) > 1 &&
+      filter.anyOf?.every((m) => m.subtypes !== undefined && m.types === undefined) === true
+    ) {
+      const said = ctx.text.slice(article.pos, phrase.pos).replace(/ spell$/iu, '');
+      const again = literal(' or activate an ability of ')(ctx, phrase.pos);
+      const second = again.ok ? pattern(/an? /iu)(ctx, again.pos) : again;
+      const same = second.ok ? literal(said)(ctx, second.pos) : second;
+      if (same.ok && ctx.text.slice(same.pos).trim().replace(/\.$/u, '') === '') {
+        const end = same.pos;
+        const noun: IrNoun = {
+          kind: 'noun',
+          det: 'each',
+          filter,
+          upTo: false,
+          plural: true,
+          other: false,
+          span: phrase.value.span,
+          rule: id,
+        };
+        const at = { start: phrase.pos, end };
+        return {
+          ok: true,
+          value: [
+            makeClause(
+              id,
+              'spendOnly',
+              {
+                spells: noun,
+                alsoAbilities: flag(id, at),
+                abilitiesOfPermanents: flag(id, at),
+              },
+              { start: pos, end },
+            ),
+          ],
+          pos: end,
+        };
+      }
     }
     // CR 106.6: "an artifact spell or activate an ability": card types alone, then any ability (not "an ability of <something>", read above).
     const typesOnly =

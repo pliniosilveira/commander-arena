@@ -686,6 +686,7 @@ export function checkFilter(
     'dealtDamageBySourceThisTurn',
     'turnedFaceUpThisTurn',
     'attackedThisTurn',
+    'notAttackedThisTurn',
     'dealtDamageToYouThisTurn',
     'exiledWithSource',
     'exiledThisWay',
@@ -1097,6 +1098,13 @@ export function checkFilter(
       out,
       `${path}.turnedFaceUpThisTurn`,
       'only a permanent on the battlefield was turned face up this turn',
+    );
+  }
+  if (f.notAttackedThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
+    issue(
+      out,
+      `${path}.notAttackedThisTurn`,
+      'only a permanent on the battlefield did not attack this turn',
     );
   }
   if (f.attackedThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
@@ -1632,6 +1640,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.dealtDamageThisTurnBy !== undefined ||
   f.turnedFaceUpThisTurn !== undefined ||
   f.attackedThisTurn !== undefined ||
+  f.notAttackedThisTurn !== undefined ||
   f.dealtDamageToYouThisTurn !== undefined ||
   f.exiledWithSource !== undefined ||
   f.exiledThisWay !== undefined ||
@@ -7849,6 +7858,8 @@ export function checkCondition(
       break;
     case 'attachedControlledByAnother': // CR 303.4e, 613.1b (Dog Umbra): no fields
       break;
+    case 'attachedIsAttacking': // CR 508.1 (Ace's Baseball Bat): no fields
+      break;
     case 'attackingAlone':
       // CR 506.5 (Security Bypass): the creature `of` names against the other attackers of the combat.
       if (kindOf(c.of) !== 'this' && kindOf(c.of) !== 'attached') {
@@ -13640,11 +13651,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         const ex = e.except as {
           setPt?: { power?: unknown; toughness?: unknown };
           addSubtypes?: unknown;
+          notLegendary?: unknown;
         };
         if (
           typeof ex !== 'object' ||
           ex === null ||
-          (ex.setPt === undefined && ex.addSubtypes === undefined) ||
+          (ex.setPt === undefined &&
+            ex.addSubtypes === undefined &&
+            ex.notLegendary === undefined) ||
           e.count !== undefined ||
           e.forEach !== undefined ||
           e.copier !== undefined ||
@@ -13672,6 +13686,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               ex.addSubtypes.some((t) => typeof t !== 'string'))
           ) {
             issue(out, `${path}.except.addSubtypes`, 'addSubtypes is a non-empty list of subtypes');
+          }
+          if (ex.notLegendary !== undefined && ex.notLegendary !== true) {
+            issue(out, `${path}.except.notLegendary`, 'notLegendary is true or absent');
           }
         }
       }
