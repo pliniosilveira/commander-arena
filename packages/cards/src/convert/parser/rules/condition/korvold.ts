@@ -90,6 +90,45 @@ export const CONDITION_PUT_THIS_WAY = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.another-returned-this-way`: "another Desert was returned this way" (Arid Archway; CR 608.2c, 400.7): the card the instruction before it returned to a hand is that
+ * kind and is not the card of the ability itself. Not read: "a Desert" without "another", another zone, another verb.
+ */
+export const CONDITION_ANOTHER_RETURNED_THIS_WAY = defineRule<IrCondition>({
+  id: 'condition.another-returned-this-way',
+  family: 'condition',
+  leading: ['another'],
+  cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 400.7 (General)'],
+  examples: ['another Desert was returned this way', 'another creature was returned this way'],
+  rejects: [
+    'a Desert was returned this way',
+    'another Desert is returned this way',
+    'another Desert was exiled this way',
+    'another Desert was returned this way or',
+    'another Banana was returned this way',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      sequence(
+        pattern(/another /iu),
+        WHAT_IT_IS,
+        pattern(/ was returned this way(?![\p{L}\p{N}])(?!\s+or\b)/iu),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'putThisWay', filter: r.value.value[1], zone: 'hand', another: true },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.another-returned-this-way',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.your-turn`: "it's your turn" (CR 500.1, 608.2c; Fated Return: "If it's your turn, scry 2."): the active player is the controller of the ability, read as the instruction runs (the
  * engine's `yourTurn`). Not read: a negation ("it's not your turn"), another turn ("it's an opponent's turn", "it's your next turn"), a phase ("it's your main phase" is
  * `condition.your-main-phase`), more words after it.
@@ -374,6 +413,7 @@ export const CONDITION_A_COMBAT_PHASE = defineRule<IrCondition>({
 
 export const KORVOLD_CONDITION_RULES = [
   CONDITION_PUT_THIS_WAY,
+  CONDITION_ANOTHER_RETURNED_THIS_WAY,
   CONDITION_MILLED_THIS_WAY,
   CONDITION_CHOSEN_NAME_MILLED_THIS_WAY,
   CONDITION_YOUR_TURN,

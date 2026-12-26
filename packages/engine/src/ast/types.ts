@@ -13936,6 +13936,11 @@ export type Condition =
        * spell ("if any of those cards shares a card type with that spell", CR 205.2a, 608.2c).
        */
       readonly any?: true;
+      /**
+       * "If another Desert was returned this way" (Arid Archway, CR 608.2c, 400.7): the card the reference names is not the card of the ability's source, which is a new object once it
+       * has left the battlefield. Only with the `moved` reference.
+       */
+      readonly notSourceCard?: true;
     }
   /**
    * "If another opponent controls one or more nonland permanents that spell could target" (Exterminator Magmarch, CR 603.4, 707.10e, 115.3): the spell the reference names (the `triggerSubject` of

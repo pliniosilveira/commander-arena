@@ -1673,6 +1673,8 @@ export interface IrCondition extends IrNode {
         readonly kind: 'putThisWay';
         readonly filter: IrFilter;
         readonly zone?: 'hand' | 'graveyard';
+        /** "another Desert was returned this way" (Arid Archway): not the source's own card. */
+        readonly another?: true;
       }
     | { readonly kind: 'exiledThisWay'; readonly filter: IrFilter }
     // "a Dinosaur is dealt damage this way" (Marauding Raptor, CR 608.2c, 120.3): the object the instruction before it dealt damage to, against a filter that says what it is

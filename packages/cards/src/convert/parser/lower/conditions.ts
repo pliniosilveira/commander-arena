@@ -1477,6 +1477,9 @@ export function lowerCondition(
             kind: 'objectMatches',
             of: { kind: 'moved' },
             filter: filter.value,
+            ...(test.kind === 'putThisWay' && test.another === true
+              ? { notSourceCard: true as const }
+              : {}),
             ...(test.kind === 'exiledThisWay'
               ? { inZone: 'exile' as const }
               : test.zone === 'hand'
