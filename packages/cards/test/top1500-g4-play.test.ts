@@ -424,3 +424,49 @@ describe('Gifts Ungiven', () => {
     expect(names(g, 'hand')).toEqual([]);
   });
 });
+
+describe('Palantír of Orthanc', () => {
+  const trigger = () => {
+    const card = real('Palantír of Orthanc');
+    const g = scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, { label: 'stone', counters: { influence: 1 } })
+      .library('Grizzly Bears', 'Lightning Bolt', 'Plains', 'Island', 'Swamp')
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .life(20)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.advanceTo('end');
+    if (g.state.pending?.kind === 'targets') g.act(0).chooseTargets({ player: 2 });
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind !== 'arrangeCards') throw new Error(`no scry: ${d?.kind}`);
+    g.act(0).arrange({ top: [...d.cards] });
+    return g;
+  };
+
+  test('the opponent may have you draw a card', () => {
+    const g = trigger();
+    expect(g.state.pending?.seat).toBe(2);
+    g.act(2).accept();
+    settle(g);
+    expect(size(g, 0, 'hand')).toBe(1);
+    expect(size(g, 0, 'graveyard')).toBe(0);
+    g.expect.life(2, 20);
+  });
+
+  test('or else you mill a card for each influence counter and they lose its mana value', () => {
+    // Two counters after this one: the two cards on top have mana value 2 and 1.
+    const g = trigger();
+    g.act(2).decline();
+    settle(g);
+    expect(size(g, 0, 'graveyard')).toBe(2);
+    expect(size(g, 0, 'hand')).toBe(0);
+    g.expect.life(2, 17);
+    g.expect.life(1, 40);
+  });
+});

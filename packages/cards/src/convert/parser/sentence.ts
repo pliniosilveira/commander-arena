@@ -60,13 +60,16 @@ interface ClauseGroup {
 /**
  * "Scry X, where X is the greatest mana value among permanents you control, then draw three cards." (Ugin's Insight, CR 107.3c, 608.2c): the definition of X may close the
  * group of clauses that says X and come before the ", then " of the next instruction, not only at the end of the sentence. Read only when ", then " follows it, so a
- * definition that ends the sentence stays `WHERE_X`'s; a sentence has one definition at most.
+ * definition that ends the sentence stays `WHERE_X`'s; a sentence has one definition at most. Palantír of Orthanc: ", and that player ..." follows it too.
  */
 const CLAUSE_GROUP: Parser<ClauseGroup> = (ctx, pos) => {
   const clauses = CLAUSE_ITEM(ctx, pos);
   if (!clauses.ok) return clauses;
   const where = WHERE_X(ctx, clauses.pos);
-  if (where.ok && literal(', then ')(ctx, where.pos).ok) {
+  if (
+    where.ok &&
+    (literal(', then ')(ctx, where.pos).ok || literal(', and that player ')(ctx, where.pos).ok)
+  ) {
     return { ok: true, value: { clauses: clauses.value, where: where.value }, pos: where.pos };
   }
   return { ok: true, value: { clauses: clauses.value }, pos: clauses.pos };
@@ -453,6 +456,8 @@ function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
                 'condition.if-you-cast-this-way',
                 // Stage P52 (D-210): "If the player doesn't," after "target opponent may have you ...".
                 'condition.player-declines',
+                // Palantír of Orthanc: "If that player doesn't," after the same question put to one player.
+                'condition.that-player-declines',
                 // Curse of Chaos (CR 608.2c): "If the player does," after "that attacking player may discard a card."
                 'condition.asked-player-does',
                 'condition.each-opponent-declines',

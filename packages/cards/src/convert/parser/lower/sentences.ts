@@ -6986,7 +6986,8 @@ function lowerStep(
     // Willie Lumpkin: the offer to draw that "If they do" asks about.
     const offered = asking.result.value[asking.result.value.length - 1];
     ctx.lastWasDrawOffer = offered?.kind === 'playersMay' && offered.effect.kind === 'draw';
-    return { last: asking.last };
+    // A "where X is ..." of the sentence a declined offer runs is read there (`lowerPlayersMay`).
+    return { last: asking.last, ...(asking.last > i ? { whereRead: true as const } : {}) };
   }
   if (sentence.condition?.test.kind === 'declined') return stop(refuse(sentence));
   // "You may return that card to the battlefield under its owner's control. If you don't, at the beginning of the next end step, return that card ..." (Gilraen, CR 608.2c, 603.7c).
@@ -7473,6 +7474,14 @@ function lowerPlayersMay(
   ) {
     return refused(refuse(sentence));
   }
+  // "If that player doesn't" (Palantír of Orthanc) names the one player asked: after a question put to several players it is not told which.
+  if (
+    sentences[i + 1]?.condition?.rule === 'condition.that-player-declines' &&
+    by.who.det !== 'target' &&
+    by.who.det !== 'triggerActor'
+  ) {
+    return refused(refuse(sentence));
+  }
   const players = playerSelectorOf(by.who, ctx);
   if (!players.ok) return refused(players);
   // D-287: with no "have you" the player asked does the instruction, as "you" (`runsAs: 'chooser'`): a rule that reads "you" or "your" of the controller refuses then.
@@ -7594,9 +7603,12 @@ function lowerPlayersMay(
     return refused(refuse(next));
   }
   if (declines && next !== undefined) {
+    // Palantír of Orthanc (CR 107.3c, 608.2h): "you mill X cards, where X is ..." of the sentence a declined offer runs: X is read by the controller as it resolves, so a sentence
+    // the asked player does does not take it.
+    const whereAmount = next.where;
     if (
       next.instead === true ||
-      next.where !== undefined ||
+      (whereAmount !== undefined && (whereAmount.kind === 'x' || askedActs)) ||
       next.mayBy !== undefined ||
       next.reflexive === true ||
       next.delayed !== undefined ||
@@ -7608,9 +7620,32 @@ function lowerPlayersMay(
     // (the engine's `declinedPlayer`, D-576), which is who "they" and "that player" name while the sentence of "if they don't" is lowered.
     const wasDeclined = ctx.declinedPlayer;
     ctx.declinedPlayer = !by.haveYou;
+    const defined =
+      whereAmount === undefined
+        ? null
+        : {
+            amount: whereAmount,
+            used: false,
+            lower: () => {
+              const outerWhere = ctx.xIs;
+              ctx.xIs = null;
+              try {
+                return lowerAmount(whereAmount, ctx, 'body.sentence');
+              } finally {
+                ctx.xIs = outerWhere;
+              }
+            },
+          };
+    const outerX = ctx.xIs;
+    if (defined !== null) ctx.xIs = defined;
     const other = lowerClauses(next.clauses, ctx);
+    ctx.xIs = outerX;
     ctx.declinedPlayer = wasDeclined;
     if (!other.ok) return refused(other);
+    if (defined !== null) {
+      if (!defined.used) return refused(refuse(next));
+      ctx.xDefined = true;
+    }
     otherwise = oneEffect(other.value);
   }
   // Borderland Explorer (CR 701.23i, 101.4): "Each player who discarded a card this way may search their library for a basic land card, ...": the players asked, in turn order, say yes or
