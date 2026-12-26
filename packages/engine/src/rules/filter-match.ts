@@ -629,7 +629,10 @@ export function matchesFilterWith(
   }
   // CR 607.2d, 201.2 (Day of the Moon): a name the source of the ability chose and keeps.
   if (filter.nameChosenBySource === true) {
-    const chooser = ctx.source === null ? undefined : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
+    const chooser =
+      ctx.source === null
+        ? undefined
+        : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
     if (!d.name || chooser?.chosen?.cardNames?.includes(d.name) !== true) return false;
   }
   if (filter.types && !filter.types.every((t) => d.types.includes(t))) return false;

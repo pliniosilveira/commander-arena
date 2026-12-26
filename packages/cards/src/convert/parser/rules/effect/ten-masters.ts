@@ -163,7 +163,9 @@ export const EFFECT_BECOMES_COPY_WHILE_TAPPED = defineRule<Clauses>({
     if (of.det !== 'anaphor') return { ok: false };
     return {
       ok: true,
-      value: [makeClause(COPY_TAPPED_ID, 'becomeCopyWhileTapped', { of }, { start: pos, end: r.pos })],
+      value: [
+        makeClause(COPY_TAPPED_ID, 'becomeCopyWhileTapped', { of }, { start: pos, end: r.pos }),
+      ],
       pos: r.pos,
     };
   },
@@ -206,7 +208,11 @@ export const EFFECT_IT_BECOMES_ISLAND = defineRule<Clauses>({
   id: IT_ISLAND_ID,
   family: 'effect',
   leading: ['it'],
-  cites: ['CR 205.1b (Type Line)', 'CR 305.7 (Lands)', 'CR 613.1d (Interaction of Continuous Effects)'],
+  cites: [
+    'CR 205.1b (Type Line)',
+    'CR 305.7 (Lands)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+  ],
   examples: ['it becomes an Island in addition to its other types'],
   rejects: ['it becomes a Swamp in addition to its other types', 'it becomes an Island'],
   parse: (ctx, pos) => {
@@ -234,7 +240,11 @@ export const EFFECT_SHUFFLE_ENTRIES = defineRule<Clauses>({
   id: SHUFFLE_ENTRIES_ID,
   family: 'effect',
   leading: ['until'],
-  cites: ['CR 614.1a (Replacement Effects)', 'CR 614.12 (Replacement Effects)', 'CR 701.24 (Shuffle)'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 614.12 (Replacement Effects)',
+    'CR 701.24 (Shuffle)',
+  ],
   examples: [
     'until end of turn, if one or more creatures would enter from exile or after being cast from exile, their owners shuffle them into their libraries instead',
   ],
@@ -249,7 +259,9 @@ export const EFFECT_SHUFFLE_ENTRIES = defineRule<Clauses>({
     if (!r.ok) return r;
     return {
       ok: true,
-      value: [makeClause(SHUFFLE_ENTRIES_ID, 'shuffleEntriesFromExile', {}, { start: pos, end: r.pos })],
+      value: [
+        makeClause(SHUFFLE_ENTRIES_ID, 'shuffleEntriesFromExile', {}, { start: pos, end: r.pos }),
+      ],
       pos: r.pos,
     };
   },
@@ -278,7 +290,9 @@ export const EFFECT_EXILE_OWN_WITH_TAKEOVER = defineRule<Clauses>({
     if (!r.ok) return r;
     return {
       ok: true,
-      value: [makeClause(EXILE_TAKEOVER_ID, 'exileOwnWithTakeover', {}, { start: pos, end: r.pos })],
+      value: [
+        makeClause(EXILE_TAKEOVER_ID, 'exileOwnWithTakeover', {}, { start: pos, end: r.pos }),
+      ],
       pos: r.pos,
     };
   },

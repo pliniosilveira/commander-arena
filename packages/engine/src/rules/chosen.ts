@@ -9,9 +9,9 @@ import { CREATURE_TYPES } from '../data/creature-types';
 import { PLANESWALKER_TYPES } from '../data/planeswalker-types';
 import type { ObjectId, SeatId } from '../ids';
 import type { ChosenValues, GameState } from '../state/types';
-import { derive } from './derive';
 import { controllerOf } from './control';
 import { copiableValues } from './copiable';
+import { derive } from './derive';
 import { isFaceDown } from './face-down';
 
 export type ChoiceKind =

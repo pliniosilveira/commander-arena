@@ -82,7 +82,10 @@ export const STATIC_EACH_SPELL_YOU_CAST_HAS_CONSPIRE = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     // Rassilon, the War President: "Each noncreature spell you cast from exile has conspire." (CR 601.2a: cast from exile).
-    const exiled = pattern(/[Ee]ach noncreature spell you cast from exile has conspire\./u)(ctx, pos);
+    const exiled = pattern(/[Ee]ach noncreature spell you cast from exile has conspire\./u)(
+      ctx,
+      pos,
+    );
     if (exiled.ok) {
       const end = pos + 'Each noncreature spell'.length;
       return {

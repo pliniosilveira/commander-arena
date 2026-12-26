@@ -1983,7 +1983,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       event.args.manaSpentLimit?.kind === 'flag' && event.args.manaSpentLimit.value
         ? { manaValueAtMost: { kind: 'manaSpent' as const } }
         : {};
-    const kind = { ...(fromGraveyard || exileTwo || fromExile ? filter.value : unzoned), ...spentLimit };
+    const kind = {
+      ...(fromGraveyard || exileTwo || fromExile ? filter.value : unzoned),
+      ...spentLimit,
+    };
     const gains: Keyword[] = [];
     for (const name of gained?.kind === 'keywordList' ? gained.names : []) {
       const word = keywordKind(name);

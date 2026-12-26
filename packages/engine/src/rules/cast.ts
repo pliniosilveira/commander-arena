@@ -712,7 +712,11 @@ function affordableModeSets(
   );
   // CR 107.3, 601.2b (Doomsday Confluence): "choose X": the modes picked are X, which the cost must be paid with; without an X to pay (CR 107.3b) none is chosen.
   if (modal.choose.countIsX === true) {
-    const x = spellXCostOf(state, getObject(state, casting.object), alternativeOfStack(getObject(state, casting.object).stack));
+    const x = spellXCostOf(
+      state,
+      getObject(state, casting.object),
+      alternativeOfStack(getObject(state, casting.object).stack),
+    );
     return sets.filter(
       (set) =>
         set.length === 0 ||

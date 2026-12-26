@@ -59,12 +59,12 @@ export function runGoad(
         node.whileControllerKeeps === true && goaded !== undefined
           ? { kind: 'whileControlling', seat: controllerOf(state, goaded), source: id }
           : node.forever === true
-          ? 'permanent'
-          : node.whileSourceRemains === true && ctx.source !== null
-            ? { kind: 'whileOnBattlefield', source: ctx.source }
-            : node.whileYouControlSource === true && ctx.source !== null
-              ? { kind: 'whileControlling', seat: ctx.controller, source: ctx.source }
-              : { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
+            ? 'permanent'
+            : node.whileSourceRemains === true && ctx.source !== null
+              ? { kind: 'whileOnBattlefield', source: ctx.source }
+              : node.whileYouControlSource === true && ctx.source !== null
+                ? { kind: 'whileControlling', seat: ctx.controller, source: ctx.source }
+                : { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
       change: { kind: 'goaded', by: ctx.controller },
     });
   }

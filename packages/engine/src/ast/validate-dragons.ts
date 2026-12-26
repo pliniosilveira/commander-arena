@@ -1859,7 +1859,11 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
       r.exileTwoFromGraveyards !== undefined ||
       r.orTurnedFaceUp !== undefined)
   ) {
-    issue(out, `${path}.fromExile`, 'fromExile is true, with what in the zone exile and no other source');
+    issue(
+      out,
+      `${path}.fromExile`,
+      'fromExile is true, with what in the zone exile and no other source',
+    );
   }
   // Voq, Torchbearer (issue 77, CR 404.1): "a creature card in a graveyard": any player's graveyard.
   if (r.anyGraveyard !== undefined && (r.anyGraveyard !== true || r.fromGraveyard !== true)) {

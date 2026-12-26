@@ -81,7 +81,6 @@ const OFFER_CONTROL_AND_GOAD: Lowering<IrClause, Effects> = {
   },
 };
 
-
 /** "Choose a creature card name, then goad all creatures with a name chosen for ~." (Day of the Moon). */
 const CHOOSE_NAME_THEN_GOAD: Lowering<IrClause, Effects> = {
   head: 'chooseNameThenGoad',
@@ -231,4 +230,3 @@ export const TEN_MASTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SHUFFLE_ENTRIES_FROM_EXILE,
   EXILE_OWN_WITH_TAKEOVER,
 ];
-

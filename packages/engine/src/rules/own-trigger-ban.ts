@@ -17,7 +17,10 @@ export function sparedFromOwnTrigger(state: GameState, id: ObjectId): boolean {
   if (stack?.kind !== 'ability' || stack.ability?.kind !== 'triggered') return false;
   const obj = state.objects[id];
   if (obj?.zone !== 'battlefield' || obj.token === null) return false;
-  if (controllerOf(state, obj) !== res.controller || !derive(state, obj).types.includes('creature')) {
+  if (
+    controllerOf(state, obj) !== res.controller ||
+    !derive(state, obj).types.includes('creature')
+  ) {
     return false;
   }
   return state.battlefield.some((other) => {

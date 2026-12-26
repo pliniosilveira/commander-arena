@@ -93,9 +93,9 @@ import {
 import { becomeChosenAsItEnters } from './enters-become';
 import {
   becomeCopyAsItEnters,
-  copySourceZone,
   copyCandidates,
   copyPairOthers,
+  copySourceZone,
 } from './enters-copy';
 import { attachedCopySources, COPY_OF_ATTACHED } from './enters-copy-attached';
 import { entersDiscardCandidates, entersDiscardDecision, entersDiscardOf } from './enters-discard';
@@ -860,8 +860,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // The permanent it copies (still where it was), and what it is as it enters: the copiable values of it with the abilities the exception adds (CR 707.9b).
   const copiedNow = copyRule === null || entersCopy == null ? undefined : state.objects[entersCopy];
   const copiedEntry =
-    copyRule !== null &&
-    copiedNow?.zone === copySourceZone(copyRule)
+    copyRule !== null && copiedNow?.zone === copySourceZone(copyRule)
       ? valuesToCopy(state, copiedNow)
       : null;
   const copyAbilities: readonly Ability[] | null =

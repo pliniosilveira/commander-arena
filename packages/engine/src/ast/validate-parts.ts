@@ -12430,7 +12430,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 611.2b (Vislor Turlough): "for as long as they control it", the one end of the goad.
       if (e.whileControllerKeeps !== undefined) {
         if (e.whileControllerKeeps !== true) {
-          issue(out, `${path}.whileControllerKeeps`, 'whileControllerKeeps must be true when present');
+          issue(
+            out,
+            `${path}.whileControllerKeeps`,
+            'whileControllerKeeps must be true when present',
+          );
         }
         if (
           e.forever === true ||

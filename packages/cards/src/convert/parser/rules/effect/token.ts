@@ -89,7 +89,9 @@ const AURA_TOKEN_TAIL: Parser<{
     ),
     // CR 303.4a, 702.5a (Preston Garvey): "It has enchant land and ..." says what the token enchants as "The token has enchant creature" does.
     // Estrid, the Masked (CR 702.5a, 702.89a): "The token has enchant permanent and umbra armor."
-    pattern(/\. (?:The token|That token|It) has enchant (creature|land|permanent)(?![\p{L}\p{N}])/iu),
+    pattern(
+      /\. (?:The token|That token|It) has enchant (creature|land|permanent)(?![\p{L}\p{N}])/iu,
+    ),
     optional(
       sequence(
         literal(' and '),

@@ -401,8 +401,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'populateTapped',
     // "You may have ~ enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legendary Trill in addition to her other types" (`entersAsCopy.fromGraveyard`, `keepName`, `addSupertypes`, CR 614.12, 707.9, 700.4).
     'copyEntersFromGraveyard',
-  /** "... enter as a copy of a creature card in exile with a takeover counter on it": the engine's `entersAsCopy.fromExile`. */
-  'copyEntersFromExile',
+    /** "... enter as a copy of a creature card in exile with a takeover counter on it": the engine's `entersAsCopy.fromExile`. */
+    'copyEntersFromExile',
     // The Master, Formed Anew: `entersAsCopy.fromExile`.
     'copyEntersFromExile',
     // "~ becomes a copy of target creature card in your graveyard with mana value X, except ... it has this ability" (`becomeCopy.withThisAbility`, CR 707.9b, 707.2).

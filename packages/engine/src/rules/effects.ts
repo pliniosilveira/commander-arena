@@ -106,7 +106,6 @@ import {
   runRestrictGroup,
 } from './continuous';
 import { controllerOf } from './control';
-import { sparedFromOwnTrigger } from './own-trigger-ban';
 import { runControlBlocks } from './control-blocks';
 import {
   runExchangeControl,
@@ -241,6 +240,7 @@ import { nextMainStep, nextMainStepThisTurn } from './next-main';
 import { runNextSpellModifier } from './next-spell';
 import { runNextSpellPayLife } from './next-spell-life';
 import { runOpponentsChoose, startOpponentsChoose } from './opponents-choose';
+import { sparedFromOwnTrigger } from './own-trigger-ban';
 import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-choice';
 import { partyInstruction, runChooseParty } from './party-choice';
 import { runPayLifeOrPutOnTop } from './pay-or-top';
