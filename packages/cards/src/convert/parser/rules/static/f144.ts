@@ -590,6 +590,64 @@ export const STATIC_SELF_BATTLEFIELD_ABILITIES = defineRule<IrStatic>({
 });
 
 /**
+ * `static.self-differently-named-creature-abilities`: "~ has all activated abilities of creatures you control that don't have the same name as ~." (Marvin, Murderous Mimic;
+ * CR 613.1f, 201.2). The engine's `grantActivatedAbilitiesOfLinkedExile` with `onBattlefield` and `differentName`. Not read: another subject, another group, "all abilities".
+ */
+export const STATIC_SELF_DIFFERENTLY_NAMED_CREATURE_ABILITIES = defineRule<IrStatic>({
+  id: 'static.self-differently-named-creature-abilities',
+  family: 'static',
+  leading: ['~'],
+  cites: ['CR 613.1f (Interaction of Continuous Effects)', 'CR 201.2 (Name)'],
+  examples: [
+    "~ has all activated abilities of creatures you control that don't have the same name as ~.",
+  ],
+  rejects: [
+    '~ has all activated abilities of creatures you control.',
+    "~ has all abilities of creatures you control that don't have the same name as ~.",
+    "~ has all activated abilities of creatures that don't have the same name as ~.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.self-differently-named-creature-abilities';
+    const r = sequence(
+      spanned(literal('~')),
+      pattern(
+        / has all activated abilities of creatures you control that don['’]t have the same name as ~\./u,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [who] = r.value;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: who.span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'grantActivatedAbilitiesOfLinkedExile',
+            from: { types: ['creature'], controller: 'you', raw: 'creatures you control' },
+            onBattlefield: true,
+            differentName: true,
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.self-abilities-any-color`: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities." (Manascape Refractor; CR 609.4b: mana of any
  * color pays a colored symbol, 602.2b: the cost of an activated ability is paid as a cost is, 113.6: the permission works while the permanent is on the battlefield). The engine's
  * `abilitiesPayAsAnyColor`. Not read: another permanent than `~`, "any type" (CR 609.4b names colorless mana too), another group of abilities ("abilities of lands"), casting spells,
@@ -660,5 +718,6 @@ export const F144_STATIC_RULES = [
   STATIC_SELF_COUNTER_EXILE_ABILITIES,
   STATIC_SELF_OWNED_COUNTER_EXILE_ABILITIES,
   STATIC_SELF_BATTLEFIELD_ABILITIES,
+  STATIC_SELF_DIFFERENTLY_NAMED_CREATURE_ABILITIES,
   STATIC_SELF_ABILITIES_ANY_COLOR,
 ].map(quietly);

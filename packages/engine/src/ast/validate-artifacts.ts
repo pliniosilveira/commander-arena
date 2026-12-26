@@ -328,7 +328,11 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         if (
           filterSome(
             s.from,
-            (f) => f.zone !== undefined || f.owner !== undefined || f.controller !== undefined,
+            // Marvin: permanents on the battlefield have a controller, so "creatures you control" may be named there.
+            (f) =>
+              f.zone !== undefined ||
+              f.owner !== undefined ||
+              (f.controller !== undefined && s.onBattlefield !== true),
           )
         ) {
           issue(out, `${path}.from`, 'the cards are read as printed: no zone, owner or controller');
@@ -359,6 +363,14 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           out,
           `${path}.allGraveyards`,
           'allGraveyards names the cards of every graveyard, not those of yourGraveyard or withCounter',
+        );
+      }
+      // Marvin (CR 201.2): another name, among the permanents on the battlefield.
+      if (s.differentName !== undefined && (s.differentName !== true || s.onBattlefield !== true)) {
+        issue(
+          out,
+          `${path}.differentName`,
+          'differentName is true, for the permanents onBattlefield names',
         );
       }
       // Manascape Refractor (CR 613.1f): the permanents on the battlefield, instead of the cards of a graveyard, of the linked exile or with a counter.

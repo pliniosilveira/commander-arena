@@ -3694,6 +3694,8 @@ export type IrStaticEffect =
       readonly oncePerTurnEach?: true;
       /** Manascape Refractor: "~ has all activated abilities of all lands on the battlefield": the permanents on the battlefield that `from` matches (CR 613.1f). */
       readonly onBattlefield?: true;
+      /** Marvin: "... that don't have the same name as ~" (CR 201.2). */
+      readonly differentName?: true;
     }
   /**
    * "As long as a creature card with flying is in a graveyard, ~ has flying. The same is true for fear, ..." (Cairn Wanderer) and "If a creature card with flying was exiled with ~'s delve

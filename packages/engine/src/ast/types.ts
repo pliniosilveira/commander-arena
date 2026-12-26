@@ -17052,6 +17052,11 @@ export type StaticEffect =
        * with `yourGraveyard`, `allGraveyards` or `withCounter`. The abilities of a permanent that itself reads the battlefield this way are not copied again (no loop).
        */
       readonly onBattlefield?: true;
+      /**
+       * "... of creatures you control that don't have the same name as this creature" (Marvin, Murderous Mimic; CR 201.2): of the permanents `from` matches, those that share
+       * its name as both are now are left out; a permanent with no name shares none. Only with `onBattlefield`.
+       */
+      readonly differentName?: true;
     }
   /**
    * "As long as a creature card with flying is in a graveyard, this creature has flying. The same is true for fear, first strike, double strike, deathtouch, haste, landwalk, lifelink,

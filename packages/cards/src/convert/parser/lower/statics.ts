@@ -586,6 +586,7 @@ function effectOf(
         ...(effect.youOwn === true ? { youOwn: true as const } : {}),
         ...(effect.oncePerTurnEach === true ? { oncePerTurnEach: true as const } : {}),
         ...(effect.onBattlefield === true ? { onBattlefield: true as const } : {}),
+        ...(effect.differentName === true ? { differentName: true as const } : {}),
         ...(effect.triggered === true ? { triggered: true as const } : {}),
       });
     }

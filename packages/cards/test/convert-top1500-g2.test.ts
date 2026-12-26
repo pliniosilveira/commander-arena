@@ -476,3 +476,63 @@ describe('Forge Anew', () => {
     expect(g.act(0).try.activate(`${hammer.name}[0]`).ok).toBe(false);
   });
 });
+
+describe('Marvin, Murderous Mimic', () => {
+  const card = real('Marvin, Murderous Mimic');
+  const face = card.faces[0] as CardDefinition['faces'][number];
+  const pinger: CardDefinition = {
+    ...card,
+    name: 'SYNTHETIC Pinger',
+    oracleId: 'synthetic-pinger',
+    faces: [
+      {
+        ...face,
+        name: 'SYNTHETIC Pinger',
+        supertypes: [],
+        types: ['creature'],
+        subtypes: [],
+        power: 1,
+        toughness: 1,
+        oracleText: '{T}: This creature deals 1 damage to any target.',
+        abilities: [
+          {
+            kind: 'activated',
+            cost: [{ kind: 'tap' }],
+            targets: [{ id: 't1', what: { kind: 'anyTarget' } }],
+            effect: { kind: 'dealDamage', amount: 1, to: { kind: 'target', id: 't1' } },
+          },
+        ],
+      },
+    ],
+  };
+  const game = (...others: string[]) =>
+    scenario({ seats: 3 })
+      .define(card)
+      .define(pinger)
+      .seat(0)
+      .battlefield(card.name, ...others, 'Island')
+      .library('Island')
+      .seat(1)
+      .battlefield(pinger.name)
+      .library('Island')
+      .seat(2)
+      .library('Island')
+      .at('precombatMain', { active: 0, turn: 4 })
+      .build();
+
+  test('has the activated abilities of the other creatures its controller has', () => {
+    const g = game(pinger.name, 'Llanowar Elves');
+    // The mana ability of the Elves, and the Sorcerer's ping, which keeps resolving when the Sorcerer is gone.
+    g.act(0).tapForMana(card.name);
+    g.expect.pool(0, 'G');
+    const h = game(pinger.name);
+    h.act(0).activate(card.name, { targets: [{ player: 2 }] });
+    h.passAll();
+    h.expect.life(2, 39);
+  });
+
+  test("an opponent's creature gives nothing, and it has no ability of its own", () => {
+    const g = game();
+    expect(() => g.act(0).activate(card.name)).toThrow(/no activated ability/);
+  });
+});
