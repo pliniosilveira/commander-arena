@@ -519,6 +519,7 @@ const FALLBACK_SAYS: ReadonlySet<string> = new Set([
   'toughness',
   'manaValue',
   'manaValueX',
+  'powerAtMostX',
   'colorCount',
   'keywords',
   'notKeywords',

@@ -32,6 +32,7 @@ const ION = real('Ion Storm');
 const KNIGHT = real('Acclaimed Contender');
 const WAVE = real('Vodalian Wave-Knight');
 const MANTLE = real('Conjurer\'s Mantle');
+const ARYEL = real('Aryel, Knight of Windgrace');
 
 const BEARS = 'Grizzly Bears';
 const LIB = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -39,7 +40,7 @@ const PLAINS = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
 
 const table = () => {
   let s = scenario({ seats: 3 });
-  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE]) s = s.define(card);
+  for (const card of [ALHARU, STRONGHOLD, MENTOR, EXTERMINATOR, HINDERVINES, SLURRK, ION, KNIGHT, WAVE, MANTLE, ARYEL]) s = s.define(card);
   return s;
 };
 
@@ -321,5 +322,36 @@ describe('Conjurer\'s Mantle', () => {
     expect(d.legal).toHaveLength(1);
     g.act(0).chooseCards('Grizzly Bears');
     expect(g.find({ name: BEARS }).map((o) => o.zone).sort()).toEqual(['battlefield', 'hand']);
+  });
+});
+
+describe('Aryel, Knight of Windgrace', () => {
+  const start = () =>
+    table()
+      .seat(0)
+      .library(...LIB)
+      .battlefield('Swamp')
+      .battlefield(ARYEL.name)
+      .battlefield(KNIGHT.name, { label: 'k1' })
+      .battlefield(KNIGHT.name, { label: 'k2' })
+      .seat(1)
+      .library(...LIB)
+      .seat(2)
+      .library(...LIB)
+      .battlefield(BEARS, { label: 'bears' })
+      .battlefield('Serra Angel', { label: 'angel' })
+      .build();
+
+  test('X is the Knights tapped: only creatures with power X or less can be targeted', () => {
+    const g = start();
+    g.act(0).activate(ARYEL.name, { ability: 2, pay: true });
+    g.act(0).chooseX(2);
+    expect(() => g.act(0).chooseTargets('angel')).toThrow();
+    g.act(0).chooseTargets('bears');
+    g.act(0).payAuto();
+    g.passAll();
+    expect(g.find({ name: BEARS })[0]?.zone).toBe('graveyard');
+    expect(g.find({ name: KNIGHT.name }).every((o) => o.tapped)).toBe(true);
+    g.expect.invariants();
   });
 });

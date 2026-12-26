@@ -705,6 +705,7 @@ function checkEnteringFilter(what: ObjectFilter, path: string, out: AstIssue[]):
         f.unblocked !== undefined ||
         f.manaValueX !== undefined ||
         f.powerX !== undefined ||
+        f.powerAtMostX !== undefined ||
         f.powerLessThanSource !== undefined ||
         f.powerGreaterThanSource !== undefined ||
         f.controllerDealtDamageBySource !== undefined ||

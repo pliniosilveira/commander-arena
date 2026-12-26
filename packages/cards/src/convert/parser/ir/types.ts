@@ -475,6 +475,8 @@ export interface IrFilter {
   readonly manaValueX?: true;
   /** "with mana value X or less" (stage P68, D-230, CR 202.3): at most the X the sentence defines ("..., where X is this creature's power"). Only a target reads it. */
   readonly manaValueAtMostX?: true;
+  /** "with power X or less" of a target (Aryel, CR 107.3a): the X the ability announced; only a target keeps it. */
+  readonly powerAtMostX?: true;
   /** "each creature your opponents control with toughness X or less" (Scourge of Fleets, CR 208.1, 107.3c): at most the X the sentence defines ("..., where X is the number of Islands you control"). Only the group of an effect reads it. */
   readonly toughnessAtMostX?: true;
   /** "with mana value equal to the result" (Bag of Tricks, CR 706.2, 202.3): exactly the result of the die the text rolled before. Only the cards a reveal looks for read it. */

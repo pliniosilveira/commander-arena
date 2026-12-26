@@ -2159,6 +2159,11 @@ export interface ObjectFilter {
    */
   readonly powerX?: true;
   /**
+   * "Destroy target creature with power X or less" (Aryel, Knight of Windgrace; CR 107.3a, 208.1, 602.2b, 608.2b): the object's power as it is now is at most the X announced for the
+   * ability, read as the target is chosen and again as the ability resolves. Read only in the filter of a target slot of an ability or spell that announces an X.
+   */
+  readonly powerAtMostX?: true;
+  /**
    * "Return target creature card and all other cards with the same name as that card from your graveyard to your hand" (Echoing Return, CR 201.2, 608.2c): the object has the same
    * name as the object this reference names (the target card included, which has its own name), read as the effect resolves. Read only in the filter of an `each` selector of an effect,
    * which knows the targets (as `powerGreaterThan` is). A reference that names nothing matches nothing.

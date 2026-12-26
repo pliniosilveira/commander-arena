@@ -107,6 +107,7 @@ function checkDamageBonus(
         f.stackKind !== undefined ||
         f.manaValueX !== undefined ||
         f.powerX !== undefined ||
+        f.powerAtMostX !== undefined ||
         f.controllerDealtDamageBySource !== undefined ||
         f.controllerDealtCombatDamageByAtLeast !== undefined ||
         f.putFromBattlefieldThisTurn !== undefined ||
@@ -166,7 +167,8 @@ export function checkRedirectReplacement(r: Replacement, path: string, out: AstI
           f.owner !== undefined ||
           f.controller !== undefined ||
           f.manaValueX !== undefined ||
-          f.powerX !== undefined,
+          f.powerX !== undefined ||
+          f.powerAtMostX !== undefined,
       )
     ) {
       issue(
@@ -217,6 +219,7 @@ export function checkRedirectReplacement(r: Replacement, path: string, out: AstI
         f.stackKind !== undefined ||
         f.manaValueX !== undefined ||
         f.powerX !== undefined ||
+        f.powerAtMostX !== undefined ||
         f.controllerDealtDamageBySource !== undefined ||
         f.controllerDealtCombatDamageByAtLeast !== undefined ||
         f.putFromBattlefieldThisTurn !== undefined ||

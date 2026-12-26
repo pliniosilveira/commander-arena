@@ -2638,6 +2638,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sharesColorWithTriggerMana',
     // Issue 114 (Localized Destruction): "with power equal to the amount of {E} paid this way" (`ObjectFilter.powerX`).
     'powerX',
+    // Aryel: "with power X or less" of a target (`ObjectFilter.powerAtMostX`).
+    'powerAtMostX',
     'controllerDamagedBySource',
     // D-139: "the player or planeswalker it's attacking" (`dealDamage.to` `attackedBy`).
     'attackedBy',
@@ -5047,6 +5049,8 @@ export const SELECTOR_KINDS = [
   'sharesColorWithTriggerMana',
   /** "With power equal to the amount of {E} paid this way" (CR 107.3f, 208.1, 608.2c, issue 114): the engine's `ObjectFilter.powerX`, the X of the resolving spell or ability. */
   'powerX',
+  /** "With power X or less" of a target (Aryel, CR 107.3a, 208.1): the engine's `ObjectFilter.powerAtMostX`. */
+  'powerAtMostX',
   /** "Whose controller was dealt combat damage by this creature this turn" (CR 510.2, D-139): the engine's `ObjectFilter.controllerDealtDamageBySource`. */
   'controllerDamagedBySource',
   /** "Deals X damage to the player or planeswalker it's attacking" (CR 508.1b, D-139): the engine's `dealDamage.to` `attackedBy`. */

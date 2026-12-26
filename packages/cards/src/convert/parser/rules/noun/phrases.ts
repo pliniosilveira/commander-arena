@@ -574,6 +574,12 @@ const MANA_VALUE_X_OR_LESS: Parser<boolean> = map(
   () => true,
 );
 
+/** " with power X or less" (CR 107.3a, 208.1): the limit of a target's power. */
+const POWER_X_OR_LESS: Parser<boolean> = map(
+  pattern(new RegExp(` with power X or less${BOUNDARY}`, 'u')),
+  () => true,
+);
+
 /**
  * " each with mana value X or less" (Dance of the Manse, CR 202.3): the same limit said of every card of a plural phrase, "up to X target artifact cards each with mana value X or less".
  * Only the plural; "each" is no more than the way English says the limit holds for every one of the cards.
@@ -1376,6 +1382,15 @@ export function permanentPhrase(
   return (ctx, pos) => {
     const r = phrase(ctx, pos);
     if (!r.ok || plural) return r;
+    // "target creature with power X or less" (Aryel): the power is at most the X the ability announced.
+    const power = optional(quiet(POWER_X_OR_LESS), false)(ctx, r.pos);
+    if (power.ok && power.value) {
+      return {
+        ok: true,
+        value: { ...r.value, powerAtMostX: true as const, raw: ctx.text.slice(pos, power.pos) },
+        pos: power.pos,
+      };
+    }
     const atMost = optional(quiet(MANA_VALUE_X_OR_LESS), false)(ctx, r.pos);
     if (!atMost.ok || !atMost.value) return r;
     return {

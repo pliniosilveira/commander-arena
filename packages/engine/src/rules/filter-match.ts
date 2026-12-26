@@ -1113,6 +1113,11 @@ export function matchesFilterWith(
     if (ctx.x === undefined || d.power === null || d.power === undefined) return false;
     if (d.power !== ctx.x) return false;
   }
+  // CR 107.3a, 208.1, 602.2b (Aryel): "with power X or less". While X is not yet announced (the ability is only being checked), any power may still be allowed by a large enough X.
+  if (filter.powerAtMostX === true) {
+    if (d.power === null || d.power === undefined) return false;
+    if (ctx.x === undefined ? ctx.xUnannounced !== true : d.power > ctx.x) return false;
+  }
   // CR 201.2, 608.2c (Echoing Return): "with the same name as that card": the name of the object the effect names.
   if (filter.sameNameAs !== undefined) {
     const name = ctx.nameLimit;

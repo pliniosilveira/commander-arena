@@ -1225,6 +1225,16 @@ export function checkFilter(
   // D-139: "mana value X" and "whose controller was dealt combat damage by this creature this turn" are flags read in an
   // effect's `each` selector (the one place with an X and a source ability).
   // Issue 114 (Localized Destruction): "with power equal to the amount of {E} paid this way" reads the X the same way.
+  if (f.powerAtMostX !== undefined) {
+    if (f.powerAtMostX !== true) issue(out, `${path}.powerAtMostX`, 'powerAtMostX must be true');
+    else if (ownerScope !== undefined || where.xTarget !== true) {
+      issue(
+        out,
+        `${path}.powerAtMostX`,
+        'powerAtMostX is only read in the filter of a target of a spell or ability that announces an X',
+      );
+    }
+  }
   for (const key of ['manaValueX', 'powerX', 'controllerDealtDamageBySource'] as const) {
     if (f[key] === undefined) continue;
     if (f[key] !== true) issue(out, `${path}.${key}`, `${key} must be true`);
@@ -1589,6 +1599,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.manaValueX !== undefined ||
   f.manaValueTriggerAmount !== undefined ||
   f.powerX !== undefined ||
+  f.powerAtMostX !== undefined ||
   f.controllerDealtDamageBySource !== undefined ||
   f.controllerDealtCombatDamageByAtLeast !== undefined ||
   f.putFromBattlefieldThisTurn !== undefined ||
@@ -16822,6 +16833,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               f.stackKind !== undefined ||
               f.manaValueX !== undefined ||
               f.powerX !== undefined ||
+              f.powerAtMostX !== undefined ||
               f.enteredThisTurn !== undefined ||
               f.notEnteredThisTurn !== undefined ||
               f.dealtDamageThisTurn !== undefined,
