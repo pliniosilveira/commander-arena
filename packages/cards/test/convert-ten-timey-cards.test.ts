@@ -332,7 +332,7 @@ describe('Everybody Lives!', () => {
     g.act(0).cast(EVERYBODY.name, { pay: true });
     g.passAll();
     g.advanceTo('declareAttackers');
-    g.act(0).attack([{ attacker: 'angel', target: { player: 2 } }]);
+    g.act(0).attack(['angel'], { player: 2 });
     g.advanceTo('postcombatMain');
     // The 4 combat damage takes no life from seat 2.
     expect(g.state.seats[2]?.life).toBe(3);
