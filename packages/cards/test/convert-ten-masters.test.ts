@@ -322,3 +322,26 @@ describe('The Master, Mesmerist', () => {
     expect(goblin?.goadedBy).toEqual([0]);
   });
 });
+
+describe('Sontaran General', () => {
+  test('goads one creature of each opponent, and they cannot block this turn', () => {
+    const s = table(['Sontaran General']);
+    s.seat(0).battlefield('Sontaran General', 'Raging Goblin', 'Grizzly Bears');
+    s.seat(1).battlefield('Serra Angel');
+    s.seat(2).battlefield('Giant Spider', 'Wall of Stone');
+    const g = s.at('precombatMain').build();
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([
+      { attacker: 'Sontaran General', target: { player: 1 } },
+      { attacker: 'Raging Goblin', target: { player: 1 } },
+      { attacker: 'Grizzly Bears', target: { player: 2 } },
+    ]);
+    g.act(0).chooseTargets('Serra Angel', 'Giant Spider');
+    g.passAll();
+    const views = getView(g.state, 0).battlefield;
+    const goaded = views.filter((o) => (o.goadedBy ?? []).length > 0).map((o) => o.name);
+    expect(goaded.sort()).toEqual(['Giant Spider', 'Serra Angel']);
+    g.advanceTo('declareBlockers');
+    expect(() => g.act(1).declareBlockers([{ blocker: 'Serra Angel', attacker: 'Raging Goblin' }])).toThrow();
+  });
+});
