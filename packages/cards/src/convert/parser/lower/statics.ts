@@ -281,7 +281,7 @@ function lowerGrantedAbilities(
   // is not the card for a group, so a card that names itself inside a quotation is not read for one.
   // Stage P49 (D-206): the equipped or enchanted permanent too, for a triggered ability ("Equipped creature has \"Whenever this creature attacks, you gain 1 life.\"": `~` in the quotation is
   // the creature that has the ability, the same as for a group).
-  // D-286 (CR 702.95b): the pair, for a triggered ability ("each of those creatures has a quoted ability"): `~` in the quotation is the creature that has it.
+  // D-286 (CR 702.95b): the pair, for a triggered or activated ability ("each of those creatures has a quoted ability", Deadeye Navigator): `~` in the quotation is the creature that has it.
   // D-603: a typed attached permanent can receive an activated ability; Underworld Connections grants one to an enchanted land.
   // Issue 160 (D-628): and an enchanted creature ("Enchanted creature has \"{T}: Create a 1/1 green Elf Warrior creature token.\"": the creature that has the ability).
   // In Too Deep (CR 613.1d, 613.1f): an untyped attached permanent that the same statement made a permanent of certain card types (`ctx.attachedBecomes`) too.
@@ -310,7 +310,7 @@ function lowerGrantedAbilities(
         // D-641 (CR 113.6g, 602.2, 613.1f): an activated ability for a creature an Aura or Equipment is attached to is read since D-628 (`attachedLandActivated`, which takes the
         // creature or land the subject names): the creature has it as its own, so its controller activates it (`scenario-xx-granted-activated.test.ts`).
         (subject.kind === 'attached' && inner.kind === 'triggered') ||
-        (subject.kind === 'pair' && inner.kind === 'triggered') ||
+        (subject.kind === 'pair' && (inner.kind === 'triggered' || inner.kind === 'activated')) ||
         attachedLandActivated ||
         attachedAnyActivated
       )) ||
