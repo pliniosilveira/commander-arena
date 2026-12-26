@@ -196,6 +196,30 @@ const SHUFFLE_ENTRIES_FROM_EXILE: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Exile a creature you control and put a takeover counter on it." (The Master, Formed Anew). */
+const EXILE_OWN_WITH_TAKEOVER: Lowering<IrClause, Effects> = {
+  head: 'exileOwnWithTakeover',
+  id: 'lower.exile-own-with-takeover',
+  needs: ['effect:moveToZone', 'selector:choose', 'effect:addCounters'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: {
+            kind: 'choose',
+            filter: { zone: 'battlefield', types: ['creature'], controller: 'you' },
+          },
+          to: 'exile',
+        },
+        { kind: 'addCounters', objects: { kind: 'moved' }, counter: 'takeover', count: 1 },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TEN_MASTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   OWNER_SHUFFLES_TARGET,
   SELF_ISNT_CREATURE,
@@ -205,5 +229,6 @@ export const TEN_MASTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   IT_BECOMES_COPY_OF_SELF,
   IT_BECOMES_ISLAND,
   SHUFFLE_ENTRIES_FROM_EXILE,
+  EXILE_OWN_WITH_TAKEOVER,
 ];
 

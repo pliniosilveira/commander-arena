@@ -14658,8 +14658,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             chosen.fromHandOf === undefined) ||
             // Valki, God of Lies (CR 610.3, 701.20a): "exile a creature card they revealed this way until ~ leaves the battlefield": a card chosen from a revealed hand.
             (chosen.fromHandOf !== undefined && chosen.revealHand === true));
+        // The Master, Formed Anew (CR 608.2d): "exile a creature you control": the controller's own choice among their permanents.
+        const ownPermanent =
+          chosen !== null &&
+          (chosen.filter?.zone ?? 'battlefield') === 'battlefield' &&
+          chosen.filter?.controller === 'you' &&
+          chosen.players === undefined &&
+          chosen.fromHandOf === undefined;
         if (
           !untilExile &&
+          !ownPermanent &&
           (chosen === null ||
             // CR 101.4, 608.2d (Foreboding Steamboat): "each player chooses two creatures they control. Exile them ...": each player's choice among the permanents they control.
             // CR 508.5, 608.2d (Bane of Bala Ged): "defending player exiles two permanents they control": the player the effect names (`player`) chooses among their own permanents.

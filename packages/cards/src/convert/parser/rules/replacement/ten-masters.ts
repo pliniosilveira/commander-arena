@@ -133,7 +133,56 @@ export const REPLACEMENT_ENTERS_AS_COPY_ARTIFACT_MYRIAD = defineRule<IrAbility>(
   },
 });
 
+const EXILED_ID = 'replacement.enters-as-copy-of-exiled-takeover';
+
+/**
+ * `replacement.enters-as-copy-of-exiled-takeover`: "You may have ~ enter as a copy of a creature card in exile with a takeover counter on it." (The Master, Formed Anew; CR 614.12,
+ * 707.2, 406.1, 122.1): the engine's `entersAsCopy` with `fromExile` and `hasCounter`, any owner's card. Not read: another counter, a controller, a duration, an exception.
+ */
+export const REPLACEMENT_ENTERS_AS_COPY_OF_EXILED = defineRule<IrAbility>({
+  id: EXILED_ID,
+  family: 'replacement',
+  leading: ['you'],
+  cites: ['CR 614.12 (Replacement Effects)', 'CR 707.2 (Copying Objects)', 'CR 406.1 (Exile)'],
+  examples: [
+    'You may have ~ enter as a copy of a creature card in exile with a takeover counter on it.',
+  ],
+  rejects: [
+    'You may have ~ enter as a copy of a creature card in exile.',
+    'You may have ~ enter as a copy of a creature card in exile with a void counter on it.',
+    'You may have ~ enter as a copy of a creature card in a graveyard with a takeover counter on it.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you may have ~ enter as a copy of a creature card in exile with a takeover counter on it\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: { raw: 'creature', types: ['creature'], zone: 'exile', hasCounter: 'takeover' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: EXILED_ID,
+    };
+    const flag = (value: boolean): IrFlag => ({ kind: 'flag', value, span, rule: EXILED_ID });
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'entersAsCopy',
+      args: { what, duration: flag(false), fromExile: flag(true) },
+      optional: true,
+      span,
+      rule: EXILED_ID,
+    };
+    return { ok: true, value: replacement(EXILED_ID, span, event), pos: r.pos };
+  },
+});
+
 export const TEN_MASTERS_REPLACEMENT_RULES = [
   REPLACEMENT_ENCHANTED_DEALS_DOUBLE,
   REPLACEMENT_ENTERS_AS_COPY_ARTIFACT_MYRIAD,
+  REPLACEMENT_ENTERS_AS_COPY_OF_EXILED,
 ];

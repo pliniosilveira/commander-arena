@@ -255,6 +255,35 @@ export const EFFECT_SHUFFLE_ENTRIES = defineRule<Clauses>({
   },
 });
 
+const EXILE_TAKEOVER_ID = 'effect.exile-own-creature-with-takeover-counter';
+
+/**
+ * `effect.exile-own-creature-with-takeover-counter`: "exile a creature you control and put a takeover counter on it" (The Master, Formed Anew; CR 608.2d, 701.13, 122.1): a creature
+ * chosen as the ability resolves, not a target, then the counter on the card in exile. Not read: a target, another permanent, another counter, a count.
+ */
+export const EFFECT_EXILE_OWN_WITH_TAKEOVER = defineRule<Clauses>({
+  id: EXILE_TAKEOVER_ID,
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 608.2d (Resolving Spells and Abilities)', 'CR 701.13 (Exile)', 'CR 122.1 (Counters)'],
+  examples: ['exile a creature you control and put a takeover counter on it'],
+  rejects: [
+    'exile target creature you control and put a takeover counter on it',
+    'exile a creature you control and put a void counter on it',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /exile a creature you control and put a takeover counter on it(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause(EXILE_TAKEOVER_ID, 'exileOwnWithTakeover', {}, { start: pos, end: r.pos })],
+      pos: r.pos,
+    };
+  },
+});
+
 const NOT_CREATURE_ID = 'effect.self-isnt-creature';
 
 /**
@@ -296,4 +325,5 @@ export const TEN_MASTERS_EFFECT_RULES = [
   EFFECT_IT_BECOMES_COPY_OF_SELF,
   EFFECT_IT_BECOMES_ISLAND,
   EFFECT_SHUFFLE_ENTRIES,
+  EFFECT_EXILE_OWN_WITH_TAKEOVER,
 ];

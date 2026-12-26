@@ -7,7 +7,7 @@ import type { ObjectFilter, Replacement } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, patchObject, seatsInOrderAll } from '../state/ops';
-import type { CopiableValues, GameState } from '../state/types';
+import type { CopiableValues, GameState, Zone } from '../state/types';
 import { copiableValues, valuesToCopy } from './copiable';
 import { alsoOnFlip, withCopyExceptions } from './copy-exceptions';
 import { counterBlocked } from './counter-prevention';
@@ -16,6 +16,12 @@ import { copyReflexive } from './reflexive-trigger';
 import { matchesFilter } from './select';
 
 export type CopyRule = Extract<Replacement, { kind: 'entersAsCopy' }>;
+
+/** The zone what is copied is in: the battlefield, a graveyard, or exile (The Master, Formed Anew). */
+export function copySourceZone(rule: CopyRule): Zone {
+  if (rule.fromExile === true) return 'exile';
+  return copiesFromGraveyard(rule) ? 'graveyard' : 'battlefield';
+}
 
 /** Whether what is copied is a card in a graveyard rather than a permanent on the battlefield (Federation Fleet: the controller's own; The Mimeoplasm: any). */
 export function copiesFromGraveyard(rule: CopyRule): boolean {
@@ -45,13 +51,15 @@ export function copyCandidates(
   const pool =
     rule.exileTwoFromGraveyards !== undefined
       ? seatsInOrderAll(state, seat).flatMap((s) => state.seats[s]?.graveyard ?? [])
-      : rule.fromGraveyard === true
+      : rule.fromExile === true
+        ? state.exile
+        : rule.fromGraveyard === true
         ? // CR 404.1 (Voq, Torchbearer, issue 77): "a creature card in a graveyard": every player's graveyard, in turn order from the controller's.
           rule.anyGraveyard === true
           ? seatsInOrderAll(state, seat).flatMap((s) => state.seats[s]?.graveyard ?? [])
           : (state.seats[seat]?.graveyard ?? [])
         : state.battlefield;
-  const zone = copiesFromGraveyard(rule) ? 'graveyard' : 'battlefield';
+  const zone = copySourceZone(rule);
   const found = pool.filter((id) => {
     const candidate = state.objects[id];
     return (
@@ -90,7 +98,7 @@ export function becomeCopyAsItEnters(
   asTurnedUp = false,
 ): { state: GameState; events: GameEvent[]; counterEvents: GameEvent[] } {
   const original = state.objects[copied];
-  if (original?.zone !== (copiesFromGraveyard(rule) ? 'graveyard' : 'battlefield')) {
+  if (original?.zone !== copySourceZone(rule)) {
     return { state, events: [], counterEvents: [] };
   }
   // CR 707.9b, 702.128b: "except if this creature was embalmed, the token has no mana cost, it's white, ...": exceptions only an embalmed token has.

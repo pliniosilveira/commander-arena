@@ -459,7 +459,7 @@ describe('Day of the Moon', () => {
     expect(goaded()).toEqual(['Grizzly Bears', 'Grizzly Bears']);
     g.advanceTo('precombatMain', { turn: 6 });
     g.passAll();
-    g.act(0).chooseOption('Serra Angel');
+    g.act(0).choosePermanents({ name: 'Serra Angel', zone: 'exile' });
     g.passAll();
     expect(goaded()).toEqual(['Grizzly Bears', 'Grizzly Bears', 'Serra Angel']);
   });
@@ -602,5 +602,27 @@ describe("Don't Blink", () => {
     expect(g.state.turn.shuffleEnteringFromExile).toBe(true);
     g.advanceTo('upkeep', { turn: 4 });
     expect(g.state.turn.shuffleEnteringFromExile).toBeUndefined();
+  });
+});
+
+describe('The Master, Formed Anew', () => {
+  test('takes a creature over as it is cast and enters as a copy of it', () => {
+    const s = table(['The Master, Formed Anew']);
+    s.seat(0).hand('The Master, Formed Anew').battlefield(...LANDS, 'Serra Angel');
+    s.seat(1).exile(BEARS);
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('The Master, Formed Anew', { pay: true });
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    const exiled = () => g.state.exile.map((id) => [nameOf(g, id), g.state.objects[id]?.counters]);
+    expect(exiled()).toContainEqual(['Serra Angel', { takeover: 1 }]);
+    // Only a card with a takeover counter may be copied: the Bears of seat 1 have none.
+    expect(g.state.pending?.kind).not.toBe('priority');
+    g.act(0).choosePermanents({ name: 'Serra Angel', zone: 'exile' });
+    g.passAll();
+    const master = getView(g.state, 0).battlefield.find((o) => o.name === 'Serra Angel');
+    expect(master?.power).toBe(4);
+    expect(exiled()).toContainEqual(['Serra Angel', { takeover: 1 }]);
   });
 });

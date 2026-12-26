@@ -93,7 +93,7 @@ import {
 import { becomeChosenAsItEnters } from './enters-become';
 import {
   becomeCopyAsItEnters,
-  copiesFromGraveyard,
+  copySourceZone,
   copyCandidates,
   copyPairOthers,
 } from './enters-copy';
@@ -861,7 +861,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   const copiedNow = copyRule === null || entersCopy == null ? undefined : state.objects[entersCopy];
   const copiedEntry =
     copyRule !== null &&
-    copiedNow?.zone === (copiesFromGraveyard(copyRule) ? 'graveyard' : 'battlefield')
+    copiedNow?.zone === copySourceZone(copyRule)
       ? valuesToCopy(state, copiedNow)
       : null;
   const copyAbilities: readonly Ability[] | null =
@@ -1814,7 +1814,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   if (
     to === 'battlefield' &&
     copyRule !== null &&
-    copiedObject?.zone === (copiesFromGraveyard(copyRule) ? 'graveyard' : 'battlefield')
+    copiedObject?.zone === copySourceZone(copyRule)
   ) {
     // CR 707.2, 707.9b: the values of the card are taken as it is in the graveyard, before the cards are exiled.
     const pairOther =
