@@ -40,7 +40,23 @@ const MUSTER = importCard(
   NO_OVERRIDES,
 ).definition;
 
-const CARDS = [GLEAM, HALIYA, SUNBORN, ARDENT, MUSTER];
+const GIVER = real('Giver of Runes');
+// SYNTHETIC: a colorless and a red instant that target a creature.
+const zap = (name: string, manaCost: string) =>
+  importCard(
+    syntheticCard({
+      name,
+      manaCost,
+      typeLine: 'Instant',
+      oracleText: 'Destroy target creature.',
+    }),
+    undefined,
+    NO_OVERRIDES,
+  ).definition;
+const VOID = zap('SYNTHETIC Void Zap', '{1}');
+const RED = zap('SYNTHETIC Red Zap', '{R}');
+
+const CARDS = [GLEAM, HALIYA, SUNBORN, ARDENT, MUSTER, GIVER, VOID, RED];
 const LIBRARY = Array.from({ length: 20 }, () => 'Plains');
 
 function table(
@@ -71,9 +87,10 @@ const seat = (g: ScenarioGame, n: number) => {
 const zoneNames = (g: ScenarioGame, ids: readonly ObjectId[]) =>
   ids.map((id) => {
     const card = g.state.objects[id]?.card;
-    return card === null || card === undefined
+    const instance = card === null || card === undefined ? undefined : g.state.cards[card];
+    return instance === undefined
       ? ''
-      : (g.state.definitions[g.state.cards[card]?.definition ?? '']?.faces[0]?.name ?? '');
+      : (g.state.definitions[instance.definition]?.faces[0]?.name ?? '');
   });
 const onBattlefield = (g: ScenarioGame) => zoneNames(g, g.state.battlefield);
 const castOptions = (g: ScenarioGame): PriorityOption[] => {
@@ -180,5 +197,38 @@ describe('warp (CR 702.185a)', () => {
     g.act(0).cast(MUSTER.name, { pay: true });
     settle(g);
     expect(g.state.battlefield.filter((id) => g.state.objects[id]?.card === null)).toHaveLength(4);
+  });
+});
+
+describe('Giver of Runes', () => {
+  const board = () =>
+    table(
+      (b) =>
+        b
+          .seat(0)
+          .battlefield(GIVER.name)
+          .battlefield('Grizzly Bears', { label: 'bear' })
+          .seat(2)
+          .hand(VOID.name, RED.name)
+          .battlefield('Mountain', 'Mountain'),
+      4,
+    );
+
+  test.each([
+    ['colorless', VOID.name, RED.name],
+    ['R', RED.name, VOID.name],
+  ])('protection from %s stops %s from targeting and not %s', (choice, stopped, allowed) => {
+    const g = board();
+    g.act(0).activate(GIVER.name, { targets: ['bear'] });
+    g.passAll();
+    g.act(0).chooseOption(choice);
+    expect(checkInvariants(g.state)).toEqual([]);
+    g.act(0).pass();
+    g.act(1).pass();
+    expect(() => g.act(2).cast(stopped, { targets: ['bear'], pay: true })).toThrow();
+    g.act(2).choose({ kind: 'cancel' });
+    g.act(2).cast(allowed, { targets: ['bear'], pay: true });
+    settle(g);
+    expect(onBattlefield(g)).not.toContain('Grizzly Bears');
   });
 });

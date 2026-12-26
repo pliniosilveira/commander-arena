@@ -195,7 +195,15 @@ export function hasProtectionFrom(
             ? [a.keyword]
             : [],
         );
+  // CR 702.16a, 105.2c: protection from colorless stops a source with no color (one the engine knows something about).
+  const fromColorless =
+    obj.zone === 'battlefield' &&
+    derive(state, obj).abilities.some(
+      (a) =>
+        a.kind === 'keyword' && a.keyword.kind === 'protection' && a.keyword.from === 'colorless',
+    );
   if (
+    !fromColorless &&
     colors.length === 0 &&
     types.length === 0 &&
     subtypes.length === 0 &&
@@ -211,6 +219,10 @@ export function hasProtectionFrom(
     (types.length > 0 && sourceTypes(state, source).some((t) => types.includes(t))) ||
     (subtypes.length > 0 && sourceSubtypes(state, source).some((t) => subtypes.includes(t))) ||
     (fromMulticolored && sourceColors(state, source).length >= 2) ||
+    (fromColorless &&
+      source !== null &&
+      (state.objects[source] !== undefined || state.lki[source] !== undefined) &&
+      sourceColors(state, source).length === 0) ||
     (source !== null &&
       manaValues.some((m) => {
         const mv = sourceManaValue(state, source);

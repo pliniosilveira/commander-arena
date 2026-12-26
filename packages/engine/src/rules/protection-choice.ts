@@ -24,7 +24,7 @@ export function givesProtectionOfChoice(
   return (
     effect.kind === 'grantKeyword' &&
     effect.keyword.kind === 'protection' &&
-    effect.keyword.from === 'colorOfChoice'
+    (effect.keyword.from === 'colorOfChoice' || effect.keyword.from === 'colorlessOrColorOfChoice')
   );
 }
 
@@ -55,7 +55,13 @@ export function runProtectionColor(
       [
         {
           kind: 'effect',
-          effect: { ...effect, keyword: { kind: 'protection', from: 'color', colors: [chosen] } },
+          effect: {
+            ...effect,
+            keyword:
+              chosen === 'colorless'
+                ? { kind: 'protection', from: 'colorless' }
+                : { kind: 'protection', from: 'color', colors: [chosen] },
+          },
         },
       ],
     );
@@ -69,7 +75,11 @@ export function runProtectionColor(
       kind: 'chooseOption',
       seat: res.controller,
       purpose: 'protectionColor',
-      options: [...COLORS],
+      // CR 105.2c (Giver of Runes): "from colorless or from the color of your choice" offers colorless first.
+      options:
+        effect.keyword.kind === 'protection' && effect.keyword.from === 'colorlessOrColorOfChoice'
+          ? ['colorless', ...COLORS]
+          : [...COLORS],
       protects,
       source: res.object,
       sourceName: info?.name ?? '',
@@ -78,9 +88,9 @@ export function runProtectionColor(
   };
 }
 
-/** The color a `chooseOption` answer names, or null when it is not one of the five. */
-export function colorOfAnswer(option: string): Color | null {
-  return COLORS.find((c) => c === option) ?? null;
+/** The color a `chooseOption` answer names ("colorless" for the option of `colorlessOrColorOfChoice`), or null when it is none of them. */
+export function colorOfAnswer(option: string): Color | 'colorless' | null {
+  return option === 'colorless' ? option : (COLORS.find((c) => c === option) ?? null);
 }
 
 type ProtectionCardTypeInstruction = Extract<Instruction, { kind: 'protectionCardType' }>;

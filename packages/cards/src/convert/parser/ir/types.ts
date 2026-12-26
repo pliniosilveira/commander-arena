@@ -2218,7 +2218,7 @@ export interface IrKeywordArg extends IrNode {
    */
   readonly protection?:
     | { readonly colors: readonly string[] }
-    | { readonly choice: 'color' | 'cardType' }
+    | { readonly choice: 'color' | 'cardType' | 'colorlessOrColor' }
     /** "gains protection from creatures until end of turn" (Seasoned Dungeoneer, CR 702.16a, 205.2a): the card types named, as the engine's card type words. */
     | { readonly cardTypes: readonly string[] };
   /**

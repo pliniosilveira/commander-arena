@@ -308,6 +308,8 @@ export function checkGrantedKeyword(
       );
     } else if (
       k.from === 'colorOfChoice' ||
+      k.from === 'colorlessOrColorOfChoice' ||
+      k.from === 'colorless' ||
       k.from === 'cardTypeOfChoice' ||
       (k.from === 'chosenPlayer' && !staticGrant) ||
       k.from === 'player'

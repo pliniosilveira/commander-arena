@@ -656,6 +656,7 @@ export function checkContinuousEffect(
           }
         } else if (
           e.keyword.from !== 'colorOfChoice' &&
+          e.keyword.from !== 'colorlessOrColorOfChoice' &&
           e.keyword.from !== 'cardTypeOfChoice' &&
           e.keyword.from !== 'chosenPlayer'
         ) {

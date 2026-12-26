@@ -3497,7 +3497,7 @@ export type Instruction =
   | {
       readonly kind: 'protectionColor';
       readonly effect: Extract<Effect, { readonly kind: 'grantKeyword' }>;
-      readonly chosen: Color | null;
+      readonly chosen: Color | 'colorless' | null;
     }
   /**
    * "Another target creature you control gains protection from the card type of your choice until end of turn" (CR 702.16a, 608.2d; D-514): as `protectionColor`, with

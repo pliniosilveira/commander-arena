@@ -12749,6 +12749,13 @@ export type Keyword =
    */
   | { readonly kind: 'protection'; readonly from: 'colorOfChoice' }
   /**
+   * "Another target creature you control gains protection from colorless or from the color of your choice until end of turn" (CR 702.16a, 105.2c, 608.2d; Giver of Runes):
+   * as `colorOfChoice`, with a sixth option, colorless. Only a `grantKeyword` effect may carry it.
+   */
+  | { readonly kind: 'protection'; readonly from: 'colorlessOrColorOfChoice' }
+  /** What the colorless option of `colorlessOrColorOfChoice` becomes once applied (CR 105.2c): protection from every source with no color. Never written in a card. */
+  | { readonly kind: 'protection'; readonly from: 'colorless' }
+  /**
    * "Another target creature you control gains protection from the card type of your choice until end of turn" (CR 702.16a, 608.2d, D-514): as `colorOfChoice`, but the
    * controller chooses one of the nine card types (`CARD_TYPES`) as the effect resolves, with a `chooseOption` decision (purpose `protectionCardType`), and the permanents the
    * grant affects gain protection from that card type. Only a `grantKeyword` effect may carry it.
