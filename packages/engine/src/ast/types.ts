@@ -1670,6 +1670,10 @@ export interface ObjectFilter {
    */
   readonly enteredUnderYourControl?: true;
   /**
+   * "~ or a creature it's paired with" (Donna Noble; CR 702.95b): the permanent is the source of the ability or the creature paired with it now. Not in a static ability.
+   */
+  readonly selfOrPaired?: true;
+  /**
    * "Destroy target creature that was dealt damage this turn", "~ costs {3} less to cast if it targets a creature that was dealt damage this turn" (Bitter Downfall, CR 120.3, 400.7): the
    * permanent has been dealt damage this turn (any source, any kind, damage that was prevented excluded) and is still the same object. Read from the turn log where the filter is matched
    * against the game (a target slot, an `each` selector, a `spellTargets` condition); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.

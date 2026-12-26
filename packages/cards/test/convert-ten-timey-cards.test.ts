@@ -26,6 +26,7 @@ const OUT = real('Out of Time');
 const MOMENT = real('The Moment');
 const NANO = real('Nanogene Conversion');
 const FLESH = real('Flesh Duplicate');
+const DONNA = real('Donna Noble');
 
 const BEARS = 'Grizzly Bears';
 const LIBRARY = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -41,7 +42,7 @@ const nameOf = (g: Game, label: string) =>
   g.view(0).battlefield.find((o) => o.id === g.id(label))?.name;
 
 test('the cards are valid', () => {
-  for (const card of [RUN, OUT, MOMENT, NANO, FLESH]) expect(validateCard(card)).toEqual([]);
+  for (const card of [RUN, OUT, MOMENT, NANO, FLESH, DONNA]) expect(validateCard(card)).toEqual([]);
 });
 
 describe('Run for Your Life', () => {
@@ -223,5 +224,40 @@ describe('Flesh Duplicate', () => {
     g.expect.counters(FLESH.name, { time: 3 });
     g.advanceTo('precombatMain', { turn: 12 });
     expect(g.find({ name: BEARS, zone: 'battlefield' })).toHaveLength(1);
+  });
+});
+
+describe('Donna Noble', () => {
+  const start = () =>
+    table(DONNA)
+      .seat(0)
+      .hand(BEARS, 'Lightning Bolt', 'Lightning Bolt')
+      .battlefield(DONNA.name, { label: 'donna' })
+      .battlefield('Forest', { count: 2 })
+      .battlefield('Mountain', { count: 2 })
+      .library(...LIBRARY)
+      .seat(1)
+      .battlefield(BEARS, { label: 'theirs' })
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('damage to the paired creature is passed on to the chosen opponent, and not for a stranger', () => {
+    const g = start();
+    g.act(0).cast(BEARS, { pay: true });
+    g.passAll();
+    g.act(0).choosePermanents({ name: BEARS, seat: 0 });
+    g.expect.paired('donna', { name: BEARS, seat: 0 });
+    g.act(0).cast('Lightning Bolt[0]', { targets: ['theirs'], pay: true });
+    g.passAll();
+    g.expect.life(2, 40);
+    g.act(0).cast('Lightning Bolt[0]', { targets: ['donna'], pay: true });
+    g.passAll();
+    g.act(0).chooseTargets({ player: 2 });
+    g.passAll();
+    g.expect.life(2, 37);
+    g.expect.invariants();
   });
 });

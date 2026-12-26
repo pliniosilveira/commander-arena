@@ -686,6 +686,8 @@ export interface IrFilter {
   readonly notEnteredThisTurn?: true;
   /** "that entered the battlefield under your control this turn" (Shaile, CR 400.7): with `enteredThisTurn`, it came in under the ability's controller (the engine's `enteredUnderYourControl`). */
   readonly enteredUnderYourControl?: true;
+  /** "~ or a creature it's paired with" (Donna Noble, CR 702.95b): the engine's `selfOrPaired`. */
+  readonly selfOrPaired?: true;
   /** "that was dealt damage this turn" (Bitter Downfall, CR 120.3): the permanent has been dealt damage this turn (the engine's `dealtDamageThisTurn`). */
   readonly dealtDamageThisTurn?: true;
   /** "a creature dealt damage by ~ this turn" (Vampiric Dragon, CR 120.3): the permanent was dealt damage this turn by the source of the ability (the engine's `dealtDamageBySourceThisTurn`). */

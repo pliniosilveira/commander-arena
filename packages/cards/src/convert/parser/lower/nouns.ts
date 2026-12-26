@@ -211,6 +211,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:enteredThisTurn',
   'selector:notEnteredThisTurn',
   'selector:enteredUnderYourControl',
+  'selector:selfOrPaired',
   'selector:dealtDamageThisTurn',
   'selector:dealtDamageBySourceThisTurn',
   'selector:dealtDamageThisTurnBy',
@@ -609,6 +610,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:enteredThisTurn');
     if (filter.enteredUnderYourControl === true) parts.push('selector:enteredUnderYourControl');
+  }
+  // Donna Noble: "~ or a creature it's paired with" (CR 702.95b).
+  if (filter.selfOrPaired === true) {
+    if (inner) return bad([]);
+    parts.push('selector:selfOrPaired');
   }
   // Let the Galaxy Burn: "that didn't enter this turn" (CR 400.7), read where the filter is matched against the game.
   if (filter.notEnteredThisTurn === true) {
@@ -1097,6 +1103,7 @@ function lowerFilterAt(
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
     ...(filter.notEnteredThisTurn === true ? { notEnteredThisTurn: true as const } : {}),
     ...(filter.enteredUnderYourControl === true ? { enteredUnderYourControl: true as const } : {}),
+    ...(filter.selfOrPaired === true ? { selfOrPaired: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
     ...(filter.dealtDamageBySourceThisTurn === true
       ? { dealtDamageBySourceThisTurn: true as const }

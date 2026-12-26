@@ -2219,6 +2219,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'notEnteredThisTurn',
     // Shaile: "each creature that entered the battlefield under your control this turn" (`ObjectFilter.enteredUnderYourControl`).
     'enteredUnderYourControl',
+    // Donna Noble: "~ or a creature it's paired with" (`ObjectFilter.selfOrPaired`).
+    'selfOrPaired',
     // Bitter Downfall: "a creature that was dealt damage this turn" (`ObjectFilter.dealtDamageThisTurn`).
     'dealtDamageThisTurn',
     // Vampiric Dragon: "a creature dealt damage by this creature this turn dies" (`ObjectFilter.dealtDamageBySourceThisTurn`).
@@ -4585,6 +4587,8 @@ export const SELECTOR_KINDS = [
   'notEnteredThisTurn',
   /** "That entered the battlefield under your control this turn" (CR 400.7, Shaile): the engine's `ObjectFilter.enteredUnderYourControl`. */
   'enteredUnderYourControl',
+  /** "~ or a creature it's paired with" (CR 702.95b, Donna Noble): the engine's `ObjectFilter.selfOrPaired`. */
+  'selfOrPaired',
   /** "A creature that was dealt damage this turn" (CR 120.3, Bitter Downfall): the engine's `ObjectFilter.dealtDamageThisTurn`. */
   'dealtDamageThisTurn',
   /** "A creature dealt damage by this creature this turn" (CR 120.3, Vampiric Dragon): the engine's `ObjectFilter.dealtDamageBySourceThisTurn`. */
