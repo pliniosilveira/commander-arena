@@ -62,7 +62,13 @@ import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
 import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
-import { attachInstructions, runAttachNow } from './attach-as-choose';
+import {
+  asksAsAttached,
+  attachInstructions,
+  keepAttachedChoice,
+  runAttachNow,
+  withAttachQuestions,
+} from './attach-as-choose';
 import { couldHost, runChooseAttach } from './attach-choice';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAsAuraEntries, withAuraEntries } from './aura-entry';
@@ -505,7 +511,7 @@ export function runInstruction(
       front: [],
       needs: {
         kind: 'chooseOption',
-        seat: res.controller,
+        seat: instruction.seat ?? res.controller,
         purpose: 'resolvingColor',
         options: COLORS,
         source: res.object,
@@ -739,7 +745,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseMove') return runChooseMove(state, res, instruction);
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseAttach') return runChooseAttach(state, res, instruction);
-  if (instruction.kind === 'attachNow') return runAttachNow(state, res, instruction);
+  if (instruction.kind === 'attachNow') return runAttachNow(state, instruction);
   if (instruction.kind === 'turnUpAttach') return runTurnUpAttach(state, res, instruction);
   if (instruction.kind === 'turnUpCopy') return runTurnUpCopy(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
@@ -1178,6 +1184,13 @@ export function runInstruction(
       instruction.attachTo !== undefined && result.newObject !== null
         ? attachEntered(asCreature, result.newObject, instruction.attachTo)
         : { state: asCreature, events: [] as GameEvent[] };
+    // CR 607.2d (Psychic Paper): what it chose as it became attached is kept by the permanent it became, when it did become attached.
+    const attachedState =
+      instruction.asAttached !== undefined &&
+      result.newObject !== null &&
+      attached.events.some((e) => e.kind === 'attached')
+        ? keepAttachedChoice(attached.state, result.newObject, instruction.asAttached)
+        : attached.state;
     // CR 603.6a (D-272): the cards of a `together` run enter as one event, which `findTriggers` reads from this mark.
     const moveEvents = [
       ...(instruction.together === true
@@ -1195,8 +1208,8 @@ export function runInstruction(
       destroyer !== undefined &&
       moveEvents.some((e) => e.kind === 'died' && e.object === subject.id);
     const destroyLogged = destroyed
-      ? logDestroyed(attached.state, state, subject.id, destroyer)
-      : attached.state;
+      ? logDestroyed(attachedState, state, subject.id, destroyer)
+      : attachedState;
     // The move carries who destroyed, for "whenever a spell or ability an opponent controls destroys ..." (`destroyedByEffect`).
     const announced = destroyed
       ? moveEvents.map((e) =>
@@ -2910,22 +2923,27 @@ function runEffect(
         // also when the object is gone (`rules/aura-entry.ts`).
         return moving(
           state,
-          moves.flatMap((m): Instruction[] => {
-            if (m.kind !== 'move') return [m];
-            const card = state.objects[m.object];
-            if (card === undefined) return [m];
-            const how = entryAttachment(
-              state,
-              card,
-              hostObject,
-              m.controller === 'owner' ? card.owner : res.controller,
-            );
-            return how === 'stay'
-              ? []
-              : how === 'attach' && host !== undefined
-                ? [{ ...m, attachTo: host }]
-                : [m];
-          }),
+          // CR 614.12a (Psychic Paper): a card that chooses as it becomes attached is asked before it enters.
+          withAttachQuestions(
+            state,
+            moves.flatMap((m): Instruction[] => {
+              if (m.kind !== 'move') return [m];
+              const card = state.objects[m.object];
+              if (card === undefined) return [m];
+              const how = entryAttachment(
+                state,
+                card,
+                hostObject,
+                m.controller === 'owner' ? card.owner : res.controller,
+              );
+              return how === 'stay'
+                ? []
+                : how === 'attach' && host !== undefined
+                  ? [{ ...m, attachTo: host }]
+                  : [m];
+            }),
+            res.controller,
+          ),
         );
       }
       // Harold and Bob (CR 303.4f, 613.1d, 613.1f): "It's an Aura enchantment with enchant Forest you control and ...": each card enters as an Aura, choosing what it enchants by the
@@ -7913,9 +7931,9 @@ function runEffect(
       const hostId = resolveObjects(state, effect.to, ctx, targets)[0];
       if (hostId === undefined) return done(state);
       const toAttach = resolveObjects(state, effect.object, ctx, targets);
-      // CR 614.12, 614.12a (Sanctuary Blade): "As this Equipment becomes attached to a creature, choose a color": the controller chooses before it is attached.
+      // CR 614.12, 614.12a (Sanctuary Blade, Psychic Paper): "As this Equipment becomes attached to a creature, choose ...": the controller chooses before it is attached.
       const asking = attachInstructions(state, toAttach, hostId);
-      if (asking.some((i) => i.kind === 'chooseColor')) return done(state, [], asking);
+      if (asksAsAttached(asking)) return done(state, [], asking);
       let attached = 0;
       for (const id of toAttach) {
         const r = attachObject(next, id, hostId);

@@ -5,6 +5,7 @@
 import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { GameState, Instruction } from '../state/types';
+import { withAttachAnswer } from './attach-answers';
 import { chosenFromOption } from './chosen';
 import { continueResolution, type ResolveOutcome } from './stack';
 
@@ -33,6 +34,14 @@ export function answerResolutionCardName(state: GameState, option: string): Reso
     purpose: d.purpose,
     option,
   };
+  // Psychic Paper: the name of the choice an Equipment makes as it becomes attached goes on the instruction that attaches it, not to the rest of the resolution.
+  if (head.forAttach !== undefined) {
+    const queue = withAttachAnswer(res.queue.slice(1), head.forAttach, { cardName: option });
+    return continueResolution(
+      { ...state, pending: null, resolution: { ...res, queue: [updated, ...queue] } },
+      [event],
+    );
+  }
   const source = state.objects[res.source];
   const remembered =
     head.remember === true && source?.zone === 'battlefield'

@@ -74,9 +74,15 @@ export function entersChoice(abilities: readonly Ability[]): ChoiceKind | null {
   return hasReadAhead(abilities) ? 'option' : null;
 }
 
-/** Whether these abilities choose a color as the permanent becomes attached (`asAttachedChoose`, Sanctuary Blade, CR 607.2d): the color it keeps as `GameObject.chosen.color`. */
-export function choosesColorWhenAttached(abilities: readonly Ability[]): boolean {
-  return replacementsOf(abilities).some((r) => r.kind === 'asAttachedChoose');
+/**
+ * What these abilities choose as the permanent becomes attached (`asAttachedChoose`, CR 607.2d), or null: a color it keeps as `GameObject.chosen.color` (Sanctuary Blade), or a
+ * card name and creature type it keeps as `chosen.cardName` and `.creatureType` (Psychic Paper).
+ */
+export function attachedChoiceKinds(abilities: readonly Ability[]): readonly ChoiceKind[] {
+  return replacementsOf(abilities).flatMap((r): ChoiceKind[] => {
+    if (r.kind !== 'asAttachedChoose') return [];
+    return r.what === 'color' ? ['color'] : ['cardName', 'creatureType'];
+  });
 }
 
 /** Whether `node`, or anything inside it, is a `choosePlayer` that the permanent keeps (`remember`, Triarch Stalker). */

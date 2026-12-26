@@ -21,7 +21,7 @@ import {
 import { derive } from './rules/derive';
 import { effectsOn } from './rules/derive-layers';
 import {
-  choosesColorWhenAttached,
+  attachedChoiceKinds,
   entersChoice,
   entersOptions,
   remembersChosenPlayer,
@@ -516,8 +516,8 @@ export function checkInvariants(state: GameState): string[] {
       const kinds = new Set(abilityLists.map(entersChoice));
       // CR 607.2d (Triarch Stalker): "choose an opponent" in a triggered ability, kept by the permanent, is a chosen player too.
       if (abilityLists.some(remembersChosenPlayer)) kinds.add('player');
-      // CR 607.2d (Sanctuary Blade): an Equipment that chooses a color as it becomes attached keeps it.
-      if (abilityLists.some(choosesColorWhenAttached)) kinds.add('color');
+      // CR 607.2d (Sanctuary Blade, Psychic Paper): an Equipment keeps what it chooses as it becomes attached.
+      for (const kind of abilityLists.flatMap(attachedChoiceKinds)) kinds.add(kind);
       if (obj.zone !== 'battlefield' && obj.zone !== 'phased' && obj.emblem !== true) {
         problems.push(`${id} has a choice but is not on the battlefield`);
       }

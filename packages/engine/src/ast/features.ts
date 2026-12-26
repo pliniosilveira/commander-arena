@@ -3334,6 +3334,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'giveTypesToCardsOffBattlefield',
     // "Permanent spells you control are enchantments in addition to their other types." (CR 613.1d, 205.1b).
     'giveTypesToPermanentSpells',
+    // "... its name and creature type are the last chosen name and creature type." (Psychic Paper, CR 612.8, 613.1d).
+    'nameAndTypeAsChosen',
     'grantEncoreToGraveyardCards',
     // "Each creature card in your graveyard that's a Cleric ... has unearth {1}{B}" (CR 702.84a).
     'grantUnearthToGraveyardCards',
@@ -5844,6 +5846,8 @@ export const STATIC_KINDS = [
   'giveTypesToCardsOffBattlefield',
   /** "Nonland permanents you control and permanent spells you control are enchantments in addition to their other types" (CR 613.1d, 205.1b, Secret Arcade): the engine's `giveTypesToPermanentSpells`. */
   'giveTypesToPermanentSpells',
+  /** "Its name and creature type are the last chosen name and creature type" (CR 612.8, 613.1d, 607.2d, Psychic Paper): the engine's `nameAndTypeAsChosen`. */
+  'nameAndTypeAsChosen',
   /** "Each Sliver creature card in your graveyard has encore {X}, where X is its mana value" (CR 702.141a): the engine's `grantEncoreToGraveyardCards`. */
   'grantEncoreToGraveyardCards',
   /** "Each creature card in your graveyard that's a Cleric has unearth {1}{B}" (CR 702.84a): the engine's `grantUnearthToGraveyardCards`. */

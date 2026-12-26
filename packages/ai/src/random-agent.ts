@@ -242,7 +242,14 @@ export function createRandomHandlers(draw: (n: number) => number): DecisionHandl
     orderTriggers: (d) => ({ kind: 'orderTriggers', order: shuffled(d.triggers.length, draw) }),
     confirmOptional: (d) => pick(preferredActions(d), draw),
     // CR 614.12a: any creature type or color, from the options the engine lists.
-    chooseOption: (d) => ({ kind: 'chooseOption', option: pick(d.options, draw) }),
+    // CR 201.2, 201.4: a card name is typed; with no suggestion the name of the permanent that asks is one, as the legal actions offer.
+    chooseOption: (d) => ({
+      kind: 'chooseOption',
+      option:
+        d.options.length === 0 && (d.purpose === 'cardName' || d.purpose === 'resolvingCardName')
+          ? d.sourceName
+          : pick(d.options, draw),
+    }),
     // CR 107.3a (D-103): any value from 0 to the most the engine says it could pay.
     chooseX: (d) => ({
       kind: 'chooseX',

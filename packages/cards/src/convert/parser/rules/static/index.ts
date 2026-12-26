@@ -34,6 +34,7 @@ import { STATIC_CAST_FROM_HAND_FREE, STATIC_CAST_ONCE_EACH_TURN } from './cast-o
 import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
 import { CHOSEN_COLOR_COST_STATIC_RULES } from './chosen-color-cost';
+import { CHOSEN_NAME_AND_TYPE_STATIC_RULES } from './chosen-name-and-type';
 import { COMMANDER_COST_STATIC_RULES } from './commander-cost';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
 import { CONSPIRE_SPELL_GRANT_STATIC_RULES } from './conspire-spell-grant';
@@ -208,6 +209,7 @@ export const STATIC_RULES = [
   ...GROUP_CONDITIONAL_ALSO_STATIC_RULES,
   // Legends' Legacy deck (issue 165, Tenza, Godo's Maul): "Equipped creature gets +1/+1. As long as it's legendary, it gets an additional +2/+2. ...", before `static.attached`, which reads its first sentence.
   ...LEGENDS_LEGACY_STATIC_RULES,
+  ...CHOSEN_NAME_AND_TYPE_STATIC_RULES,
   ...ANGEL_PLANESWALKER_GRANT_RULES,
   // Treeshaker Chimera: "All creatures able to block ~ do so.", whose first words are those of `static.permanents`.
   ...LURE_STATIC_RULES,

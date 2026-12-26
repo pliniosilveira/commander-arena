@@ -10,13 +10,14 @@
  */
 
 import { overloadedText } from '../ast/overload';
-import { isPermanentType, type PartyType } from '../characteristics';
+import { COLORS, isPermanentType, type PartyType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { getObject, getSeat, patchObject } from '../state/ops';
 import type { ChosenValues, GameState, Instruction, ResolutionContext } from '../state/types';
 import { recordActionTaken, recordResolution } from './action-taken';
 import { attachEntered, attachEnteredToPlayer, auraTargetSpec, ENCHANT_TARGET_ID } from './attach';
+import { withAttachAnswer } from './attach-answers';
 import { awakenCountersOf, awakenEffect } from './awaken';
 import { runCascade } from './cascade';
 import { runCastCard } from './cast-card';
@@ -2301,6 +2302,16 @@ export function answerResolutionColor(state: GameState, option: string): Resolve
     purpose: d.purpose,
     option,
   };
+  if (head.forAttach !== undefined) {
+    // Sanctuary Blade: the color goes on the instruction that attaches the Equipment.
+    const color = COLORS.find((c) => c === option);
+    if (color === undefined) return null;
+    const queue = withAttachAnswer(res.queue.slice(1), head.forAttach, { color });
+    return continueResolution(
+      { ...state, pending: null, resolution: { ...res, queue: [updated, ...queue] } },
+      [event],
+    );
+  }
   return continueResolution(
     {
       ...state,
@@ -2440,6 +2451,14 @@ export function answerResolutionCreatureType(
     purpose: d.purpose,
     option,
   };
+  if (head.forAttach !== undefined) {
+    // Psychic Paper: the creature type goes on the instruction that attaches the Equipment.
+    const queue = withAttachAnswer(res.queue.slice(1), head.forAttach, { creatureType: option });
+    return continueResolution(
+      { ...state, pending: null, resolution: { ...res, queue: [updated, ...queue] } },
+      [event],
+    );
+  }
   return continueResolution(
     {
       ...state,
