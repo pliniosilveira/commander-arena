@@ -372,29 +372,25 @@ export const EFFECT_DESTROY_PER_PLAYER = defineRule<Clauses>({
     'for each player, destroy up to one target creature',
     'for each player, destroy up to two target creatures that player controls',
     'for each player, destroy up to one target creature you control',
+    'for each player, destroy up to one target artifact or enchantment that player controls',
   ],
   parse: (ctx, pos) => {
     const id = 'effect.destroy-per-player';
-    const head = literal('for each player, destroy up to one target ')(ctx, pos);
+    const head = literal('for each player, destroy up to one target creature')(ctx, pos);
     if (!head.ok) return head;
-    const phrase = satisfy(
-      map(permanentPhrase(false, 'all'), withoutZone),
-      (filter: IrFilter) => filter.controller === undefined,
-    )(ctx, head.pos);
-    if (!phrase.ok) return phrase;
-    const that = pattern(new RegExp(` that player controls${BOUNDARY}`, 'iu'))(ctx, phrase.pos);
+    const that = pattern(new RegExp(` that player controls${BOUNDARY}`, 'iu'))(ctx, head.pos);
     if (!that.ok) return that;
     const span = { start: pos, end: that.pos };
     const noun: IrNoun = {
       kind: 'noun',
       det: 'target',
-      filter: { ...phrase.value, zone: 'battlefield' },
+      filter: { raw: 'creature', types: ['creature'], zone: 'battlefield' },
       anyNumber: true,
       differentControllers: true,
       upTo: false,
       plural: false,
       other: false,
-      span: { start: head.pos, end: that.pos },
+      span: { start: pos + 'for each player, destroy up to one '.length, end: that.pos },
       rule: id,
     };
     return {

@@ -85,8 +85,9 @@ export const EFFECT_RETURN_CYBERMAN = rule(
   'returnCyberman',
   map(
     sequence(
-      pattern(/return /i),
-      family<IrNoun>('noun'),
+      // The words that follow are looked at first, so that no other "return ..." is read as this one.
+      pattern(/return (?=it to the battlefield under your control face down and tapped)/i),
+      family<IrNoun>('noun', { only: ['noun.it'] }),
       pattern(/ to the battlefield under your control face down and tapped/i),
       pattern(ONE),
     ),
