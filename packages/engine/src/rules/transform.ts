@@ -14,7 +14,7 @@ import { hasDayNightKeyword } from './day-night';
 import { transformedFace, turnedOverPatch } from './layouts';
 import { resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
-import { transformCopyInstructions } from './transform-copy';
+import { transformCopyInstructions, transformEmblems } from './transform-copy';
 
 /** Runs a `transform` effect for the permanents its selector names right now. */
 export function runTransform(
@@ -69,6 +69,9 @@ export function runTransform(
     events.push({ kind: 'transformed', object: id });
     transformed += 1;
     copies.push(...transformCopyInstructions(next, id, face));
+    const emblems = transformEmblems(next, id, face);
+    next = emblems.state;
+    events.push(...emblems.events);
   }
   return { ...done(next, events, copies), performed: transformed };
 }

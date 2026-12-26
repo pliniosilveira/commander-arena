@@ -35,6 +35,8 @@ export function castIsLocked(
   state: GameState,
   seat: SeatId,
   spellTypes?: readonly CardType[],
+  /** Whether the spell would be cast from somewhere other than the player's own hand (CR 601.2a). */
+  outsideOwnHand = false,
 ): boolean {
   return state.continuousEffects.some((effect) => {
     const change = effect.change;
@@ -43,6 +45,8 @@ export function castIsLocked(
     }
     // CR 101.2 (Single Combat, Ranger-Captain of Eos): an effect that names card types stops only a spell with one of them (or with none of them: "noncreature"), and nothing
     // when the spell is not known.
+    // CR 101.2 (Avatar's Wrath): only what is cast from outside the hand.
+    if (change.fromOutsideOwnHand === true) return outsideOwnHand;
     const { spellTypes: stopped, notOfTypes: spared } = change;
     if (stopped === undefined && spared === undefined) return true;
     if (spellTypes === undefined) return false;
@@ -87,6 +91,7 @@ export function runPlayerCantCast(
       kind: 'playerCantCastSpells',
       ...(node.spellTypes === undefined ? {} : { spellTypes: node.spellTypes }),
       ...(node.notOfTypes === undefined ? {} : { notOfTypes: node.notOfTypes }),
+      ...(node.fromOutsideOwnHand === true ? { fromOutsideOwnHand: true as const } : {}),
     },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });

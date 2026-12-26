@@ -15,6 +15,7 @@
  * - Tapping permanents (D-149) is chosen when the ordinary cast cannot be paid.
  * - Blitz (CR 702.152a) is chosen like a dash that only pays off when it can attack: in the first main phase, with no untapped opposing creature to block and
  *   power to spend (the creature is sacrificed at the end step, drawing a card); never merely because the ordinary cast cannot be paid (it costs a card too).
+ * - Warp (CR 702.185a) is chosen when the ordinary cast cannot be paid: its effects happen now and the card is cast again in a later turn.
  * - Dash is chosen when the ordinary cast cannot be paid, or in the first main phase when the opponent has
  *   no untapped creature to block and the creature has power to spend: it attacks at once and is back in
  *   the hand at the end of the turn, out of the way of sorcery-speed removal.
@@ -123,6 +124,8 @@ export function chooseNamedAlternative(
   if (offered.has('prowl')) return 'prowl';
   if (offered.has('overload') && wantsOverload(view, card, ordinary)) return 'overload';
   if (offered.has('dash') && wantsDash(view, card, ordinary)) return 'dash';
+  // CR 702.185a (Warp): the permanent leaves at the end step but the card can be cast again later, so it is chosen only when the ordinary cast cannot be paid.
+  if (offered.has('warp') && !ordinary) return 'warp';
   if (offered.has('blitz') && wantsBlitz(view, card)) return 'blitz';
   if (offered.has('evoke') && wantsEvoke(view, card, ordinary)) return 'evoke';
   if (offered.has('bestow') && wantsBestow(view, ordinary)) return 'bestow';

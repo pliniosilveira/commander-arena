@@ -5,6 +5,7 @@
  */
 import { fail, pattern } from '../../combinators';
 import type { IrAbility, IrBasePt, IrClause, IrCounterSpec, IrTypeList } from '../../ir/types';
+import { EMBLEM_ABILITY } from '../effect/planeswalker';
 import { CREATURE_TYPES } from '../noun/creature-types';
 import { defineRule } from '../registry';
 import { replacement } from './shared';
@@ -89,4 +90,44 @@ export const REPLACEMENT_AS_TRANSFORMS_COPY_LINKED = defineRule<IrAbility>({
   },
 });
 
-export const TRANSFORM_COPY_REPLACEMENT_RULES = [REPLACEMENT_AS_TRANSFORMS_COPY_LINKED];
+/**
+ * `replacement.as-transforms-emblem`: "As ~ transforms into ~, you get an emblem with "..."" (the "Super Nova" of Sephiroth, One-Winged Angel; CR 701.27, 114.1): the engine's
+ * `asTransformsEmblem`, with the one ability in the quotes. Not read: another player, two quotes, a second sentence.
+ */
+export const REPLACEMENT_AS_TRANSFORMS_EMBLEM = defineRule<IrAbility>({
+  id: 'replacement.as-transforms-emblem',
+  family: 'replacement',
+  leading: ['as'],
+  cites: ['CR 701.27 (Transform)', 'CR 114.1 (Emblems)', 'CR 114.2 (Emblems)'],
+  examples: [
+    'As ~ transforms into ~, you get an emblem with "Whenever a creature dies, target opponent loses 1 life and you gain 1 life."',
+  ],
+  rejects: [
+    'As ~ transforms into ~, you get an emblem',
+    'As ~ transforms into ~, target opponent gets an emblem with "Creatures you control get +1/+1."',
+    'As ~ transforms, you get an emblem with "Creatures you control get +1/+1."',
+    'When ~ transforms into ~, you get an emblem with "Creatures you control get +1/+1."',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.as-transforms-emblem';
+    const lead = pattern(/[Aa]s ~ transforms into ~, you get an emblem with /u)(ctx, pos);
+    if (!lead.ok) return lead;
+    const quoted = EMBLEM_ABILITY(ctx, lead.pos);
+    if (!quoted.ok) return quoted;
+    const span = { start: pos, end: quoted.pos };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'asTransformsEmblem',
+      args: { emblem: quoted.value },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: quoted.pos };
+  },
+});
+
+export const TRANSFORM_COPY_REPLACEMENT_RULES = [
+  REPLACEMENT_AS_TRANSFORMS_COPY_LINKED,
+  REPLACEMENT_AS_TRANSFORMS_EMBLEM,
+];

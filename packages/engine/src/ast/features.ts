@@ -1804,6 +1804,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'asTurnedFaceUpAttach',
     // CR 701.27, 712.18 (Ludevic, Necrogenius): "As this creature transforms into ..., it becomes a copy of a creature card exiled with it, except ...".
     'asTransforms',
+    // Sephiroth, One-Winged Angel: "As this creature transforms into ..., you get an emblem with ...".
+    'asTransformsEmblem',
     'asEntersChoose',
     // CR 614.12a (Sanctuary Blade): "As this Equipment becomes attached to a creature, choose a color".
     'asAttachedChoose',
@@ -3700,6 +3702,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'overload',
     'evoke',
     'dash',
+    'warp',
     'bestow',
     // CR 702.140: Mutate.
     'mutate',
@@ -3777,6 +3780,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'prowess',
   // D-110: read straight from the abilities `derive` leaves (not an expansion), so a grant works.
   'infect',
+  // Skrelv: "gains toxic 1"; read straight from the derived abilities by the damage (CR 702.164c).
+  'toxic',
   'wither',
   // D-120: read straight from the derived abilities by the blocker check.
   'skulk',
@@ -6312,6 +6317,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'overload',
   'evoke',
   'dash',
+  'warp',
   'bestow',
   'mutate',
   'spectacle',
@@ -6323,6 +6329,8 @@ export const CAST_ALTERNATIVE_KINDS = [
   'madness',
   'miracle',
   'foretell',
+  // Airbend (CR 701.65a): {2} rather than the mana cost, of a card the permission of `mayPlay.airbend` names.
+  'airbend',
   'morph',
   'disguise',
   'tapPermanents',
@@ -7345,6 +7353,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asTurnedFaceUp: true,
   asTurnedFaceUpAttach: true,
   asTransforms: true,
+  asTransformsEmblem: true,
   asEntersChoose: true,
   asAttachedChoose: true,
   asEntersRemoveCounters: true,

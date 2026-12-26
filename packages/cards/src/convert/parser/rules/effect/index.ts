@@ -39,6 +39,7 @@ import { AHOY_G3_EFFECT_RULES } from './ahoy-g3';
 import { AHOY_G7_EFFECT_RULES } from './ahoy-g7';
 import { AHOY_G8_EFFECT_RULES } from './ahoy-g8';
 import { AHOY_G10_EFFECT_RULES } from './ahoy-g10';
+import { AIRBEND_EFFECT_RULES } from './airbend';
 import { ALEXANDER_EFFECT_RULES } from './alexander';
 import { ALL_CREATURE_TYPES_RULES } from './all-creature-types';
 import { ANGEL_EFFECT_RULES, UNTIL_SOURCE_LEAVES } from './angels';
@@ -104,6 +105,7 @@ import { CHOOSE_PER_OPPONENT_EFFECT_RULES } from './choose-per-opponent';
 import { CHOOSE_PER_OPPONENT_COPY_EFFECT_RULES } from './choose-per-opponent-copy';
 import { CHOOSE_PER_OPPONENT_DAMAGE_EFFECT_RULES } from './choose-per-opponent-damage';
 import { CHOSEN_COLOR_MANA_EFFECT_RULES } from './chosen-color-mana';
+import { CHOSEN_COLOR_SHIELD_EFFECT_RULES } from './chosen-color-shield';
 import { CLASH_DEFENDING_EFFECT_RULES } from './clash-defending';
 import { CLOAK_EFFECT_RULES } from './cloak';
 import { COIN_COUNT_EFFECT_RULES } from './coin-counts';
@@ -2955,6 +2957,7 @@ export const EFFECT_RULES = [
   // Dance of the Elements deck: "You may play target Elemental card from your graveyard without paying its mana cost".
   ...GRAVECAST_EFFECT_RULES,
   ...GRAVEYARD_CAST_EFFECT_RULES,
+  ...AIRBEND_EFFECT_RULES,
   ...CANT_GAIN_LIFE_EFFECT_RULES,
   ...PLOTTED_EFFECT_RULES,
   ...ANIMATE_FOR_GOOD_EFFECT_RULES,
@@ -3254,6 +3257,7 @@ export const EFFECT_RULES = [
   ...HAVE_DAMAGE_EFFECT_RULES,
   // Feather deck, group 1 (issue 27, D-451, D-457): protection for the turn (before `effect.gain-keyword`, which refuses it) and "Until end of turn, double target creature's power and it gains first strike.".
   ...FEATHER_G1_EFFECT_RULES,
+  ...CHOSEN_COLOR_SHIELD_EFFECT_RULES,
   // D-303: "Reveal the top five cards of your library. An opponent separates those cards into two piles. ..." (three sentences kept together).
   ...PILES_EFFECT_RULES,
   ...SEARCH_REPEAT_EFFECT_RULES,

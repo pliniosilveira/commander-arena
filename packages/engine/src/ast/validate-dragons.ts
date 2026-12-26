@@ -175,6 +175,21 @@ export function checkDragonsEffect(
       }
       return true;
     case 'mayPlay':
+      // CR 701.65a (Airbend): each card's owner may cast it for {2}, for as long as it stays exiled.
+      if (
+        e.airbend !== undefined &&
+        (e.airbend !== true ||
+          e.castOnly !== true ||
+          e.byOwner !== true ||
+          e.lasts !== 'whileExiled' ||
+          e.free !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.airbend`,
+          'an airbend permission is its owner casting the card for as long as it is exiled',
+        );
+      }
       // D-151: "you may play that card this turn": the cards an earlier effect of the sequence exiled.
       if (kindOf(e.objects) !== 'moved' && kindOf(e.objects) !== 'linkedExile') {
         issue(

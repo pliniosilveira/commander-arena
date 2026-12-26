@@ -12298,6 +12298,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           }
         }
       }
+      if (
+        e.fromOutsideOwnHand !== undefined &&
+        (e.fromOutsideOwnHand !== true || e.spellTypes !== undefined || e.notOfTypes !== undefined)
+      ) {
+        issue(out, `${path}.fromOutsideOwnHand`, 'fromOutsideOwnHand is true, with no card types');
+      }
       if (e.spellTypes !== undefined && e.notOfTypes !== undefined) {
         issue(out, `${path}.notOfTypes`, 'spellTypes and notOfTypes are not written together');
       }

@@ -25,6 +25,41 @@ const BECOME_ARTIFACT_CREATURE: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "If it's not a creature, it becomes a 0/0 Robot artifact creature." (Tezzeret, Cruel Captain): only right after an instruction on one target, which "it" is.
+ */
+const NOT_A_CREATURE_BECOMES_ROBOT: Lowering<IrClause, Effects> = {
+  head: 'becomeRobotIfNotCreature',
+  id: 'lower.not-a-creature-becomes-robot',
+  needs: ['effect:conditional', 'condition:objectMatches', 'effect:setTypes'],
+  lower(clause, ctx) {
+    const [target, ...more] = ctx.targets;
+    if (ctx.lastEffectKind !== 'addCounters' || target === undefined || more.length > 0) {
+      return failure(clause);
+    }
+    const it = { kind: 'target', id: target.id } as const;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'conditional',
+          condition: { kind: 'objectMatches', of: it, filter: { notTypes: ['creature'] } },
+          effect: {
+            kind: 'setTypes',
+            objects: it,
+            types: ['artifact', 'creature'],
+            subtypes: ['Robot'],
+            additive: true,
+            basePt: { power: 0, toughness: 0 },
+            duration: 'permanent',
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 const COUNTERS_ON_BECAME_CREATURE: Lowering<IrClause, Effects> = {
   head: 'countersOnBecameCreature',
   id: 'lower.counters-on-became-creature',
@@ -165,6 +200,7 @@ const EXILE_OPPONENT_TOP_TREASURE_CAST: Lowering<IrClause, Effects> = {
 export const TEN_MOM_LOWERINGS = [
   BECOME_ARTIFACT_CREATURE,
   COUNTERS_ON_BECAME_CREATURE,
+  NOT_A_CREATURE_BECOMES_ROBOT,
   RETURN_WITHIN_TOTAL_POWER,
   COPIES_OF_CHOSEN_ARTIFACT,
   EXILE_OPPONENT_TOP_TREASURE_CAST,

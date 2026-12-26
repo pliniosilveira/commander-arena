@@ -11,10 +11,12 @@ import type { GameEvent } from '../state/events';
 import { definitionOf } from '../state/ops';
 import type { GameState, Instruction } from '../state/types';
 import { copyEffect } from './continuous';
+import { controllerOf } from './control';
 import { counterBonuses } from './counter-bonus';
 import { counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
 import { derive } from './derive';
+import { createEmblem } from './emblem';
 
 type AsTransforms = Extract<Replacement, { kind: 'asTransforms' }>;
 
@@ -70,6 +72,34 @@ export function transformCopyInstructions(
     });
   }
   return out;
+}
+
+/**
+ * The emblems the face `face` of a permanent gives its controller as it turns up (`asTransformsEmblem`, CR 701.27, 114.1, 114.2).
+ */
+export function transformEmblems(
+  state: GameState,
+  object: ObjectId,
+  face: number,
+): { state: GameState; events: readonly GameEvent[] } {
+  const obj = state.objects[object];
+  if (obj === undefined || obj.card === null) return { state, events: [] };
+  const def = definitionOf(state, obj.card);
+  let next = state;
+  const events: GameEvent[] = [];
+  for (const a of def.faces[face]?.abilities ?? []) {
+    if (a.kind !== 'replacement' || a.replacement.kind !== 'asTransformsEmblem') continue;
+    const made = createEmblem(
+      next,
+      controllerOf(next, obj),
+      a.replacement.abilities,
+      a.replacement.text,
+      def.faces[face]?.name,
+    );
+    next = made.state;
+    events.push(...made.events);
+  }
+  return { state: next, events };
 }
 
 /** Puts the copy effect of the chosen card on the permanent, then the counters the replacement names. */

@@ -19,6 +19,10 @@ export const ALTERNATIVE_NAMES: Readonly<Record<NamedAlternative, string>> = {
   overload: 'Overload',
   evoke: 'Evoke',
   dash: 'Dash',
+  // CR 702.185a: exiled at the next end step, then castable again from exile.
+  warp: 'Warp',
+  // CR 701.65a: a card airbent into exile, cast for {2}.
+  airbend: 'Airbend',
   // CR 702.103: cast as an Aura spell that enchants a creature.
   bestow: 'Bestow',
   // CR 702.140a: cast targeting a non-Human creature with the same owner, to merge with it.
@@ -92,6 +96,7 @@ export function alternativeLogWords(kind: NamedAlternative): string {
   if (kind === 'lifeForMana') return 'by paying life rather than mana';
   // CR 118.9: the mana is what a permanent names, which the cast event does not carry.
   if (kind === 'manaGrant') return 'for a granted mana cost';
+  if (kind === 'airbend') return 'from exile for {2}';
   return `for its ${kind} cost`;
 }
 
@@ -120,6 +125,12 @@ const STACK_BADGES: Readonly<Partial<Record<MarkedAlternative, AlternativeBadge>
     title:
       'Cast for its dash cost. It has haste and returns to its owner’s hand at the beginning of the next end step.',
     fact: 'Cast for its dash cost: haste, returns to its owner’s hand at the next end step',
+  },
+  warp: {
+    text: 'warped',
+    title:
+      'Cast for its warp cost. It is exiled at the beginning of the next end step; its owner may cast it from exile on a later turn.',
+    fact: 'Cast for its warp cost: exiled at the next end step, castable again later',
   },
   bestow: {
     text: 'bestowed',

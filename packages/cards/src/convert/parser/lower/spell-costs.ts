@@ -671,6 +671,7 @@ const NAMED_ALTERNATIVES = [
   'overload',
   'evoke',
   'dash',
+  'warp',
   'bestow',
   'mutate',
   'spectacle',

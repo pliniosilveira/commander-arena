@@ -3857,6 +3857,8 @@ export type NamedAlternativeKind =
   | 'overload'
   | 'evoke'
   | 'dash'
+  // CR 702.185a (Warp): the `cost` (mana only, no X) is paid instead of the mana cost of a permanent spell cast from the hand.
+  | 'warp'
   | 'bestow'
   | 'spectacle'
   | 'freerunning'
@@ -3913,6 +3915,8 @@ export type PermanentAlternativeKind =
  *   permanent has haste as long as its dash cost was paid, and a delayed triggered ability created as
  *   the spell resolves returns it to its owner's hand at the beginning of the next end step (the engine
  *   adds both: `GameObject.alt`, `GameState.delayedTriggers`, `rules/derive-alt.ts`).
+ * - `warp` (CR 702.185a): the `cost` is paid instead of the mana cost of a permanent spell cast from the hand (not the command zone). As the spell resolves a delayed triggered ability
+ *   is created that exiles the permanent at the beginning of the next end step; its owner may then cast the card (paying its cost) from exile after that turn has ended, for as long as it stays there.
  * - `bestow` (CR 702.103, not checked against the rules text): the `cost` is paid instead of the mana cost of a creature spell; the spell is an Aura enchantment
  *   spell, not a creature spell, with "enchant creature" (it targets a creature), and if that target is illegal as it resolves it resolves as a creature instead (CR 702.103e). The
  *   permanent is an Aura enchantment, not a creature, only while it is attached, and a bestow permanent that becomes unattached stays as a creature (CR 702.103f). The engine reads
@@ -6493,6 +6497,15 @@ export type Effect =
        * Not with `castOnly`, and not with the commander form.
        */
       readonly duringTurnsAttackedWithToken?: true;
+      /**
+       * "Its owner may cast this card after the current turn has ended" (Warp, CR 702.185a): the permission cannot be used in the turn in which it was made. Only `true`.
+       */
+      readonly afterThisTurn?: true;
+      /**
+       * Airbend (CR 701.65a, 118.9; Avatar's Wrath): the permission is to cast the card for {2} rather than its mana cost, the alternative cost `airbend` and no other way.
+       * With `castOnly`, `byOwner` and `lasts` `whileExiled`.
+       */
+      readonly airbend?: true;
       /** How long the permission lasts. Named `lasts`, not `until`: `exile` has an `until` of another kind, which would make it a discriminant of the union. */
       readonly lasts: PlayUntil;
       /**
@@ -8822,6 +8835,11 @@ export type Effect =
        * the stack) is stopped, so an artifact creature spell is not. Not written with `spellTypes`.
        */
       readonly notOfTypes?: readonly CardType[];
+      /**
+       * "Your opponents can't cast spells from anywhere other than their hands." (Avatar's Wrath; CR 101.2, 601.2a): only a spell the player would cast from somewhere other than
+       * their own hand is stopped. Not written with `spellTypes` or `notOfTypes`.
+       */
+      readonly fromOutsideOwnHand?: true;
     }
   /**
    * "Your opponents can't gain life this turn" (Atarka's Command, CR 119.7, 611.2a): until end of turn the players `player` names (as the effect resolves) can't gain life, by any means
@@ -12502,7 +12520,15 @@ export type Keyword =
    * control, nor of abilities those opponents control from a source of one of these colors (`canBeTargetedBy`). It is a hexproof ability (CR 702.11e): what makes a permanent lose
    * hexproof takes it away too. Only given by an effect for the turn (`grantKeyword`); "from a quality" other than colors is not built.
    */
-  | { readonly kind: 'hexproofFrom'; readonly colors: readonly Color[] }
+  | {
+      readonly kind: 'hexproofFrom';
+      readonly colors: readonly Color[];
+      /**
+       * "... and hexproof from that color" (Skrelv; CR 608.2d): only in a `grantKeyword` effect after a `chooseColor` of the same resolution, whose color is fixed into `colors`
+       * (then empty as written) as the effect is made. With no color chosen nothing is given.
+       */
+      readonly chosenColor?: true;
+    }
   | { readonly kind: 'shroud' }
   | { readonly kind: 'indestructible' }
   | { readonly kind: 'lifelink' }
@@ -12780,6 +12806,13 @@ export type Keyword =
    * a printed keyword or a static `grantKeyword` cannot, since nothing there asks.
    */
   | { readonly kind: 'protection'; readonly from: 'colorOfChoice' }
+  /**
+   * "Another target creature you control gains protection from colorless or from the color of your choice until end of turn" (CR 702.16a, 105.2c, 608.2d; Giver of Runes):
+   * as `colorOfChoice`, with a sixth option, colorless. Only a `grantKeyword` effect may carry it.
+   */
+  | { readonly kind: 'protection'; readonly from: 'colorlessOrColorOfChoice' }
+  /** What the colorless option of `colorlessOrColorOfChoice` becomes once applied (CR 105.2c): protection from every source with no color. Never written in a card. */
+  | { readonly kind: 'protection'; readonly from: 'colorless' }
   /**
    * "Another target creature you control gains protection from the card type of your choice until end of turn" (CR 702.16a, 608.2d, D-514): as `colorOfChoice`, but the
    * controller chooses one of the nine card types (`CARD_TYPES`) as the effect resolves, with a `chooseOption` decision (purpose `protectionCardType`), and the permanents the
@@ -14809,6 +14842,15 @@ export type Replacement =
    * a transforming double-faced card (`validateCard`).
    */
   | {
+      /**
+       * "Super Nova — As this creature transforms into Sephiroth, One-Winged Angel, you get an emblem with "..."" (CR 701.27, 114.1): the controller of the permanent gets the
+       * emblem as that face turns up, not by a trigger; a permanent that enters with that face up did not transform. Only on the back face of a transforming card (`validateCard`).
+       */
+      readonly kind: 'asTransformsEmblem';
+      readonly abilities: readonly Ability[];
+      readonly text: string;
+    }
+  | {
       readonly kind: 'asTransforms';
       readonly cardTypes: readonly CardType[];
       readonly copy: Pick<
@@ -16827,6 +16869,11 @@ export type StaticEffect =
         // anything else does nothing).
         | (Extract<Ability, { readonly kind: 'replacement' }> & {
             readonly replacement: Extract<Replacement, { readonly kind: 'umbraArmor' }>;
+          })
+        // Caduceus, Staff of Hermes (CR 604.1, 613.1f, 615.1): "Equipped creature ... has \"Prevent all damage that would be dealt to this creature.\"": the prevention of its own, given
+        // to an `attached` subject; `staticPreventions` reads it from the abilities the creature has after layer 6.
+        | (Extract<Ability, { readonly kind: 'static' }> & {
+            readonly static: Extract<StaticEffect, { readonly kind: 'preventDamageToThis' }>;
           })
         // Nerd Rage (CR 402.2, 604.1, 613.1f): "Enchanted creature has \"You have no maximum hand size\"": the static ability `noMaximumHandSize`, given to the permanent the Aura or Equipment is attached
         // to (an `attached` subject); its controller has no maximum hand size while it has the ability (`maximumHandSizeOf` reads the abilities the permanent has after layer 6).

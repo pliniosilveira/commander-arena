@@ -38,6 +38,7 @@ export const castAction = (p: Play): Action => ({
   ...(p.alt === undefined ? {} : { alternative: p.alt }),
   ...(p.lifeForMana === true ? { alternative: 'lifeForMana' as const } : {}),
   ...(p.manaGrant === true ? { alternative: 'manaGrant' as const } : {}),
+  ...(p.airbend === true ? { alternative: 'airbend' as const } : {}),
   ...withFace(p.face),
   ...withType(p),
 });

@@ -416,6 +416,8 @@ export function beginCast(
         : {}),
       // CR 118.9: the life paid rather than the mana cost (`nextSpellPayLife`).
       ...(alternative === 'lifeForMana' ? { lifeForMana: true as const } : {}),
+      // CR 701.65a: {2} rather than the mana cost.
+      ...(alternative === 'airbend' ? { airbend: true as const } : {}),
       // CR 118.9, 601.2b (`castOnceEachTurn`): the permanent whose once-a-turn permission gives the alternative cost.
       ...(once === null ? {} : { castOnce: once }),
       // CR 118.9 (Fist of Suns): the mana paid rather than the mana cost (`grantManaAlternative`), kept on the spell.

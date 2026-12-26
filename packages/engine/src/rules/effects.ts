@@ -9139,6 +9139,34 @@ function runEffect(
         const { chosenColor: _chosen, ...fixed } = effect;
         return runContinuous(state, { ...fixed, colors: [color] }, ctx, targets);
       }
+      // Skrelv (CR 608.2d): "hexproof from that color" and "can't be blocked by creatures of that color": the color `chooseColor` chose is fixed into the effect (CR 611.2c).
+      if (
+        effect.kind === 'grantKeyword' &&
+        effect.keyword.kind === 'hexproofFrom' &&
+        effect.keyword.chosenColor === true
+      ) {
+        const color = ctx.sourceChosen?.color;
+        if (color === undefined) return done(state);
+        return runContinuous(
+          state,
+          { ...effect, keyword: { kind: 'hexproofFrom', colors: [color] } },
+          ctx,
+          targets,
+        );
+      }
+      if (
+        effect.kind === 'restrict' &&
+        effect.blockers?.chosenColor === true &&
+        ctx.sourceChosen?.color !== undefined
+      ) {
+        const { chosenColor: _chosen, ...blockers } = effect.blockers;
+        return runContinuous(
+          state,
+          { ...effect, blockers: { ...blockers, colors: [ctx.sourceChosen.color] } },
+          ctx,
+          targets,
+        );
+      }
       // CR 702.16k (Guardian Archon): "gains protection from the chosen player" is protection from the player the source chose secretly, read as the effect resolves.
       if (
         effect.kind === 'grantKeyword' &&

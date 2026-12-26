@@ -107,7 +107,12 @@ export const GRANT_KEYWORD: Lowering<IrClause, Effects> = {
         // D-514 (CR 702.16a, 608.2d): the card type of the controller's choice, asked as the effect resolves, as the color is.
         keyword = {
           kind: 'protection',
-          from: protection.choice === 'cardType' ? 'cardTypeOfChoice' : 'colorOfChoice',
+          from:
+            protection.choice === 'cardType'
+              ? 'cardTypeOfChoice'
+              : protection.choice === 'colorlessOrColor'
+                ? 'colorlessOrColorOfChoice'
+                : 'colorOfChoice',
         };
       } else {
         const colors = protection.colors.map(colorLetter);

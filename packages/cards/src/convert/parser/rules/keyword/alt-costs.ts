@@ -137,6 +137,29 @@ export const KEYWORD_DASH = defineRule<readonly IrKeyword[]>({
 });
 
 /**
+ * `keyword.warp`: "Warp {1}{W}" (CR 702.185a: "You may cast this card from your hand by paying [cost] rather than its mana cost", and "If this spell's warp cost was paid, exile the permanent this spell
+ * becomes at the beginning of the next end step. Its owner may cast this card after the current turn has ended for as long as it remains exiled"). The engine owns the exile and the later cast.
+ * Only a plain mana cost: a warp cost with anything else is not read.
+ */
+export const KEYWORD_WARP = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.warp',
+  family: 'keyword',
+  leading: ['warp'],
+  cites: ['CR 702.185a (Warp)', 'CR 118.9 (Alternative Costs)', 'CR 601.2b (Casting Spells)'],
+  examples: ['Warp {1}{W}', 'Warp {R}', 'Warp {W}', 'warp {2}{B}'],
+  rejects: [
+    'Warp',
+    'Warp {X}{R}',
+    'Warp—{1}{R}, Discard a card.',
+    'Warp {1}{R}.',
+    'Warp {1}{R}, haste',
+    'Warped {1}{R}',
+    'Dash {1}{R}',
+  ],
+  parse: altCostKeyword('keyword.warp', 'warp'),
+});
+
+/**
  * `keyword.bestow`: "Bestow {2}{W}{W}" (CR 702.103a, rules text not available to check: "You may cast this card by paying [cost] rather than its mana cost. If you do, it's an Aura
  * enchantment spell with enchant creature"; it is a creature again when it is not attached). The engine owns all of it: the Aura spell and its target, the creature it
  * becomes when the target is illegal or the permanent is unattached (`rules/derive-alt.ts`, `rules/attach.ts`). Only a plain mana cost, on a creature card
@@ -879,6 +902,7 @@ export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_MORPH_SACRIFICE,
   KEYWORD_MORPH_RETURN,
   KEYWORD_DASH,
+  KEYWORD_WARP,
   KEYWORD_BESTOW,
   KEYWORD_MUTATE,
   KEYWORD_SPECTACLE,

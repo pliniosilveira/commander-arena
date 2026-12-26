@@ -38,6 +38,7 @@ import {
   BLITZ_SACRIFICE_ABILITY,
   DASH_RETURN_ABILITY,
   FLASH_SACRIFICE_ABILITY,
+  WARP_EXILE_ABILITY,
 } from './derive-alt';
 import { dungeonChosen, roomChosen } from './dungeon';
 import { shuffleLibrary } from './effect-support';
@@ -1251,6 +1252,20 @@ function finish(
               source: moved.newObject,
               controller: controllerOf(state, obj),
               ability: DASH_RETURN_ABILITY,
+            },
+          ],
+        };
+      }
+      // CR 702.185a, 603.7: a warp spell creates, as it resolves, the delayed triggered ability that exiles the permanent it became at the beginning of the next end step.
+      if (obj.stack?.alt === 'warp' && moved.newObject !== null) {
+        next = {
+          ...next,
+          delayedTriggers: [
+            ...next.delayedTriggers,
+            {
+              source: moved.newObject,
+              controller: controllerOf(state, obj),
+              ability: WARP_EXILE_ABILITY,
             },
           ],
         };
