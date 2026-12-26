@@ -265,6 +265,8 @@ const AGAINST = [
   'noun.target-creature-token',
   // Strax: "fights another target creature that player controls".
   'noun.target-permanent-of-that-player',
+  // Strax: "another target creature that player controls".
+  'noun.another-target-of-same-controller',
 ] as const;
 const isOne = (noun: IrNoun): boolean => !noun.plural && !noun.upTo && noun.count === undefined;
 /** "Up to one target creature" (Primal Might): the creature fought is optional, and nothing is fought when no target was chosen (CR 701.14b, 115.1). */

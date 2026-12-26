@@ -1320,6 +1320,29 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
   if (noun.filter.attackingOpponents === 'triggerAttacked' && ctx.eachAttackedPlayer === null) {
     return failure(noun, []);
   }
+  // Strax: after "choose a player at random", "another target creature that player controls" names that player (CR 109.4), and there is no target before it: "another" is not the source.
+  if (
+    noun.sameControllerAsPrevious === true &&
+    ctx.targets.length === 0 &&
+    ctx.thatPlayer?.selector.kind === 'chosenPlayer'
+  ) {
+    const { otherTarget: _other, sameControllerAsPrevious: _same, ...rest } = noun;
+    const player: IrNoun = {
+      kind: 'noun',
+      det: 'anaphor',
+      filter: { raw: 'that player' },
+      ref: 'chosen',
+      upTo: false,
+      plural: false,
+      other: false,
+      span: noun.span,
+      rule: noun.rule,
+    };
+    return declareTarget(
+      { ...rest, other: true, filter: { ...noun.filter, controller: { noun: player } } },
+      ctx,
+    );
+  }
   // Issue 81 (Plan for All Outcomes): "up to one other target nonland permanent" as the first target of an ability of a permanent: there is no slot before it to be different
   // from, so "other" is the permanent with the ability (CR 115.1, 109.1), as in "another target ...".
   if (noun.otherTarget === true && ctx.targets.length === 0 && ctx.owner === 'ability') {

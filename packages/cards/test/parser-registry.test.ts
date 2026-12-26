@@ -146,6 +146,10 @@ const asChapter = permanent((e) => `${e} — You gain 1 life.`);
 const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
+  'effect.exile-one-of-each': permanent((e) => `III — You may ${e}. If you do, draw a card.`),
+  'trigger.cast-or-activate-self': whenever,
+  'static.draw-from-bottom': asIs,
+  'static.first-spell-from-elsewhere-has-demonstrate': asIs,
   'keyword.enchant-creature-planeswalker-or-clue': asIs,
   'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,

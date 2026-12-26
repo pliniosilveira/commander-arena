@@ -21,7 +21,7 @@ export const TRIGGER_CAST_OR_ACTIVATE_SELF = defineRule<IrTrigger>({
   ],
   rejects: [
     'you cast an instant or sorcery spell that targets only ~ or activate an ability',
-    'you cast an instant or sorcery spell or activate an ability that targets only ~',
+    'you cast an instant or sorcery spell that targets only ~ or activate an ability that targets ~',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
@@ -43,7 +43,12 @@ export const TRIGGER_CAST_OR_ACTIVATE_SELF = defineRule<IrTrigger>({
     };
     return {
       ok: true,
-      value: { ...cast, alternatives: [...(cast.alternatives ?? []), activate], span },
+      value: {
+        ...cast,
+        alternatives: [...(cast.alternatives ?? []), activate],
+        span,
+        rule: 'trigger.cast-or-activate-self',
+      },
       pos: r.pos,
     };
   },

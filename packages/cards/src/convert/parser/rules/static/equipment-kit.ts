@@ -55,7 +55,6 @@ export const STATIC_GROUP_IS_EQUIPMENT = defineRule<IrStatic>({
     'Treasures you control are Equipment in addition to their other types and have "Equipped creature gets +2/+0."',
     'Treasures you control are Equipment in addition to their other types and have "Equipped creature gets +2/+0," equip Pirate {1}, and equip {3}',
     'Treasures you control are Equipment in addition to their other types and have "Equipped creature has flying," equip Pirate {1}, and equip {3}.',
-    'Noncreature artifacts you control are Equipment in addition to their other types and have "Equipped creature gets +1/+0" and equip {1}.',
     'Treasures you control are Equipment in addition to their other types and have "Equipped creature gets +2/+0," equip Pirate {X}, and equip {3}.',
     'Treasures you control are Equipment in addition to their other types and have "Equipped creature gets +2/+0," equip Pirate—Pay 2 life, and equip {3}.',
     'Treasures you control are Equipment in addition to their other types and have "Equipped creature gets +2/+0," equip legendary creature {1}, and equip {3}.',

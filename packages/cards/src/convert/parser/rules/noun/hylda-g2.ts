@@ -170,7 +170,7 @@ export const NOUN_GROUP_OF_TARGET_PLAYER = defineRule<IrNoun>({
 export const NOUN_TARGET_PERMANENT_OF_THAT_PLAYER = defineRule<IrNoun>({
   id: 'noun.target-permanent-of-that-player',
   family: 'noun',
-  leading: ['target', 'up', 'another'],
+  leading: ['target', 'up'],
   cites: [
     'CR 115.1 (Targets)',
     'CR 109.4 (Objects)',
@@ -187,7 +187,6 @@ export const NOUN_TARGET_PERMANENT_OF_THAT_PLAYER = defineRule<IrNoun>({
     // Persistent Constrictor: "they" is the player of the event, as "that player" is.
     'up to one target creature they control',
     'target creature they control',
-    'another target creature that player controls',
     // Magus of the Abyss: the player of the event also chooses the target (`TargetSpec.chosenBy`).
     'target nonartifact creature that player controls of their choice',
   ],
@@ -215,7 +214,7 @@ export const NOUN_TARGET_PERMANENT_OF_THAT_PLAYER = defineRule<IrNoun>({
   ],
   parse: (ctx, pos) => {
     const r = sequence(
-      choice(literal('up to one target '), literal('target '), literal('another target ')),
+      choice(literal('up to one target '), literal('target ')),
       permanentPhrase(false, 'all'),
       // Persistent Constrictor: "up to one target creature they control", the same player said as "they".
       spanned(
@@ -258,8 +257,7 @@ export const NOUN_TARGET_PERMANENT_OF_THAT_PLAYER = defineRule<IrNoun>({
         : {}),
       upTo,
       plural: false,
-      // Strax: "another target creature that player controls", not the source itself.
-      other: lead.toLowerCase().startsWith('another'),
+      other: false,
       ...(chosen ? { chosenByTriggerPlayer: true as const } : {}),
       span: { start: pos, end: r.pos },
       rule: 'noun.target-permanent-of-that-player',
