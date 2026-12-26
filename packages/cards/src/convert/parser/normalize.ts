@@ -121,6 +121,9 @@ const FLAVOR_LABEL =
  * the ability that follows, CR 702.142a; "Forecast —", "Companion —", "Solved —", "Level N —", "To solve —" and "Max speed —" (CR 702.179: the ability works only at max speed) have rules meaning too). The keyword
  * forms written with no spaces ("Escape—", "Ward—", "Equip—") never match the pattern above. A line with one of these is left as it is.
  */
+/** A flavor word said one capitalized word at a time, "I. AM. TALKING!" (The Eleventh Doctor): periods between the words, so `FLAVOR_LABEL` does not see it. */
+const STACCATO_LABEL = /^(?:\p{Lu}+[.!] )+\p{Lu}+[.!] — (?=\S)/u;
+
 const NOT_A_FLAVOR_WORD =
   /^(?:choose\b|boast$|forecast$|companion$|solved$|level\b|to solve$|max speed$)/i;
 const CHAPTER_NUMERAL = /^[IVX]+$/;
@@ -130,6 +133,8 @@ const CHAPTER_NUMERAL = /^[IVX]+$/;
  * reads as written is never changed, so `parseFaceText` reads the line again without the label only when the whole line did not read (D-204).
  */
 export function stripFlavorWord(line: string): string {
+  const staccato = STACCATO_LABEL.exec(line);
+  if (staccato !== null) return line.slice(staccato[0].length);
   const m = FLAVOR_LABEL.exec(line);
   const label = m?.[1] ?? '';
   if (m === null || NOT_A_FLAVOR_WORD.test(label) || CHAPTER_NUMERAL.test(label)) return line;

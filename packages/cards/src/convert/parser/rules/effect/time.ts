@@ -249,6 +249,198 @@ export const EFFECT_CANT_BLOCK_AND_BECOMES_SUBTYPE = defineRule<Clauses>({
   ),
 });
 
+/** The sentence about suspend of the cards that exile with time counters (CR 702.62a). */
+const NO_SUSPEND = "if it doesn['’]t have suspend, it gains suspend";
+
+const UNTIL_IT_ID = 'effect.exile-top-until-it-time-counters-suspend';
+
+/**
+ * `effect.exile-top-until-it-time-counters-suspend`: "exile cards from the top of your library until you exile a nonland card. Put three time counters on it. If it doesn't have suspend, it
+ * gains suspend." (The Tenth Doctor; CR 701.13, 122.1, 702.62a): the words of `effect.exile-top-until-time-counters-suspend` with "it" for "that card".
+ */
+export const EFFECT_EXILE_TOP_UNTIL_IT_SUSPEND = defineRule<Clauses>({
+  id: UNTIL_IT_ID,
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 701.13 (Exile)', 'CR 122.1 (Counters)', 'CR 702.62a (Suspend)'],
+  examples: [
+    "exile cards from the top of your library until you exile a nonland card. put three time counters on it. if it doesn't have suspend, it gains suspend",
+  ],
+  rejects: [
+    "exile cards from the top of your library until you exile a nonland card. put three time counters on that card. if it doesn't have suspend, it gains suspend",
+    'exile cards from the top of your library until you exile a nonland card. put three time counters on it',
+  ],
+  parse: single(
+    UNTIL_IT_ID,
+    sequence(
+      literal('exile cards from the top of your library until you exile '),
+      family<IrNoun>('noun', { only: ['noun.library-card'] }),
+      literal('. put '),
+      spanned(positiveCount),
+      spanned(pattern(new RegExp(` time counters? on it\\. ${NO_SUSPEND}${BOUNDARY}`, 'iu'))),
+    ),
+    ([, card, , count]) => {
+      const amount: IrAmount = { kind: 'number', value: count.value, span: count.span };
+      return {
+        verb: 'exileTopUntilTimeSuspend',
+        args: { card: { ...card, upTo: false, plural: false }, count: amount },
+      };
+    },
+  ),
+});
+
+const REVEAL_ID = 'effect.reveal-until-exile-time-counters-suspend';
+
+/**
+ * `effect.reveal-until-exile-time-counters-suspend`: "reveal cards from the top of your library until you reveal a nonland card with mana value 3 or greater. Exile that card with three time
+ * counters on it. If it doesn't have suspend, it gains suspend. Put the rest of the revealed cards on the bottom of your library in a random order." (Sibylline Soothsayer; CR 701.20, 702.62a,
+ * 401.4).
+ */
+export const EFFECT_REVEAL_UNTIL_EXILE_TIME_SUSPEND = defineRule<Clauses>({
+  id: REVEAL_ID,
+  family: 'effect',
+  leading: ['reveal'],
+  cites: ['CR 701.20 (Reveal)', 'CR 702.62a (Suspend)', 'CR 401.4 (Library)'],
+  examples: [
+    "reveal cards from the top of your library until you reveal a nonland card with mana value 3 or greater. exile that card with three time counters on it. if it doesn't have suspend, it gains suspend. put the rest of the revealed cards on the bottom of your library in a random order",
+  ],
+  rejects: [
+    'reveal cards from the top of your library until you reveal a nonland card with mana value 3 or greater. exile that card with three time counters on it',
+    "reveal cards from the top of your library until you reveal a nonland card with mana value 3 or greater. exile that card with three time counters on it. if it doesn't have suspend, it gains suspend. put the rest of the revealed cards on the bottom of your library in any order",
+  ],
+  parse: single(
+    REVEAL_ID,
+    sequence(
+      literal('reveal cards from the top of your library until you reveal '),
+      family<IrNoun>('noun', { only: ['noun.library-card-mana-value-bound'] }),
+      literal('. exile that card with '),
+      spanned(positiveCount),
+      spanned(
+        pattern(
+          new RegExp(
+            ` time counters? on it\\. ${NO_SUSPEND}\\. put the rest of the revealed cards on the bottom of your library in a random order${BOUNDARY}`,
+            'iu',
+          ),
+        ),
+      ),
+    ),
+    ([, card, , count]) => {
+      const amount: IrAmount = { kind: 'number', value: count.value, span: count.span };
+      return { verb: 'revealUntilTimeSuspend', args: { card, count: amount } };
+    },
+  ),
+});
+
+const PARTING_ID = 'effect.exile-top-time-counters-by-mana-value';
+
+/**
+ * `effect.exile-top-time-counters-by-mana-value`: "exile the top five cards of your library. For each nonland card exiled this way, put a number of time counters on that card equal to its mana
+ * value. If it doesn't have suspend, it gains suspend." (The Parting of the Ways; CR 701.13, 122.1, 702.62a, 202.3).
+ */
+export const EFFECT_EXILE_TOP_TIME_BY_MANA_VALUE = defineRule<Clauses>({
+  id: PARTING_ID,
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 701.13 (Exile)', 'CR 202.3 (Mana Value)', 'CR 702.62a (Suspend)'],
+  examples: [
+    "exile the top five cards of your library. for each nonland card exiled this way, put a number of time counters on that card equal to its mana value. if it doesn't have suspend, it gains suspend",
+  ],
+  rejects: [
+    'exile the top five cards of your library. for each nonland card exiled this way, put a number of time counters on that card equal to its mana value',
+    "exile the top five cards of your library. for each card exiled this way, put a number of time counters on that card equal to its mana value. if it doesn't have suspend, it gains suspend",
+  ],
+  parse: single(
+    PARTING_ID,
+    sequence(
+      literal('exile the top '),
+      spanned(positiveCount),
+      spanned(
+        pattern(
+          new RegExp(
+            ` cards of your library\\. for each nonland card exiled this way, put a number of time counters on that card equal to its mana value\\. ${NO_SUSPEND}${BOUNDARY}`,
+            'iu',
+          ),
+        ),
+      ),
+    ),
+    ([, count]) => {
+      const amount: IrAmount = { kind: 'number', value: count.value, span: count.span };
+      return { verb: 'exileTopTimeByManaValue', args: { count: amount } };
+    },
+  ),
+});
+
+const HAND_ID = 'effect.may-exile-hand-card-time-counters-suspend';
+
+/**
+ * `effect.may-exile-hand-card-time-counters-suspend`: "exile a card from your hand with a number of time counters on it equal to its mana value. If it doesn't have suspend, it gains
+ * suspend." (The Eleventh Doctor; CR 701.13, 122.1, 702.62a, 202.3).
+ */
+export const EFFECT_MAY_EXILE_HAND_TIME_SUSPEND = defineRule<Clauses>({
+  id: HAND_ID,
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 701.13 (Exile)', 'CR 202.3 (Mana Value)', 'CR 702.62a (Suspend)'],
+  examples: [
+    "exile a card from your hand with a number of time counters on it equal to its mana value. if it doesn't have suspend, it gains suspend",
+  ],
+  rejects: [
+    'exile a card from your hand with a number of time counters on it equal to its mana value',
+    "exile a nonland card from your hand with a number of time counters on it equal to its mana value. if it doesn't have suspend, it gains suspend",
+  ],
+  parse: single(
+    HAND_ID,
+    spanned(
+      pattern(
+        new RegExp(
+          `exile a card from your hand with a number of time counters on it equal to its mana value\\. ${NO_SUSPEND}${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    () => ({ verb: 'mayExileHandCardTimeSuspend', args: {} }),
+  ),
+});
+
+const WEDDING_ID = 'effect.draw-may-exile-hand-both-time-counters-suspend';
+
+/**
+ * `effect.draw-may-exile-hand-both-time-counters-suspend`: "draw two cards, then you may exile a nonland card from your hand with a number of time counters on it equal to its mana value. Then
+ * target opponent does the same. Cards exiled this way that don't have suspend gain suspend." (The Wedding of River Song; CR 121.1, 202.3, 702.62a, 608.2c): "does the same" is the
+ * two cards and the exile, by the target opponent.
+ */
+export const EFFECT_WEDDING = defineRule<Clauses>({
+  id: WEDDING_ID,
+  family: 'effect',
+  leading: ['draw'],
+  cites: ['CR 121.1 (Drawing a Card)', 'CR 202.3 (Mana Value)', 'CR 702.62a (Suspend)'],
+  examples: [
+    "draw two cards, then you may exile a nonland card from your hand with a number of time counters on it equal to its mana value. then target opponent does the same. cards exiled this way that don't have suspend gain suspend",
+  ],
+  rejects: [
+    'draw two cards, then you may exile a nonland card from your hand with a number of time counters on it equal to its mana value. then target opponent does the same',
+  ],
+  parse: single(
+    WEDDING_ID,
+    sequence(
+      literal('draw '),
+      spanned(positiveCount),
+      spanned(
+        pattern(
+          new RegExp(
+            ` cards, then you may exile a nonland card from your hand with a number of time counters on it equal to its mana value\\. then target opponent does the same\\. cards exiled this way that don['’]t have suspend gain suspend${BOUNDARY}`,
+            'iu',
+          ),
+        ),
+      ),
+    ),
+    ([, count]) => {
+      const amount: IrAmount = { kind: 'number', value: count.value, span: count.span };
+      return { verb: 'drawMayExileHandBothTimeSuspend', args: { count: amount } };
+    },
+  ),
+});
+
 export const TIME_EFFECT_RULES = [
   EFFECT_TIME_TRAVEL,
   EFFECT_ADD_MANA_TIME_COUNTERS,
@@ -256,4 +448,9 @@ export const TIME_EFFECT_RULES = [
   EFFECT_TIME_COUNTER_FOR_SUSPENDED_AND_TIMED,
   EFFECT_SHUFFLE_GRAVEYARD_AND_HAND,
   EFFECT_CANT_BLOCK_AND_BECOMES_SUBTYPE,
+  EFFECT_EXILE_TOP_UNTIL_IT_SUSPEND,
+  EFFECT_REVEAL_UNTIL_EXILE_TIME_SUSPEND,
+  EFFECT_EXILE_TOP_TIME_BY_MANA_VALUE,
+  EFFECT_MAY_EXILE_HAND_TIME_SUSPEND,
+  EFFECT_WEDDING,
 ];

@@ -191,3 +191,121 @@ describe('Coward // Killer', () => {
     g.expect.derived('bear1', { subtypes: ['Bear', 'Coward'] });
   });
 });
+
+const TENTH = real('The Tenth Doctor');
+const SOOTH = real('Sibylline Soothsayer');
+const PARTING = real('The Parting of the Ways');
+const ELEVENTH = real('The Eleventh Doctor');
+const WEDDING = real('The Wedding of River Song');
+
+/** Three seats, the card defined; seat 0 has no library until the test gives it one. */
+const table = (card: CardDefinition) => {
+  let s = scenario({ seats: 3 }).define(card);
+  for (const seat of [1, 2] as const) s = s.seat(seat).library(...LIBRARY);
+  return s;
+};
+
+const exiled = (g: ReturnType<ReturnType<typeof base>['build']>) =>
+  Object.values(g.state.objects).filter((o) => o.zone === 'exile');
+
+describe('cards that exile with time counters', () => {
+  test('are valid', () => {
+    for (const card of [TENTH, SOOTH, PARTING, ELEVENTH, WEDDING]) {
+      expect(validateCard(card)).toEqual([]);
+    }
+  });
+
+  test('The Tenth Doctor exiles up to a nonland card on attack and suspends it with three counters', () => {
+    const g = table(TENTH)
+      .seat(0)
+      .library('Plains', BEARS, 'Plains')
+      .battlefield(TENTH.name, { label: 'doc' })
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('doc', { player: 2 });
+    g.passAll();
+    const cards = exiled(g);
+    expect(cards).toHaveLength(2);
+    expect(cards.map((o) => o.counters.time ?? 0).sort()).toEqual([0, 3]);
+    g.expect.invariants();
+  });
+
+  test('Sibylline Soothsayer skips cheap cards and suspends the first of mana value 3 or more', () => {
+    const g = table(SOOTH)
+      .define(FIREPLACE)
+      .seat(0)
+      .library('Plains', BEARS, FIREPLACE.name, 'Plains')
+      .hand(SOOTH.name)
+      .battlefield('Island', { count: 4 })
+      .battlefield('Mountain', { count: 4 })
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(SOOTH.name, { pay: true });
+    g.passAll();
+    const cards = exiled(g);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.counters.time).toBe(3);
+    g.expect.invariants();
+  });
+
+  test('The Parting of the Ways suspends each nonland card by its mana value', () => {
+    const g = table(PARTING)
+      .seat(0)
+      .library('Plains', BEARS, 'Plains', BEARS, 'Plains', 'Plains')
+      .hand(PARTING.name)
+      .battlefield('Mountain', { count: 8 })
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(PARTING.name, { pay: true });
+    g.passAll();
+    const cards = exiled(g);
+    expect(cards).toHaveLength(5);
+    expect(cards.map((o) => o.counters.time ?? 0).sort()).toEqual([0, 0, 0, 2, 2]);
+    g.expect.invariants();
+  });
+
+  test('The Eleventh Doctor may exile a card from the hand on combat damage', () => {
+    const g = table(ELEVENTH)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(BEARS)
+      .battlefield(ELEVENTH.name, { label: 'doc' })
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('doc', { player: 1 });
+    g.passAll();
+    g.advanceTo('combatDamage');
+    g.passAll();
+    g.act(0).accept();
+    const cards = exiled(g);
+    expect(cards.map((o) => o.counters.time)).toEqual([2]);
+    g.expect.invariants();
+  });
+
+  test('The Wedding of River Song: you and a target opponent draw two and may exile a nonland card', () => {
+    const g = table(WEDDING)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(WEDDING.name, BEARS)
+      .battlefield('Plains', { count: 8 })
+      .seat(2)
+      .hand(BEARS)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(WEDDING.name, { targets: [{ player: 2 }], pay: true });
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseCards') throw new Error(`expected chooseCards, got ${d?.kind}`);
+    g.choose({ kind: 'chooseCards', objects: [...d.legal] });
+    const theirs = g.state.pending;
+    if (theirs?.kind !== 'chooseCards')
+      throw new Error(`expected chooseCards, got ${theirs?.kind}`);
+    expect(theirs.seat).toBe(2);
+    g.choose({ kind: 'chooseCards', objects: [] });
+    expect(exiled(g).map((o) => o.counters.time)).toEqual([2]);
+    g.expect.handSize(2, 3);
+    g.expect.invariants();
+  });
+});

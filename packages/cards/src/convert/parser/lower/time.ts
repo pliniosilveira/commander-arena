@@ -1,7 +1,9 @@
 /** Lowerings of time travel and of the time counters of the Doctor Who cards (CR 701.56a, 702.62b). */
 import type { IrClause } from '../ir/types';
+import type { Effect, ObjectFilter } from '@commander-arena/engine';
+import { withoutZone } from '../rules/noun/phrases';
 import { amountArg, arg, type Effects, failure } from './clauses';
-import { objectSelectorOf } from './nouns';
+import { lowerFilter, objectSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /** `timeTravel` (CR 701.56a): choose what loses a time counter and what gains one; "three times" does it again. */
@@ -90,8 +92,120 @@ const CANT_BLOCK_AND_BECOMES_SUBTYPE: Lowering<IrClause, Effects> = {
   },
 };
 
+/** Time counters on the cards just exiled, `count` each or as much as each card's mana value, then suspend for them (CR 122.1, 702.62a, 400.7). */
+function timeAndSuspend(count: number | 'manaValue'): Effect[] {
+  return [
+    count === 'manaValue'
+      ? {
+          kind: 'addCounters',
+          objects: { kind: 'moved' },
+          counter: 'time',
+          count: { kind: 'manaValueOf', of: { kind: 'eachObject' } },
+          perObject: true,
+        }
+      : { kind: 'addCounters', objects: { kind: 'moved' }, counter: 'time', count },
+    {
+      kind: 'grantKeyword',
+      objects: { kind: 'moved' },
+      keyword: { kind: 'suspend', count: 0, cost: [] },
+      duration: 'permanent',
+    },
+  ];
+}
+
+const SUSPEND_FEATURES = ['effect:addCounters', 'effect:grantKeyword', 'selector:moved'] as const;
+
+/** "Reveal cards from the top of your library until you reveal a nonland card with mana value 3 or greater. Exile that card with three time counters on it. ..." (Sibylline Soothsayer). */
+const REVEAL_UNTIL_TIME_SUSPEND: Lowering<IrClause, Effects> = {
+  head: 'revealUntilTimeSuspend',
+  id: 'lower.reveal-until-time-suspend',
+  needs: ['effect:revealUntil', ...SUSPEND_FEATURES],
+  lower(clause, ctx) {
+    const card = arg(clause, 'card');
+    if (card?.kind !== 'noun') return failure(clause);
+    const filter = lowerFilter({ ...card, filter: withoutZone(card.filter) });
+    if (!filter.ok) return filter;
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    if (typeof count.value !== 'number' || count.value < 1) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        { kind: 'revealUntil', filter: filter.value, put: 'exile' },
+        ...timeAndSuspend(count.value),
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "Exile the top five cards of your library. For each nonland card exiled this way, put a number of time counters on that card equal to its mana value. ..." (a land has mana value 0, so it gets none and is not suspended). */
+const EXILE_TOP_TIME_BY_MANA_VALUE: Lowering<IrClause, Effects> = {
+  head: 'exileTopTimeByManaValue',
+  id: 'lower.exile-top-time-by-mana-value',
+  needs: ['effect:exileTop', 'amount:manaValueOf', ...SUSPEND_FEATURES],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    return {
+      ok: true,
+      value: [{ kind: 'exileTop', count: count.value }, ...timeAndSuspend('manaValue')],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "Exile a card from your hand with a number of time counters on it equal to its mana value. If it doesn't have suspend, it gains suspend." */
+const MAY_EXILE_HAND_TIME_SUSPEND: Lowering<IrClause, Effects> = {
+  head: 'mayExileHandCardTimeSuspend',
+  id: 'lower.may-exile-hand-card-time-suspend',
+  needs: ['effect:exileOwnHandCard', 'amount:manaValueOf', ...SUSPEND_FEATURES],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        // A "you may" of the ability is the trigger's own choice, so the exile itself is as the words say.
+        { kind: 'exileOwnHandCard', players: { kind: 'you' } },
+        ...timeAndSuspend('manaValue'),
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "Draw two cards, then you may exile a nonland card from your hand with a number of time counters on it equal to its mana value. Then target opponent does the same. Cards exiled this way that
+ * don't have suspend gain suspend." The target opponent draws and exiles from their own hand; each exile gives its card the counters and suspend at once, which is the same as at the end.
+ */
+const DRAW_MAY_EXILE_HAND_BOTH: Lowering<IrClause, Effects> = {
+  head: 'drawMayExileHandBothTimeSuspend',
+  id: 'lower.draw-may-exile-hand-both',
+  needs: ['effect:draw', 'effect:exileOwnHandCard', 'amount:manaValueOf', ...SUSPEND_FEATURES],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    const opponent = `t${ctx.targets.length + 1}`;
+    ctx.targets.push({ id: opponent, what: { kind: 'player', filter: 'opponent' } });
+    const nonland: ObjectFilter = { zone: 'hand', notTypes: ['land'] };
+    const half = (player: { kind: 'you' } | { kind: 'target'; id: string }): Effect[] => [
+      { kind: 'draw', player, count: count.value },
+      { kind: 'exileOwnHandCard', players: player, filter: nonland, optional: true },
+      ...timeAndSuspend('manaValue'),
+    ];
+    return {
+      ok: true,
+      value: [...half({ kind: 'you' }), ...half({ kind: 'target', id: opponent })],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TIME_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   TIME_TRAVEL,
   TIME_COUNTER_FOR_SUSPENDED_AND_TIMED,
   CANT_BLOCK_AND_BECOMES_SUBTYPE,
+  REVEAL_UNTIL_TIME_SUSPEND,
+  EXILE_TOP_TIME_BY_MANA_VALUE,
+  MAY_EXILE_HAND_TIME_SUSPEND,
+  DRAW_MAY_EXILE_HAND_BOTH,
 ];
