@@ -2524,6 +2524,26 @@ export function declareTargets(
         );
       }
     }
+    // Agadeem's Awakening (CR 115.1, 601.2c, 202.3): a rule of the whole choice, of a slot of any number of objects with no other such rule.
+    if (
+      spec.differentManaValues !== undefined &&
+      (spec.differentManaValues !== true ||
+        spec.anyNumber !== true ||
+        what?.kind !== 'object' ||
+        spec.differentControllers !== undefined ||
+        spec.onePerOpponent !== undefined ||
+        spec.totalPowerAtMost !== undefined ||
+        spec.totalManaValueAtMost !== undefined ||
+        spec.equalToughness !== undefined ||
+        spec.shareCreatureType !== undefined ||
+        spec.divide !== undefined)
+    ) {
+      issue(
+        out,
+        `${p}.differentManaValues`,
+        'different mana values go with any number of objects and no other rule on the choice',
+      );
+    }
     if (spec.differentControllers !== undefined) {
       // Hylda group 3 (CR 115.1, 601.2c): "any number of target tapped creatures with different controllers".
       if (spec.differentControllers !== true) {

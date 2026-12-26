@@ -49,6 +49,10 @@ export function targetsWord(spec: TargetChoiceSpec): string {
   if (spec.onePerGroup === true) {
     return `${spec.min === 0 ? 'up to one target' : 'one target'} for each opponent`;
   }
+  // Agadeem's Awakening (CR 601.2c, 202.3): "that each have a different mana value".
+  if (spec.differentManaValues === true) {
+    return 'any number of targets, each with a different mana value';
+  }
   // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard".
   if (spec.sameGroup === true) {
     const most = WORDS[spec.max] ?? String(spec.max);

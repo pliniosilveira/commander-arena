@@ -138,3 +138,92 @@ describe('the exiled card that may be taken', () => {
     expect(g.state.resolution).toBeNull();
   });
 });
+
+const RETURN: CardDefinition = {
+  ...spell(
+    'SYNTHETIC AI Awakening',
+    'Return from your graveyard to the battlefield any number of target creature cards that each have a different mana value X or less.',
+    {
+      kind: 'moveToZone',
+      objects: { kind: 'target', id: 't1' },
+      to: 'battlefield',
+      controller: 'you',
+    },
+  ),
+};
+const AWAKEN: CardDefinition = {
+  ...RETURN,
+  faces: RETURN.faces.map((f) => ({
+    ...f,
+    manaCost: ['X', 'B'],
+    types: ['sorcery'],
+    spell: {
+      targets: [
+        {
+          id: 't1',
+          what: {
+            kind: 'object',
+            filter: {
+              zone: 'graveyard',
+              controller: 'you',
+              types: ['creature'],
+              manaValueAtMost: { kind: 'x' },
+            },
+          },
+          anyNumber: true,
+          differentManaValues: true,
+        },
+      ],
+      effect: {
+        kind: 'moveToZone',
+        objects: { kind: 'target', id: 't1' },
+        to: 'battlefield',
+        controller: 'you',
+      },
+      x: true,
+    },
+  })),
+};
+
+describe('the spell that returns creature cards with different mana values', () => {
+  const game = (graveyard: string[]) =>
+    scenario()
+      .define(AWAKEN)
+      .seat(0)
+      .hand(AWAKEN.name)
+      .battlefield(...many('Swamp', 4))
+      .graveyard(...graveyard)
+      .library('Swamp')
+      .seat(1)
+      .library('Island')
+      .build();
+  /** Answers seat 0's decisions until it only holds priority, then lets the stack resolve. */
+  const run = async (g: ScenarioGame, agent: CasualAgent | RandomLegalAgent) => {
+    for (let i = 0; i < 12 && g.state.pending?.seat === 0; i += 1) {
+      if (i > 0 && g.state.pending.kind === 'priority') break;
+      await answer(g, agent);
+    }
+    if (g.state.stack.length > 0) g.passAll();
+  };
+
+  test('the casual agent casts it and returns one card of each mana value', async () => {
+    const g = game(['Grizzly Bears', 'Grizzly Bears', 'Llanowar Elves']);
+    await run(g, new CasualAgent({ seed: 1 }));
+    expect(g.state.seats[0]?.graveyard).toHaveLength(2);
+    expect(g.state.battlefield).toHaveLength(6);
+  });
+
+  test('it holds it with no creature card to return', async () => {
+    const g = game(['Lightning Bolt']);
+    await answer(g, new CasualAgent({ seed: 1 }));
+    expect(g.state.stack).toHaveLength(0);
+  });
+
+  test('the random agent only gives answers the engine accepts', async () => {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const g = game(['Grizzly Bears', 'Grizzly Bears', 'Llanowar Elves']);
+      g.act(0).cast(AWAKEN.name).x(2);
+      await run(g, new RandomLegalAgent({ seed }));
+    }
+  });
+});

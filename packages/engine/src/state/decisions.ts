@@ -271,6 +271,8 @@ export interface TargetChoiceSpec {
    * of the targets, any player's, the controller of the spell included, so the slot is not "for each opponent". Absent otherwise.
    */
   readonly eachController?: true;
+  /** "Each have a different mana value" (`TargetSpec.differentManaValues`, CR 202.3): no two targets chosen for this slot have the same `manaValue`, which each `legal` target says. */
+  readonly differentManaValues?: true;
   /** "Up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`, CR 115.1, 404.1): every target of this slot has the same `group` (the owner of the graveyard). */
   readonly sameGroup?: true;
   /** "Any number of target creature cards with total power 10 or less" (`TargetSpec.totalPowerAtMost`, CR 208.1): the targets of this slot have total power of at most this; each `legal` target says its `power`. */

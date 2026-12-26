@@ -1,8 +1,9 @@
 // Demonic Consultation, Tainted Pact, Agadeem's Awakening // Agadeem, the Undercrypt and Tibalt's Trickery: the REAL Oracle texts (golden.jsonl) go through the grammar with no
-// override and are played through applyAction. Pins: CR 201.4, 401.4, 701.13, 701.20a (the reveal until the chosen name), CR 201.2 and 608.2d (the loop of Tainted Pact).
+// override and are played through applyAction. Pins: CR 201.4, 401.4, 701.13, 701.20a (the reveal until the chosen name), CR 201.2 and 608.2d (the loop of Tainted Pact), CR 601.2b-c, 202.3 and 608.2b and the
+// rulings of Agadeem's Awakening (X is announced first; one target of each mana value up to X).
 import { readFileSync } from 'node:fs';
-import type { CardDefinition, ObjectId } from '@commander-arena/engine';
-import { validateCard } from '@commander-arena/engine';
+import type { CardDefinition, ObjectId, PendingDecision } from '@commander-arena/engine';
+import { applyAction, legalActionsForDecision, validateCard } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
@@ -24,6 +25,7 @@ function real(name: string): CardDefinition {
 
 const CONSULT = real('Demonic Consultation');
 const PACT = real('Tainted Pact');
+const AWAKENING = real("Agadeem's Awakening // Agadeem, the Undercrypt");
 
 const names = (g: ScenarioGame, ids: readonly ObjectId[]): string[] =>
   ids.map((id) => {
@@ -121,5 +123,115 @@ describe('Tainted Pact', () => {
     expect(exiled(g)).toEqual(['Plains']);
     expect(g.state.seats[0]?.hasLost).toBe(false);
     expect(g.state.resolution).toBeNull();
+  });
+});
+
+const creature = (name: string, mana: number): CardDefinition => ({
+  oracleId: null,
+  name,
+  layout: 'normal',
+  faces: [
+    {
+      name,
+      manaCost: [String(mana)],
+      supertypes: [],
+      types: ['creature'],
+      subtypes: [],
+      colors: [],
+      power: 1,
+      toughness: 1,
+      loyalty: null,
+      defense: null,
+      oracleText: '',
+      abilities: [],
+      spell: null,
+    },
+  ],
+  colorIdentity: [],
+  support: 'supported',
+});
+const ZERO = creature('SYNTHETIC Zero', 0);
+const ONE = creature('SYNTHETIC One', 1);
+const TWO = creature('SYNTHETIC Two', 2);
+const FOUR = creature('SYNTHETIC Four', 4);
+
+describe("Agadeem's Awakening", () => {
+  const GRAVE = [ZERO.name, ONE.name, TWO.name, TWO.name, FOUR.name];
+  const game = () => {
+    const g = scenario({ seats: 3 })
+      .define(AWAKENING)
+      .define(ZERO)
+      .define(ONE)
+      .define(TWO)
+      .define(FOUR)
+      .seat(0)
+      .battlefield(...Array.from({ length: 8 }, () => 'Swamp'))
+      .hand(AWAKENING.name)
+      .graveyard(...GRAVE, 'Lightning Bolt')
+      .seat(1)
+      .graveyard(TWO.name)
+      .seat(2)
+      .build();
+    return g;
+  };
+  const ask = (x: number) => {
+    const g = game();
+    g.act(0).cast(AWAKENING.name).x(x);
+    const d = g.state.pending;
+    if (d?.kind !== 'targets') throw new Error(`expected targets, got ${d?.kind}`);
+    const spec = d.specs[0];
+    if (spec === undefined) throw new Error('no slot');
+    const pick = (ids: readonly ObjectId[]) => ({
+      kind: 'chooseTargets' as const,
+      targets: spec.legal.filter((t) => t.kind === 'object' && ids.includes(t.id)),
+    });
+    const ids = spec.legal.flatMap((t) => (t.kind === 'object' ? [t.id] : []));
+    return { g, d, spec, ids, pick };
+  };
+
+  test('only its own creature cards with mana value X or less, at most one of each value', () => {
+    const { g, spec, ids } = ask(3);
+    expect(names(g, ids)).toEqual([ZERO.name, ONE.name, TWO.name, TWO.name]);
+    expect(spec.max).toBe(3);
+  });
+
+  test('two cards of one mana value are refused and never listed', () => {
+    const { g, d, ids, pick } = ask(3);
+    const bears = ids.filter((id) => names(g, [id])[0] === TWO.name);
+    expect(applyAction(g.state, 0, pick(bears)).ok).toBe(false);
+    const listed = legalActionsForDecision(d).filter((a) => a.kind === 'chooseTargets');
+    expect(listed.length).toBeGreaterThan(1);
+    for (const action of listed) expect(applyAction(g.state, 0, action).ok).toBe(true);
+  });
+
+  test('the chosen cards return together under the control of the caster', () => {
+    const { g, ids, pick } = ask(4);
+    const chosen = ids.filter((id, i) => i !== 3);
+    g.choose(0, pick(chosen));
+    const payment = legalActionsForDecision(g.state.pending as PendingDecision).find(
+      (a) => a.kind !== 'cancel',
+    );
+    if (payment === undefined) throw new Error('no payment');
+    g.choose(0, payment);
+    g.passAll();
+    const mine = g.state.battlefield.filter((id) => g.state.objects[id]?.owner === 0);
+    expect(
+      names(g, mine)
+        .filter((n) => n !== 'Swamp')
+        .sort(),
+    ).toEqual([ZERO.name, ONE.name, TWO.name, FOUR.name].sort());
+    expect(zone(g, 0, 'graveyard')).toContain(TWO.name);
+  });
+
+  test('with X 0 only a card of mana value 0', () => {
+    const { g, ids } = ask(0);
+    expect(names(g, ids)).toEqual([ZERO.name]);
+  });
+
+  test('the land face enters tapped unless its controller pays 3 life', () => {
+    const g = game();
+    g.act(0).playLand(AWAKENING.name, { face: 1 });
+    g.act(0).accept();
+    expect(g.state.seats[0]?.life).toBe(37);
   });
 });

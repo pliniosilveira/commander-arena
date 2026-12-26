@@ -58,6 +58,7 @@ const hasRules = (s: TargetChoiceSpec): boolean =>
   s.sameGroup !== undefined ||
   s.totalPowerAtMost !== undefined ||
   s.totalManaValueAtMost !== undefined ||
+  s.differentManaValues !== undefined ||
   s.equalToughness !== undefined ||
   s.shareCreatureType !== undefined;
 

@@ -132,6 +132,16 @@ export function slotsError(
         return 'Choose at most one target for each opponent';
       }
     }
+    // CR 115.1, 601.2c, 202.3 (Agadeem's Awakening): "that each have a different mana value".
+    if (spec.differentManaValues === true) {
+      const values = picks.map((t) => {
+        const found = spec.legal.find((l) => sameTarget(l, t));
+        return found?.kind === 'object' ? found.manaValue : undefined;
+      });
+      if (values.some((v, i) => v !== undefined && values.indexOf(v) !== i)) {
+        return 'The targets must each have a different mana value';
+      }
+    }
     // CR 115.1, 208.1 (Reunion of the House): "with total power 10 or less": the powers of the targets chosen for the slot add up to no more than the limit.
     if (spec.totalPowerAtMost !== undefined) {
       const total = picks.reduce((sum, t) => {

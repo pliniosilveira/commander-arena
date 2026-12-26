@@ -293,6 +293,14 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
                     groupsOf(picks).every(
                       (g, i, all) => g === undefined || all.indexOf(g) === i,
                     )) &&
+                  // CR 601.2c: "that each have a different mana value".
+                  (spec.differentManaValues !== true ||
+                    picks.every(
+                      (t, i, all) =>
+                        t.kind !== 'object' ||
+                        all.findIndex((o) => o.kind === 'object' && o.manaValue === t.manaValue) ===
+                          i,
+                    )) &&
                   // CR 115.1, 404.1: "from a single graveyard".
                   (spec.sameGroup !== true ||
                     groupsOf(picks).every((g, _i, all) => g !== undefined && g === all[0])) &&

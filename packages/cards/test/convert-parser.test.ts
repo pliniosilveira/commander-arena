@@ -2110,6 +2110,7 @@ describe('unmatched abilities', () => {
       'effect.return-one-of-them',
       'effect.loyalty-twice-this-turn',
       'effect.planeswalkers-loyalty-twice-this-turn',
+      'effect.return-different-mana-values',
       'effect.choose-card-name',
       'effect.each-player-names-then-reveals-top',
       'effect.each-player-reveals-loses-mana-value-to-hand',

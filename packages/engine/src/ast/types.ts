@@ -3146,6 +3146,11 @@ export interface TargetSpec {
    */
   readonly differentControllers?: true;
   /**
+   * "Any number of target creature cards that each have a different mana value X or less" (CR 115.1, 601.2c, 202.3, Agadeem's Awakening): no two targets of this slot have the same
+   * mana value (the limit X or less is the filter's). A rule of the choice: a target that stays legal by itself stays a target. Only with `anyNumber` on an `object` slot.
+   */
+  readonly differentManaValues?: true;
+  /**
    * "Exile up to two target cards from a single graveyard" (CR 115.1, 601.2c, 404.1, Waste Management): every target of this slot is a card in the graveyard of one player, the same one
    * for all of them (the opposite of `differentControllers`). `what` is an `object` filter on graveyard cards; with `onePerOpponent`, `differentControllers`, `ownedByTarget`, `divide`,
    * `countX` or `totalPowerAtMost` it is refused. A card of a graveyard is its owner's (CR 404.1, 108.3).

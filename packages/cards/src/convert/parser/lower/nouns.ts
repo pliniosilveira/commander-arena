@@ -160,6 +160,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:anyNumber',
   // Hylda group 3: "any number of target tapped creatures with different controllers" (`TargetSpec.differentControllers`).
   'selector:differentControllers',
+  'selector:differentManaValues',
   // Guff Rewrites History: "for each player, choose target ... that player controls" (`TargetSpec.everyController`).
   'selector:everyController',
   // V.A.T.S.: "any number of target creatures with equal toughness" (`TargetSpec.equalToughness`).
@@ -2019,6 +2020,11 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
           return failure(noun, []);
         }
       }
+      if (noun.differentManaValues === true) {
+        const blocked = missingFeatures(['selector:differentManaValues']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        if (!anyNumberTarget) return failure(noun, []);
+      }
       if (noun.equalToughness === true) {
         const blocked = missingFeatures(['selector:equalToughness']);
         if (blocked.length > 0) return failure(noun, blocked);
@@ -2137,6 +2143,9 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                   : {}),
                 ...(noun.everyController === true ? { everyController: true as const } : {}),
                 ...(noun.equalToughness === true ? { equalToughness: true as const } : {}),
+                ...(noun.differentManaValues === true
+                  ? { differentManaValues: true as const }
+                  : {}),
               }
             : noun.perOpponent === true
               ? {
