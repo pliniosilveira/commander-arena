@@ -3004,6 +3004,11 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
                     controller: trigController,
                     source: id,
                   }).length,
+                  // CR 508.1, 603.2c (Vrestin): "each of them" are the creatures counted (`triggerSources`).
+                  cards: attackBatchMembers(state, ability.trigger, occ, trigController, id, {
+                    controller: trigController,
+                    source: id,
+                  }),
                 }
               : {}),
             ...(occ.targetCount === undefined ? {} : { targetCount: occ.targetCount }),

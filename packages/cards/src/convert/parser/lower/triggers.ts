@@ -3058,6 +3058,19 @@ function lowerTriggeredAbility(
         (t.what === undefined ||
           JSON.stringify(t.what) === JSON.stringify({ types: ['creature'] })),
     );
+  ctx.attackBatchKind =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) =>
+        t.kind === 'attackBatch' &&
+        t.who === 'you' &&
+        t.attackedEnchantedPlayer !== true &&
+        t.eachAttackedPlayer !== true &&
+        t.eachAttackedOpponent !== true &&
+        t.attackedPlayers !== true &&
+        t.what !== undefined &&
+        JSON.stringify(t.what) !== JSON.stringify({ types: ['creature'] }),
+    );
   ctx.youAttackBatchTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'attackBatch' && t.who === 'you');
   ctx.attacksTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'attacks');

@@ -2452,7 +2452,8 @@ export type ObjectRef =
   /**
    * "Those creatures" in the body of a `combatDamageBatch` trigger (Tamiyo, Upriser Crowned; CR 603.2c, 510.2, 400.7): the permanents `what` names that dealt the combat damage that
    * triggered the ability, as long as each is still the same permanent on the battlefield (one that left is a new object, or none, and is skipped). In the body of a `dealtDamage` trigger
-   * with `by` (Vraska the Unseen: "destroy that creature"): the one source of the damage that matched the filter.
+   * with `by` (Vraska the Unseen: "destroy that creature"): the one source of the damage that matched the filter. In the body of an `attackBatch` trigger (Vrestin, "each of them"; CR 508.1):
+   * the creatures of the declaration that the trigger counted.
    */
   | { readonly kind: 'triggerSources' }
   /**

@@ -25,6 +25,41 @@ function real(name: string): CardDefinition {
 const ACE = real('Ace, Fearless Rebel');
 const BESSIE = real("Bessie, the Doctor's Roadster");
 const THIRD = real('The Third Doctor');
+const BANISH = real('Banish to Another Universe');
+const COUNCIL = real('Gallifrey Council Chamber');
+const FIVE = real('The Five Doctors');
+const VRESTIN = real('Vrestin, Menoptra Leader');
+const TWICE = real('Twice Upon a Time // Unlikely Meeting');
+
+const synthetic = (name: string, typeLine: string, oracleText = ''): CardDefinition =>
+  importCard(
+    fromGoldenCard({
+      oracleId: `synthetic-${name}`,
+      name,
+      layout: 'normal',
+      colorIdentity: [],
+      edhrecRank: null,
+      source: 'SYNTHETIC',
+      faces: [
+        {
+          name,
+          manaCost: '{1}',
+          typeLine,
+          oracleText,
+          power: '2',
+          toughness: '2',
+          loyalty: null,
+          defense: null,
+          colors: [],
+        },
+      ],
+    }),
+    undefined,
+    NO_OVERRIDES,
+  ).definition;
+
+/** A nonlegendary Time Lord Doctor, so that two can be on the battlefield. */
+const SPARE = synthetic('SYNTHETIC Spare Doctor', 'Creature — Time Lord Doctor');
 
 const BEARS = 'Grizzly Bears';
 const LIB = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -93,5 +128,130 @@ describe('The Third Doctor', () => {
     g.passAll();
     expect(names(g)).toContain('Treasure');
     g.expect.pt('The Third Doctor', 3, 3);
+  });
+});
+
+describe('Banish to Another Universe', () => {
+  test('costs {1} less for each historic permanent you control and returns the card when it leaves', () => {
+    const s = table(BANISH, THIRD);
+    s.seat(0)
+      .hand('Banish to Another Universe')
+      .battlefield('Sol Ring', 'The Third Doctor', 'Plains', 'Plains', 'Plains');
+    s.seat(2).battlefield(BEARS);
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('Banish to Another Universe', { pay: true });
+    g.passAll();
+    expect(names(g)).not.toContain(BEARS);
+    expect(names(g)).toContain('Banish to Another Universe');
+  });
+
+  test('a permanent that is not historic does not reduce the cost', () => {
+    const s = table(BANISH);
+    s.seat(0)
+      .hand('Banish to Another Universe')
+      .battlefield(BEARS, 'Plains', 'Plains', 'Plains');
+    const g = s.at('precombatMain').build();
+    expect(() => g.act(0).cast('Banish to Another Universe', { pay: true })).toThrow();
+  });
+});
+
+describe('Gallifrey Council Chamber', () => {
+  test('its colored mana pays for a Time Lord spell and no other', () => {
+    const s = table(COUNCIL, THIRD);
+    s.seat(0)
+      .hand('The Third Doctor', BEARS)
+      .battlefield('Gallifrey Council Chamber', 'Island');
+    const g = s.at('precombatMain').build();
+    // The {G} can only come from the Chamber, whose colored mana is for Time Lords and Aliens.
+    expect(() => g.act(0).cast(BEARS, { pay: true })).toThrow();
+
+    const lord = table(COUNCIL, THIRD);
+    lord
+      .seat(0)
+      .hand('The Third Doctor')
+      .battlefield('Gallifrey Council Chamber', 'Island', 'Island', 'Island');
+    const g2 = lord.at('precombatMain').build();
+    g2.act(0).cast('The Third Doctor', { pay: true });
+    g2.passAll();
+    expect(names(g2)).toContain('The Third Doctor');
+  });
+});
+
+describe('The Five Doctors', () => {
+  const doctors = () => table(FIVE, THIRD);
+  const setup = (kicked: boolean) => {
+    const s = doctors();
+    s.seat(0)
+      .hand('The Five Doctors')
+      .graveyard('The Third Doctor')
+      .library('The Third Doctor', 'Plains', 'Plains')
+      .battlefield(...Array.from({ length: kicked ? 11 : 6 }, () => 'Forest'));
+    const g = s.at('precombatMain').build();
+    if (kicked) g.act(0).cast('The Five Doctors').kicker(true).pay();
+    else g.act(0).cast('The Five Doctors', { pay: true });
+    g.passAll();
+    return g;
+  };
+  const doctorIds = (g: G, zone: 'hand' | 'battlefield') =>
+    (zone === 'hand' ? (g.state.seats[0]?.hand ?? []) : g.state.battlefield).filter(
+      (id) => getView(g.state, 0) && g.state.objects[id]?.card !== null,
+    );
+
+  test('finds Doctors in the library and the graveyard into the hand', () => {
+    const g = setup(false);
+    expect(g.state.pending?.kind).toBe('chooseCards');
+    const legal = g.state.pending?.kind === 'chooseCards' ? g.state.pending.legal : [];
+    expect(legal).toHaveLength(2);
+    g.act(0).chooseCards(...legal);
+    g.passAll();
+    expect(doctorIds(g, 'hand')).toHaveLength(2);
+  });
+
+  test('kicked, they go onto the battlefield', () => {
+    const g = setup(true);
+    const legal = g.state.pending?.kind === 'chooseCards' ? g.state.pending.legal : [];
+    g.act(0).chooseCards(...legal);
+    g.passAll();
+    expect(names(g).filter((n) => n === 'The Third Doctor')).not.toHaveLength(0);
+    expect(g.state.seats[0]?.hand).toHaveLength(0);
+  });
+});
+
+describe('Vrestin, Menoptra Leader', () => {
+  test('puts a counter on each Insect that attacked, and on no other attacker', () => {
+    const s = table(VRESTIN);
+    s.seat(0).battlefield('Vrestin, Menoptra Leader', { counters: { '+1/+1': 2 } }).battlefield(BEARS);
+    const g = s.at('precombatMain').build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(['Vrestin, Menoptra Leader', BEARS], { player: 1 });
+    g.passAll();
+    g.expect.counters('Vrestin, Menoptra Leader', { '+1/+1': 3 });
+    g.expect.counters(BEARS, {});
+  });
+});
+
+describe('Twice Upon a Time', () => {
+  const lands = Array.from({ length: 6 }, () => 'Island');
+  test('can be cast only with two or more Doctors, and takes an extra turn', () => {
+    const one = table(TWICE, THIRD);
+    one.seat(0)
+      .hand('Twice Upon a Time // Unlikely Meeting')
+      .battlefield('The Third Doctor', ...lands);
+    const g1 = one.at('precombatMain').build();
+    expect(() =>
+      g1.act(0).cast('Twice Upon a Time // Unlikely Meeting', { pay: true }),
+    ).toThrow();
+
+    const two = table(TWICE, THIRD, SPARE);
+    two
+      .seat(0)
+      .hand('Twice Upon a Time // Unlikely Meeting')
+      .battlefield('The Third Doctor', 'SYNTHETIC Spare Doctor', ...lands);
+    const g2 = two.at('precombatMain').build();
+    g2.act(0).cast('Twice Upon a Time // Unlikely Meeting', { pay: true });
+    g2.passAll();
+    expect(g2.state.extraTurns).toEqual([0]);
+    // "Exile Twice Upon a Time."
+    expect(g2.state.exile).toHaveLength(1);
   });
 });

@@ -534,6 +534,7 @@ import { SEARCH_RULES } from './search';
 import { SEARCH_CONTROLLED_RULES } from './search-controlled';
 import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
 import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
+import { SEARCH_KICKED_EFFECT_RULES } from './search-kicked';
 import { SEARCH_OPPONENT_LIBRARY_EFFECT_RULES } from './search-opponent-library';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SEARCH_REPEAT_EFFECT_RULES } from './search-repeat';
@@ -2732,6 +2733,7 @@ export const EFFECT_RULES = [
   ...REPEAT_UNLESS_EFFECT_RULES,
   ...PAY_IF_ATTACHED_EFFECT_RULES,
   ...SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES,
+  ...SEARCH_KICKED_EFFECT_RULES,
   ...REVEAL_CHOSEN_TYPE_EFFECT_RULES,
   ...PAY_OR_CANT_ATTACK_EFFECT_RULES,
   // Champions of Minas Tirith: "that opponent may pay {X}, where X is the number of cards in their hand. If they don't, they can't attack you this combat."

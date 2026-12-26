@@ -4061,7 +4061,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           ? { triggerCards: true }
           : {}),
         // CR 509.3d (Flanking): "the blocking creature" is the creature that blocked, `triggerSources`.
+        // CR 508.1, 603.2c (Vrestin): "each of them" are the attackers an `attackBatch` trigger counted.
         ...(a.trigger.kind === 'combatDamageBatch' ||
+        a.trigger.kind === 'attackBatch' ||
         a.trigger.kind === 'becomesBlockedBy' ||
         (a.trigger.kind === 'dealtDamage' && a.trigger.by !== undefined) ||
         (a.trigger.kind === 'blocks' && a.trigger.blocksCreature === true)

@@ -702,6 +702,25 @@ export function lowerAngelStatic(
       case 'cantCastThis': {
         // CR 101.2, 500.1: the card can't be cast during the first N turns of the player who would cast it.
         if (subject.det !== 'self' || effects.length !== 1) return failure(ability);
+        // Twice Upon a Time (CR 601.3): the condition of "only if"; `cantCastThis` while it does not hold.
+        if (effect.onlyIf !== undefined) {
+          if (effect.turns !== undefined || effect.onlyDuring !== undefined) return failure(ability);
+          const blockedIf = missingFeatures([
+            'ability:static',
+            'static:cantCastThis',
+            'ability:staticCondition',
+            'condition:not',
+          ]);
+          if (blockedIf.length > 0) return failure(ability, blockedIf);
+          const held = lowerCondition(effect.onlyIf, true, ctx);
+          if (!held.ok) return held;
+          abilities.push({
+            kind: 'static',
+            static: { kind: 'cantCastThis' },
+            condition: { kind: 'not', term: held.value },
+          });
+          break;
+        }
         const ways = [effect.turns, effect.unlessOpponentLostLife, effect.onlyDuring].filter(
           (w) => w !== undefined,
         );

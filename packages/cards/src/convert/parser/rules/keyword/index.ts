@@ -239,6 +239,7 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Affinity for artifacts',
     'Affinity for tokens',
     'Affinity for artifact creatures',
+    'Affinity for historic permanents',
     'Affinity for Plains',
     'Affinity for Islands',
     'Affinity for Equipment',

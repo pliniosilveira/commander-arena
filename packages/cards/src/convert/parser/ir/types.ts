@@ -4029,6 +4029,8 @@ export type IrStaticEffect =
       readonly turns?: number;
       /** "You can't cast ~ unless an opponent lost life this turn." (Rakdos, Lord of Riots; CR 101.2, 119.3): the card can be cast only when an opponent has lost life this turn. */
       readonly unlessOpponentLostLife?: true;
+      /** "Cast ~ only if you control two or more Doctors." (Twice Upon a Time; CR 101.2, 601.3): the card can be cast only while the condition holds for the player who would cast it. */
+      readonly onlyIf?: IrCondition;
       /**
        * "Cast ~ only during the declare blockers step on an opponent's turn." (Illusionist's Gambit; CR 101.2, 601.3): the card can be cast only during `step` and, with `opponentsTurn`,
        * only on a turn of an opponent.
