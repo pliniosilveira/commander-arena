@@ -106,8 +106,27 @@ const thatManyPlus = (verb: Parser<unknown>): Parser<IrAmount> =>
       span,
     }),
   );
+/** "draws that many cards minus one" (Dark Deal; CR 107.1b, 608.2c): what the instruction before it did, less a whole number, never below 0. */
+const thatManyMinus = (verb: Parser<unknown>): Parser<IrAmount> =>
+  map(
+    spanned(
+      sequence(
+        verb,
+        family<IrAmount>('amount', { only: ['amount.that-many'] }),
+        DRAW_CARDS,
+        literal(' minus '),
+        family<IrAmount>('amount', { only: ['amount.number'] }),
+      ),
+    ),
+    ({ value: [, many, , , less], span }): IrAmount => ({
+      kind: 'minus',
+      of: many,
+      by: less.kind === 'number' ? less.value : 0,
+      span,
+    }),
+  );
 const drawAmount = (verb: Parser<unknown>): Parser<IrAmount> =>
-  choice(thatManyPlus(verb), cardsAmount(verb, DRAW_CARDS));
+  choice(thatManyPlus(verb), thatManyMinus(verb), cardsAmount(verb, DRAW_CARDS));
 
 /** A player verb phrase, given the subject it is said of. Returns one clause. */
 export type Action = (subject: IrNoun, you: boolean, rule: string) => Parser<IrClause>;
@@ -1612,8 +1631,11 @@ export const EFFECT_DRAW = defineRule<Clauses>({
     'draw a card for each creature you control with a +1/+1 counter on it',
     // "that many" and a number more (Celes, Rune Knight).
     'draw that many cards plus one',
+    // Dark Deal.
+    'draw that many cards minus one',
   ],
   rejects: [
+    'draw that many cards minus',
     'draw that many cards plus',
     'draw that many cards plus a creature',
     'draw a card, then discard a card',

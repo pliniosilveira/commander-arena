@@ -4022,6 +4022,8 @@ export interface ThisWayCounts {
   readonly countersPutOn?: Readonly<Record<string, readonly ObjectId[]>>;
   /** The instant and sorcery cards discarded by `discard` effects (D-358: "if you discarded an instant or sorcery card this way"). */
   readonly discardedInstantOrSorcery?: number;
+  /** The cards each player discarded to `discard` effects of this resolution, by seat (Dark Deal: "draws that many cards minus one", CR 608.2c); left out until a card is discarded. */
+  readonly discardedCountBy?: Readonly<Record<number, number>>;
   /** The most cards one player discarded to a `discard` effect of this resolution (issue 279: "draws cards equal to the greatest number of cards a player discarded this way"). */
   readonly discardedMost?: number;
   /** The greatest mana value of a card discarded by a `discard` effect of this resolution, each read in the hand (Scythe Specter: "the greatest mana value among cards discarded this way", CR 202.3); left out until a card is discarded. */
@@ -4076,6 +4078,8 @@ export interface ThisWayCounts {
   readonly sacrificedLandsBy?: Readonly<Record<number, number>>;
   /** Never set: each player's own number is read from `destroyedCreaturesBy` (`rules/life-amounts.ts`); the key only lets the `thisWay` readers index every `ThisWayKind`. */
   readonly destroyedCreaturesOfAffected?: number;
+  /** Never tallied as a number: read per player from `discardedCountBy` (kept so every `ThisWayKind` is a key here). */
+  readonly discardedByAffected?: number;
   /** The permanents a `controllersMayExile` effect named (Disorienting Choice: "the chosen permanents"), each as the object it was; `chosenStillOnBattlefield` counts those still on the battlefield. */
   readonly chosenPermanents?: readonly ObjectId[];
   /** Never set: counted from `chosenPermanents` as it is read (`thisWayCount`), so the `thisWay` readers can index every `ThisWayKind`. */

@@ -215,6 +215,7 @@ import { runGrantPlayFromLibraryTop } from './library-top-grant';
 import {
   costWithAmounts,
   costWithHandSizeX,
+  discardedByAffectedDraws,
   lifeAmountFor,
   millAmountFor,
   resolveMayPayCost,
@@ -5737,6 +5738,18 @@ function runEffect(
     }
 
     case 'draw': {
+      // Dark Deal (CR 608.2c): "that many cards minus one" is each affected player's own number of cards discarded.
+      const perSeat = discardedByAffectedDraws(effect.count, ctx);
+      if (perSeat !== null) {
+        return done(
+          state,
+          [],
+          resolvePlayers(state, effect.player, ctx, targets).flatMap((seat) => {
+            const n = perSeat(seat);
+            return n <= 0 ? [] : [{ kind: 'draw' as const, seat, count: n, commanderChoice: null }];
+          }),
+        );
+      }
       const count = amountOf(state, effect.count, ctx, targets);
       // D-217 (CR 121.1, 608.2d): "may draw up to two cards": the player who draws chooses how many.
       if (effect.upTo === true) {

@@ -883,6 +883,7 @@ export function runDiscard(
         : {}),
       // Issue 279: this player's own number; the resolution keeps the greatest of them (`stack.ts`).
       discardedMost: discardedCards,
+      ...(discardedCards > 0 ? { discardedCountBy: { [seat]: discardedCards } } : {}),
       ...(discardedCards > 0 ? { discardedBy: [seat] } : {}),
       // "Discarded their hand" is not a discard of only some cards of it (`cards`).
       ...(instruction.hand === true && instruction.cards === undefined

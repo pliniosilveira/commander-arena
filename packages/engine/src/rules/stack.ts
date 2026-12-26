@@ -623,6 +623,10 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                       ],
                     }),
                 ...mergeTypes(res.thisWay?.discardedTypes, out.thisWay.discardedTypes),
+                ...mergeDiscardedCounts(
+                  res.thisWay?.discardedCountBy,
+                  out.thisWay.discardedCountBy,
+                ),
                 // Issue 279: the greatest number one player discarded, not a sum.
                 discardedMost: Math.max(
                   res.thisWay?.discardedMost ?? 0,
@@ -957,6 +961,19 @@ function mergeGreatest(
     by[Number(seat)] = Math.max(by[Number(seat)] ?? 0, value);
   }
   return { discardedGreatest: Math.max(a ?? 0, b ?? 0), discardedGreatestBy: by };
+}
+
+/** The cards each player discarded, of two `thisWay` tallies, added by seat (Dark Deal); nothing when neither has any. */
+function mergeDiscardedCounts(
+  a: Readonly<Record<number, number>> | undefined,
+  b: Readonly<Record<number, number>> | undefined,
+): { readonly discardedCountBy?: Readonly<Record<number, number>> } {
+  if (a === undefined && b === undefined) return {};
+  const total: Record<number, number> = { ...a };
+  for (const [seat, n] of Object.entries(b ?? {})) {
+    total[Number(seat)] = (total[Number(seat)] ?? 0) + n;
+  }
+  return { discardedCountBy: total };
 }
 
 /** The totals of power by seat of two `thisWay` tallies, added (Oversimplify); nothing when neither has any. */

@@ -3898,6 +3898,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   countersPut: 'an addCounters effect',
   discardedInstantOrSorcery: 'a discard effect',
   discardedMost: 'a discard effect',
+  discardedByAffected: 'a discard effect',
   discardedGreatest: 'a discard effect',
   damageDealt: 'a dealDamage effect',
   objectsDamaged: 'a dealDamage effect',
@@ -3922,6 +3923,15 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
 
 /** Every `thisWay` count, one source of truth for the validator (the conditions and the amounts both read them from `ThisWayCounts`, D-131, D-210, D-358). */
 const THIS_WAY_KINDS = Object.keys(THIS_WAY_SOURCES);
+
+/** A draw's count that is each player's own discard of the resolution, alone or less a whole number of 1 or more. */
+function isDiscardedByAffected(count: unknown): boolean {
+  const c = count as { kind?: unknown; what?: unknown; of?: unknown; by?: unknown };
+  if (c?.kind === 'minus') {
+    return typeof c.by === 'number' && c.by >= 1 && isDiscardedByAffected(c.of);
+  }
+  return c?.kind === 'thisWay' && c.what === 'discardedByAffected';
+}
 
 /** The `thisWay` counts an effect always produces (a `conditional` may not run, so it does not count). */
 function thisWayProduced(e: Effect): ThisWayKind[] {
@@ -3978,6 +3988,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'discardedValue',
       'discardedInstantOrSorcery',
       'discardedMost',
+      'discardedByAffected',
       'discardedGreatest',
       'discardedTypeCount',
       'landCardsToGraveyard',
@@ -5330,6 +5341,13 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           out,
           path,
           'destroyedCreaturesOfAffected is the whole amount of a loseLife effect, not part of another amount',
+        );
+      } else if (a.what === 'discardedByAffected') {
+        // Only as the whole count of a `draw`, alone or less a number (checked with the effect), where it is read for each player who draws.
+        issue(
+          out,
+          path,
+          'discardedByAffected is the whole count of a draw effect (alone or less a number), not part of another amount',
         );
       }
       break;
@@ -16847,7 +16865,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'draw':
     case 'discard':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      checkAmount(e.count, `${path}.count`, scope, out);
+      // Dark Deal: "that many cards minus one", each player's own discard.
+      if (e.kind === 'draw' && isDiscardedByAffected(e.count)) {
+        if (!(scope.thisWay ?? []).includes('discardedByAffected')) {
+          issue(out, `${path}.count`, 'discardedByAffected needs a discard effect before it');
+        }
+      } else {
+        checkAmount(e.count, `${path}.count`, scope, out);
+      }
       // Galadriel group 3: "Draw a card and reveal it"; Mad Wizard's Lair: "Draw three cards and reveal them": a number of cards, drawn (not "up to"); `moved` names them afterwards.
       if (e.kind === 'draw' && e.reveal !== undefined) {
         if (
