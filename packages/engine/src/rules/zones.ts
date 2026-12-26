@@ -147,7 +147,7 @@ import { manaSpentOf } from './mana-spent';
 import { commanderCardOf, isCommanderCardId, meldPairIssue } from './melded';
 import { isModified } from './modified';
 import { gainRadCounters } from './player-counters';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { becomePrepared, dropPrepareCopy } from './prepare';
 import { rollDie } from './roll-die';
 import { recordSacrificed } from './sacrifice-log';
@@ -958,7 +958,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     request.tapped !== true &&
     !entersTapped(before, entering.abilities, enterCtx) &&
     (lifeOf(payment) <= 0 ||
-      (!lifeTotalIsLocked(state, enterController) &&
+      (!lifeLossIsLocked(state, enterController) &&
         getSeat(state, enterController).life >= lifeOf(payment)));
   // D-208 (CR 614.12, 701.20, 701.4): "you may reveal a Mountain or Plains card from your hand. If you don't, it enters tapped": the same question as a shock
   // land's, with nothing to pay. Nothing is asked when it enters tapped anyway or when no card (or permanent) qualifies.
@@ -1087,7 +1087,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           entering === null ? [] : entersOptions(entering.abilities),
           entering === null ? undefined : entersColorExcept(entering.abilities),
           // CR 119.4, 119.8: a player whose life total cannot change can pay only 0.
-          lifeTotalIsLocked(before, enterController) ? 0 : getSeat(before, enterController).life,
+          lifeLossIsLocked(before, enterController) ? 0 : getSeat(before, enterController).life,
           { state: before, seat: asked },
         ),
         source: old.id,

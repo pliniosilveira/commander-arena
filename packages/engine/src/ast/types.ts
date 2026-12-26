@@ -8600,6 +8600,16 @@ export type Effect =
    * `duration` is `untilEndOfTurn`.
    */
   | {
+      readonly kind: 'playerCantLose';
+      /**
+       * "Players can't lose life this turn and players can't lose the game or win the game this turn" (Everybody Lives!; CR 101.2, 104.2b, 104.3, 119.8): what the players named
+       * can't do until end of turn. A player who is the last one left still wins (CR 104.2a), and a player may still concede (CR 104.3a).
+       */
+      readonly player: PlayerSelector;
+      readonly what: readonly ('life' | 'game' | 'win')[];
+      readonly duration: 'untilEndOfTurn';
+    }
+  | {
       readonly kind: 'playerCantGainLife';
       readonly player: PlayerSelector;
       readonly duration: 'untilEndOfTurn';

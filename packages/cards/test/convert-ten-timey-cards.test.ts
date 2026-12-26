@@ -28,6 +28,7 @@ const NANO = real('Nanogene Conversion');
 const FLESH = real('Flesh Duplicate');
 const DONNA = real('Donna Noble');
 const ADIPOSE = real('Adipose Offspring');
+const EVERYBODY = real('Everybody Lives!');
 
 const BEARS = 'Grizzly Bears';
 const LIBRARY = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'];
@@ -43,7 +44,7 @@ const nameOf = (g: Game, label: string) =>
   g.view(0).battlefield.find((o) => o.id === g.id(label))?.name;
 
 test('the cards are valid', () => {
-  for (const card of [RUN, OUT, MOMENT, NANO, FLESH, DONNA, ADIPOSE])
+  for (const card of [RUN, OUT, MOMENT, NANO, FLESH, DONNA, ADIPOSE, EVERYBODY])
     expect(validateCard(card)).toEqual([]);
 });
 
@@ -309,5 +310,56 @@ describe('Adipose Offspring', () => {
     g.passAll();
     g.passAll();
     expect(g.view(0).battlefield.filter((o) => o.name === 'Alien')).toHaveLength(1);
+  });
+});
+
+describe('Everybody Lives!', () => {
+  test('no player loses life this turn, and hexproof covers every player', () => {
+    const g = table(EVERYBODY)
+      .seat(0)
+      .hand(EVERYBODY.name)
+      .battlefield('Serra Angel', { label: 'angel' })
+      .battlefield('Plains', { count: 2 })
+      .library(...LIBRARY)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .life(3)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(EVERYBODY.name, { pay: true });
+    g.passAll();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([{ attacker: 'angel', target: { player: 2 } }]);
+    g.advanceTo('postcombatMain');
+    // The 4 combat damage takes no life from seat 2.
+    expect(g.state.seats[2]?.life).toBe(3);
+    expect(
+      g.state.continuousEffects.filter((e) => e.change.kind === 'playerHexproof')[0]?.players,
+    ).toEqual([0, 1, 2]);
+    g.expect.invariants();
+  });
+
+  test('a player drawing from an empty library this turn does not lose', () => {
+    const g = table(EVERYBODY)
+      .seat(0)
+      .hand(EVERYBODY.name)
+      .battlefield('Plains', { count: 2 })
+      .library(...LIBRARY)
+      .seat(1)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('upkeep', { active: 1, turn: 3 })
+      .build();
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).cast(EVERYBODY.name, { pay: true });
+    g.passAll();
+    g.advanceTo('precombatMain');
+    expect(g.state.seats[1]?.hasLost).toBe(false);
+    // CR 704.5b: only a draw tried since the last check counts, so the effect ending does not make them lose for it.
+    g.advanceTo('upkeep', { turn: 4 });
+    expect(g.state.seats[1]?.hasLost).toBe(false);
   });
 });

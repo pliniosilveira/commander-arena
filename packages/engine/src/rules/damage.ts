@@ -42,7 +42,7 @@ import { turnUpMasked } from './masked';
 import { commanderCardOf } from './melded';
 import { millCards } from './mill';
 import { givePoisonCounters } from './player-counters';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { damageCausesNoLifeLoss, playerHasProtectionFrom } from './player-protection';
 import { hasProtectionFrom } from './protection';
 import { gainRadCounters } from './rad';
@@ -562,7 +562,7 @@ export function dealDamageAsking(
       const poisoned = givePoisonCounters(state, to.seat, amount, info.controller);
       state = poisoned.state;
       events.push(...poisoned.events);
-    } else if (!lifeTotalIsLocked(state, to.seat) && !damageCausesNoLifeLoss(state, to.seat)) {
+    } else if (!lifeLossIsLocked(state, to.seat) && !damageCausesNoLifeLoss(state, to.seat)) {
       // CR 120.3a: the damage causes life loss, unless an effect says it doesn't (Archon of Coronation); every other result of the damage still happens.
       // CR 614.1a (Bloodletter of Aclazotz): "If an opponent would lose life during your turn, they lose twice that much life instead": the loss is replaced, not the damage.
       const lost = lifeLossAfterReplacements(state, to.seat, amount);

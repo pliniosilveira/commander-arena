@@ -12012,6 +12012,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'playerCantLose': {
+      // CR 101.2 (Everybody Lives!): players named by a selector, one or more of life, game and win, until end of turn.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'a player is restricted until end of turn only');
+      }
+      if (!Array.isArray(e.what) || e.what.length === 0) {
+        issue(out, `${path}.what`, 'needs at least one of life, game and win');
+      } else {
+        checkEnumList(out, `${path}.what`, e.what, ['life', 'game', 'win'], 'restriction');
+      }
+      break;
+    }
     case 'playerCantGainLife':
       // CR 119.7: the players named can't gain life for the rest of the turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);

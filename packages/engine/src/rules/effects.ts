@@ -255,6 +255,7 @@ import {
   runNoMaxHandSizeUntilNextTurn,
   runPlayerCantCast,
   runPlayerCantGainLife,
+  runPlayerCantLose,
   runPlayerLock,
   runPlayerProtectionFromChosen,
   runPlayerProtectionFromChosenColor,
@@ -8565,6 +8566,10 @@ function runEffect(
     case 'grantPlayerProtectionFromChosenColor':
       // CR 702.16, 608.2d (Seht's Tiger): protection from the color a `chooseColor` of this resolution chose (`rules/player-lock.ts`).
       return runPlayerProtectionFromChosenColor(state, effect, ctx, targets);
+
+    case 'playerCantLose':
+      // CR 101.2, 611.2a (Everybody Lives!): the players can't lose life, lose or win this turn (`rules/player-lock.ts`).
+      return runPlayerCantLose(state, effect, ctx, targets);
 
     case 'playerCantGainLife':
       // CR 119.7, 611.2a: the players can't gain life until end of turn (`rules/player-lock.ts`).

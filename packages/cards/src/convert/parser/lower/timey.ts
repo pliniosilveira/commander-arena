@@ -36,7 +36,42 @@ const UNTAP_ALL_THEN_PHASE_OUT: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Players gain hexproof until end of turn" (CR 702.11b): the engine's `grantPlayerHexproof` of every player. */
+const PLAYERS_GAIN_HEXPROOF: Lowering<IrClause, Effects> = {
+  head: 'playersGainHexproof',
+  id: 'lower.players-gain-hexproof',
+  needs: ['effect:grantPlayerHexproof', 'duration:untilEndOfTurn'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      { kind: 'grantPlayerHexproof', player: { kind: 'eachPlayer' }, duration: 'untilEndOfTurn' },
+    ],
+    rule: clause.rule,
+  }),
+};
+
+/** "Players can't lose life this turn and players can't lose the game or win the game this turn" (CR 101.2): the engine's `playerCantLose` of every player. */
+const PLAYERS_CANT_LOSE: Lowering<IrClause, Effects> = {
+  head: 'playersCantLose',
+  id: 'lower.players-cant-lose',
+  needs: ['effect:playerCantLose'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'playerCantLose',
+        player: { kind: 'eachPlayer' },
+        what: ['life', 'game', 'win'],
+        duration: 'untilEndOfTurn',
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
 export const TIMEY_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  PLAYERS_GAIN_HEXPROOF,
+  PLAYERS_CANT_LOSE,
   PHASE_OUT_UNTIL_SOURCE_LEAVES,
   UNTAP_ALL_THEN_PHASE_OUT,
 ];

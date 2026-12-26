@@ -43,7 +43,7 @@ import { loseEnergy } from './energy';
 import { lifeOf } from './enters';
 import { applyPaymentPlan, payableSources, planFor } from './mana-engine';
 import { type ManualTap, payByTapping } from './pay-manual';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked } from './player-lock';
 import { sacrificeCandidates, sacrificePermanent } from './sacrifice';
 import { recordObjectsTogether } from './simultaneous';
 import { sourceInfo } from './source-info';
@@ -260,7 +260,7 @@ export function canPayUnless(
   if (sacrifice !== null && sacrifice.legal.length < sacrifice.count) return false;
   const life = lifeOf(cost);
   const seat = getSeat(state, payer);
-  if (life > 0 && (seat.life < life || lifeTotalIsLocked(state, payer))) return false;
+  if (life > 0 && (seat.life < life || lifeLossIsLocked(state, payer))) return false;
   // CR 107.14, 118.3 (D-209): {E} is paid by removing an energy counter, so the payer needs that many.
   if ((seat.energy ?? 0) < energyOf(cost)) return false;
   if (seat.hand.length < discardOf(cost)) return false;

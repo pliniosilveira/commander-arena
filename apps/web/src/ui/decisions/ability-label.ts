@@ -1995,6 +1995,13 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return effect.atRandom === true
         ? 'Choose one of the exiled cards at random and copy it. You may cast the copy without paying its mana cost'
         : 'Copy the exiled card. You may cast the copy without paying its mana cost';
+    case 'playerCantLose': {
+      // Everybody Lives!: what the players can't do this turn.
+      const can = effect.what.map(
+        (w) => ({ life: 'lose life', game: 'lose the game', win: 'win the game' })[w],
+      );
+      return `${effect.player.kind === 'eachPlayer' ? 'Players' : 'You'} can't ${can.join(' or ')} this turn`;
+    }
     case 'grantPlayerHexproof':
       // CR 702.11b (Hylda group 3): "You gain hexproof until end of turn".
       return `${playerVerb(effect.player, ability, 'gain')} hexproof until end of turn`;

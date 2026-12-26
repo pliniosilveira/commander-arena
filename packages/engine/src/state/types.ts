@@ -4341,6 +4341,8 @@ export type ContinuousChange =
   | { readonly kind: 'playerCantCastSpells'; readonly spellTypes?: readonly CardType[] }
   /** The players of the effect can't gain life until the effect ends (`playerCantGainLife`, CR 119.7): read by `cannotGainLife`. */
   | { readonly kind: 'playerCantGainLife' }
+  /** The players of the effect can't lose life, lose the game or win it, as `what` says, until the effect ends (`playerCantLose`): read by `hasCantLose`. */
+  | { readonly kind: 'playerCantLose'; readonly what: readonly ('life' | 'game' | 'win')[] }
   /** The players of the effect have no maximum hand size until the effect ends (`noMaxHandSizeUntilYourNextTurn`, CR 402.2, 514.1): read by `maximumHandSizeOf`, ordered by the effect's timestamp (CR 613.11). */
   | { readonly kind: 'playerNoMaxHandSize' }
   /**

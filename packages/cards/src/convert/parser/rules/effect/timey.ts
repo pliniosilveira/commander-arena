@@ -100,7 +100,56 @@ export const EFFECT_CREATE_TOKEN_EMERGE_INSTEAD = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.players-gain-hexproof`: "players gain hexproof until end of turn" (Everybody Lives!; CR 702.11b, 611.2, 514.2): every player. Not read: another keyword or duration.
+ */
+export const EFFECT_PLAYERS_GAIN_HEXPROOF = defineRule<Clauses>({
+  id: 'effect.players-gain-hexproof',
+  family: 'effect',
+  leading: ['players'],
+  cites: ['CR 702.11b (Hexproof)', 'CR 514.2 (Cleanup Step)'],
+  examples: ['players gain hexproof until end of turn'],
+  rejects: ['players gain hexproof', 'players gain shroud until end of turn'],
+  parse: single(
+    'effect.players-gain-hexproof',
+    pattern(/players gain hexproof until end of turn(?![\p{L}\p{N}])/iu),
+    () => ({ verb: 'playersGainHexproof', args: {} }),
+  ),
+});
+
+/**
+ * `effect.players-cant-lose`: "players can't lose life this turn and players can't lose the game or win the game this turn" (Everybody Lives!; CR 101.2, 104.2b, 104.3,
+ * 119.8). One instruction with all three. Not read: a part of it alone, or other players.
+ */
+export const EFFECT_PLAYERS_CANT_LOSE = defineRule<Clauses>({
+  id: 'effect.players-cant-lose',
+  family: 'effect',
+  leading: ['players'],
+  cites: [
+    'CR 101.2 (the "can\'t" effect takes precedence)',
+    'CR 104.2b (winning by an effect)',
+    'CR 119.8 (losing life)',
+  ],
+  examples: [
+    "players can't lose life this turn and players can't lose the game or win the game this turn",
+  ],
+  rejects: [
+    "players can't lose life this turn",
+    "players can't lose the game this turn",
+    "your opponents can't lose life this turn and players can't lose the game or win the game this turn",
+  ],
+  parse: single(
+    'effect.players-cant-lose',
+    pattern(
+      /players can['’]t lose life this turn and players can['’]t lose the game or win the game this turn(?![\p{L}\p{N}])/iu,
+    ),
+    () => ({ verb: 'playersCantLose', args: {} }),
+  ),
+});
+
 export const TIMEY_EFFECT_RULES = [
+  EFFECT_PLAYERS_GAIN_HEXPROOF,
+  EFFECT_PLAYERS_CANT_LOSE,
   EFFECT_CREATE_TOKEN_EMERGE_INSTEAD,
   EFFECT_PHASE_OUT_UNTIL_SOURCE_LEAVES,
   EFFECT_UNTAP_ALL_THEN_PHASE_OUT,

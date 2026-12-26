@@ -11,6 +11,7 @@
  * - `damageNoLifeLoss` ("Damage doesn't cause you to lose life", CR 120.3a): damage to the controller loses them no life (`rules/damage.ts`).
  * - `cantGainLife` ("Your opponents can't gain life", CR 119.7, D-363): the opponents of the controller gain no life (`rules/life-gain.ts`).
  */
+
 import type { StaticEffect } from '../ast/types';
 import type { CardType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
@@ -18,6 +19,7 @@ import { getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { hasCantLose } from './player-lock';
 import { mayHaveStatic } from './printed-statics';
 import { sourceBelongsTo, sourceColors, sourceTypes } from './protection';
 import { staticConditionHolds } from './static-conditions';
@@ -146,6 +148,7 @@ function opponentHasStaticOf(state: GameState, seat: SeatId, kind: StaticEffect[
  */
 export function cannotLoseGame(state: GameState, seat: SeatId): boolean {
   return (
+    hasCantLose(state, seat, 'game') ||
     hasStaticOf(state, seat, 'cantLoseGame') ||
     opponentHasStaticOf(state, seat, 'opponentsCantLose')
   );
@@ -158,7 +161,9 @@ export function cannotLoseGame(state: GameState, seat: SeatId): boolean {
  */
 export function cannotWinGame(state: GameState, seat: SeatId): boolean {
   return (
-    opponentHasStaticOf(state, seat, 'opponentsCantWin') || hasStaticOf(state, seat, 'cantWinGame')
+    hasCantLose(state, seat, 'win') ||
+    opponentHasStaticOf(state, seat, 'opponentsCantWin') ||
+    hasStaticOf(state, seat, 'cantWinGame')
   );
 }
 

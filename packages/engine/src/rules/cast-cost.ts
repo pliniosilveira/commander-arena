@@ -93,7 +93,7 @@ import { payMechanismsOf, payOptionSources, waterbendAmountOf } from './pay-opti
 import { energyOf } from './pay-unless';
 import { playPermissionAnyColor, playPermissionAnyType } from './play-permission-color';
 import { playPermissionLess } from './play-permission-cost';
-import { lifeTotalIsLocked } from './player-lock';
+import { lifeLossIsLocked, lifeTotalIsLocked } from './player-lock';
 import { cannotGainLife } from './player-protection';
 import { removableCounters, removeCountersReductionOf } from './remove-counters-reduction';
 import { removalPicks } from './remove-counters-spec';
@@ -1421,7 +1421,7 @@ export function canPaySpellCost(
   const life = getSeat(state, seat).life;
   // CR 119.4: life can be paid only if the life total is at least the payment; paying all of it is allowed (the player then has 0 life and
   // loses when state-based actions are next checked, CR 704.5a).
-  if (cost.life > 0 && (lifeTotalIsLocked(state, seat) || life < cost.life)) return false;
+  if (cost.life > 0 && (lifeLossIsLocked(state, seat) || life < cost.life)) return false;
   // CR 119.7: a cost that has a player gain life can't be paid if that player can't gain life.
   if (cost.opponentGainsLife !== undefined && opponentsWhoCanGain(state, seat).length === 0) {
     return false;
