@@ -182,3 +182,47 @@ describe('Bonehoard Dracosaur', () => {
     expect(g.state.exile.length).toBe(2);
   });
 });
+
+describe('Ad Nauseam', () => {
+  const game = (top: readonly string[], life: number) => {
+    const card = real('Ad Nauseam');
+    const g = scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .hand(card.name)
+      .life(life)
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .library(...top, ...LIBRARY)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(card.name).pay();
+    settle(g);
+    return g;
+  };
+
+  test('takes a card and loses life as often as the controller likes', () => {
+    const g = game(['Grizzly Bears', 'Plains', 'Lightning Bolt'], 40);
+    expect(g.state.pending?.kind).toBe('confirmOptional');
+    g.expect.life(0, 38);
+    g.act(0).accept();
+    g.expect.life(0, 38);
+    g.act(0).accept();
+    g.expect.life(0, 37);
+    g.act(0).decline();
+    expect(size(g, 0, 'hand')).toBe(3);
+    expect(g.state.stack.length).toBe(0);
+  });
+
+  test('may go on below 0 life and loses as the spell is done', () => {
+    const g = game(['Grizzly Bears', 'Grizzly Bears'], 2);
+    g.act(0).accept();
+    expect(g.state.seats[0]?.life).toBe(-2);
+    expect(g.state.seats[0]?.hasLost).toBe(false);
+    g.act(0).decline();
+    expect(g.state.seats[0]?.hasLost).toBe(true);
+  });
+});

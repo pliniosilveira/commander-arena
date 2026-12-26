@@ -2424,6 +2424,53 @@ function lowerOfferedSearch(
  * process is the one sentence before it, which is not a choice of targets (a second choice of targets would be another question); a text that repeats more than one sentence is refused,
  * as the words do not say how far back "this process" goes. The test is read as the instruction comes up (the engine's `conditional`). Only "once".
  */
+function lowerRepeatAnyNumber(
+  sentence: IrSentence,
+  steps: readonly Step[],
+  ctx: LowerContext,
+): LowerResult<Effects> {
+  const [clause, ...more] = sentence.clauses;
+  const effects = steps.flatMap((s) => s.effects);
+  if (
+    clause === undefined ||
+    more.length > 0 ||
+    clause.condition !== undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.instead === true ||
+    sentence.reflexive === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined ||
+    effects.length === 0 ||
+    // A choice of targets in the process would be asked again, which no text says; the process is without any.
+    ctx.targets.length > 0
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures([
+    'effect:repeatable',
+    'effect:repeatProcess',
+    'effect:playersMay',
+  ]);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'repeatable',
+        effect: {
+          kind: 'sequence',
+          effects: [
+            ...effects,
+            { kind: 'playersMay', players: { kind: 'you' }, effect: { kind: 'repeatProcess' } },
+          ],
+        },
+      },
+    ],
+    rule: clause.rule,
+  };
+}
+
 function lowerRepeatProcess(
   sentence: IrSentence,
   steps: readonly Step[],
@@ -6791,6 +6838,14 @@ function lowerStep(
     const repeated = lowerRepeatWhile(sentence, steps, ctx);
     if (!repeated.ok) return stop(repeated);
     // The process is the one step before it, or (an offer that exiles from the graveyard) every step of the ability.
+    steps.splice(0, steps.length);
+    steps.push({ effects: repeated.value, replaceable: false });
+    return { last: i };
+  }
+  // "You may repeat this process any number of times." (Ad Nauseam): the text before it is the process.
+  if (first.verb === 'repeatProcessAnyNumber') {
+    const repeated = lowerRepeatAnyNumber(sentence, steps, ctx);
+    if (!repeated.ok) return stop(repeated);
     steps.splice(0, steps.length);
     steps.push({ effects: repeated.value, replaceable: false });
     return { last: i };

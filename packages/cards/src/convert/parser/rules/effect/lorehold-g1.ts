@@ -45,6 +45,39 @@ export const EFFECT_REPEAT_PROCESS = defineRule<Clauses>({
 });
 
 /**
+ * `effect.repeat-process-any-number`: "you may repeat this process any number of times" (Ad Nauseam; CR 608.2c, 608.2d). The lowering runs the whole
+ * text before it again as often as the controller says yes, asked each time it has run. Not read: a number of times, "that opponent may repeat this process as many times as they
+ * choose" (Trade Secrets' own rule).
+ */
+export const EFFECT_REPEAT_PROCESS_ANY_NUMBER = defineRule<Clauses>({
+  id: 'effect.repeat-process-any-number',
+  family: 'effect',
+  leading: ['you'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  examples: ['you may repeat this process any number of times'],
+  rejects: [
+    'repeat this process any number of times',
+    'you may repeat this process',
+    'you may repeat this process any number of times and draw a card',
+    'you may repeat this process twice',
+    'that opponent may repeat this process any number of times',
+  ],
+  parse: single(
+    'effect.repeat-process-any-number',
+    pattern(
+      new RegExp(
+        `you may repeat this process any number of times${NOT_IN_WORD}(?! (?:and|each))`,
+        'iu',
+      ),
+    ),
+    () => ({ verb: 'repeatProcessAnyNumber', args: {} }),
+  ),
+});
+
+/**
  * `effect.exile-one-of-them`: "exile one of them from your graveyard" (CR 603.2c, 608.2d, 400.7: of the cards a trigger about one or more cards is about, the controller exiles one that is
  * still in their graveyard; the choice is the offer). "You may" is the sentence's, read before the rule. Only your graveyard, one card, and "them" (the cards of the batch); "exile them", "exile one of them
  * from a graveyard", "exile two of them" are other instructions. The lowering reads it only in the body of a batch trigger.
@@ -325,6 +358,7 @@ export const EFFECT_DEAL_DAMAGE_TO_ITSELF = defineRule<Clauses>({
 /** Quiet: each starts like a rule that reads other lines ("each creature ...", "shuffle ...", "exile ...") and must leave those where they were. */
 export const LOREHOLD_G1_EFFECT_RULES = [
   quietly(EFFECT_REPEAT_PROCESS),
+  quietly(EFFECT_REPEAT_PROCESS_ANY_NUMBER),
   quietly(EFFECT_EXILE_ONE_OF_THEM),
   quietly(EFFECT_PUT_ONE_PER_GRAVEYARD),
   quietly(EFFECT_PLAY_CHOSEN_VOID_CARD),
