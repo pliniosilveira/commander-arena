@@ -2220,6 +2220,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'turnedFaceUpThisTurn',
     // Own the Day: "untap all creatures that attacked this turn" (`ObjectFilter.attackedThisTurn`).
     'attackedThisTurn',
+    // The Fifth Doctor: "each creature you control that didn't attack or enter this turn" (`ObjectFilter.notAttackedThisTurn`).
+    'notAttackedThisTurn',
     // Otherworldly Escort: "target creature that dealt damage to you this turn" (`ObjectFilter.dealtDamageToYouThisTurn`).
     'dealtDamageToYouThisTurn',
     // Lorehold group 2: "target card exiled with this creature" (`ObjectFilter.exiledWithSource`).
@@ -4578,6 +4580,8 @@ export const SELECTOR_KINDS = [
   'turnedFaceUpThisTurn',
   /** "Creatures that attacked this turn" (CR 508.1, Own the Day): the engine's `ObjectFilter.attackedThisTurn`. */
   'attackedThisTurn',
+  /** "That didn't attack this turn" (CR 508.1, The Fifth Doctor): the engine's `ObjectFilter.notAttackedThisTurn`. */
+  'notAttackedThisTurn',
   /** "Target creature that dealt damage to you this turn" (CR 120.3, Otherworldly Escort): the engine's `ObjectFilter.dealtDamageToYouThisTurn`. */
   'dealtDamageToYouThisTurn',
   /** "Target card exiled with this creature" (CR 607.2a, Lorehold group 2): the engine's `ObjectFilter.exiledWithSource`. */

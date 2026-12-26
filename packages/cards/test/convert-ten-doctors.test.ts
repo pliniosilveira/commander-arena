@@ -30,6 +30,8 @@ const COUNCIL = real('Gallifrey Council Chamber');
 const FIVE = real('The Five Doctors');
 const VRESTIN = real('Vrestin, Menoptra Leader');
 const TWICE = real('Twice Upon a Time // Unlikely Meeting');
+const JO = real('Jo Grant');
+const FIFTH = real('The Fifth Doctor');
 
 const synthetic = (name: string, typeLine: string, oracleText = ''): CardDefinition =>
   importCard(
@@ -253,5 +255,48 @@ describe('Twice Upon a Time', () => {
     expect(g2.state.extraTurns).toEqual([0]);
     // "Exile Twice Upon a Time."
     expect(g2.state.exile).toHaveLength(1);
+  });
+});
+
+describe('Jo Grant', () => {
+  test('historic cards in hand can be cycled, other cards cannot, and cycling puts a counter on her', () => {
+    const s = table(JO, THIRD);
+    s.seat(0)
+      .hand('The Third Doctor', BEARS)
+      .battlefield('Jo Grant', 'Plains', 'Plains', 'Plains');
+    const g = s.at('precombatMain').build();
+    expect(() => g.act(0).activate(BEARS)).toThrow();
+    g.act(0).activate('The Third Doctor', { pay: true });
+    g.passAll();
+    g.expect.counters('Jo Grant', { '+1/+1': 1 });
+    expect(g.state.seats[0]?.graveyard).toHaveLength(1);
+    expect(g.state.seats[0]?.hand).toHaveLength(2);
+  });
+});
+
+describe('The Fifth Doctor', () => {
+  test('counts and untaps only the creatures that neither attacked nor entered this turn', () => {
+    const s = table(FIFTH);
+    s.seat(0)
+      .hand(BEARS)
+      .battlefield('The Fifth Doctor', { tapped: true })
+      .battlefield(BEARS, 'Forest', 'Forest');
+    s.seat(1).battlefield('Llanowar Elves');
+    const g = s.at('precombatMain').build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(BEARS, { player: 1 });
+    g.advanceTo('postcombatMain');
+    g.act(0).cast(BEARS, { pay: true });
+    g.passAll();
+    g.advanceTo('end');
+    g.passAll();
+    const counted = g.state.battlefield.filter(
+      (id) => (g.state.objects[id]?.counters?.['+1/+1'] ?? 0) > 0,
+    );
+    // Only the Doctor, who did not attack and was not cast this turn.
+    expect(counted.map((id) => getView(g.state, 0).battlefield.find((o) => o.id === id)?.name)).toEqual(
+      ['The Fifth Doctor'],
+    );
+    g.expect.tapped('The Fifth Doctor', false);
   });
 });

@@ -2225,7 +2225,13 @@ function lowerThoseGroup(
       : // Thundermaw Hellkite (CR 608.2c): "deals 1 damage to each creature with flying your opponents control. Tap those creatures.": the group the damage named.
         e.kind === 'dealDamage' && e.to.kind === 'each'
         ? e.to
-        : e.kind === 'gainControl' && e.objects.kind === 'target'
+        : // The Fifth Doctor (CR 608.2c): "put a +1/+1 counter on each creature you control that didn't attack or enter this turn. Untap those creatures.": the counters change
+          // neither what attacked nor what entered, so the group the counters named is the same group again.
+          e.kind === 'addCounters' &&
+            e.objects.kind === 'each' &&
+            e.objects.filter.notAttackedThisTurn === true
+          ? e.objects
+          : e.kind === 'gainControl' && e.objects.kind === 'target'
           ? e.objects
           : // Call for Aid (CR 611.2c, 400.7j): the permanents a group `gainControl` took are "those creatures": the engine's `moved`, as the filter of the group (the creatures the other player
             // controls) no longer names them once they are controlled by you.

@@ -1798,6 +1798,7 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each creature you control except for tokens you control',
     'each token except for tokens you control',
     'each creature except for creatures you control',
+    "each creature you control that didn't attack this turn",
   ],
   parse: node<{ filter: IrFilter; other: boolean }, IrNoun>(
     ID.eachPermanent,
@@ -1818,6 +1819,11 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
               map(
                 pattern(/ that didn['’]t enter this turn(?![\p{L}\p{N}])/iu),
                 () => 'not' as const,
+              ),
+              // The Fifth Doctor (CR 400.7, 508.1): neither declared as an attacker nor entered this turn.
+              map(
+                pattern(/ that didn['’]t attack or enter this turn(?![\p{L}\p{N}])/iu),
+                () => 'neither' as const,
               ),
               // Shaile, Dean of Radiance (CR 400.7, 110.2): came in under the control of the ability's controller.
               map(
@@ -1878,8 +1884,12 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
                 ],
               }
             : {}),
-          ...(entered === 'not'
-            ? { ...filter, notEnteredThisTurn: true as const }
+          ...(entered === 'not' || entered === 'neither'
+            ? {
+                ...filter,
+                notEnteredThisTurn: true as const,
+                ...(entered === 'neither' ? { notAttackedThisTurn: true as const } : {}),
+              }
             : entered
               ? {
                   ...filter,

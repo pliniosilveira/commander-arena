@@ -682,6 +682,7 @@ export function checkFilter(
     'dealtDamageBySourceThisTurn',
     'turnedFaceUpThisTurn',
     'attackedThisTurn',
+    'notAttackedThisTurn',
     'dealtDamageToYouThisTurn',
     'exiledWithSource',
     'exiledThisWay',
@@ -1088,6 +1089,13 @@ export function checkFilter(
       out,
       `${path}.turnedFaceUpThisTurn`,
       'only a permanent on the battlefield was turned face up this turn',
+    );
+  }
+  if (f.notAttackedThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
+    issue(
+      out,
+      `${path}.notAttackedThisTurn`,
+      'only a permanent on the battlefield did not attack this turn',
     );
   }
   if (f.attackedThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
@@ -1615,6 +1623,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.dealtDamageThisTurnBy !== undefined ||
   f.turnedFaceUpThisTurn !== undefined ||
   f.attackedThisTurn !== undefined ||
+  f.notAttackedThisTurn !== undefined ||
   f.dealtDamageToYouThisTurn !== undefined ||
   f.exiledWithSource !== undefined ||
   f.exiledThisWay !== undefined ||

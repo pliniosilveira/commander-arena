@@ -564,7 +564,7 @@ export function matchesFilter(
         }
       : {}),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedUp: state.turnLog.turnedUp ?? [] } : {}),
-    ...(filter.attackedThisTurn === true
+    ...(filter.attackedThisTurn === true || filter.notAttackedThisTurn === true
       ? { attackedObjects: state.turnLog.attackedWith.map((a) => a.object) }
       : {}),
     ...(filter.dealtDamageThisTurn === true
@@ -673,6 +673,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.dealtDamageThisTurnBy !== undefined ||
     f.turnedFaceUpThisTurn === true ||
     f.attackedThisTurn === true ||
+    f.notAttackedThisTurn === true ||
     f.dealtDamageToYouThisTurn === true ||
     f.exiledWithSource === true ||
     f.exiledThisWay === true ||

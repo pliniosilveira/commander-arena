@@ -216,6 +216,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:dealtDamageThisTurnBy',
   'selector:turnedFaceUpThisTurn',
   'selector:attackedThisTurn',
+  'selector:notAttackedThisTurn',
   'selector:dealtDamageToYouThisTurn',
   'selector:controllerDealtCombatDamageByAtLeast',
   'selector:modified',
@@ -639,6 +640,10 @@ function lowerFilterAt(
   if (filter.attackedThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:attackedThisTurn');
+  }
+  if (filter.notAttackedThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:notAttackedThisTurn');
   }
   // Otherworldly Escort: "that dealt damage to you this turn" (CR 120.3), read where the filter is matched against the game; never a member of a choice.
   if (filter.dealtDamageToYouThisTurn === true) {
@@ -1113,6 +1118,7 @@ function lowerFilterAt(
     ...(filter.manaCostOneOf === undefined ? {} : { manaCostOneOf: filter.manaCostOneOf }),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),
     ...(filter.attackedThisTurn === true ? { attackedThisTurn: true as const } : {}),
+    ...(filter.notAttackedThisTurn === true ? { notAttackedThisTurn: true as const } : {}),
     ...(filter.dealtDamageToYouThisTurn === true
       ? { dealtDamageToYouThisTurn: true as const }
       : {}),

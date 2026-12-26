@@ -698,6 +698,8 @@ export interface IrFilter {
   readonly turnedFaceUpThisTurn?: true;
   /** "that attacked this turn" (Own the Day, CR 508.1): the creature was declared as an attacker this turn (the engine's `attackedThisTurn`). */
   readonly attackedThisTurn?: true;
+  /** "that didn't attack or enter this turn" (The Fifth Doctor): with `notEnteredThisTurn` (CR 508.1). */
+  readonly notAttackedThisTurn?: true;
   /** "target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3): the permanent dealt damage to the controller this turn (the engine's `dealtDamageToYouThisTurn`). */
   readonly dealtDamageToYouThisTurn?: true;
   /** "controlled by a player who was dealt combat damage by three or more Pirates this turn" (Ahoy Mateys deck group 7, CR 510.2): the engine's `controllerDealtCombatDamageByAtLeast`. */
@@ -3771,6 +3773,8 @@ export type IrStaticEffect =
   | {
       readonly kind: 'handCycling';
       readonly cardTypes: readonly string[];
+      /** "Each historic card in your hand" (Jo Grant, CR 700.6): artifacts, legendary cards and Sagas; `cardTypes` is then empty. */
+      readonly historic?: true;
       readonly cost: IrCost;
       /** "Each creature card in your hand has ninjutsu {2}{U}{B}." (Satoru Umezawa, CR 702.49a): the keyword given is Ninjutsu, not Cycling. */
       readonly keyword?: 'ninjutsu';
