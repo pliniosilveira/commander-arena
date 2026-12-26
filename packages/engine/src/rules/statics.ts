@@ -14,7 +14,7 @@ import { derive } from './derive';
 import { printedAbilities } from './derive-statics';
 import { emblemsOf } from './emblem';
 import { libraryTopLookGranted } from './library-top-grant';
-import { anyGrantsStatic, mayHaveStatic } from './printed-statics';
+import { anyGrantsStatic, mayHaveStatic, permanentsThatMayHaveStatic } from './printed-statics';
 
 /**
  * Whether the permanent has a static ability that says "Damage isn't removed from this creature during cleanup steps" (CR 514.2, D-192),
@@ -104,9 +104,7 @@ export function maximumHandSizeOf(state: GameState, seat: SeatId): number | null
  */
 export function landPlaysAllowed(state: GameState, seat: SeatId): number {
   let allowed = 1 + (seat === state.turn.activeSeat ? state.turn.extraLandDrops : 0);
-  for (const id of state.battlefield) {
-    const obj = getObject(state, id);
-    if (!mayHaveStatic(state, obj, 'additionalLandDrops')) continue;
+  for (const obj of permanentsThatMayHaveStatic(state, 'additionalLandDrops')) {
     for (const a of derive(state, obj).abilities) {
       if (a.kind !== 'static' || a.static.kind !== 'additionalLandDrops') continue;
       if (controllerOf(state, obj) === seat || a.static.eachPlayer === true)
@@ -186,24 +184,20 @@ export function topCardVisibleTo(
   // Gwenom, Remorseless (CR 401.5, 611.2a): an effect "until end of turn, you may look at the top card of your library any time" (`grantPlayFromLibraryTop`).
   const allowed =
     (viewer === seat && libraryTopLookGranted(state, seat)) ||
-    state.battlefield.some((id) => {
-      const obj = getObject(state, id);
-      return (
-        controllerOf(state, obj) === seat &&
-        kinds.some(
-          (kind) =>
-            mayHaveStatic(state, obj, kind) &&
-            derive(state, obj).abilities.some(
-              (a) =>
-                a.kind === 'static' &&
-                a.static.kind === kind &&
-                // "As long as ~ is attached to a creature, you may look at ...": the condition is read now, for the controller of the permanent.
-                (a.condition === undefined ||
-                  evaluateCondition(state, a.condition, { controller: seat, source: obj.id })),
-            ),
-        )
-      );
-    });
+    kinds.some((kind) =>
+      permanentsThatMayHaveStatic(state, kind).some(
+        (obj) =>
+          controllerOf(state, obj) === seat &&
+          derive(state, obj).abilities.some(
+            (a) =>
+              a.kind === 'static' &&
+              a.static.kind === kind &&
+              // "As long as ~ is attached to a creature, you may look at ...": the condition is read now, for the controller of the permanent.
+              (a.condition === undefined ||
+                evaluateCondition(state, a.condition, { controller: seat, source: obj.id })),
+          ),
+      ),
+    );
   if (!allowed) return null;
   // CR 401.5: the new top card of a library that changed during a cast or an activation is not revealed yet.
   if (state.casting !== null && getSeat(state.casting.snapshot, seat).library[0] !== top) {
@@ -222,12 +216,9 @@ export function controlsStatic(
   seat: SeatId,
   kind: 'topCardHasPlotOfManaCost' | 'plotFromTopOfLibrary',
 ): boolean {
-  return state.battlefield.some((id) => {
-    const obj = getObject(state, id);
-    return (
+  return permanentsThatMayHaveStatic(state, kind).some(
+    (obj) =>
       controllerOf(state, obj) === seat &&
-      mayHaveStatic(state, obj, kind) &&
-      derive(state, obj).abilities.some((a) => a.kind === 'static' && a.static.kind === kind)
-    );
-  });
+      derive(state, obj).abilities.some((a) => a.kind === 'static' && a.static.kind === kind),
+  );
 }

@@ -8,7 +8,7 @@
  * abilities and their expansions hold no static ability of the kind and that no effect gave one cannot have one after any layer, and the answer
  * needs no `derive`. A `true` answer means "maybe": the caller still derives.
  */
-import type { StaticEffect } from '../ast/types';
+import type { Ability, StaticEffect } from '../ast/types';
 import type { GameObject, GameState } from '../state/types';
 import { copiableValues } from './copiable';
 import { expandKeywords } from './derive-keywords';
@@ -31,16 +31,52 @@ export function mayHaveStatic(
       return true;
     }
   }
-  return expandKeywords(copiableValues(state, obj).abilities).some(
-    (a) => a.kind === 'static' && a.static.kind === kind,
-  );
+  return printedKinds(copiableValues(state, obj).abilities).has(kind);
 }
 
-const holders = new WeakMap<GameState, Map<StaticEffect['kind'], readonly GameObject[]>>();
+const kindsOfAbilities = new WeakMap<readonly Ability[], ReadonlySet<StaticEffect['kind']>>();
+
+/** The kinds of static ability a list of abilities has, keywords expanded; made once for each list, which is never changed. */
+function printedKinds(abilities: readonly Ability[]): ReadonlySet<StaticEffect['kind']> {
+  let kinds = kindsOfAbilities.get(abilities);
+  if (kinds === undefined) {
+    const found = new Set<StaticEffect['kind']>();
+    for (const a of expandKeywords(abilities)) if (a.kind === 'static') found.add(a.static.kind);
+    kinds = found;
+    kindsOfAbilities.set(abilities, kinds);
+  }
+  return kinds;
+}
+
+const holders = new WeakMap<GameState, ReadonlyMap<StaticEffect['kind'], GameObject[]>>();
+
+const NONE: readonly GameObject[] = [];
+
+/** For each kind of static ability, the permanents that may have it (`mayHaveStatic`), in battlefield order. */
+function holdersByKind(state: GameState): ReadonlyMap<StaticEffect['kind'], GameObject[]> {
+  const byKind = new Map<StaticEffect['kind'], GameObject[]>();
+  const add = (kind: StaticEffect['kind'], obj: GameObject): void => {
+    const found = byKind.get(kind);
+    if (found === undefined) byKind.set(kind, [obj]);
+    else if (found[found.length - 1] !== obj) found.push(obj);
+  };
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj === undefined) continue;
+    if (obj.card === null && obj.token === null && obj.copyOf === undefined) continue;
+    for (const e of effectsOn(state, obj.id)) {
+      if (e.change.kind === 'grantAbility' && e.change.ability.kind === 'static') {
+        add(e.change.ability.static.kind, obj);
+      }
+    }
+    for (const kind of printedKinds(copiableValues(state, obj).abilities)) add(kind, obj);
+  }
+  return byKind;
+}
 
 /**
- * The permanents on the battlefield that may have a static ability of `kind` (`mayHaveStatic`), in battlefield order. The view asks about
- * every creature against the same state, so the scan is made once for the pair (state, kind): a state is never changed in place.
+ * The permanents on the battlefield that may have a static ability of `kind` (`mayHaveStatic`), in battlefield order. Legality checks and the
+ * view ask about many kinds against the same state, so the battlefield is scanned once for all of them: a state is never changed in place.
  */
 export function permanentsThatMayHaveStatic(
   state: GameState,
@@ -48,18 +84,10 @@ export function permanentsThatMayHaveStatic(
 ): readonly GameObject[] {
   let byKind = holders.get(state);
   if (byKind === undefined) {
-    byKind = new Map();
+    byKind = holdersByKind(state);
     holders.set(state, byKind);
   }
-  let found = byKind.get(kind);
-  if (found === undefined) {
-    found = state.battlefield.flatMap((id) => {
-      const obj = state.objects[id];
-      return obj !== undefined && mayHaveStatic(state, obj, kind) ? [obj] : [];
-    });
-    byKind.set(kind, found);
-  }
-  return found;
+  return byKind.get(kind) ?? NONE;
 }
 
 /**

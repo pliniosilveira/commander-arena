@@ -8,7 +8,7 @@
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { mayHaveStatic } from './printed-statics';
+import { permanentsThatMayHaveStatic } from './printed-statics';
 import { staticConditionHolds } from './static-conditions';
 
 /** Whether no activated ability of `obj` can be activated because of such a permanent (CR 602.5). */
@@ -16,11 +16,7 @@ export function activationLockedByType(state: GameState, obj: GameObject): boole
   if (obj.zone !== 'battlefield') return false;
   let types: readonly string[] | null = null;
   let controller: number | null = null;
-  for (const id of state.battlefield) {
-    const holder = state.objects[id];
-    if (holder === undefined || !mayHaveStatic(state, holder, 'cantActivateTypedAbilities')) {
-      continue;
-    }
+  for (const holder of permanentsThatMayHaveStatic(state, 'cantActivateTypedAbilities')) {
     for (const a of derive(state, holder).abilities) {
       if (
         a.kind !== 'static' ||

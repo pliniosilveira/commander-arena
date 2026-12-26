@@ -8,7 +8,7 @@ import type { SeatId } from '../ids';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { mayHaveStatic } from './printed-statics';
+import { permanentsThatMayHaveStatic } from './printed-statics';
 import { staticConditionHolds } from './static-conditions';
 
 /** Whether `seat` cannot activate an ability of `obj` because of such a permanent of the active player. */
@@ -20,10 +20,8 @@ export function activationLockedByOpponentsPermanent(
   const active = state.turn.activeSeat;
   if (seat === active) return false;
   let types: readonly string[] | null = null;
-  for (const id of state.battlefield) {
-    const holder = state.objects[id];
-    if (holder === undefined || controllerOf(state, holder) !== active) continue;
-    if (!mayHaveStatic(state, holder, 'opponentsCantCastOnYourTurn')) continue;
+  for (const holder of permanentsThatMayHaveStatic(state, 'opponentsCantCastOnYourTurn')) {
+    if (controllerOf(state, holder) !== active) continue;
     for (const a of derive(state, holder).abilities) {
       if (
         a.kind !== 'static' ||
