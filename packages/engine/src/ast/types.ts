@@ -8771,6 +8771,12 @@ export type Effect =
    * `returnAtNextEndStep` each card exiled this way gets a delayed triggered ability of its own that returns it to the battlefield under its owner's control at the beginning of the
    * next end step; a token ceases to exist in exile (CR 111.8) and gets none.
    */
+  /**
+   * "Until end of turn, if one or more creatures would enter from exile or after being cast from exile, their owners shuffle them into their libraries instead." (Don't Blink;
+   * CR 614.1a, 614.12, 601.2a, 701.24, 611.2a): a replacement effect for the rest of this turn: a permanent that would be a creature as it enters, coming from exile or from a
+   * spell that was cast from exile, goes to its owner's library instead, which is shuffled.
+   */
+  | { readonly kind: 'shuffleEnteringFromExileThisTurn' }
   | {
       readonly kind: 'exileInsteadOfGraveyardThisTurn';
       readonly what: ObjectFilter;

@@ -159,7 +159,7 @@ import { keepsCounters } from './statics';
 import { createTokens } from './tokens';
 import { returnDelayedFor, turnExileReplacementFor } from './turn-exile-replacement';
 import { turnFaceDownAll } from './turn-face-down';
-import { exiledForNotBeingCast } from './uncast-entry';
+import { exiledForNotBeingCast, type UncastEntry, wouldEnterAsCreature } from './uncast-entry';
 import { xSymbolCount } from './x-value';
 
 export interface MoveRequest {
@@ -875,28 +875,41 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           ...(copyRule.addTriggered ?? []),
         ];
   const entering = copyAbilities === null ? ownEntering : { abilities: copyAbilities };
+  // CR 614.12: the permanent as it would be on the battlefield, for the replacement effects that read it there.
+  const entryLook = (): UncastEntry => ({
+    entering: {
+      ...old,
+      ...downEntry,
+      zone: 'battlefield',
+      zoneOwner: null,
+      controller: enterController,
+      face: faceIndex,
+    },
+    ...(copyRule === null || copiedEntry === null || entersCopy == null
+      ? {}
+      : { copy: { rule: copyRule, copied: entersCopy, controller: enterController } }),
+    ...(request.asCreature === undefined ? {} : { asCreature: request.asCreature }),
+  });
+  // CR 614.1a, 601.2a, 701.24 (Don't Blink): a creature entering from exile, or from a spell that was cast from exile, is shuffled into its owner's library instead.
+  if (
+    to === 'battlefield' &&
+    state.turn.shuffleEnteringFromExile === true &&
+    old.card !== null &&
+    (old.zone === 'exile' || (old.zone === 'stack' && old.stack?.castFrom === 'exile')) &&
+    wouldEnterAsCreature(before, entryLook())
+  ) {
+    const moved = moveOne(state, { object: old.id, to: 'library', toSeat: old.owner });
+    if (moved.kind !== 'done') return moved;
+    const shuffled = shuffleLibrary(moved.state, old.owner);
+    return { ...moved, state: shuffled.state, events: [...moved.events, ...shuffled.events] };
+  }
   // CR 614.1a, 614.12, 616.1c (Containment Priest): "If a nontoken creature would enter and it wasn't cast, exile it instead", once what it enters as is known.
   if (
     to === 'battlefield' &&
     old.card !== null &&
     old.copyOf === undefined &&
     !(old.zone === 'stack' && old.stack?.kind === 'spell') &&
-    exiledForNotBeingCast(before, {
-      entering: {
-        ...old,
-        ...downEntry,
-        zone: 'battlefield',
-        zoneOwner: null,
-        controller: enterController,
-        face: faceIndex,
-      },
-      ...(copyRule === null || copiedEntry === null || entersCopy == null
-        ? {}
-        : {
-            copy: { rule: copyRule, copied: entersCopy, controller: enterController },
-          }),
-      ...(request.asCreature === undefined ? {} : { asCreature: request.asCreature }),
-    })
+    exiledForNotBeingCast(before, entryLook())
   ) {
     // A card already in exile that would leave it becomes a new exiled object (CR 406.7).
     return moveOne(state, { object: old.id, to: 'exile' });

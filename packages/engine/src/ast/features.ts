@@ -1119,6 +1119,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileInsteadOfGraveyardThisTurn',
     // "If a card would be put into your graveyard from anywhere this turn, exile that card instead."
     'exileYourCardsInsteadOfGraveyardThisTurn',
+    // Don't Blink: creatures that would enter from exile this turn are shuffled away instead.
+    'shuffleEnteringFromExileThisTurn',
     // D-145: "reveal cards from the top of your library until you reveal a land card. Put it onto the battlefield tapped and the rest
     // on the bottom in a random order" (CR 701.20).
     'revealUntil',
@@ -6765,6 +6767,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileIfDiesThisTurn: true,
   exileInsteadOfGraveyardThisTurn: true,
   exileYourCardsInsteadOfGraveyardThisTurn: true,
+  shuffleEnteringFromExileThisTurn: true,
   proliferate: true,
   eachPlayerChoosesDestroy: true,
   eachPlayerChoosesCounter: true,

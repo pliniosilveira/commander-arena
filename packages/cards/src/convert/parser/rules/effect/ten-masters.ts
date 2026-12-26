@@ -224,6 +224,37 @@ export const EFFECT_IT_BECOMES_ISLAND = defineRule<Clauses>({
   },
 });
 
+const SHUFFLE_ENTRIES_ID = 'effect.shuffle-creatures-entering-from-exile';
+
+/**
+ * `effect.shuffle-creatures-entering-from-exile`: "until end of turn, if one or more creatures would enter from exile or after being cast from exile, their owners shuffle them
+ * into their libraries instead" (Don't Blink; CR 614.1a, 614.12, 701.24). Not read: another zone, duration or destination.
+ */
+export const EFFECT_SHUFFLE_ENTRIES = defineRule<Clauses>({
+  id: SHUFFLE_ENTRIES_ID,
+  family: 'effect',
+  leading: ['until'],
+  cites: ['CR 614.1a (Replacement Effects)', 'CR 614.12 (Replacement Effects)', 'CR 701.24 (Shuffle)'],
+  examples: [
+    'until end of turn, if one or more creatures would enter from exile or after being cast from exile, their owners shuffle them into their libraries instead',
+  ],
+  rejects: [
+    'until end of turn, if one or more creatures would enter from your graveyard, their owners shuffle them into their libraries instead',
+    'until end of turn, if one or more creatures would enter from exile, exile them instead',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /until end of turn, if one or more creatures would enter from exile or after being cast from exile, their owners shuffle them into their libraries instead(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause(SHUFFLE_ENTRIES_ID, 'shuffleEntriesFromExile', {}, { start: pos, end: r.pos })],
+      pos: r.pos,
+    };
+  },
+});
+
 const NOT_CREATURE_ID = 'effect.self-isnt-creature';
 
 /**
@@ -264,4 +295,5 @@ export const TEN_MASTERS_EFFECT_RULES = [
   EFFECT_BECOMES_COPY_WHILE_TAPPED,
   EFFECT_IT_BECOMES_COPY_OF_SELF,
   EFFECT_IT_BECOMES_ISLAND,
+  EFFECT_SHUFFLE_ENTRIES,
 ];

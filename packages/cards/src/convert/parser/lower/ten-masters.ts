@@ -182,6 +182,20 @@ const IT_BECOMES_ISLAND: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Until end of turn, if one or more creatures would enter from exile ..., their owners shuffle them into their libraries instead." (Don't Blink). */
+const SHUFFLE_ENTRIES_FROM_EXILE: Lowering<IrClause, Effects> = {
+  head: 'shuffleEntriesFromExile',
+  id: 'lower.shuffle-entries-from-exile',
+  needs: ['effect:shuffleEnteringFromExileThisTurn'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [{ kind: 'shuffleEnteringFromExileThisTurn' }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TEN_MASTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   OWNER_SHUFFLES_TARGET,
   SELF_ISNT_CREATURE,
@@ -190,5 +204,6 @@ export const TEN_MASTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   BECOME_COPY_WHILE_TAPPED,
   IT_BECOMES_COPY_OF_SELF,
   IT_BECOMES_ISLAND,
+  SHUFFLE_ENTRIES_FROM_EXILE,
 ];
 

@@ -4440,6 +4440,11 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 
+  // Don't Blink (CR 611.2a, 614.1a): "Until end of turn, if one or more creatures would enter from exile ..." is the effect of a spell for the turn, not a replacement effect of a permanent.
+  if (/^until end of turn, if one or more creatures would enter from exile or after /iu.test(text)) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
   if (SPELL_LEAVE_EXILE_RIDER.test(text)) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }

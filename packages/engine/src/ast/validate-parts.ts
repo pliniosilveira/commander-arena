@@ -13917,6 +13917,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.ifDamageDealt`, 'ifDamageDealt must be true when present');
       }
       break;
+    case 'shuffleEnteringFromExileThisTurn':
+      // CR 614.1a: no operand.
+      break;
     case 'exileYourCardsInsteadOfGraveyardThisTurn':
       // CR 614.1a: no operand; the cards of the controller of the effect.
       break;

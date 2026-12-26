@@ -1711,6 +1711,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
           : '. When you cast it this turn, this creature gains all activated abilities of that card until end of turn'
       }`;
     }
+    case 'shuffleEnteringFromExileThisTurn':
+      return 'shuffle creatures entering from exile into their libraries';
     case 'exileYourCardsInsteadOfGraveyardThisTurn':
       // CR 614.1a: the replacement for the rest of the turn.
       return 'If a card would be put into your graveyard from anywhere this turn, exile that card instead';

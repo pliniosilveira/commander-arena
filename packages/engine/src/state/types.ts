@@ -1314,6 +1314,11 @@ export interface TurnState {
    */
   readonly exileCardsFor?: readonly SeatId[];
   /**
+   * "Until end of turn, if one or more creatures would enter from exile or after being cast from exile, their owners shuffle them into their libraries instead" (Don't Blink;
+   * `shuffleEnteringFromExileThisTurn`, CR 614.1a, 611.2a): gone with the turn. Read by `moveObject`.
+   */
+  readonly shuffleEnteringFromExile?: true;
+  /**
    * Phases added to this turn that have not begun yet (CR 500.8, D-151, D-187), in the order they will occur. An effect that adds a phase "after this
    * phase" puts it directly after the phase that is going on, so it goes first in this list (CR 500.8: the most recently created one occurs first);
    * when a phase ends, the first of the list begins, and when the list is empty the turn goes on with the phase after the one of its own sequence

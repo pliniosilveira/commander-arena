@@ -5099,6 +5099,9 @@ function runEffect(
             },
       );
 
+    case 'shuffleEnteringFromExileThisTurn':
+      return done({ ...state, turn: { ...state.turn, shuffleEnteringFromExile: true } });
+
     case 'exileInsteadOfGraveyardThisTurn':
       // CR 614.1a, 611.2a (Cosmic Intervention): for the rest of this turn the permanents the filter names are exiled instead of dying (`rules/turn-exile-replacement.ts`).
       return done({

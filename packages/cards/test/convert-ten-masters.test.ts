@@ -529,3 +529,78 @@ describe('The Flood of Mars', () => {
     expect(views.map((o) => o.name)).not.toContain('Grizzly Bears');
   });
 });
+
+/** SYNTHETIC instant (not a real card): a flicker, to make a creature enter from exile. */
+function syntheticFlicker(): CardDefinition {
+  const base = GOLDEN.find((c) => c.name === "Don't Blink");
+  if (base === undefined) throw new Error("Don't Blink is not in the golden corpus");
+  const source = fromGoldenCard(base);
+  const text = 'Exile target creature, then return it to the battlefield under its owner\'s control.';
+  const face = { ...source.faces?.[0], name: 'Synthetic Flicker', oracleText: text };
+  const imported = importCard(
+    {
+      ...source,
+      name: 'Synthetic Flicker',
+      oracleText: text,
+      keywords: [],
+      ...(source.faces === undefined ? {} : { faces: [face] }),
+    },
+    undefined,
+    NO_OVERRIDES,
+  );
+  expect(imported.support.status).toBe('supported');
+  return imported.definition;
+}
+
+describe("Don't Blink", () => {
+  const flicker = (blinkFirst: boolean) => {
+    let s = table(["Don't Blink"]).define(syntheticFlicker());
+    s.seat(0).hand("Don't Blink", 'Synthetic Flicker').battlefield(...LANDS);
+    s.seat(1).battlefield(BEARS);
+    const g = s.at('precombatMain').build();
+    if (blinkFirst) {
+      g.act(0).cast("Don't Blink", { pay: true });
+      g.passAll();
+    }
+    g.act(0).cast('Synthetic Flicker', { pay: true, targets: [BEARS] });
+    g.passAll();
+    return g;
+  };
+
+  test('a creature entering from exile is shuffled into its library instead', () => {
+    const g = flicker(true);
+    expect(getView(g.state, 0).battlefield.map((o) => o.name)).not.toContain(BEARS);
+    expect(zoneNames(g, 1, 'library')).toContain(BEARS);
+    expect(g.state.exile).toHaveLength(0);
+  });
+
+  test('without it the creature comes back', () => {
+    const g = flicker(false);
+    expect(getView(g.state, 0).battlefield.map((o) => o.name)).toContain(BEARS);
+  });
+
+  test('a creature cast from exile is shuffled away as it would enter', () => {
+    const s = table(["Don't Blink", 'Bonecrusher Giant // Stomp']);
+    s.seat(0).hand("Don't Blink", 'Bonecrusher Giant // Stomp').battlefield(...LANDS);
+    const g = s.at('precombatMain').build();
+    g.act(0).cast('Bonecrusher Giant // Stomp', { face: 1, pay: true, targets: [{ player: 1 }] });
+    g.passAll();
+    g.act(0).cast("Don't Blink", { pay: true });
+    g.passAll();
+    g.act(0).cast('Bonecrusher Giant // Stomp', { pay: true });
+    g.passAll();
+    expect(getView(g.state, 0).battlefield.map((o) => o.name)).not.toContain('Bonecrusher Giant // Stomp');
+    expect(zoneNames(g, 0, 'library')).toContain('Bonecrusher Giant // Stomp');
+  });
+
+  test('the effect is gone with the turn', () => {
+    const s = table(["Don't Blink"]);
+    s.seat(0).hand("Don't Blink").battlefield(...LANDS);
+    const g = s.at('precombatMain').build();
+    g.act(0).cast("Don't Blink", { pay: true });
+    g.passAll();
+    expect(g.state.turn.shuffleEnteringFromExile).toBe(true);
+    g.advanceTo('upkeep', { turn: 4 });
+    expect(g.state.turn.shuffleEnteringFromExile).toBeUndefined();
+  });
+});
