@@ -43,6 +43,10 @@ describe('Fugitive of the Judoon', () => {
     const g = game(2, [HUMAN.name, TRINKET.name]);
     g.act(0).accept();
     g.passAll();
+    g.act(0).choosePermanents(HUMAN.name);
+    g.passAll();
+    g.act(0).choosePermanents(TRINKET.name);
+    g.passAll();
     g.act(0).chooseCards({ name: DOCTOR.name, zone: 'library' });
     g.passAll();
     g.expect.zone(HUMAN.name, 'exile');
