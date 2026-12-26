@@ -536,3 +536,88 @@ describe('Marvin, Murderous Mimic', () => {
     expect(() => g.act(0).activate(card.name)).toThrow(/no activated ability/);
   });
 });
+
+describe("Agatha's Soul Cauldron", () => {
+  const card = real("Agatha's Soul Cauldron");
+  const face = card.faces[0] as CardDefinition['faces'][number];
+  const pinger: CardDefinition = {
+    ...card,
+    name: 'SYNTHETIC Red Pinger',
+    oracleId: 'synthetic-red-pinger',
+    faces: [
+      {
+        ...face,
+        name: 'SYNTHETIC Red Pinger',
+        supertypes: [],
+        types: ['creature'],
+        subtypes: [],
+        power: 1,
+        toughness: 1,
+        oracleText: '{R}: This creature deals 1 damage to any target.',
+        abilities: [
+          {
+            kind: 'activated',
+            cost: [{ kind: 'mana', symbols: ['R'] }],
+            targets: [{ id: 't1', what: { kind: 'anyTarget' } }],
+            effect: { kind: 'dealDamage', amount: 1, to: { kind: 'target', id: 't1' } },
+          },
+        ],
+      },
+    ],
+  };
+  const game = () =>
+    scenario({ seats: 3 })
+      .define(card)
+      .define(pinger)
+      .seat(0)
+      .battlefield(card.name, 'Grizzly Bears', 'Llanowar Elves', 'Island')
+      .library('Island')
+      .seat(1)
+      .graveyard(pinger.name, 'Lightning Bolt')
+      .library('Island')
+      .seat(2)
+      .library('Island')
+      .at('precombatMain', { active: 0, turn: 4 })
+      .build();
+
+  test('a creature card exiled with it gives a countered creature its abilities, paid with any mana', () => {
+    const g = game();
+    g.act(0).activate(card.name, { targets: [pinger.name] });
+    g.passAll();
+    g.expect.zone(pinger.name, 'exile');
+    // The reflexive ability asks which creature gets the counter.
+    g.act(0).chooseTargets('Grizzly Bears');
+    g.passAll();
+    g.expect.counters('Grizzly Bears', { '+1/+1': 1 });
+    // Blue mana pays the red cost.
+    g.act(0)
+      .tapForMana('Island')
+      .activate('Grizzly Bears', { targets: [{ player: 2 }], pay: true });
+    g.passAll();
+    g.expect.life(2, 39);
+    // The creature without a counter has none of them.
+    expect(() => g.act(0).activate('Llanowar Elves')).toThrow(/no activated ability/);
+  });
+
+  test('mana of any color pays abilities of creatures only, not spells', () => {
+    const g = scenario()
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, 'Island')
+      .hand('Lightning Bolt')
+      .library('Island')
+      .at('precombatMain', { active: 0, turn: 4 })
+      .build();
+    g.act(0).tapForMana('Island');
+    expect(g.act(0).try.cast('Lightning Bolt').ok).toBe(false);
+  });
+
+  test('a card that is no creature card gives no counter', () => {
+    const g = game();
+    g.act(0).activate(card.name, { targets: ['Lightning Bolt'] });
+    g.passAll();
+    g.expect.zone('Lightning Bolt', 'exile');
+    g.expect.counters('Grizzly Bears', { '+1/+1': 0 });
+    g.expect.stack([]);
+  });
+});

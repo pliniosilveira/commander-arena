@@ -339,6 +339,13 @@ function spendsAnyColor(request: PaymentRequest): boolean {
   return 'anyColor' in request.spell && request.spell.anyColor === true;
 }
 
+/** CR 609.4b: any mana pays any color, for every cost of the player (Chromatic Orrery) or for this ability (Agatha's Soul Cauldron). */
+function spendsAnyMana(request: PaymentRequest): boolean {
+  return (
+    request.anyColorMana === true || ('ability' in request.spell && request.spell.anyMana === true)
+  );
+}
+
 /** Grell Philosopher (CR 609.4b): only blue mana is spent as though it were mana of any color. */
 function spendsBlueAsAnyColor(request: PaymentRequest): boolean {
   return 'ability' in request.spell && request.spell.blueAsAnyColor === true;
@@ -388,7 +395,7 @@ function buildItems(
           types: mana.sourceTypes ?? [],
           anyColor: spendsAnyColor(request),
           blueAnyColor: spendsBlueAsAnyColor(request),
-          anyMana: request.anyColorMana === true,
+          anyMana: spendsAnyMana(request),
         },
       ],
       maxYield: 1,
@@ -466,7 +473,7 @@ function buildItems(
           types: source.types ?? [],
           anyColor: spendsAnyColor(request),
           blueAnyColor: spendsBlueAsAnyColor(request),
-          anyMana: request.anyColorMana === true,
+          anyMana: spendsAnyMana(request),
         };
       };
       const usable = (colors: readonly ManaColor[]): boolean =>

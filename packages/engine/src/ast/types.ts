@@ -17093,7 +17093,14 @@ export type StaticEffect =
    * "You may spend mana as though it were mana of any color." (Chromatic Orrery; CR 609.4b, 604.1): while the permanent has the ability, every mana its controller spends,
    * colorless mana included, pays a colored symbol of any color of any cost they pay. {C} is still paid only with colorless mana, and what was spent does not change.
    */
-  | { readonly kind: 'spendManaAsAnyColor' }
+  | {
+      readonly kind: 'spendManaAsAnyColor';
+      /**
+       * "... of any color to activate abilities of creatures you control." (Agatha's Soul Cauldron): the permission holds only for the activation costs of abilities of the
+       * permanents the filter describes, as its controller activates them. Absent: every cost its controller pays.
+       */
+      readonly abilitiesOf?: ObjectFilter;
+    }
   /**
    * "For each {B} in a cost, you may pay 2 life rather than pay that mana." (K'rrik, Son of Yawgmoth; CR 107.4f, 118.3, 119.4): while the permanent has the ability, its controller may pay 2 life
    * for each {B} symbol of any mana cost they pay (a spell, an ability, a special action, Ward), as for a Phyrexian symbol. It changes how the cost is paid, never the cost (the mana

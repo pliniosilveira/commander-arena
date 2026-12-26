@@ -2235,6 +2235,7 @@ describe('unmatched abilities', () => {
       'effect.exile-owner-may-cast',
       'effect.phase-out-any-number-of-them',
       'effect.exile-all-and-graveyards',
+      'effect.exile-card-then-counter',
       'effect.exile',
       'effect.return-it-face-down-forest-land',
       'effect.return-it-as-aura',

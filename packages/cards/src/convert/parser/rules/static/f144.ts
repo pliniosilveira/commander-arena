@@ -120,6 +120,8 @@ export const STATIC_LINKED_EXILE_ABILITIES = defineRule<IrStatic>({
     // Hazel's Brewmaster: the Foods of the controller, the creature cards the permanent exiled.
     'Foods you control have all activated abilities of all creature cards exiled with ~.',
     'Creatures you control have all activated abilities of all creature cards exiled with ~.',
+    // Agatha's Soul Cauldron (CR 122.1): only the creatures with a +1/+1 counter.
+    'Creatures you control with +1/+1 counters on them have all activated abilities of all creature cards exiled with ~.',
   ],
   rejects: [
     'Creatures you control have all activated abilities of all land cards exiled with ~',
@@ -137,18 +139,30 @@ export const STATIC_LINKED_EXILE_ABILITIES = defineRule<IrStatic>({
   parse: (ctx, pos) => {
     const id = 'static.linked-exile-abilities';
     const r = sequence(
-      spanned(choice(literal('creatures you control'), literal('Foods you control'))),
+      spanned(
+        choice(
+          literal('creatures you control with +1/+1 counters on them'),
+          literal('creatures you control'),
+          literal('Foods you control'),
+        ),
+      ),
       pattern(/ have all activated abilities of all (land |creature )?cards exiled with ~\./u),
     )(ctx, pos);
     if (!r.ok) return r;
     const [who, tail] = r.value;
     const foods = who.value.toLowerCase().startsWith('foods');
+    const countered = who.value.toLowerCase().includes('+1/+1');
     const subject: IrNoun = {
       kind: 'noun',
       det: 'each',
       filter: foods
         ? { subtypes: ['Food'], controller: 'you', raw: 'Foods you control' }
-        : { types: ['creature'], controller: 'you', raw: 'creatures you control' },
+        : {
+            types: ['creature'],
+            controller: 'you',
+            ...(countered ? { hasCounter: '+1/+1' } : {}),
+            raw: who.value,
+          },
       upTo: false,
       plural: true,
       other: false,

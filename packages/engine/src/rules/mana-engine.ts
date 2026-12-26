@@ -76,7 +76,7 @@ export {
   wouldBeSummoningSick,
 } from './mana-abilities';
 
-import { abilitiesPayAsAnyColor, withAnyColorMana } from './ability-any-color';
+import { abilitiesPayAsAnyColor, withAbilityAnyMana, withAnyColorMana } from './ability-any-color';
 import { controllerOf } from './control';
 
 export { payableSources, paymentSources, planFor } from './mana-sources';
@@ -99,9 +99,11 @@ function poolPayment(
     lifeAvailable: 0,
     ...withAnyColorMana(state, seat),
     // Manascape Refractor (CR 609.4b): mana of any color may pay the cost of an ability of a permanent that says so.
-    spell: abilitiesPayAsAnyColor(state, obj)
-      ? { ability: true, anyColor: true }
-      : { ability: true },
+    spell: {
+      ability: true,
+      ...(abilitiesPayAsAnyColor(state, obj) ? { anyColor: true as const } : {}),
+      ...withAbilityAnyMana(state, seat, obj),
+    },
   });
 }
 

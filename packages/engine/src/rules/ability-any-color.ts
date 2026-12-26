@@ -4,26 +4,63 @@
  * color and still pays generic mana only). It is the permission of the permanent's controller while it is on the battlefield with the ability (CR 113.6, 604.1), read from the
  * abilities it has after the layers, where an ability's cost is paid.
  */
+import type { ObjectFilter } from '../ast/types';
 import type { SeatId } from '../ids';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { mayHaveStatic } from './printed-statics';
+import { matchesFilter } from './select';
 
-/** The `anyColorMana` of a payment request for the player (CR 609.4b, `spendManaAsAnyColor`): nothing for a player with no such permission, so the request is as it was. */
-export function withAnyColorMana(state: GameState, seat: SeatId): { readonly anyColorMana?: true } {
-  const permitted = state.battlefield.some((id) => {
-    const obj = state.objects[id];
+/** Whether a permanent `seat` controls has a `spendManaAsAnyColor` ability that `holds` says yes to. */
+function spendPermission(
+  state: GameState,
+  seat: SeatId,
+  holds: (holder: GameObject, abilitiesOf: ObjectFilter | undefined) => boolean,
+): boolean {
+  return state.battlefield.some((id) => {
+    const holder = state.objects[id];
     return (
-      obj !== undefined &&
-      mayHaveStatic(state, obj, 'spendManaAsAnyColor') &&
-      controllerOf(state, obj) === seat &&
-      derive(state, obj).abilities.some(
-        (a) => a.kind === 'static' && a.static.kind === 'spendManaAsAnyColor',
+      holder !== undefined &&
+      mayHaveStatic(state, holder, 'spendManaAsAnyColor') &&
+      controllerOf(state, holder) === seat &&
+      derive(state, holder).abilities.some(
+        (a) =>
+          a.kind === 'static' &&
+          a.static.kind === 'spendManaAsAnyColor' &&
+          holds(holder, a.static.abilitiesOf),
       )
     );
   });
+}
+
+/** The `anyColorMana` of a payment request for the player (CR 609.4b, the unlimited `spendManaAsAnyColor`): nothing for a player with no such permission, so the request is as it was. */
+export function withAnyColorMana(state: GameState, seat: SeatId): { readonly anyColorMana?: true } {
+  const permitted = spendPermission(state, seat, (_, abilitiesOf) => abilitiesOf === undefined);
   return permitted ? { anyColorMana: true } : {};
+}
+
+/**
+ * The `anyMana` of the spend target of an ability of `obj` that `seat` activates (CR 609.4b, Agatha's Soul Cauldron): a permanent of `seat` says mana of any color may pay
+ * the activation costs of abilities of permanents like `obj`. Nothing otherwise.
+ */
+export function withAbilityAnyMana(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject | undefined,
+): { readonly anyMana?: true } {
+  if (obj === undefined || obj.zone !== 'battlefield') return {};
+  const permitted = spendPermission(
+    state,
+    seat,
+    (holder, abilitiesOf) =>
+      abilitiesOf !== undefined &&
+      matchesFilter(state, obj, abilitiesOf, {
+        controller: controllerOf(state, holder),
+        source: holder.id,
+      }),
+  );
+  return permitted ? { anyMana: true } : {};
 }
 
 /** Whether mana of any color may pay the activation costs of the abilities of `obj` (CR 609.4b). */

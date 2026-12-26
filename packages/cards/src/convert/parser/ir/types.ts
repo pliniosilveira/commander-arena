@@ -4332,7 +4332,8 @@ export type IrStaticEffect =
    * ("Creature spells you control", "Spells you control") are not countered while the permanent has the ability. The subject is the group of spells.
    */
   // Chromatic Orrery (CR 609.4b): "you may spend mana as though it were mana of any color".
-  | { readonly kind: 'spendAnyColor' }
+  // `abilitiesOf` (Agatha's Soul Cauldron): "... to activate abilities of creatures you control".
+  | { readonly kind: 'spendAnyColor'; readonly abilitiesOf?: IrNoun }
   | { readonly kind: 'spellsCantBeCountered' }
   /**
    * "Damage isn't removed from ~ during cleanup steps." (stage P43, D-193, CR 514.2): the damage marked on the permanent stays through cleanup. The

@@ -245,6 +245,7 @@ describe('the dimensions', () => {
       'playedLandThisTurn',
       'manaSpentAtLeast',
       'manaSpentLessThanManaValue',
+      'manaSpentMoreThanSourcePower',
       'manaSpentFromSubtype',
       'colorlessManaSpentAtLeast',
       'castFromZone',

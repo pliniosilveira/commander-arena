@@ -17857,7 +17857,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.ifThisWay !== 'countersPut' &&
           e.ifThisWay !== 'cardsDrawn' &&
           // CR 603.12, 701.21a (Ravenous Rotbelly): "When you sacrifice one or more Zombies this way": made when the sacrifice before it took at least one permanent.
-          e.ifThisWay !== 'sacrificed'
+          e.ifThisWay !== 'sacrificed' &&
+          // CR 603.12 (Agatha's Soul Cauldron): "When a creature card is exiled this way".
+          e.ifThisWay !== 'exiledCreatureCards'
         ) {
           issue(out, `${path}.ifThisWay`, `unknown count ${JSON.stringify(e.ifThisWay)}`);
         } else if (!(scope.thisWay ?? []).includes(e.ifThisWay)) {

@@ -2,7 +2,7 @@
  * Lowerings of stage P35 (D-176): "shuffle your graveyard into your library". The other lowerings of the stage extend the ones they belong with
  * (`createToken` for the tokens, `putFromZone` for the card chosen from a graveyard, `return` for "it", `dealDamage` for the controller).
  */
-import type { Ability, CardType, Effect, Subtype } from '@commander-arena/engine';
+import type { Ability, CardType, Effect, ObjectFilter, Subtype } from '@commander-arena/engine';
 import type { IrAbility, IrClause, IrStaticEffect } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
 import { lowerCondition } from './conditions';
@@ -114,9 +114,23 @@ export function lowerKorvoldStatic(
     }
     const blocked = missingFeatures(['ability:static', 'static:spendManaAsAnyColor']);
     if (blocked.length > 0) return staticFailure(ability, blocked);
+    let abilitiesOf: ObjectFilter | undefined;
+    if (effect.abilitiesOf !== undefined) {
+      const filter = lowerFilter(effect.abilitiesOf);
+      if (!filter.ok) return filter;
+      abilitiesOf = filter.value;
+    }
     return {
       ok: true,
-      value: [{ kind: 'static', static: { kind: 'spendManaAsAnyColor' } }],
+      value: [
+        {
+          kind: 'static',
+          static: {
+            kind: 'spendManaAsAnyColor',
+            ...(abilitiesOf === undefined ? {} : { abilitiesOf }),
+          },
+        },
+      ],
       rule: ability.rule,
     };
   }

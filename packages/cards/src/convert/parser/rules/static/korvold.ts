@@ -140,21 +140,37 @@ export const STATIC_SPEND_MANA_AS_ANY_COLOR = defineRule<IrStatic>({
   family: 'static',
   leading: ['you'],
   cites: ['CR 609.4b (Effects)', 'CR 604.1 (Handling Static Abilities)'],
-  examples: ['You may spend mana as though it were mana of any color.'],
+  examples: [
+    'You may spend mana as though it were mana of any color.',
+    'You may spend mana as though it were mana of any color to activate abilities of creatures you control.',
+  ],
   rejects: [
     'You may spend mana as though it were mana of any color',
     'You may spend mana as though it were mana of any type.',
     'You may spend mana as though it were mana of any color to cast creature spells.',
-    'You may spend mana as though it were mana of any color to activate abilities of creatures you control.',
+    'You may spend mana as though it were mana of any color to activate abilities of creatures.',
+    'You may spend mana as though it were mana of any color to activate abilities of lands you control.',
     'Players may spend mana as though it were mana of any color.',
   ],
   parse: (ctx, pos) => {
     const id = 'static.spend-mana-as-any-color';
-    const r = pattern(/you may spend mana as though it were mana of any color\./iu)(ctx, pos);
+    const r = pattern(
+      /you may spend mana as though it were mana of any color( to activate abilities of creatures you control)?\./iu,
+    )(ctx, pos);
     if (!r.ok) return r;
+    const creatures = ctx.text.slice(pos, r.pos).toLowerCase().includes('to activate abilities');
+    const abilitiesOf: IrNoun = {
+      ...youNoun(id, pos, r.pos),
+      det: 'each',
+      filter: { types: ['creature'], controller: 'you', raw: 'creatures you control' },
+      plural: true,
+    };
+    const effect = creatures
+      ? ({ kind: 'spendAnyColor', abilitiesOf } as const)
+      : ({ kind: 'spendAnyColor' } as const);
     return {
       ok: true,
-      value: staticOf(id, youNoun(id, pos, r.pos), [{ kind: 'spendAnyColor' }], pos, r.pos),
+      value: staticOf(id, youNoun(id, pos, r.pos), [effect], pos, r.pos),
       pos: r.pos,
     };
   },
