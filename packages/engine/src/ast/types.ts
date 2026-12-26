@@ -16617,9 +16617,14 @@ export type StaticEffect =
   | {
       readonly kind: 'animate';
       readonly subject: Extract<StaticSubject, { readonly kind: 'filter' }>;
-      /** The card types added, never empty ("creature"). */
+      /** The card types added, never empty ("creature"), except with `keepPt`. */
       readonly types: readonly CardType[];
       readonly subtypes?: readonly Subtype[];
+      /**
+       * "... are Equipment in addition to their other types and have "Equipped creature gets +1/+0" and equip {1}." (Dan Lewis; CR 205.1b, 613.6): the same one-set effect without a base power
+       * and toughness. `types` is empty, `subtypes` not, `power` and `toughness` are 0 and not read; the keywords may then have parameters (equip) and the abilities may be static ones.
+       */
+      readonly keepPt?: true;
       readonly power: number;
       readonly toughness: number;
       /**
@@ -16629,10 +16634,10 @@ export type StaticEffect =
       readonly baseFromManaValue?: true;
       /** Keywords without parameters (`GRANTABLE_KEYWORDS`), each given in layer 6. */
       readonly keywords?: readonly Keyword[];
-      /** Activated, triggered and mana abilities given in layer 6, each read as the affected permanent's own. */
+      /** Activated, triggered and mana abilities (with `keepPt`, static ones too) given in layer 6, each read as the affected permanent's own. */
       readonly abilities?: readonly (
         | ManaAbility
-        | Extract<Ability, { readonly kind: 'activated' | 'triggered' }>
+        | Extract<Ability, { readonly kind: 'activated' | 'triggered' | 'static' }>
       )[];
     }
   /**

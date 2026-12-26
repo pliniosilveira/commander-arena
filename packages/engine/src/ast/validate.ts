@@ -1960,8 +1960,14 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           );
         }
       }
-      checkEnumList(out, `${path}.types`, s.types, CARD_TYPES, 'card type');
-      if (!Array.isArray(s.types) || s.types.length === 0) {
+      if (s.keepPt !== true) checkEnumList(out, `${path}.types`, s.types, CARD_TYPES, 'card type');
+      if (s.keepPt !== undefined) {
+        if (s.keepPt !== true || s.power !== 0 || s.toughness !== 0 || s.types?.length !== 0) {
+          issue(out, `${path}.keepPt`, 'keepPt is true, with no card type and no power or toughness');
+        } else if (s.subtypes === undefined) {
+          issue(out, `${path}.subtypes`, 'an animate that keeps power and toughness adds subtypes');
+        }
+      } else if (!Array.isArray(s.types) || s.types.length === 0) {
         issue(out, `${path}.types`, 'animate names at least one card type');
       }
       if (s.subtypes !== undefined) {
@@ -1993,7 +1999,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         } else {
           s.keywords.forEach((k, i) => {
             checkGrantedKeyword(k, `${path}.keywords[${i}]`, out);
-            if (typeof k === 'object' && k !== null && Object.keys(k).length > 1) {
+            if (
+              s.keepPt !== true &&
+              typeof k === 'object' &&
+              k !== null &&
+              Object.keys(k).length > 1
+            ) {
               issue(out, `${path}.keywords[${i}]`, 'animate gives keywords without parameters');
             }
           });
@@ -2006,6 +2017,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           s.abilities.forEach((a, i) => {
             const at = `${path}.abilities[${i}]`;
             if (a?.kind === 'mana') checkManaAbility(a, at, out);
+            else if (a?.kind === 'static' && s.keepPt === true) checkAbility(a, at, out);
             else if (a?.kind === 'activated' || a?.kind === 'triggered') {
               checkAbility(a, at, out);
               if (a.functionsIn !== undefined && a.functionsIn !== 'battlefield') {

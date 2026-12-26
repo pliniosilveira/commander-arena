@@ -680,8 +680,15 @@ function animateModifiers(abilities: readonly Ability[]): readonly Modifier[] {
       made.push({ kind: 'grantKeyword', subject, keyword, animate });
     }
     for (const ability of animate.abilities ?? []) {
-      made.push({ kind: 'grantAbility', subject, ability, animate });
+      made.push({
+        kind: 'grantAbility',
+        subject,
+        // A static one only goes with `keepPt`, which the validator checks.
+        ability: ability as Extract<StaticEffect, { kind: 'grantAbility' }>['ability'],
+        animate,
+      });
     }
+    if (animate.keepPt === true) continue;
     made.push({
       kind: 'setPt',
       subject,
@@ -1394,11 +1401,18 @@ function givesCostIncrease(a: Ability): boolean {
 
 /** Whether an ability is a static `grantAbility` that gives a "+N/+N" or a keyword to a group (Dancer's Chakrams, CR 613.1f). */
 function givesGroupStatic(a: Ability): boolean {
-  return (
-    a.kind === 'static' &&
-    a.static.kind === 'grantAbility' &&
-    a.static.ability.kind === 'static' &&
-    (a.static.ability.static.kind === 'modifyPt' || a.static.ability.static.kind === 'grantKeyword')
+  if (a.kind !== 'static') return false;
+  // Dan Lewis: the same through the one-set effect (`animate` with `keepPt`).
+  const given =
+    a.static.kind === 'grantAbility'
+      ? [a.static.ability]
+      : a.static.kind === 'animate'
+        ? (a.static.abilities ?? [])
+        : [];
+  return given.some(
+    (g) =>
+      g.kind === 'static' &&
+      (g.static.kind === 'modifyPt' || g.static.kind === 'grantKeyword'),
   );
 }
 
