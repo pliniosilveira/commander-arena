@@ -123,6 +123,7 @@ import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
 import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
 import { SACRIFICE_SELF_TRIGGER_RULES } from './sacrifice-self';
+import { SEARCHES_TRIGGER_RULES } from './searches';
 import { SELF_OR_COMMANDER_ALONE_TRIGGER_RULES } from './self-or-commander-alone';
 import { SOURCE_DAMAGE_TRIGGER_RULES } from './source-damage';
 import { TRIGGER_STATE_CONTROL } from './state-control';
@@ -2747,6 +2748,7 @@ export const TRIGGER_RULES = [
   // Mr. House: "you roll a 4 or higher".
   ...ROLL_AT_LEAST_TRIGGER_RULES,
   ...COIN_FLIP_TRIGGER_RULES,
+  ...SEARCHES_TRIGGER_RULES,
   ...CLASH_TRIGGER_RULES,
   // Inquisitor Eisenhorn (CR 701.20a): "you reveal an instant or sorcery card this way".
   ...REVEAL_DRAWN_TRIGGER_RULES,

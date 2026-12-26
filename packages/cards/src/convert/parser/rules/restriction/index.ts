@@ -44,6 +44,28 @@ export const RESTRICTION_SORCERY = defineRule<IrRestriction>({
 });
 
 /**
+ * `restriction.instant`: "Activate only as an instant." (CR 605.3a, 602.5e): the ability is activated only by a player with priority. Read for a mana ability only, which
+ * it keeps from being activated while a cost is paid; the lowering refuses it anywhere else.
+ */
+export const RESTRICTION_INSTANT = defineRule<IrRestriction>({
+  id: 'restriction.instant',
+  family: 'restriction',
+  leading: ['activate'],
+  cites: ['CR 605.3a (Mana Abilities)', 'CR 602.5e (Activating Activated Abilities)'],
+  examples: ['Activate only as an instant.', 'activate only as an instant.'],
+  rejects: [
+    'Activate only as an instant',
+    'Activate only as a sorcery.',
+    'Activate only as an instant and only once each turn.',
+  ],
+  parse: node<string, IrRestriction>(
+    'restriction.instant',
+    map(literal('activate only as an instant.'), (raw) => raw),
+    () => ({ kind: 'restriction', timing: 'instant' }),
+  ),
+});
+
+/**
  * `restriction.opponents-only`: "Only your opponents may activate this ability." and "... and only as a sorcery." (CR 602.2: the player who activates an ability controls
  * it; Oft-Nabbed Goat). One node with who may activate (`activator`) and, when said, the sorcery timing of CR 602.5d.
  */
@@ -388,6 +410,7 @@ export const RESTRICTION_COST_INCREASED_BY = defineRule<IrRestriction>({
 
 export const RESTRICTION_RULES = [
   RESTRICTION_SORCERY,
+  RESTRICTION_INSTANT,
   RESTRICTION_OPPONENTS_ONLY,
   RESTRICTION_ANY_PLAYER,
   RESTRICTION_IF,

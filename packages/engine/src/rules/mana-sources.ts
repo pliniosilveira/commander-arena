@@ -22,6 +22,7 @@ import { derive } from './derive';
 import { withLifeForMana } from './life-for-mana';
 import {
   canPayPhysicalCosts,
+  discardsHand,
   energyCostOf,
   exileCostOf,
   isColorChoice,
@@ -82,6 +83,8 @@ function paymentSourcesFresh(state: GameState, seat: SeatId): PaymentSource[] {
       // sacrifice and life costs and the restriction on activating decide whether the source is on
       // offer.
       if (!canPayPhysicalCosts(state, obj, ability, seat)) continue;
+      // CR 605.3a: "Activate only as an instant" is never part of a payment; and no plan discards a player's hand.
+      if (ability.asInstant === true || discardsHand(ability)) continue;
       // CR 605.4, D-139: what a triggered mana ability adds ("add an additional {C}") is made with the mana, so the planner counts it.
       const produces = productionOutcomes(state, obj, ability)
         .filter((o) => o.length > 0)

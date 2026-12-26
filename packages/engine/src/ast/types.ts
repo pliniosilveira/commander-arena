@@ -8886,6 +8886,15 @@ export type Effect =
    */
   | { readonly kind: 'yourPlaneswalkersLoyaltyTimesThisTurn'; readonly times: number }
   /**
+   * "Until end of turn, whenever a player taps an Island for mana, that player adds an additional {U}." (CR 605.1b, 605.4a, 611.2a): a triggered mana ability that lasts the
+   * turn, whoever taps a permanent that matches `what` (read at the tap) gets `mana` with it. It uses no stack and several of them each add their mana.
+   */
+  | {
+      readonly kind: 'turnManaTrigger';
+      readonly what: ObjectFilter;
+      readonly mana: readonly ManaColor[];
+    }
+  /**
    * "Move a loyalty counter from this artifact onto that planeswalker." (CR 122.1, 122.6; Gatewatch Beacon): up to `count` counters of the kind `counter` are taken off the permanent with the
    * ability and put on each permanent `to` names (the one the trigger is about, `triggerSubject`), as the effect runs. With none on the source, or the source gone, nothing moves; a
    * permanent that can't have counters of the kind (CR 122.6) gets none, and the counters taken off are gone. The counters go on as the effect of a spell or ability, so a replacement
@@ -18178,6 +18187,11 @@ export type Ability =
 /** A mana ability (CR 605.1a), also the ability a static `grantAbility` gives (D-099). */
 export interface ManaAbility {
   readonly kind: 'mana';
+  /**
+   * "Activate only as an instant." (CR 605.3a): the ability stays a mana ability (no stack) but is activated only by a player with priority, never while a cost is being
+   * paid, and the payment planner never uses it.
+   */
+  readonly asInstant?: true;
   /**
    * {T}, "Sacrifice this permanent", "Pay N life" (CR 119.4, 605.3) and mana, which may use hybrid
    * symbols (CR 107.4e): {R/W}, {T}: Add {R}{R}, {R}{W} or {W}{W}.

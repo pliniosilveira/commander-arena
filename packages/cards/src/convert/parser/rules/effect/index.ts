@@ -594,6 +594,7 @@ import { TRICKY_TERRAIN_MISC_EFFECT_RULES } from './tricky-terrain-misc';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
 import { TURF_WAR_EFFECT_RULES } from './turf-war';
 import { TURN_CONTROL_EFFECT_RULES } from './turn-control';
+import { TURN_MANA_TRIGGER_EFFECT_RULES } from './turn-mana-trigger';
 import { TYPE_SHARERS_EFFECT_RULES } from './type-sharers';
 import { UNBOUND_B_EFFECT_RULES } from './unbound-b';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
@@ -3011,6 +3012,7 @@ export const EFFECT_RULES = [
   ...SLIVER_D_EFFECT_RULES,
   // Kaito, Dancing Shadow: "return one of them to its owner's hand" and the loyalty permission.
   ...RETURN_ONE_OF_THEM_EFFECT_RULES,
+  ...TURN_MANA_TRIGGER_EFFECT_RULES,
   // Issue 209: "choose a card name" (Predict), "each player chooses a card name. Then ..." (Conundrum Sphinx), Duskmantle Seer's reveal.
   ...CARD_NAMES_EFFECT_RULES,
   ...ADDITIONAL_LAND_EFFECT_RULES,

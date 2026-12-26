@@ -118,6 +118,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costReducedByTargetPower',
     // D-139: "Activate only once each turn."
     'oncePerTurn',
+    // CR 605.3a: "Activate only as an instant." of a mana ability (`ManaAbility.asInstant`).
+    'manaAsInstant',
     // CR 702.57: a forecast ability, activated from the hand, revealing its card (`revealThis.forecast`, `GameObject.shownInHand`).
     'forecast',
     // CR 602.5b: "Activate no more than twice each turn." (`ActivatedAbility.timesPerTurn`).
@@ -1120,6 +1122,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'loyaltyTimesThisTurn',
     // Urza Assembles the Titans: "you may activate the loyalty abilities of planeswalkers you control twice this turn rather than only once" (CR 606.3, 611.2c).
     'yourPlaneswalkersLoyaltyTimesThisTurn',
+    'turnManaTrigger',
     // D-201: "You get an emblem with ..." (CR 114).
     'createEmblem',
     'delayedSacrifice',
@@ -1906,6 +1909,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mana',
     'payLife',
     'mill',
+    // "Discard your hand" (CR 701.9, 118.3): the whole hand only (`validateCard`).
+    'discard',
     'tapPermanents',
     // CR 107.3, 118.3 (Hazel of the Rootbloom): "{T}, Pay 2 life, Tap X untapped tokens you control: Add X mana in any combination of colors." (with `anyCombinationTapped`).
     'tapPermanentsX',
@@ -3928,6 +3933,8 @@ export const ABILITY_FEATURES = [
   /** Belt of Giant Strength (CR 601.2c, 602.2b): `ActivatedAbility.costReducedByTargetPower`, a reduction by the power of the target. */
   'costReducedByTargetPower',
   'oncePerTurn',
+  /** CR 605.3a: `ManaAbility.asInstant`, a mana ability activated only with priority. */
+  'manaAsInstant',
   /** CR 702.57: a forecast ability: during the owner's upkeep, once each turn, the card revealed in hand until the upkeep ends. */
   'forecast',
   /** "Activate no more than twice each turn." (CR 602.5b): `ActivatedAbility.timesPerTurn`. */
@@ -6326,6 +6333,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   costReducedIfTargets: true,
   costReducedByTargetPower: true,
   oncePerTurn: true,
+  manaAsInstant: true,
   forecast: true,
   timesPerTurn: true,
   activatedXNotZero: true,
@@ -6892,6 +6900,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   forgetLoyaltyActivations: true,
   loyaltyTimesThisTurn: true,
   yourPlaneswalkersLoyaltyTimesThisTurn: true,
+  turnManaTrigger: true,
   createEmblem: true,
   delayedSacrifice: true,
   myriad: true,
