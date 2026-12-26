@@ -3635,6 +3635,8 @@ export type Instruction =
       readonly exiledPower?: { readonly seat: SeatId; readonly power: number };
       /** A creature card that really goes to exile is counted as `thisWay` `exiledCreatureCards` (Grey Host Reinforcements, CR 608.2c). */
       readonly countsCreatureCard?: true;
+      /** A card of an `exileTop` that really goes to exile is counted as `thisWay` `exiledTopLandCards` or `exiledTopNonlandCards` ("If you exiled a land card this way", CR 608.2c). */
+      readonly countsExiledKind?: 'land' | 'nonland';
       /** An artifact or land card that really goes to exile is counted as `thisWay` `exiledArtifactOrLandCards` (Canoptek Scarab Swarm, CR 608.2c). */
       readonly countsArtifactOrLandCard?: true;
       /** A permanent destroyed by a spell or ability this player controls: logged in `TurnLog.destroyed` only if it really goes to a graveyard (CR 701.8a, 614.1; `rules/destroy-log.ts`). */
@@ -4004,6 +4006,9 @@ export interface ThisWayCounts {
   /** The creature cards (tokens never) that `exile` effects exiled, from any zone (Grey Host Reinforcements: "the number of creature cards exiled this way", CR 608.2c). */
   readonly exiledCreatureCards?: number;
   readonly exiledArtifactOrLandCards?: number;
+  /** The land and the nonland cards `exileTop` effects exiled (Bonehoard Dracosaur, CR 608.2c); left out until there is one. */
+  readonly exiledTopLandCards?: number;
+  readonly exiledTopNonlandCards?: number;
   /** The card types of the cards `discard` effects discarded, each once, and how many they are (Occult Epiphany: "for each card type among cards discarded this way", CR 205.2a). */
   readonly discardedTypes?: readonly string[];
   readonly discardedTypeCount?: number;

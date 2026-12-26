@@ -1339,6 +1339,10 @@ export function runInstruction(
       instruction.countsCreatureCard === true &&
       result.newObject !== null &&
       hidden.objects[result.newObject]?.zone === 'exile';
+    const countedKind =
+      result.newObject !== null && hidden.objects[result.newObject]?.zone === 'exile'
+        ? instruction.countsExiledKind
+        : undefined;
     const countedArtifactOrLand =
       instruction.countsArtifactOrLandCard === true &&
       result.newObject !== null &&
@@ -1379,6 +1383,7 @@ export function runInstruction(
       ...(countedNonland ||
       countedReturned ||
       countedCreatureCard ||
+      countedKind !== undefined ||
       countedArtifactOrLand ||
       countedToHand ||
       exiledPower !== undefined ||
@@ -1393,6 +1398,8 @@ export function runInstruction(
               ...(exiledCreature ? { exiledCreatures: 1 } : {}),
               ...(exiledCreatureLeft ? { exiledCreaturesLeft: 1 } : {}),
               ...(countedCreatureCard ? { exiledCreatureCards: 1 } : {}),
+              ...(countedKind === 'land' ? { exiledTopLandCards: 1 } : {}),
+              ...(countedKind === 'nonland' ? { exiledTopNonlandCards: 1 } : {}),
               ...(countedArtifactOrLand ? { exiledArtifactOrLandCards: 1 } : {}),
               ...(exiledPower === undefined
                 ? {}

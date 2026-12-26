@@ -145,3 +145,40 @@ describe('Shatterskull Smashing', () => {
     expect([damage(g, 'a'), damage(g, 'b')]).toEqual([11, 1]);
   });
 });
+
+describe('Bonehoard Dracosaur', () => {
+  const tokens = (g: ScenarioGame): string[] =>
+    g.state.battlefield
+      .map((id) => g.state.objects[id]?.token?.characteristics.name ?? 'Bonehoard Dracosaur')
+      .filter((name) => name !== 'Bonehoard Dracosaur')
+      .sort();
+  test.each([
+    [['Plains', 'Mountain'], ['Dinosaur']],
+    [
+      ['Plains', 'Lightning Bolt'],
+      ['Dinosaur', 'Treasure'],
+    ],
+    [
+      ['Lightning Bolt', 'Plains'],
+      ['Dinosaur', 'Treasure'],
+    ],
+    [['Lightning Bolt', 'Lightning Bolt'], ['Treasure']],
+  ])('exiling %j makes %j, and the cards may be played this turn', (top, made) => {
+    const card = real('Bonehoard Dracosaur');
+    const g = scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .battlefield(card.name)
+      .library(...top, ...LIBRARY)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('end', { active: 2, turn: 3 })
+      .build();
+    g.advanceTo('upkeep');
+    settle(g);
+    expect(tokens(g)).toEqual(made);
+    expect(g.state.exile.length).toBe(2);
+  });
+});

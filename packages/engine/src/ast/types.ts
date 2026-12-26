@@ -1003,6 +1003,9 @@ export type ThisWayKind =
   | 'returnedToHandOwnNontoken'
   // Grey Host Reinforcements (CR 608.2c, 404.1): "the number of creature cards exiled this way": the creature cards (never tokens) an `exile` effect of this resolution exiled, from a graveyard or anywhere else.
   | 'exiledCreatureCards'
+  // Bonehoard Dracosaur (CR 608.2c, 205.2a): "if you exiled a land card this way": the land, and the nonland, cards the `exileTop` effects of this resolution exiled.
+  | 'exiledTopLandCards'
+  | 'exiledTopNonlandCards'
   // Canoptek Scarab Swarm (CR 608.2c, 404.1): "for each artifact or land card exiled this way": the artifact and land cards (never tokens) the `exile` effects of this resolution exiled.
   | 'exiledArtifactOrLandCards'
   // Occult Epiphany (CR 205.2a, 608.2c): "for each card type among cards discarded this way": how many different card types the cards `discard` effects discarded have.

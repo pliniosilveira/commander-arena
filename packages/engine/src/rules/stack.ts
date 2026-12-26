@@ -444,6 +444,23 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   (res.thisWay?.exiledCreaturesLeft ?? 0) + (out.thisWay.exiledCreaturesLeft ?? 0),
                 exiledCreatureCards:
                   (res.thisWay?.exiledCreatureCards ?? 0) + (out.thisWay.exiledCreatureCards ?? 0),
+                // Left out until there is some, so the state of every game that never exiles off a library is what it was.
+                ...(res.thisWay?.exiledTopLandCards === undefined &&
+                out.thisWay.exiledTopLandCards === undefined
+                  ? {}
+                  : {
+                      exiledTopLandCards:
+                        (res.thisWay?.exiledTopLandCards ?? 0) +
+                        (out.thisWay.exiledTopLandCards ?? 0),
+                    }),
+                ...(res.thisWay?.exiledTopNonlandCards === undefined &&
+                out.thisWay.exiledTopNonlandCards === undefined
+                  ? {}
+                  : {
+                      exiledTopNonlandCards:
+                        (res.thisWay?.exiledTopNonlandCards ?? 0) +
+                        (out.thisWay.exiledTopNonlandCards ?? 0),
+                    }),
                 exiledArtifactOrLandCards:
                   (res.thisWay?.exiledArtifactOrLandCards ?? 0) +
                   (out.thisWay.exiledArtifactOrLandCards ?? 0),

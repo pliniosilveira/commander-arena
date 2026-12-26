@@ -3935,6 +3935,8 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   returnedToHand: 'a moveToZone effect to a hand',
   returnedToHandOwnNontoken: 'a moveToZone effect to a hand',
   exiledCreatureCards: 'an exile effect',
+  exiledTopLandCards: 'an exileTop effect',
+  exiledTopNonlandCards: 'an exileTop effect',
   exiledArtifactOrLandCards: 'an exile effect',
   discardedTypeCount: 'a discard effect',
   chosenStillOnBattlefield: 'a controllersMayExile effect',
@@ -4038,7 +4040,9 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'exiledArtifactOrLandCards',
     ];
   // Journey to the Lost City (CR 608.2c): the creature cards `exileTop` exiled from a library are "creature cards among those cards".
-  if (e?.kind === 'exileTop') return ['exiledCreatureCards'];
+  if (e?.kind === 'exileTop') {
+    return ['exiledCreatureCards', 'exiledTopLandCards', 'exiledTopNonlandCards'];
+  }
   // Lorehold group 1: "If you search your library this way, shuffle."
   if (e?.kind === 'search') return ['searched'];
   // Disorienting Choice: "if one or more of the chosen permanents are still on the battlefield".

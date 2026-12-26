@@ -1453,8 +1453,21 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:objectMatches']);
       if (blocked.length > 0) return failure(c, blocked);
       // D-412 (CR 608.2c): "into your hand this way" follows a move to the hand and "onto the battlefield this way" does not: the words must say what the move before did.
+      if (test.kind === 'exiledThisWay' && test.any === true) {
+        // Bonehoard Dracosaur: "you exiled a land card this way" asks about the cards an exile off the top of the library moved, counted as they moved (a token made
+        // by an instruction between is no card of them).
+        if (ctx?.exiled !== 'top') return failure(c, []);
+        const counted = missingFeatures(['condition:thisWayAtLeast']);
+        if (counted.length > 0) return failure(c, counted);
+        const land = test.filter.types?.includes('land') === true;
+        return ok({
+          kind: 'thisWayAtLeast',
+          what: land ? 'exiledTopLandCards' : 'exiledTopNonlandCards',
+          count: 1,
+        });
+      }
       if (test.kind === 'exiledThisWay') {
-        if (ctx?.exiledRef === null || ctx?.exiledRef === undefined) return failure(c, []);
+        if ((ctx?.exiledRef ?? null) === null) return failure(c, []);
       } else if (test.zone === 'graveyard') {
         // Chandra, Chill of Compliance (CR 701.25a, 608.2c): the card a surveil just before it put into the graveyard; `moved` names only those (`runArrange`), so no zone is asked.
         if (ctx?.surveiled !== true) return failure(c, []);
