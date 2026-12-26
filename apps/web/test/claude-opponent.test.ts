@@ -201,6 +201,34 @@ describe('a game against the Claude opponent', () => {
     expect(parseHistoryGame(JSON.parse(historyGameText(game))).claude).toEqual(record.claude);
   }, 60_000);
 
+  test("records every move of Claude's plan, so any other move of the seat is the built-in AI's", async () => {
+    // The built-in AI as its own shadow: it agrees with some of the plan's moves, which no disagreement lists.
+    const { client } = await play(fakeAdvisor('ok', 0), 40);
+    const record = await recordOf(client);
+    const claude = record.claude;
+    const followed = claude?.followed ?? [];
+    const indexes = followed.map((f) => f.actionIndex);
+    expect(claude?.agreements).toBeGreaterThan(0);
+    expect(new Set(indexes).size).toBe(indexes.length);
+    for (const f of followed) expect(record.actions[f.actionIndex]?.seat).toBe(f.seat);
+    expect(followed).toContainEqual(
+      expect.objectContaining({ seat: 1, rationale: 'Fake plan: play a land and see.' }),
+    );
+    // Agreements, disagreements and skipped comparisons together are the plan's moves.
+    const disagreements = claude?.disagreements ?? [];
+    expect(followed.length).toBe(
+      (claude?.agreements ?? 0) + (claude?.skipped ?? 0) + disagreements.length,
+    );
+    expect(indexes).toEqual(expect.arrayContaining(disagreements.map((d) => d.actionIndex)));
+    // The rest of the seat's moves are the built-in AI's.
+    expect(record.actions.filter((a) => a.seat === 1).length).toBeGreaterThan(followed.length);
+    const game = historyGameOf(record, version, { kind: 'win', winner: 0 }, 5);
+    expect(parseHistoryGame(JSON.parse(historyGameText(game))).claude).toEqual(claude);
+    // A game saved before the list existed still reads.
+    const { followed: _, ...older } = claude ?? { followed: [] };
+    expect(parseHistoryGame({ ...game, claude: older }).claude).toEqual(older);
+  }, 60_000);
+
   test('the API key is in no game data: snapshots, log, requests, record, history, report', async () => {
     const { client, snaps, log, requests } = await play(fakeAdvisor('ok', 0), 30);
     const record = await recordOf(client);

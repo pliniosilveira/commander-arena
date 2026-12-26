@@ -18,6 +18,7 @@ import type {
 import {
   type ClaudeCall,
   type ClaudeDisagreement,
+  type ClaudeFollowed,
   type ClaudeGameRecord,
   type ClaudeSwitch,
   type ClaudeTrigger,
@@ -176,6 +177,7 @@ function statusLine(
 /** The Claude section of a game as the host collects it, turned into the record of the finished game. */
 export class ClaudeLog {
   private readonly disagreements: ClaudeDisagreement[] = [];
+  private readonly followedMoves: ClaudeFollowed[] = [];
   private readonly switches: ClaudeSwitch[] = [];
   private readonly calls: ClaudeCall[] = [];
   private readonly triggers: ClaudeTrigger[] = [];
@@ -251,6 +253,11 @@ export class ClaudeLog {
     });
   }
 
+  /** Keeps the action at `actionIndex` as one of Claude's plan. */
+  followed(rationale: string, seat: number, actionIndex: number): void {
+    this.followedMoves.push({ actionIndex, seat, rationale: claudeText(rationale) });
+  }
+
   /** Keeps a switch between Claude and the offline AI; `actionIndex` is the next action of the log. */
   status(note: PlanNote, seat: number, turn: number, actionIndex: number): void {
     if (note.kind !== 'status' || note.to.mode === 'idle') return;
@@ -272,6 +279,7 @@ export class ClaudeLog {
       agreements: counts.agreements,
       skipped: counts.skipped,
       disagreements: this.disagreements.filter((d) => d.actionIndex < actions),
+      followed: this.followedMoves.filter((f) => f.actionIndex < actions),
       switches: this.switches.filter((s) => s.actionIndex <= actions),
       calls: this.calls.filter((c) => c.actionIndex <= actions),
       triggers: this.triggers.filter((t) => t.actionIndex <= actions),
