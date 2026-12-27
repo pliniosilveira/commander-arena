@@ -228,6 +228,13 @@ const REVEAL_UNTIL_PUTS_OWN: Lowering<IrClause, Effects> = {
     const player = operand(clause, 'player');
     const card = arg(clause, 'card');
     if (player?.kind !== 'noun' || card?.kind !== 'noun') return failure(clause);
+    // "That permanent" (Wild Magic Surge, CR 608.2h) is the one target of the text, whose card types the engine reads as it last existed.
+    if (
+      card.filter.sharesCardTypeWithTarget === true &&
+      (ctx.targets.length !== 1 || ctx.targets[0]?.what.kind !== 'object')
+    ) {
+      return failure(clause);
+    }
     const from = playerSelectorOf(player, ctx);
     if (!from.ok) return from;
     const filter = lowerFilter({ ...card, filter: withoutZone(card.filter) });
@@ -241,7 +248,8 @@ const REVEAL_UNTIL_PUTS_OWN: Lowering<IrClause, Effects> = {
           put: 'battlefield',
           from: from.value,
           putUnder: 'revealer',
-          rest: 'bottomChosen',
+          // Without `rest` the rest goes to the bottom in a random order (CR 401.5).
+          ...(arg(clause, 'random') === undefined ? { rest: 'bottomChosen' as const } : {}),
         },
       ],
       rule: clause.rule,

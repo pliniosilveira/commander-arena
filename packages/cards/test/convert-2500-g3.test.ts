@@ -361,3 +361,32 @@ describe('Starfall Invocation', () => {
     g.expect.invariants();
   });
 });
+
+describe('Wild Magic Surge', () => {
+  const SURGE = real('Wild Magic Surge');
+  const relic = parsed('SYNTHETIC Relic', 'Artifact', '', {});
+  test("the controller of the destroyed permanent reveals to one that shares a type, and the rest go to the bottom", () => {
+    const g = scenario({ seats: 3 })
+      .define(SURGE)
+      .define(relic)
+      .define(one)
+      .define(two)
+      .seat(0)
+      .library('Forest', { count: 4 })
+      .battlefield('Mountain', 'Mountain')
+      .hand(SURGE.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .seat(2)
+      .library('Forest', relic.name, two.name, 'Forest')
+      .battlefield(one.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(SURGE.name, { targets: [one.name], pay: true });
+    g.passAll();
+    g.expect.zone(one.name, 'graveyard');
+    g.expect.zone(two.name, 'battlefield');
+    g.expect.zone(relic.name, 'library');
+    g.expect.invariants();
+  });
+});

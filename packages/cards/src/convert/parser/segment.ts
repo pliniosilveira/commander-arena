@@ -2406,6 +2406,11 @@ const THAT_PLAYER_PUTS_REST_RANDOM =
   /^that player puts the rest of the revealed cards on the bottom of their library in a random order\.$/i;
 const CONTROLLER_REVEALS_UNTIL =
   /^that creature['’]s controller reveals cards from the top of their library until they reveal [^.]*\.$/i;
+/** Wild Magic Surge: the same, said of "its controller" with the rest in a random order. */
+const ITS_CONTROLLER_REVEALS_UNTIL =
+  /^its controller reveals cards from the top of their library until they reveal [^.]*\.$/i;
+const THEY_PUT_RANDOM_ORDER =
+  /^they put that card onto the battlefield and the rest on the bottom of their library in a random order\.$/i;
 const THE_PLAYER_PUTS_ANY_ORDER =
   /^the player puts that card onto the battlefield and the rest on the bottom of their library in any order\.$/i;
 /**
@@ -3143,8 +3148,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     if (
       a !== undefined &&
       b !== undefined &&
-      said(a, CONTROLLER_REVEALS_UNTIL) &&
-      said(b, THE_PLAYER_PUTS_ANY_ORDER)
+      ((said(a, CONTROLLER_REVEALS_UNTIL) && said(b, THE_PLAYER_PUTS_ANY_ORDER)) ||
+        (said(a, ITS_CONTROLLER_REVEALS_UNTIL) && said(b, THEY_PUT_RANDOM_ORDER)))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
