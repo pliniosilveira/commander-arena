@@ -922,6 +922,9 @@ function linkExile(
     (a.kind === 'static' &&
       // Issue 102 (Steward of the Harvest): "all activated abilities of all land cards exiled with ~" reads the cards too.
       (a.static.kind === 'takeFromLinkedExile' ||
+        // Semblance Anvil (CR 607.2a): "spells you cast that share a card type with the exiled card" reads the cards the permanent exiled.
+        (a.static.kind === 'costReduction' &&
+          JSON.stringify(a.static).includes('"sharesCardTypeWith":"linkedExile"')) ||
         // Drach'Nyen (CR 607.2a): "Equipped creature gets +X/+0, where X is the exiled card's power" reads the cards the permanent exiled.
         (a.static.kind === 'modifyPt' && JSON.stringify(a.static).includes('"linkedExilePower"')) ||
         // Idris (CR 607.2a): "gets +X/+X, where X is the exiled card's mana value" reads them too.

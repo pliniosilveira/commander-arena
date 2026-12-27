@@ -691,7 +691,14 @@ const CAST_HEAD: Parser<{
   readonly targetsHost?: true;
   readonly targetsSelf?: true;
   readonly aimed?: IrFilter;
+  readonly sharesExiled?: true;
 }> = choice(
+  // Semblance Anvil (CR 205.2a, 601.2f, 607.2a): "Spells you cast that share a card type with the exiled card cost {2} less to cast".
+  map(literal(' you cast that share a card type with the exiled card cost '), () => ({
+    chosen: undefined,
+    compared: undefined,
+    sharesExiled: true as const,
+  })),
   map(sequence(CHOSEN_SUFFIX, literal(' you cast cost ')), ([chosen]) => ({
     chosen,
     compared: undefined,
@@ -836,6 +843,8 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Spells you cast from your graveyard cost {2} less to cast.',
     'Instant and sorcery spells you cast from your graveyard cost {1} less to cast.',
     'Spells you cast with mana value 5 or greater cost {1} less to cast.',
+    // Semblance Anvil (CR 205.2a, 607.2a): the spells that share a card type with the card the permanent exiled.
+    'Spells you cast that share a card type with the exiled card cost {2} less to cast.',
     // Thryx, the Sudden Storm (CR 101.2, 701.6a): the same spells can't be countered.
     "Spells you cast with mana value 5 or greater cost {1} less to cast and can't be countered.",
     'Creature spells you cast with toughness 3 or less cost {1} less to cast.',
@@ -865,6 +874,8 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     "Spells you cast with mana value 5 or greater cost {1} less to cast and can't be copied.",
     "Spells you cast cost {1} less to cast as long as you control an artifact and can't be countered.",
     'Colorless blue spells you cast cost {2} less to cast.',
+    'Spells you cast that share a card type with an exiled card cost {2} less to cast.',
+    'Spells you cast that share a color with the exiled card cost {2} less to cast.',
     'Colorless spells you cast cost {2} more to cast.',
     'Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast.',
     'Spells of the chosen type you cast cost {W}{W} less to cast. This effect reduces only the amount of colored mana you pay.',
@@ -967,6 +978,7 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
           targetsHost,
           targetsSelf,
           aimed,
+          sharesExiled,
         },
       ],
       { amount, colors, condition: asLongAs, uncounterable },
@@ -1004,6 +1016,7 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
           ...(notOwned === true ? { notOwnedByYou: true as const } : {}),
           ...(targetsHost === true ? { targetsHost: true as const } : {}),
           ...(targetsSelf === true ? { castTargetsSelf: true as const } : {}),
+          ...(sharesExiled === true ? { sharesCardTypeWithExiled: true as const } : {}),
           // D-645: what the spell targets, read from the spell as it is cast (the filter of a cost reduction names no zone).
           ...(aimed === undefined ? {} : { castTargets: aimed }),
         },

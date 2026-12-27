@@ -1370,12 +1370,13 @@ export function checkFilter(
     f.sharesCardTypeWith !== undefined &&
     f.sharesCardTypeWith !== 'triggerSubject' &&
     f.sharesCardTypeWith !== 'sacrificed' &&
-    f.sharesCardTypeWith !== 'target'
+    f.sharesCardTypeWith !== 'target' &&
+    f.sharesCardTypeWith !== 'linkedExile'
   ) {
     issue(
       out,
       `${path}.sharesCardTypeWith`,
-      "sharesCardTypeWith is 'triggerSubject', 'sacrificed' or 'target'",
+      "sharesCardTypeWith is 'triggerSubject', 'sacrificed', 'target' or 'linkedExile'",
     );
   } else if (f.sharesCardTypeWith === 'sacrificed' && where.afterSacrifice !== true) {
     issue(

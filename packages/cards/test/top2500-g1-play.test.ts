@@ -198,3 +198,58 @@ describe('Nexus of Fate', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe('Semblance Anvil', () => {
+  const ANVIL = real('Semblance Anvil');
+  const RELIC = synthetic({
+    name: 'SYNTHETIC Big Relic',
+    manaCost: '{3}',
+    typeLine: 'Artifact',
+    oracleText: '',
+  });
+  const SPELL = synthetic({
+    name: 'SYNTHETIC Lesson',
+    manaCost: '{2}{U}',
+    typeLine: 'Instant',
+    oracleText: 'Draw two cards.',
+  });
+
+  const imprinted = (card: string) => {
+    const g = table([ANVIL, RELIC, SPELL], (b) =>
+      b
+        .seat(0)
+        .hand(ANVIL.name, card, RELIC.name, SPELL.name)
+        .battlefield(...Array.from({ length: 4 }, () => 'Island')),
+    );
+    g.act(0).cast(ANVIL.name, { pay: true });
+    g.passAll();
+    for (let i = 0; i < 6; i += 1) {
+      const d = g.state.pending;
+      if (d?.kind === 'confirmOptional') g.act(d.seat).accept();
+      else if (d?.kind === 'chooseCards') g.act(d.seat).chooseCards(`${card}[0]`);
+      else break;
+    }
+    settle(g);
+    expect(g.state.exile).toHaveLength(1);
+    return g;
+  };
+  // The hand keeps the order it was given: the Big Relic, then the Lesson.
+  const offered = (g: ReturnType<typeof imprinted>, index: 0 | 1) => {
+    const card = g.state.seats[0]?.hand[index];
+    return castable(g, 0).some((a) => a.object === card);
+  };
+
+  test('spells sharing a card type with the exiled card cost {2} less', () => {
+    // One Island is left untapped: the {3} artifact costs {1}, the {2}{U} instant keeps its cost.
+    const g = imprinted(RELIC.name);
+    expect(offered(g, 0)).toBe(true);
+    expect(offered(g, 1)).toBe(false);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('with an instant exiled, the artifact is not reduced and the instant is', () => {
+    const g = imprinted(SPELL.name);
+    expect(offered(g, 0)).toBe(false);
+    expect(offered(g, 1)).toBe(true);
+  });
+});

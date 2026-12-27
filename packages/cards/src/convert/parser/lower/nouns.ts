@@ -812,7 +812,8 @@ function lowerFilterAt(
   if (
     filter.sharesCardTypeWithSacrificed === true ||
     filter.sharesCardTypeWithChosen === true ||
-    filter.sharesCardTypeWithTarget === true
+    filter.sharesCardTypeWithTarget === true ||
+    filter.sharesCardTypeWithExiled === true
   ) {
     parts.push('selector:sharesCardTypeWith');
   }
@@ -1222,6 +1223,9 @@ function lowerFilterAt(
       : {}),
     ...(filter.sharesCardTypeWithChosen === true || filter.sharesCardTypeWithTarget === true
       ? { sharesCardTypeWith: 'target' as const }
+      : {}),
+    ...(filter.sharesCardTypeWithExiled === true
+      ? { sharesCardTypeWith: 'linkedExile' as const }
       : {}),
     ...(filter.sharesCreatureTypeWithSacrificed === true
       ? { sharesCreatureTypeWith: 'sacrificed' as const }

@@ -2330,8 +2330,10 @@ export interface ObjectFilter {
    * card type with the chosen card"), with the card types it has now; a target that is not a legal object any more shares nothing. Read in the filter of a `sacrifice`.
    * Also in the filter of a `revealUntil` (CR 608.2h, 113.7a; Reality Scramble: "a card that shares a card type with that permanent"): a target an earlier effect of the resolution moved
    * from the battlefield is a new object now, so its card types are those it last had there (an animated land counts as a creature, a token has its own types).
+   * `linkedExile` (CR 205.2a, 607.2a; Semblance Anvil): the card types of the cards still in exile that the source of the ability exiled with its linked ability; none when it
+   * exiled nothing or the cards have left. Read in the filter of a `costReduction`.
    */
-  readonly sharesCardTypeWith?: 'triggerSubject' | 'sacrificed' | 'target';
+  readonly sharesCardTypeWith?: 'triggerSubject' | 'sacrificed' | 'target' | 'linkedExile';
   /**
    * "A card that shares a color with a legendary creature you control" (CR 105.1, 105.2, 109.4, Ringsight): the object has at least one color that at least one permanent on
    * the battlefield matching this filter has, read now (so a colorless object shares none: colorless is no color, CR 105.2c). The filter names its own controller ("you control"); its

@@ -564,6 +564,8 @@ export interface IrFilter {
    * battlefield when an earlier instruction put it away. Read in the filter of a reveal only; the engine's `sharesCardTypeWith: 'target'`, which the lowering allows with one target.
    */
   readonly sharesCardTypeWithTarget?: true;
+  /** "spells you cast that share a card type with the exiled card" (Semblance Anvil, CR 205.2a, 607.2a): the engine's `sharesCardTypeWith: 'linkedExile'`. */
+  readonly sharesCardTypeWithExiled?: true;
   /**
    * "up to two basic land cards that share a land type" (D-262, CR 205.3i, 701.23): the cards found share a land type among them, which is a condition on the whole
    * choice and not on a card. A filter that still has it is not lowered; the search lowering takes it off (the engine's `search.sharedLandType`).
