@@ -35,6 +35,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Run the card pipeline on a fresh bulk file
         run: pnpm coverage:cards --download --out .coverage --update-baseline
+      - name: TEMPORARY print the unsupported top 3000 cards
+        run: |
+          sed -i 's/MISSING_IN_TOP = 2500/MISSING_IN_TOP = 3000/' tools/corpus/coverage.ts
+          pnpm coverage:cards --file "$(ls .cache/corpus/oracle_cards-* | head -1)" >/dev/null
+          sed -n '/## Unsupported in the top/,/## Input/p' reports/coverage.md > .coverage-top.md
+          head -5 .coverage-top.md
+          awk -F'|' 'NF>3 {n=$3; gsub(/^ +| +$/,"",n); if (n!="Card" && n!="Name" && n !~ /^-+:?$/) print n}' .coverage-top.md > .coverage-names.txt
+          : > .coverage-top.jsonl
+          pnpm corpus:extract --file "$(ls .cache/corpus/oracle_cards-* | head -1)" --names .coverage-names.txt --golden "$PWD/.coverage-top.jsonl"
+          echo BEGIN-ROWS; gzip -9c .coverage-top.jsonl | base64 -w 400; echo END-ROWS
       - name: Build the site
         run: >
           node tools/corpus/coverage-badge-cli.ts
@@ -57,6 +67,7 @@ jobs:
           path: .coverage-site
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
