@@ -505,6 +505,7 @@ const WHERE_X: Parser<IrAmount> = quiet(
           'amount.where-x-energy-paid',
           'amount.where-x-revealed-card',
           'amount.where-x-mana-paid',
+          'amount.where-x-cards-revealed-this-way',
         ],
       }),
     ),
