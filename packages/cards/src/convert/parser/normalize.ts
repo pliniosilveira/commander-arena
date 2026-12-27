@@ -111,10 +111,10 @@ export function stripAbilityWord(line: string): string {
  * A flavor word (CR 207.2d): "Rage — Whenever ~ attacks, ...", "The Allagan Eye — ...", "A Test of Your Reflexes! — ...". Like an ability word it "has no
  * special rules meaning", but the CR does not list them ("each flavor word is tailored to the specific ability it appears with"), so no list can
  * name them. A label is a capitalized phrase of one to six words (letters, apostrophes, hyphens, "!" and "?"; no comma, colon, brace or bullet; a digit only
- * after a hyphen in the first word, "Nitro-9", and a period only as the "..." of a later word, "Would You Like A...?"), an em dash with a space on each side and the ability.
+ * after a hyphen in the first word, "Nitro-9", or a first word that is a number with thousands commas, "10,000 Needles", and a period only as the "..." of a later word, "Would You Like A...?"), an em dash with a space on each side and the ability.
  */
 const FLAVOR_LABEL =
-  /^((?:\p{Lu}[\p{L}'’!?-]*(?:-\d+)?|~(?= \p{Lu}))(?: (?:[\p{L}'’!?-]+(?:\.\.\.\??)?|~)){0,5}) — (?=\S)/u;
+  /^((?:\p{Lu}[\p{L}'’!?-]*(?:-\d+)?|\d{1,3}(?:,\d{3})+(?= \p{Lu})|~(?= \p{Lu}))(?: (?:[\p{L}'’!?-]+(?:\.\.\.\??)?|~)){0,5}) — (?=\S)/u;
 
 /**
  * Labels that look like a flavor word and are not (CR 207.2d only covers italic labels without a rules meaning): the head of a mode list
