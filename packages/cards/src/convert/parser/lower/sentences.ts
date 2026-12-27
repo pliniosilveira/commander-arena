@@ -451,6 +451,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     // Issue 104: the card the player chose from their graveyard and exiled is "that card" of the clause after it.
     // Hour of Eternity (CR 608.2c) and Shadow Kin: the cards "Exile X target creature cards from your graveyard" exiled, and the card the player chose from among the cards milled and
     // exiled, are "that card" of the clause after it.
+    const sole = lowered.value.length === 1 ? lowered.value[0] : undefined;
+    ctx.exiledSpellTarget =
+      clause.rule === 'effect.exile-spell' &&
+      sole?.kind === 'exile' &&
+      sole.objects.kind === 'target'
+        ? sole.objects.id
+        : null;
     ctx.chosenExiled =
       ((clause.verb === 'exileChosenCard' ||
         (clause.verb === 'exileFromAmongMilled' &&
@@ -7398,12 +7405,12 @@ function lowerStep(
     sentence.clauses.length === 1 && first.verb === 'counterThatSpell' && ctx.owner === 'spell'
       ? counterEarlierSpell(sentence, previous)
       : sentence.clauses.length === 1 && isRecipientless(first)
-      ? ellipticalDamage(sentence, first, previous, ctx)
-      : sentence.clauses.length === 1 && isLibraryless(first)
-        ? ellipticalExileTop(sentence, first, previous, ctx)
-        : sentence.clauses.length === 1 && isSearchInstead(first)
-          ? ellipticalSearch(sentence, first, previous)
-          : lowerReplacement(sentence, previous, ctx);
+        ? ellipticalDamage(sentence, first, previous, ctx)
+        : sentence.clauses.length === 1 && isLibraryless(first)
+          ? ellipticalExileTop(sentence, first, previous, ctx)
+          : sentence.clauses.length === 1 && isSearchInstead(first)
+            ? ellipticalSearch(sentence, first, previous)
+            : lowerReplacement(sentence, previous, ctx);
   if (!replacement.ok) return stop(replacement);
   // "If this spell was kicked, exile target nonland permanent instead.": the slots of each way (CR 702.33g, 601.2c).
   if (

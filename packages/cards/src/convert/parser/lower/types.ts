@@ -616,6 +616,11 @@ export interface LowerContext {
    */
   chosenExiled: boolean;
   /**
+   * The id of the target spell the clause just before exiled from the stack (Aven Interrupter: "exile target spell. It becomes plotted."), or null: "it" bound to that target is then
+   * the card in exile, which the engine names `moved`. Any other clause lowered after it makes it null again.
+   */
+  exiledSpellTarget: string | null;
+  /**
    * True right after a clause that was one mill of the controller's own library (D-411, CR 701.17a): "them" and "the cards milled this way" of "you may put a land card from
    * among them into your hand" are the cards that mill put into the graveyard. Any other clause lowered after it makes it false again.
    */
@@ -924,6 +929,7 @@ export function newContext(
     amassReflexive: false,
     tappedRef: null,
     chosenExiled: false,
+    exiledSpellTarget: null,
     milled: false,
     milledEach: false,
     milledTarget: false,

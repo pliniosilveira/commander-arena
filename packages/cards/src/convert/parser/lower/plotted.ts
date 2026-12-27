@@ -11,7 +11,10 @@ export const BECOMES_PLOTTED: Lowering<IrClause, Effects> = {
     const noun = operand(clause, 'objects');
     if (noun?.kind !== 'noun') return failure(clause);
     // CR 400.7j, 608.2c: "it" is the card the offer before it exiled (`ctx.chosenExiled`), which the engine names `moved`; "it" with another antecedent is not read.
-    if (noun.det !== 'anaphor' || noun.ref !== 'moved' || !ctx.chosenExiled) return failure(clause);
+    // Aven Interrupter: "exile target spell. It becomes plotted." binds "it" to the target; the card it became in exile is what moved.
+    const offered = noun.ref === 'moved' && ctx.chosenExiled;
+    const spell = noun.ref !== undefined && noun.ref === ctx.exiledSpellTarget;
+    if (noun.det !== 'anaphor' || !(offered || spell)) return failure(clause);
     return {
       ok: true,
       value: [{ kind: 'becomePlotted', objects: { kind: 'moved' } }],

@@ -3340,6 +3340,8 @@ export type IrStaticEffect =
   // Terror of the Peaks: "cost an additional 3 life to cast" (`life`: the amount is life, not generic mana).
   | {
       readonly kind: 'costIncrease';
+      /** "... spells your opponents cast from graveyards or from exile ..." (Aven Interrupter): only a spell cast from a graveyard or from exile is taxed. */
+      readonly fromGraveyardOrExile?: true;
       readonly amount: number;
       readonly life?: true;
       /** "except during its controller's turn" (Defense Grid). */

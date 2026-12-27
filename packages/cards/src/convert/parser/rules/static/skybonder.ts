@@ -235,6 +235,61 @@ export const STATIC_SPELLS_COST_INCREASE = defineRule<IrStatic>({
   },
 });
 
+const ZONE_TAX_ID = 'static.opponents-spells-from-graveyard-or-exile-cost-increase';
+
+/**
+ * `static.opponents-spells-from-graveyard-or-exile-cost-increase`: "Spells your opponents cast from graveyards or from exile cost {2} more to cast." (Aven Interrupter; CR 601.2a, 601.2f,
+ * 604.2). The engine's `costIncrease` of the spells an opponent casts from a graveyard or from exile. Not read: one zone alone, "you cast", "that target ...", "less", a kind of spell.
+ */
+export const STATIC_OPPONENTS_SPELLS_FROM_GRAVEYARD_OR_EXILE_COST_INCREASE = defineRule<IrStatic>({
+  id: ZONE_TAX_ID,
+  family: 'static',
+  leading: [],
+  cites: [
+    'CR 601.2a (Casting Spells)',
+    'CR 601.2f (Casting Spells)',
+    'CR 604.2 (Handling Static Abilities)',
+  ],
+  examples: [
+    'Spells your opponents cast from graveyards or from exile cost {2} more to cast.',
+    'Spells your opponents cast from graveyards or from exile cost {1} more to cast.',
+  ],
+  rejects: [
+    'Spells your opponents cast from graveyards or from exile cost {2} more to cast',
+    'Spells you cast from graveyards or from exile cost {2} more to cast.',
+    'Spells your opponents cast from exile cost {2} more to cast.',
+    'Creature spells your opponents cast from graveyards or from exile cost {2} more to cast.',
+    'Spells your opponents cast from graveyards or from exile cost {2} less to cast.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /Spells your opponents cast from graveyards or from exile cost \{([1-9]\d*)\} more to cast\./u,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { raw: 'Spells', controller: 'opponent' },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: pos + 'Spells'.length },
+      rule: ZONE_TAX_ID,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'costIncrease', amount: Number(r.value[1]), fromGraveyardOrExile: true }],
+        span: { start: pos, end: r.pos },
+        rule: ZONE_TAX_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 const EXCEPT_TURN_ID = 'static.spells-cost-increase-except-casters-turn';
 
 /**
@@ -292,6 +347,7 @@ export const STATIC_SPELLS_COST_INCREASE_EXCEPT_CASTERS_TURN = defineRule<IrStat
 export const SKYBONDER_STATIC_RULES = [
   STATIC_SPELLS_COST_INCREASE_EXCEPT_CASTERS_TURN,
   STATIC_SPELLS_COST_INCREASE_TARGETING_SELF,
+  STATIC_OPPONENTS_SPELLS_FROM_GRAVEYARD_OR_EXILE_COST_INCREASE,
   STATIC_OPPONENTS_SPELLS_COST_INCREASE,
   STATIC_SPELLS_COST_INCREASE,
 ];

@@ -1,4 +1,6 @@
 // Cards of the last top 2,000 group 1 (casting restrictions, costs, spell control, extra turns), read from their real Oracle text and run by the engine.
+
+import { getLegalActions } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, test } from 'vitest';
 import { real } from './agatha-helpers';
@@ -95,7 +97,7 @@ describe('Defense Grid', () => {
 
   test("on its controller's own turn a spell costs its usual price", () => {
     const g = at(1, 1);
-    g.act(1).cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
+    g.act(1).cast('Lightning Bolt', { alternative: 'free', targets: [{ player: 0 }], pay: true });
     g.passAll();
     g.expect.life(0, 37);
     g.expect.invariants();
@@ -344,5 +346,60 @@ describe("Angel's Grace", () => {
     g.expect.life(0, 1);
     if (g.state.seats[0]?.hasLost) throw new Error('the player is in the game');
     g.expect.invariants();
+  });
+});
+
+// CR 601.2f (Casting Spells), 702.170a-d (Plot): Aven Interrupter.
+describe('Aven Interrupter', () => {
+  const AVEN = real('Aven Interrupter');
+
+  function interrupted(mountains: number): ScenarioGame {
+    const b = withLibraries().define(AVEN);
+    b.seat(0).hand(AVEN.name).battlefield('Plains', { count: 3 });
+    b.seat(1).hand('Lightning Bolt').battlefield('Mountain', { count: mountains });
+    const g = b.at('precombatMain', { active: 1, turn: 4 }).build();
+    g.act(1).cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).cast(AVEN.name, { pay: true });
+    g.passAll();
+    return g;
+  }
+
+  test('the spell is exiled, never resolves, and its owner casts it later for the tax alone', () => {
+    const g = interrupted(3);
+    g.expect.zone('Lightning Bolt', 'exile');
+    g.expect.life(0, 40);
+    // CR 702.170d: not in the turn it became plotted.
+    g.expect.illegal(1, { cast: 'Lightning Bolt' });
+    g.advanceTo('precombatMain', { turn: 7 });
+    if (g.state.turn.activeSeat !== 1) g.advanceTo('precombatMain', { turn: 8 });
+    g.act(1).cast('Lightning Bolt', { alternative: 'free', targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.expect.life(0, 37);
+    const tapped = g.state.battlefield.filter((id) => g.state.objects[id]?.tapped).length;
+    if (tapped !== 2) throw new Error(`the tax is {2} and no mana cost: ${tapped}`);
+    g.expect.invariants();
+  });
+
+  test('a spell from a graveyard is taxed and a spell from the hand is not', () => {
+    const LOOTING = real('Faithless Looting');
+    const b = withLibraries().define(AVEN).define(LOOTING);
+    b.seat(0).battlefield(AVEN.name);
+    b.seat(1).hand('Lightning Bolt').graveyard(LOOTING.name).battlefield('Mountain', { count: 3 });
+    const g = b.at('precombatMain', { active: 1, turn: 4 }).build();
+    // Flashback {2}{R} and the {2} more: five mana, three lands.
+    g.expect.illegal(1, { cast: LOOTING.name });
+    g.act(1).cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.expect.life(0, 37);
+  });
+
+  test('without the two mana the plotted card cannot be cast', () => {
+    const g = interrupted(1);
+    g.advanceTo('precombatMain', { turn: 7 });
+    if (g.state.turn.activeSeat !== 1) g.advanceTo('precombatMain', { turn: 8 });
+    const offered = getLegalActions(g.state, 1).filter((a) => a.kind === 'castSpell');
+    if (offered.length !== 0) throw new Error(JSON.stringify(offered));
   });
 });

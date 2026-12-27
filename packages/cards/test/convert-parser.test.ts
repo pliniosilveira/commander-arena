@@ -3509,6 +3509,7 @@ describe('unmatched abilities', () => {
       'static.cost-per-extra-target',
       'static.spells-cost-increase-except-casters-turn',
       'static.spells-cost-increase-targeting-self',
+      'static.opponents-spells-from-graveyard-or-exile-cost-increase',
       'static.opponents-spells-cost-increase',
       'static.spells-cost-increase',
       'static.spells-cost-increase-targeting-kind',
