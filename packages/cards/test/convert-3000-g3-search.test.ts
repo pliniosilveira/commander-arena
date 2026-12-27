@@ -355,3 +355,62 @@ describe("Urza's Bauble", () => {
     g.expect.invariants();
   });
 });
+
+describe('Eclipsed Realms', () => {
+  const REALMS = real('Eclipsed Realms');
+  const kin = (name: string, subtype: string, oracleText = '') =>
+    made({
+      name: `SYNTHETIC ${name}`,
+      manaCost: '{G}',
+      typeLine: `Creature — ${subtype}`,
+      oracleText,
+      power: '1',
+      toughness: '1',
+    });
+  const elf = kin('Elf', 'Elf');
+  const goblin = kin('Goblin', 'Goblin');
+  const worker = kin('Worker', 'Elf', '{G}: You gain 1 life.');
+  const gob = kin('Gob Worker', 'Goblin', '{G}: You gain 1 life.');
+  const board = () => {
+    const g = scenario({ seats: 3 })
+      .define(REALMS)
+      .define(elf)
+      .define(goblin)
+      .define(worker)
+      .define(gob)
+      .seat(0)
+      .hand(REALMS.name, elf.name, goblin.name)
+      .battlefield(worker.name, gob.name)
+      .library('Plains', 'Plains')
+      .seat(1)
+      .library('Plains', 'Plains')
+      .seat(2)
+      .library('Plains', 'Plains')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).playLand(REALMS.name);
+    g.act(0).chooseOption('Elf');
+    return g;
+  };
+  const castable = (g: ReturnType<typeof board>, name: string) => {
+    try {
+      g.act(0).cast(name, { pay: true });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  test('its colored mana casts a spell of the chosen type and no other (CR 106.6, 607.2d)', () => {
+    expect(castable(board(), elf.name)).toBe(true);
+    expect(castable(board(), goblin.name)).toBe(false);
+  });
+
+  test('its colored mana activates an ability of a source of the chosen type only', () => {
+    const g = board();
+    g.act(0).activate(worker.name).pay();
+    g.passAll();
+    g.expect.life(0, 41);
+    expect(() => board().act(0).activate(gob.name).pay()).toThrow();
+  });
+});
