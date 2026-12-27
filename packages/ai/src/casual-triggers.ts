@@ -129,6 +129,8 @@ export function planFor(effect: Effect, id: string): SlotPlan | null {
       return isTarget(effect.player, id) ? harm() : null;
     case 'untap':
       return isTarget(effect.objects, id) ? help(true) : null;
+    case 'adaptAsThoughFresh':
+      return isTarget(effect.objects, id) ? help() : null;
     case 'restrict':
       // "Can't be blocked" is good for its creature; "can't block" and "attacks if able" are not.
       return isTarget(effect.objects, id)

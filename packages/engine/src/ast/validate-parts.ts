@@ -12764,6 +12764,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'blockSameSector':
       // Space Beleren: no parameters.
       break;
+    case 'adapt':
+      checkAmount(e.count, `${path}.count`, scope, out);
+      break;
+    case 'adaptAsThoughFresh':
+      checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
+      break;
     case 'exchangeTextBoxes':
       // CR 612.5 (Exchange of Words): the two permanents are the targets of a slot of two.
       if (kindOf(e.objects) !== 'target') {

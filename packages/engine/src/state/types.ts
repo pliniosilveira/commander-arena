@@ -4680,6 +4680,8 @@ export type ContinuousChange =
   | { readonly kind: 'blockerLimit'; readonly seat: SeatId; readonly max: number }
   /** "Block it this turn if able" (`requireBlockOf`, CR 509.1c): each of the effect's `objects` is required to block `attacker` if able. */
   | { readonly kind: 'mustBlockAttacker'; readonly attacker: ObjectId }
+  /** "It adapts as though it had no +1/+1 counters on it" (`adaptAsThoughFresh`): each of the effect's `objects`, until it next adapts. */
+  | { readonly kind: 'adaptAsThoughFresh' }
   | {
       readonly kind: 'cantAttackPlayer';
       readonly seat: SeatId;

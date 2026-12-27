@@ -847,6 +847,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exchangeControl',
     // "You and that opponent each gain control of all creatures the other controls until end of turn" (CR 701.12a, 613.1b).
     'exchangeControlOfAll',
+    // Adapt (CR 701.46a) and Biomancer's Familiar's "it adapts as though it had no +1/+1 counters on it".
+    'adapt',
+    'adaptAsThoughFresh',
     'flickerWithAuras',
     // Exchange of Words (CR 612.5, 613.1c): "exchange the text boxes of those creatures" (`exchangeTextBoxes`, layer 3).
     'exchangeTextBoxes',
@@ -6943,6 +6946,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainControl: true,
   exchangeControl: true,
   exchangeControlOfAll: true,
+  adapt: true,
+  adaptAsThoughFresh: true,
   flickerWithAuras: true,
   exchangeTextBoxes: true,
   blockSameSector: true,

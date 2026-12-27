@@ -1639,6 +1639,7 @@ describe('unmatched abilities', () => {
       'effect.spell-gains-keywords',
       'effect.tap-and-stun-those-creatures',
       'effect.adapt',
+      'effect.adapt-as-though-fresh',
       'effect.support',
       'effect.put-that-number-counters',
       'effect.cant-be-blocked-by-opponents-creatures',

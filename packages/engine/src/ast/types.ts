@@ -9812,6 +9812,16 @@ export type Effect =
    * once (each set read before either moves), even when one of the two zones is empty. The cards put into the hand are not drawn (CR 121.1). A commander leaving the hand may go to the command
    * zone instead (CR 903.9a). The library is not shuffled here: the words that shuffle it are an instruction of their own (`shuffle`).
    */
+  /**
+   * "Adapt N" (CR 701.46a): if the permanent with the ability has no +1/+1 counters on it, or an effect lets it adapt as though it had none (`adaptAsThoughFresh`), put `count`
+   * +1/+1 counters on it. The effect of that kind is used up by this adapting.
+   */
+  | { readonly kind: 'adapt'; readonly count: Amount }
+  /**
+   * "The next time target creature adapts this turn, it adapts as though it had no +1/+1 counters on it." (Biomancer's Familiar): each permanent `objects` names gets that, until it next
+   * adapts or the turn ends (CR 514.2). It adds and removes no counter itself.
+   */
+  | { readonly kind: 'adaptAsThoughFresh'; readonly objects: ObjectSelector }
   | { readonly kind: 'exchangeHandAndLibrary' }
   /**
    * "Exile it and the top six cards of your library in a face-down pile. If you do, shuffle that pile and put it back on top of your library." (Triumph of Saint Katherine; CR 406.3,

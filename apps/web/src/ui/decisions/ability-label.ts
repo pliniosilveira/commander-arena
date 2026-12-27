@@ -1518,6 +1518,11 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
         ? `Choose one: ${choices}`
         : `Repeat this choice ${defs.say(effect.times, { self })} times (choose independently): ${choices}`;
     }
+    case 'adapt':
+      return `Adapt ${typeof effect.count === 'number' ? effect.count : 'X'}`;
+    case 'adaptAsThoughFresh':
+      // Biomancer's Familiar (CR 701.46a).
+      return `The next time ${object(effect.objects)} adapts this turn, it adapts as though it had no +1/+1 counters on it`;
     case 'switchPt':
       // CR 613.4d: "Switch this creature's power and toughness until end of turn".
       return `Switch ${object(effect.objects)}'s power and toughness${effect.duration === 'untilEndOfTurn' ? ' until end of turn' : ''}`;
