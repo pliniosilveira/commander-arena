@@ -36,8 +36,9 @@ function table(
   cards: readonly CardDefinition[],
   configure: (b: ReturnType<typeof scenario>) => ReturnType<typeof scenario>,
   seats = 3,
+  seed = 1,
 ) {
-  let s = scenario({ seats });
+  let s = scenario({ seats }).seed(seed);
   for (const card of cards) s = s.define(card);
   // The configured cards go on top of each library; twenty Plains lie below them.
   s = configure(s);
@@ -452,5 +453,70 @@ describe('Ancient Brass Dragon', () => {
     g.expect.zone(HUGE.name, 'graveyard');
     expect(life(g, 1)).toBe(33);
     expect(checkInvariants(g.state)).toEqual([]);
+  });
+});
+
+describe('Delina, Wild Mage', () => {
+  const DELINA = real('Delina, Wild Mage');
+
+  const attackAndRoll = (accept: boolean, seed: number) => {
+    const g = table([DELINA], (b) => b.seat(0).battlefield(DELINA.name), 3, seed);
+    g.act(0).pass();
+    for (let i = 0; i < 20 && g.state.pending?.kind !== 'declareAttackers'; i += 1) {
+      const d = g.state.pending;
+      if (d?.kind !== 'priority') break;
+      g.act(d.seat).pass();
+    }
+    g.act(0).attack(DELINA.name, { player: 1 });
+    let offers = 0;
+    let rolls = 0;
+    for (let i = 0; i < 60; i += 1) {
+      const d = g.state.pending;
+      if (d?.kind === 'targets') g.act(d.seat).chooseTargets(DELINA.name);
+      else if (d?.kind === 'confirmOptional') {
+        offers += 1;
+        if (accept) g.act(d.seat).accept();
+        else g.act(d.seat).decline();
+      } else if (d?.kind === 'priority' && g.state.stack.length > 0) g.passAll();
+      else if (d?.kind === 'chooseOption') g.act(d.seat).chooseOption(String(d.options[0]));
+      else break;
+    }
+    rolls = g.events.filter((e) => e.kind === 'dieRolled').length;
+    return { g, offers, rolls };
+  };
+
+  test('a tapped, attacking, non-legendary copy for each roll; 15 or more offers another roll', () => {
+    let sawOffer = false;
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const { g, offers, rolls } = attackAndRoll(true, seed);
+      const tokens = g.state.battlefield
+        .map((id) => g.state.objects[id])
+        .filter((o) => o?.card === null);
+      expect(tokens.length).toBe(rolls);
+      expect(offers).toBe(rolls - 1);
+      sawOffer ||= offers > 0;
+      expect(tokens.every((t) => t?.tapped === true)).toBe(true);
+      expect(g.state.combat?.attackers.length).toBe(1 + rolls);
+      expect(checkInvariants(g.state)).toEqual([]);
+    }
+    expect(sawOffer).toBe(true);
+  });
+
+  test('declining stops after one token, and the token is exiled at end of combat', () => {
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const { g, rolls } = attackAndRoll(false, seed);
+      expect(rolls).toBe(1);
+      for (let i = 0; i < 40 && g.state.turn.phase === 'combat'; i += 1) {
+        const d = g.state.pending;
+        if (d?.kind === 'declareBlockers') g.act(d.seat).block();
+        else if (d?.kind === 'priority') g.act(d.seat).pass();
+        else if (d?.kind === 'orderTriggers') g.act(d.seat).orderTriggers();
+        else break;
+      }
+      expect(g.state.battlefield.filter((id) => g.state.objects[id]?.card === null)).toHaveLength(
+        0,
+      );
+      expect(checkInvariants(g.state)).toEqual([]);
+    }
   });
 });

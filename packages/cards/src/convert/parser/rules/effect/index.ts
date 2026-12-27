@@ -49,6 +49,7 @@ import { ANIMATE_LANDS_EFFECT_RULES } from './animate-lands';
 import { ANOTHER_TOKEN_PER_PLAYER_EFFECT_RULES } from './another-token-per-player';
 import { ARCANUM_EFFECT_RULES } from './arcanum';
 import { ARDEN_EFFECT_RULES, EFFECT_RETURN_OR_TOP_IF_WON } from './arden';
+import { EFFECT_ROLL_FOR_COPY_TOKEN } from './delina';
 import { ARTIFACT_EFFECT_RULES } from './artifacts';
 import { ARVINOX_EFFECT_RULES } from './arvinox';
 import { ASSIMILATE_EFFECT_RULES } from './assimilate';
@@ -2454,6 +2455,8 @@ export const EFFECT_UNTAP = tapRule('untap');
 export const EFFECT_RULES = [
   // Before the rules that read the first sentence of a choice on their own ("choose an opponent ... That player faces a villainous choice").
   EFFECT_VILLAINOUS_CHOICE,
+  // Delina, Wild Mage: the whole table starts like a plain "choose target creature", and is tried first.
+  EFFECT_ROLL_FOR_COPY_TOKEN,
   // The Cyberman wordings start like the plain turn, put and mill rules, and are tried first.
   ...CYBERMAN_EFFECT_RULES,
   // Necropotence: "exile the top card of your library face down. Put that card into your hand ..." starts like the plain face-down exile, and is tried first.

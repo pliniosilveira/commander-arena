@@ -6,6 +6,7 @@ import type { Effect } from '@commander-arena/engine';
 import { type IrClause, isIrAmount } from '../ir/types';
 import { lowerAmount } from './amounts';
 import { amountArg, type Effects, eachObject, failure } from './clauses';
+import { objectSelectorOf } from './nouns';
 import { missingFeatures } from './features';
 import type { Lowering } from './types';
 
@@ -352,7 +353,64 @@ export const FLIP_COIN_EACH_OPPONENT: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * `rollForCopyToken` (Delina, Wild Mage): the d20 table that makes the copy of the target and may be rolled again (CR 706.2, 706.3a). Each roll makes one token, tapped and attacking
+ * (CR 508.4), not legendary, with the ability that exiles it at end of combat (CR 707.9b); on 15 or more the controller may run the whole again (the engine's `repeatable`).
+ */
+export const ROLL_FOR_COPY_TOKEN: Lowering<IrClause, Effects> = {
+  head: 'rollForCopyToken',
+  id: 'lower.roll-for-copy-token',
+  needs: [
+    'effect:rollDie',
+    'effect:createToken',
+    'effect:enterAttacking',
+    'effect:repeatable',
+    'effect:repeatProcess',
+    'effect:playersMay',
+  ],
+  lower: (clause, ctx) => {
+    const noun = clause.args.target;
+    if (noun?.kind !== 'noun' || ctx.dieSides !== null) return failure(clause);
+    const target = objectSelectorOf(noun, ctx);
+    if (!target.ok) return target;
+    if (target.value.kind !== 'target') return failure(clause);
+    ctx.dieSides = 20;
+    const effects: Effect[] = [
+      { kind: 'rollDie', sides: 20 },
+      {
+        kind: 'createToken',
+        token: {
+          kind: 'copyOf',
+          object: target.value,
+          notLegendary: true,
+          abilities: [
+            {
+              kind: 'triggered',
+              trigger: { kind: 'step', step: 'combatEnd', whose: 'each' },
+              effect: { kind: 'exile', objects: { kind: 'this' } },
+            },
+          ],
+        },
+        count: 1,
+        tapped: true,
+      },
+      { kind: 'enterAttacking', objects: { kind: 'moved' } },
+      {
+        kind: 'conditional',
+        condition: { kind: 'dieResult', compare: { cmp: 'atLeast', value: 15 } },
+        effect: { kind: 'playersMay', players: { kind: 'you' }, effect: { kind: 'repeatProcess' } },
+      },
+    ];
+    return {
+      ok: true,
+      value: [{ kind: 'repeatable', effect: { kind: 'sequence', effects } }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const ARDEN_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  ROLL_FOR_COPY_TOKEN,
   ROLL,
   RETURN_ROW_GROUP,
   EACH_PLAYER_ROLLS_BAR_HIGHEST,
@@ -370,6 +428,11 @@ export const ARDEN_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
 /** The features the lowerings of this file and its conditions name, for the dimension test. */
 export const ARDEN_NEEDS = [
   'effect:rollDie',
+  'effect:createToken',
+  'effect:enterAttacking',
+  'effect:repeatable',
+  'effect:repeatProcess',
+  'effect:playersMay',
   'effect:eachPlayerRollsBarHighest',
   'effect:clash',
   'effect:coinFlipPerOpponent',
