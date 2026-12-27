@@ -370,6 +370,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   investigated: { kind: 'investigated', who: 'you', firstEachTurn: true },
   energyGained: { kind: 'energyGained', who: 'you', duringTurn: 'you' },
   lifeLost: { kind: 'lifeLost', who: 'you', firstEachTurn: true },
+  countersPut: { kind: 'countersPut', by: 'you' },
   countersAdded: { kind: 'countersAdded', what: { kind: 'this' }, counter: '+1/+1', by: 'you' },
   lastCounterRemoved: { kind: 'lastCounterRemoved', what: { kind: 'this' }, counter: 'time' },
   countersRemoved: { kind: 'countersRemoved', what: { kind: 'this' }, counter: 'time' },

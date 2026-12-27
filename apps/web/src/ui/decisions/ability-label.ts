@@ -336,6 +336,10 @@ export function targetText(spec: TargetSpec | undefined): string {
     }
     case 'playerOrObject':
       // D-200: "target player or planeswalker", "target opponent or planeswalker" (or battle).
+      // All Will Be One: an opponent, or one of their creatures or planeswalkers.
+      if (spec.what.filter.controller === 'opponent') {
+        return 'target opponent, or creature or planeswalker an opponent controls';
+      }
       return `target ${spec.what.player === 'opponent' ? 'opponent' : 'player'} or ${nounOf(spec.what.filter)}`;
     case 'objectOrSpell':
       // Issue 81 (Fatehold Charm, CR 115.1): "target spell or creature".

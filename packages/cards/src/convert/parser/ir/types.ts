@@ -625,6 +625,8 @@ export interface IrFilter {
    * target `playerOrObject` reads: a player, or a planeswalker (`noun.player-or-planeswalker`).
    */
   readonly orPlaneswalker?: true;
+  /** `player` `opponent`: "target opponent, creature an opponent controls, or planeswalker an opponent controls" (All Will Be One). */
+  readonly orTheirCreatureOrPlaneswalker?: true;
   /**
    * "target permanent or opponent" (Mutated Cultist, issue 115, CR 115.1): the words "permanent or" before a player noun, which the engine's target `playerOrObject` reads with an
    * empty filter: a player, or any permanent (`noun.permanent-or-opponent`).

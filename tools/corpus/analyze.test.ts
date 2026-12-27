@@ -54,28 +54,27 @@ describe('analyzeFile over the synthetic corpus', () => {
     // Two cards (the unranked vanilla and the unranked glorper) have no rank.
     expect(stats.unranked).toBe(2);
     expect(stats.ranked).toBe(21);
-    expect(stats.top500).toEqual({ supported: 10, total: 21 });
-    expect(stats.top1000).toEqual({ supported: 10, total: 21 });
     expect(stats.top1500).toEqual({ supported: 10, total: 21 });
+    expect(stats.top2000).toEqual({ supported: 10, total: 21 });
   });
 
-  test('the top lists cut at 500 and 1,000 by rank, lowest rank first', async () => {
-    // 1,100 ranked filler cards from rank 2000 on: the first 600 supported, the rest not.
-    const cards = [...syntheticCards(), ...rankedFiller(1100, 600)];
+  test('the top lists cut at 1,500 and 2,000 by rank, lowest rank first', async () => {
+    // 2,200 ranked filler cards from rank 2000 on: the first 1,700 supported, the rest not.
+    const cards = [...syntheticCards(), ...rankedFiller(2200, 1700)];
     const forms = await writeForms(cards);
     const result = await analyzeFile(forms.jsonl);
-    const top = topByRank(result.cards, 1000);
-    expect(top).toHaveLength(1000);
+    const top = topByRank(result.cards, 1500);
+    expect(top).toHaveLength(1500);
     expect(top.map((c) => c.rank)).toEqual(
       [...top.map((c) => c.rank)].sort((a, b) => (a ?? 0) - (b ?? 0)),
     );
     const stats = coverageStats(result.cards);
     // The 21 ranked synthetic cards come first (ranks 2 to 1500), then filler from rank 2000.
-    expect(stats.top500.total).toBe(500);
-    expect(stats.top500.supported).toBe(10 + (500 - 21));
-    expect(stats.top1000.total).toBe(1000);
-    // Filler cards 0..978 are in the top 1,000; those below 600 are supported.
-    expect(stats.top1000.supported).toBe(10 + 600);
+    expect(stats.top1500.total).toBe(1500);
+    expect(stats.top1500.supported).toBe(10 + (1500 - 21));
+    expect(stats.top2000.total).toBe(2000);
+    // Filler cards 0..1978 are in the top 2,000; those below 1,700 are supported.
+    expect(stats.top2000.supported).toBe(10 + 1700);
   });
 
   test('breaks unsupported cards down by reason', async () => {
@@ -203,7 +202,7 @@ describe('reports', () => {
     const forms = await writeForms(syntheticCards());
     const { coverage } = await render(forms.jsonl);
     expect(coverage).toContain('| All | 11 | 23 | 47.83% |');
-    expect(coverage).toContain('| Top 500 by EDHREC rank | 10 | 21 | 47.62% |');
+    expect(coverage).toContain('| Top 1,500 by EDHREC rank | 10 | 21 | 47.62% |');
     expect(coverage).toContain('2 of 23 cards have no rank and are excluded');
     expect(coverage).toContain('| unparsed abilities | 12 | 10 |');
   });

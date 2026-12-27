@@ -20,9 +20,8 @@ const NUMBERS = {
   source: 'oracle_cards-2026-11-20T09-00-00-000-00-00.jsonl.gz',
   parserVersion: 99,
   all: { supported: 12345, total: 30000 },
-  top500: { supported: 400, total: 500 },
-  top1000: { supported: 620, total: 1000 },
-  top1500: { supported: 825, total: 1500 },
+  top1500: { supported: 1200, total: 1500 },
+  top2000: { supported: 1240, total: 2000 },
 };
 const TEXT = JSON.stringify({ version: 1, scope: 'commander-legal', ...NUMBERS });
 
@@ -59,12 +58,11 @@ describe('the badge', () => {
 });
 
 describe('the image and the page', () => {
-  test('the image shows the four shares, the top lists first, the date and the parser, and escapes what it prints', () => {
+  test('the image shows the three shares, the top lists first, the date and the parser, and escapes what it prints', () => {
     const svg = renderSvg({ ...NUMBERS, source: 'a<b>&"c' }, '2026-11-20');
     expect(svg).toContain('41.1%');
     expect(svg).toContain('80.0%');
     expect(svg).toContain('62.0%');
-    expect(svg).toContain('55.0%');
     expect(svg.indexOf('Top 1,500')).toBeLessThan(svg.indexOf('All Commander'));
     expect(svg).toContain('12,345 / 30,000');
     expect(svg).toContain('Updated 2026-11-20');
@@ -107,9 +105,8 @@ describe('the command line', () => {
     expect(lines.join('\n')).toContain('41.1% of 30,000 cards');
     for (const name of [
       'coverage.json',
-      'coverage-top500.json',
-      'coverage-top1000.json',
       'coverage-top1500.json',
+      'coverage-top2000.json',
       'coverage.svg',
       'index.html',
       'backlog.txt',

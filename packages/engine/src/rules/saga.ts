@@ -81,7 +81,14 @@ export function addLoreCounters(
     state = patchObject(state, obj.id, {
       counters: { ...obj.counters, [LORE]: (obj.counters[LORE] ?? 0) + put },
     });
-    events.push({ kind: 'counterAdded', object: obj.id, counter: LORE, count: put });
+    // CR 714.3b: the active player, who controls the Saga, puts the lore counter on it.
+    events.push({
+      kind: 'counterAdded',
+      object: obj.id,
+      counter: LORE,
+      count: put,
+      by: input.turn.activeSeat,
+    });
   }
   return { state, events };
 }

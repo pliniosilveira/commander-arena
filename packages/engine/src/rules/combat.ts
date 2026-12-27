@@ -6,6 +6,7 @@
  * damage matters only for trample (CR 702.19b), where any nonzero deathtouch damage counts as lethal
  * (CR 702.2c). First strike and double strike add a first damage step (CR 510.4).
  */
+
 import type { ObjectId, SeatId } from '../ids';
 import type {
   AttackTarget,
@@ -18,6 +19,7 @@ import { getObject, patchObject } from '../state/ops';
 import type { AttackerState, CombatState, GameObject, GameState } from '../state/types';
 import { recordAttacks } from './attack-random-opponent';
 import { controllerOf } from './control';
+import { asOneEvent } from './counter-together';
 import {
   type Dealt,
   dealDamageAsking,
@@ -404,7 +406,8 @@ export function dealCombatDamage(
   return {
     kind: 'dealt',
     state: gained.state,
-    events: [...removedAtOnce(events), ...gained.events],
+    // CR 510.2, 603.2c: the counters the combat damage put are put at once, too.
+    events: [...asOneEvent(removedAtOnce(events)), ...gained.events],
   };
 }
 

@@ -93,7 +93,11 @@ function playerMayPutOrRemoveCounter(
             optional: true,
             chooser: ctx.thatPlayer.selector,
             options: [
-              { label: `Put a ${counter.name} counter on it`, effect: putOnly },
+              // CR 122.6: the player asked puts it.
+              {
+                label: `Put a ${counter.name} counter on it`,
+                effect: { ...putOnly, by: ctx.thatPlayer.selector },
+              },
               { label: `Remove a ${counter.name} counter from it`, effect: takeOnly },
             ],
           },

@@ -1596,6 +1596,25 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         what: { kind: 'playerOrObject', player: noun.filter.player, filter: {} },
         ...boundsOf(noun),
       };
+    } else if (
+      noun.filter.player !== undefined &&
+      noun.filter.orTheirCreatureOrPlaneswalker === true
+    ) {
+      // All Will Be One (CR 115.1): an opponent, or a creature or planeswalker an opponent controls.
+      const blocked = missingFeatures(['selector:playerOrObject', 'selector:anyOf']);
+      if (blocked.length > 0) return failure(noun, blocked);
+      spec = {
+        id,
+        what: {
+          kind: 'playerOrObject',
+          player: noun.filter.player,
+          filter: {
+            anyOf: [{ types: ['creature'] }, { types: ['planeswalker'] }],
+            controller: 'opponent',
+          },
+        },
+        ...boundsOf(noun),
+      };
     } else if (noun.filter.player !== undefined && noun.filter.orPlaneswalker === true) {
       // "target player or planeswalker" (stage P47, D-200, CR 115.1): the engine's `playerOrObject`.
       const blocked = missingFeatures(['selector:playerOrObject']);

@@ -131,6 +131,7 @@ import { counterRemovalLocked } from './counter-lock';
 import { runCounterPick } from './counter-pick';
 import { blocks, counterBlocked, counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
+import { asOneEvent, putsTogether } from './counter-together';
 import { creatureCardNames } from './creature-card-names';
 import { runCreaturePiles, startCreaturePiles } from './creature-piles';
 import {
@@ -2098,7 +2099,8 @@ function runEffect(
         state,
         [],
         effect.effects.map((e) =>
-          e.kind === 'enterAttacking'
+          // CR 603.2c: counters put at the same time as those of the instruction before are no step, so their triggers are found with its.
+          e.kind === 'enterAttacking' || putsTogether(e)
             ? { kind: 'effect' as const, effect: e }
             : { kind: 'effect' as const, effect: e, step: true as const },
         ),
@@ -3202,6 +3204,7 @@ function runEffect(
           object: source.id,
           counter: AGE_COUNTER,
           count: added,
+          by: res.controller,
         });
       }
       if (age === 0) return done(next, events);
@@ -6210,6 +6213,13 @@ function runEffect(
       }
       const blockers = counterBlockers(state);
       const bonuses = counterBonuses(state);
+      // CR 122.6: the controller of the effect puts them, unless the words say another player does (`by`).
+      const putter =
+        effect.counterOfTrigger === true
+          ? ctx.triggerPlayer
+          : effect.by === undefined
+            ? undefined
+            : resolvePlayers(state, effect.by, ctx, targets)[0];
       for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
         // Oversimplify (CR 608.2c, 608.2h): the count is read for the player who controls each object, "the total power of creatures they controlled that were exiled this way".
         const obj = state.objects[id];
@@ -6240,12 +6250,22 @@ function runEffect(
           id,
           effect.counter,
           own,
-          ctx.controller,
+          // Oversimplify: "each player ... puts counters on it", the player who controls it.
+          effect.perController === true && obj !== undefined
+            ? controllerOf(state, obj)
+            : (putter ?? ctx.controller),
           blockers,
           bonuses,
         );
         next = put.state;
-        events.push(...put.events);
+        // CR 603.2c: "a +1/+1 counter and a flying counter on it" is one putting (`together`: with the instruction before).
+        events.push(
+          ...(effect.together === true
+            ? put.events.map((e) =>
+                e.kind === 'counterAdded' ? { ...e, together: true as const } : e,
+              )
+            : put.events),
+        );
         // CR 702.100b (Evolve): the creature evolves when a +1/+1 counter was really put on it as its evolve ability resolved.
         if (
           effect.evolves === true &&
@@ -6330,7 +6350,7 @@ function runEffect(
           events.push(...put.events);
         }
       }
-      return done(next, events);
+      return done(next, asOneEvent(events));
     }
 
     case 'createCopies': {
@@ -6994,7 +7014,15 @@ function runEffect(
         );
         const radded = gainRadCounters(experienced.state, seat, rad, res.controller);
         next = radded.state;
-        events.push(...poisoned.events, ...got.events, ...experienced.events, ...radded.events);
+        // CR 603.2c: the counters of every kind a player has are doubled at once.
+        events.push(
+          ...asOneEvent([
+            ...poisoned.events,
+            ...got.events,
+            ...experienced.events,
+            ...radded.events,
+          ]),
+        );
       }
       return done(next, events);
     }
@@ -8233,7 +8261,8 @@ function runEffect(
       if (events.length === 0) return done(next);
       moved = patchObject(moved, from.id, { counters: fromCounters });
       moved = patchObject(moved, to.id, { counters: toCounters });
-      return done(moved, events);
+      // CR 122.5, 603.2c: the counters moved are put on the second permanent at once.
+      return done(moved, asOneEvent(events));
     }
 
     case 'putCountersOf': {
@@ -8260,7 +8289,8 @@ function runEffect(
         next = put.state;
         events.push(...put.events);
       }
-      return done(next, events);
+      // CR 122.6, 603.2c: every kind is put on at once.
+      return done(next, asOneEvent(events));
     }
 
     case 'moveCounter': {

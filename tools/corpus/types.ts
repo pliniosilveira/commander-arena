@@ -40,9 +40,8 @@ export interface Share {
 
 export interface CoverageStats {
   readonly all: Share;
-  readonly top500: Share;
-  readonly top1000: Share;
   readonly top1500: Share;
+  readonly top2000: Share;
   /** Cards with an EDHREC rank, and without (excluded from the top lists). */
   readonly ranked: number;
   readonly unranked: number;

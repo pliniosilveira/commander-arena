@@ -795,6 +795,21 @@ function transformsSelf(clause: IrClause): boolean {
   );
 }
 
+/** "Choose target creature, then exile all other creatures": "other" than the chosen one (CR 608.2c), which the engine's `except` leaves out. */
+function otherThanChosen<T extends Extract<Effect, { kind: 'exile' }>['objects']>(
+  objects: T,
+  verb: string,
+  ctx: LowerContext,
+): T {
+  const id = ctx.chosenObjectSlot;
+  if (id === null || (verb !== 'exile' && verb !== 'destroy')) return objects;
+  if (objects.kind !== 'each' || objects.filter.other !== true || objects.except !== undefined) {
+    return objects;
+  }
+  const { other: _, ...filter } = objects.filter;
+  return { ...objects, filter, except: { kind: 'target', id } };
+}
+
 function simple(
   verb: 'destroy' | 'exile' | 'counter' | 'tap' | 'untap' | 'transform' | 'flip' | 'explore',
 ): Lowering<IrClause, Effects> {
@@ -845,14 +860,16 @@ function simple(
       eachObject(
         clause,
         ctx,
-        (objects): Effect =>
+        (found): Effect => {
+          const objects = otherThanChosen(found, verb, ctx);
           // "... until ~ leaves the battlefield" (stage P33, D-150, CR 610.3): the cards return when the permanent with the ability leaves.
-          verb === 'exile' && clause.args.until !== undefined
+          return verb === 'exile' && clause.args.until !== undefined
             ? { kind: verb, objects, until: 'sourceLeaves' }
             : // "... until an opponent becomes the monarch" (stage P70, D-231, CR 610.3): the cards return when an opponent of the controller becomes the monarch.
               verb === 'exile' && clause.args.untilMonarch !== undefined
               ? { kind: verb, objects, until: 'opponentBecomesMonarch' }
-              : { kind: verb, objects },
+              : { kind: verb, objects };
+        },
         'objects',
         // D-178: "untap that land" and "tap it" after a search name the card it found (the engine's `moved`).
         verb === 'exile'
@@ -4041,6 +4058,12 @@ export const ADD_COUNTERS: Lowering<IrClause, Effects> = {
     // "Target player puts a +1/+1 counter on each creature they control" (CR 115.1, 122.6): the player is a target of its own (read first, so it is the slot "they" names), and the
     // permanents are the `each` selector of that player's.
     const putter = arg(clause, 'player');
+    // CR 122.6: who puts the counters when the words name another player than the controller ("target player puts ...", "that player ... puts a +1/+1 counter on it").
+    let putBy: PlayerSelector | undefined;
+    if (arg(clause, 'thatPlayer') !== undefined) {
+      if (ctx.thatPlayer?.selector.kind !== 'triggerPlayer') return failure(clause);
+      putBy = ctx.thatPlayer.selector;
+    }
     if (putter !== undefined) {
       if (
         putter.kind !== 'noun' ||
@@ -4051,6 +4074,7 @@ export const ADD_COUNTERS: Lowering<IrClause, Effects> = {
       }
       const who = playerSelectorOf(putter, ctx);
       if (!who.ok) return who;
+      putBy = who.value;
     }
     // Agitator Ant (CR 101.4, 608.2d): "each player may put two +1/+1 counters on a creature they control": "they" is the player asked, who acts as "you" in the effect, so the creature
     // is one of the controller's own as the effect runs for that player. Anywhere else "they" names a player the engine does not run this as: refused.
@@ -4150,6 +4174,7 @@ export const ADD_COUNTERS: Lowering<IrClause, Effects> = {
         counter: counter.name,
         count: count.value,
         ...(perObject ? { perObject: true as const } : {}),
+        ...(putBy === undefined ? {} : { by: putBy }),
       }),
       'objects',
       // "each of those creatures" (Unbreakable Formation, CR 608.2c): the group an earlier instruction named, as it was lowered.

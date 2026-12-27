@@ -1499,6 +1499,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.life-lost': whenever,
   'trigger.energy-gained': whenever,
   'trigger.counters-added': whenever,
+  // All Will Be One: counters on a permanent or a player.
+  'trigger.counters-put': whenever,
   // Midnight Clock (issue 121): the Nth counter of a kind put on the permanent.
   'trigger.nth-counter-put': whenever,
   'trigger.attack-batch': whenever,
@@ -2015,6 +2017,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `~ deals 1 damage to target creature. If ${e}, draw a card.`,
   ),
   'noun.player-or-planeswalker': spell((e) => `~ deals 1 damage to ${e}.`),
+  // All Will Be One: an opponent, or an opponent's creature or planeswalker.
+  'noun.opponent-or-their-creature-or-planeswalker': spell((e) => `~ deals 1 damage to ${e}.`),
   // Issue 115 (Mutated Cultist): the target of a removal of every counter.
   'noun.permanent-or-opponent': spell((e) => `Remove all counters from ${e}.`),
   'noun.each-permanent-of-player': spell((e) => `~ deals 1 damage to target player and ${e}.`),

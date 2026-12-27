@@ -135,6 +135,7 @@ export const DAMAGE_RECIPIENTS = [
   'noun.player',
   // Stage P37 (D-180): "target player or planeswalker" and "each creature that player controls".
   'noun.player-or-planeswalker',
+  'noun.opponent-or-their-creature-or-planeswalker',
   'noun.each-permanent-of-player',
   // Rowan Kenrith: "each tapped creature target player controls", the player a target of the ability.
   'noun.each-permanent-of-target-player',

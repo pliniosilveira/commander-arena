@@ -1337,6 +1337,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.batch === true ? { batch: true as const } : {}),
       });
     }
+    case 'countersPut': {
+      // CR 122.6, 603.2c: "whenever you put one or more counters on a permanent or player".
+      const blocked = missingFeatures(['trigger:countersPut']);
+      if (blocked.length > 0) return failure(t, blocked);
+      return ok({ kind: 'countersPut', by: 'you' });
+    }
     case 'countersAdded': {
       // "Whenever you put one or more +1/+1 counters on ~" (stage P33, D-150, CR 122.6): once for one instance of putting.
       const what = whatOf(t, ctx);
@@ -2195,6 +2201,8 @@ function eventAmountThatMany(ability: Triggered): Triggered {
       (e.event === 'lifeLost' && e.batch !== true) ||
       // CR 122.6 (Earth Kingdom General): "Whenever you put one or more +1/+1 counters on a creature, you gain that much life": the counters put on.
       e.event === 'countersAdded' ||
+      // All Will Be One: "that much damage": the counters of the one putting.
+      e.event === 'countersPut' ||
       e.event === 'noncombatDamageDealt' ||
       e.event === 'playerDealtDamage' ||
       e.event === 'damageToPlayerPrevented' ||
@@ -3956,6 +3964,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:dealtDamageToPlayer',
   'trigger:damageToPlayerPrevented',
   'trigger:countersAdded',
+  'trigger:countersPut',
   'trigger:countersRemoved',
   'trigger:attackBatch',
   'trigger:unblockedAttackBatch',

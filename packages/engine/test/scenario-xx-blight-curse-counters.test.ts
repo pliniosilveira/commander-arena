@@ -105,7 +105,7 @@ describe('putCountersThisTurn: the turn log of the counters a player put (CR 122
     g.expect.life(0, 20);
   });
 
-  test('counters no player put (the -1/-1 counters of wither damage) are not recorded', () => {
+  test('the -1/-1 counters of wither damage are put by the controller of the source (CR 120.3d)', () => {
     const g = start(ANY.name);
     g.act(0).cast(ROT, { targets: ['mine'], pay: true });
     g.passAll();
@@ -132,7 +132,7 @@ describe('putCountersThisTurn: the turn log of the counters a player put (CR 122
     wither.expect.counters('theirs', { '-1/-1': 3 });
     wither.advanceTo('end');
     wither.passAll();
-    wither.expect.life(0, 20);
+    wither.expect.life(0, 21);
   });
 });
 

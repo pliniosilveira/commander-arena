@@ -6,12 +6,14 @@
  * a counter nobody is asked and nothing happens. The counters are put by the controller (CR 122.6, 122.6a), so "whenever you put one or
  * more +1/+1 counters" counts them, and a Saga given a lore counter reaches its next chapter (CR 714.2b).
  */
+
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { getSeat, patchObject } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext, SeatState } from '../state/types';
 import { bonusCounters, counterBonuses } from './counter-bonus';
 import { blocks, counterBlockers } from './counter-prevention';
+import { asOneEvent } from './counter-together';
 import type { OrderFlow } from './damage-order';
 import { gainEnergy } from './energy';
 import { giveExperienceCounters, givePoisonCounters } from './player-counters';
@@ -133,5 +135,6 @@ export function runProliferate(
     objects: given,
     players: poisoned,
   });
-  return { ...done(next, events), lastMoved: counted };
+  // CR 701.34a, 603.2c: the counters of proliferate are put at once.
+  return { ...done(next, asOneEvent(events)), lastMoved: counted };
 }

@@ -6,6 +6,7 @@
  * asks nothing is created at once (`tokens.ts`). A copy that Encore makes (CR 702.141a) is made the same way, and is then bound to the opponent it
  * was made for (`rules/encore.ts`).
  */
+
 import type { TokenDefinition } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { NewDecision } from '../state/decisions';
@@ -14,6 +15,7 @@ import { getSeat, loseLifeBy } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { attachEntered, canEnterAttached } from './attach';
 import { optionsFor } from './chosen';
+import { asOneEvent } from './counter-together';
 import { type OrderFlow, quietFlow } from './damage-order';
 import { nextPlayerToChoose } from './each-player-choice';
 import { bindEncoreToken } from './encore';
@@ -471,8 +473,8 @@ export function runEnterToken(
     ...done(bound, [
       ...payEvents,
       ...sacrificed.events,
-      ...made.events,
-      ...copyEvents,
+      // CR 614.1c, 603.2c: the counters it enters with, those of the copy it enters as included, are put at once.
+      ...asOneEvent([...made.events, ...copyEvents]),
       ...hostEvents,
     ]),
     lastMoved: [...(res.lastMoved ?? []), ...created],

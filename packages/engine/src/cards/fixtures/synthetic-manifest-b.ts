@@ -158,7 +158,13 @@ export const SYNTHETIC_MANIFEST_B_LIST: readonly CardDefinition[] = [
           effects: [
             manifestDread,
             { kind: 'addCounters', objects: { kind: 'moved' }, counter: '+1/+1', count: 2 },
-            { kind: 'addCounters', objects: { kind: 'moved' }, counter: 'trample', count: 1 },
+            {
+              kind: 'addCounters',
+              objects: { kind: 'moved' },
+              counter: 'trample',
+              count: 1,
+              together: true,
+            },
           ],
         },
       },

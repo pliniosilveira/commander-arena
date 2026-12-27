@@ -8,6 +8,7 @@
  * queue, with nothing dealt and no trigger collected, so a pause is invisible to the rest of the engine; the answer is added and the same
  * instruction runs again, to the next question or to the end.
  */
+
 import type { Effect, ObjectSelector, PlayerSelector } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
@@ -22,6 +23,7 @@ import type {
 } from '../state/types';
 import { pickRandom } from './attack-random-opponent';
 import { controllerOf } from './control';
+import { asOneEvent } from './counter-together';
 import {
   dealDamageAsking,
   dealDamageWithExcess,
@@ -319,7 +321,7 @@ function dealDamageToSelfEach(
     next = r.state;
     events.push(...r.events);
   }
-  return done(next, events);
+  return done(next, asOneEvent(events));
 }
 
 /** The power of a permanent as the instruction began (a permanent that is gone or has no power: 0). */
@@ -385,7 +387,7 @@ function dealDamageFromEachOne(
   }
   const gained = gainTalliedLife(next, tally, flow);
   if (gained.kind === 'asked') return asking(state, gained);
-  return done(gained.state, [...events, ...gained.events]);
+  return done(gained.state, [...asOneEvent(events), ...gained.events]);
 }
 
 /**
@@ -414,7 +416,7 @@ export function runDealDamageToController(
     next = r.state;
     events.push(...r.events);
   }
-  return done(next, events);
+  return done(next, asOneEvent(events));
 }
 
 /** The shares of a divided spell (CR 601.2d, 608.2b, D-145): each target still legal is dealt the share the caster gave it, by the spell. */
