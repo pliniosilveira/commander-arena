@@ -2304,11 +2304,11 @@ export function graveyardPhrase(
     if (notSupertypes !== undefined || notTypes !== undefined) return fail(ctx, pos);
     // A color inside a union is another reading, not built here.
     if (colors !== undefined) return fail(ctx, pos);
-    // A negated creature type inside a union is another reading, not built here.
-    if (notSubtypes !== undefined) return fail(ctx, pos);
     return {
       ok: true,
       value: {
+        // Overlord of the Balemurk (CR 205.3d): "a non-Avatar creature card or a planeswalker card": each kind says its own "card", so the "non-" words are about that kind alone.
+        ...(notSubtypes === undefined ? {} : { notSubtypes }),
         ...(types.length > 0 ? { types } : {}),
         ...(subtypes.length > 0 ? { subtypes } : {}),
         raw: ctx.text.slice(pos, r.pos),
@@ -2321,7 +2321,16 @@ export function graveyardPhrase(
     if (!first.ok) return first;
     const more = many(
       map(
-        sequence(choice(literal(', or '), literal(' or '), literal(', ')), kindOfCard),
+        sequence(
+          // "A card or a B card": a kind of its own article ("or a planeswalker card"), only in the two-kind form.
+          choice(
+            literal(', or '),
+            map(pattern(/ or an? /iu), () => ' or '),
+            literal(' or '),
+            literal(', '),
+          ),
+          kindOfCard,
+        ),
         ([sep, kind]) => ({
           sep,
           kind,

@@ -288,3 +288,34 @@ describe('Intuition', () => {
     g.expect.invariants();
   });
 });
+
+describe('Overlord of the Balemurk', () => {
+  const OVERLORD = real('Overlord of the Balemurk');
+  const avatar = parsed('SYNTHETIC Avatar', 'Creature — Avatar', '', {
+    power: '1',
+    toughness: '1',
+  });
+  const walker = parsed('SYNTHETIC Walker', 'Legendary Planeswalker — Jace', '', { loyalty: '3' });
+  test('mills four, then may return a non-Avatar creature or a planeswalker card, from any time', () => {
+    const g = scenario({ seats: 3 })
+      .define(OVERLORD)
+      .define(avatar)
+      .define(walker)
+      .define(one)
+      .seat(0)
+      .library(avatar.name, walker.name, 'Forest', 'Forest', 'Forest')
+      .graveyard(one.name)
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .hand(OVERLORD.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(OVERLORD.name, { pay: true });
+    for (let i = 0; i < 6 && g.state.pending?.kind !== 'chooseCards'; i += 1) g.passAll();
+    expect(offered(g)).toEqual(['SYNTHETIC One', 'SYNTHETIC Walker']);
+    g.act(0).chooseCards(walker.name);
+    g.expect.zone(walker.name, 'hand');
+    g.expect.invariants();
+  });
+});
