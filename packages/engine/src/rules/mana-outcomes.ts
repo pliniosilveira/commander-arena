@@ -57,7 +57,13 @@ export function sameCombination(a: readonly ManaColor[], b: readonly ManaColor[]
  */
 export function spendRestrictionOf(
   ability: ManaAbility,
-  source?: { readonly chosen?: { readonly creatureType?: string; readonly color?: string } },
+  source?: {
+    readonly chosen?: {
+      readonly creatureType?: string;
+      readonly color?: string;
+      readonly option?: string;
+    };
+  },
 ): ManaRestriction | null {
   const only = ability.spendOnly;
   if (only === undefined) return null;
