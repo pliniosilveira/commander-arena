@@ -513,6 +513,7 @@ import { REMOVE_ALL_OF_THEM_EFFECT_RULES } from './remove-all-of-them';
 import { EFFECT_DRAWS_REPEATED_BY_OPPONENT } from './repeat-by-opponent';
 import { REPEAT_UNLESS_EFFECT_RULES } from './repeat-unless';
 import { RESTRICT_RULES } from './restrict';
+import { RETARGET_ROLL_EFFECT_RULES } from './retarget-roll';
 import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-ability';
 import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
 import { RETURN_AS_CREATURES_EFFECT_RULES } from './return-as-creatures-if-x';
@@ -2498,6 +2499,7 @@ export const EFFECT_RULES = [
   ...CAST_FREE_BOUNDED_EFFECT_RULES,
   ...EXILE_TOP_X_CAST_EFFECT_RULES,
   ...GRAND_LARCENY_B_EFFECT_RULES,
+  ...RETARGET_ROLL_EFFECT_RULES,
   // Vault 21: House Gambit: "reveal up to five nonland cards from your hand".
   ...REVEAL_FROM_HAND_EFFECT_RULES,
   ...PAY_OR_TOP_EFFECT_RULES,

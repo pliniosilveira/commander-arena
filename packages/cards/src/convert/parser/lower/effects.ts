@@ -390,6 +390,7 @@ import { RANDOM_TAKEOVER_LOWERINGS } from './random-takeover';
 import { RECRUIT_LOWERINGS } from './recruit';
 import { REMOVE_ALL_OF_THEM_LOWERINGS } from './remove-all-of-them';
 import { REPEAT_UNLESS_LOWERINGS } from './repeat-unless';
+import { RETARGET_ROLL_LOWERINGS } from './retarget-roll';
 import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
 import { lowerReturnAsCreature } from './return-as-creature';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
@@ -5813,6 +5814,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
   RETURN_SHARING_TYPE_LOWERING,
+  ...RETARGET_ROLL_LOWERINGS,
   ...RANDOM_NUMBER_MILL_CAST_LOWERINGS,
   CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
   // Whispersteel Dagger: "you may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color".
