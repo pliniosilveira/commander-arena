@@ -4516,8 +4516,8 @@ export interface ChooseSelector {
   readonly revealHand?: true;
   /**
    * "You may put any number of land cards that player owns from exile onto the battlefield under your control" (Oblivion Sower, CR 608.2d, 108.3, 406.3): the candidates are the matching
-   * cards in exile that the player this selector names owns, whoever exiled them and whenever (not only the cards an earlier effect moved); the chooser still makes the choice. Only for
-   * `moveToZone` onto the battlefield, with `filter.zone` `exile` and no `fromMoved`, `fromHandOf` or `alsoGraveyard`.
+   * cards in exile that the player this selector names owns, whoever exiled them and whenever (not only the cards an earlier effect moved); the chooser still makes the choice. A card exiled face down is never a candidate (CR 406.3). Only for
+   * `moveToZone` onto the battlefield or into the hand (Karn, the Great Creator), with `filter.zone` `exile` and no `fromMoved`, `fromHandOf` or `alsoGraveyard`.
    */
   readonly fromExileOf?: PlayerSelector;
   /**

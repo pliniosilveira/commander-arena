@@ -2817,7 +2817,11 @@ function runEffect(
                       among:
                         owner === undefined
                           ? []
-                          : state.exile.filter((id) => state.objects[id]?.owner === owner),
+                          : state.exile.filter((id) => {
+                              const o = state.objects[id];
+                              // CR 406.3: a card exiled face down has no characteristics, so it is no card of a kind.
+                              return o?.owner === owner && o.faceDown !== true;
+                            }),
                     };
                   })()),
               // D-411: "from among them": only the cards the effect before it moved can be chosen (CR 608.2c).

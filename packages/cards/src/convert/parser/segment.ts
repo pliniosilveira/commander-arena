@@ -2411,6 +2411,10 @@ const ITS_CONTROLLER_REVEALS_UNTIL =
   /^its controller reveals cards from the top of their library until they reveal [^.]*\.$/i;
 const THEY_PUT_RANDOM_ORDER =
   /^they put that card onto the battlefield and the rest on the bottom of their library in a random order\.$/i;
+/** Karn, the Great Creator: the second sentence belongs to the choice (`effect.take-owned-artifact-from-outside-or-exile`). */
+const REVEAL_OUTSIDE_OR_EXILE =
+  /^(?:you may )?reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile\.$/i;
+const PUT_THAT_CARD_INTO_HAND = /^put that card into your hand\.$/i;
 const THE_PLAYER_PUTS_ANY_ORDER =
   /^the player puts that card onto the battlefield and the rest on the bottom of their library in any order\.$/i;
 /**
@@ -3138,6 +3142,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       ((said(a, EXILE_UNTIL_YOU_EXILE) && said(b, MAY_CAST_THAT_CARD_ENERGY)) ||
         (said(a, THAT_PLAYER_EXILES_UNTIL) && said(b, MAY_CAST_THAT_CARD_LIFE)))
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // Karn, the Great Creator: the choice and "put that card into your hand" are one instruction.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, REVEAL_OUTSIDE_OR_EXILE) &&
+      said(b, PUT_THAT_CARD_INTO_HAND)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

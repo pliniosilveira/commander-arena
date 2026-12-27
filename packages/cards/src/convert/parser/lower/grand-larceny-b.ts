@@ -68,6 +68,30 @@ const PUT_OWNED_LANDS_FROM_EXILE: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * Karn, the Great Creator (CR 400.11, 406.3, 608.2d): no card is outside the game here, so the ability is the choice of none or one of the face-up artifact cards the controller owns in exile,
+ * into their hand (`fromExileOf`, which lists only face-up cards).
+ */
+const TAKE_OWNED_ARTIFACT_FROM_EXILE: Lowering<IrClause, Effects> = {
+  head: 'takeOwnedArtifactFromExile',
+  id: 'lower.take-owned-artifact-from-exile',
+  needs: ['effect:moveToZone', 'ability:chooseFromExileOwnedBy'],
+  lower(clause) {
+    const effect: Effect = {
+      kind: 'moveToZone',
+      objects: {
+        kind: 'choose',
+        filter: { zone: 'exile', types: ['artifact'], controller: 'you' },
+        count: 1,
+        optional: true,
+        fromExileOf: { kind: 'you' },
+      },
+      to: 'hand',
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
+/**
  * "Put a land card from their graveyard onto the battlefield tapped under your control" (Realmbreaker, the Invasion Tree; CR 608.2d, 404.1, 110.2a): the engine's `moveToZone` of a
  * `choose` of one land card among those in the graveyard of the player the text named (`fromGraveyardOf`), onto the battlefield tapped under the controller's control.
  */
@@ -201,6 +225,7 @@ const LOOK_AT_THOSE_CARDS: Lowering<IrClause, Effects> = {
 export const GRAND_LARCENY_B_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PLAYER_EXILES_UNTIL,
   PUT_OWNED_LANDS_FROM_EXILE,
+  TAKE_OWNED_ARTIFACT_FROM_EXILE,
   PUT_LAND_FROM_THEIR_GRAVEYARD,
   HAND_CARDS,
   REVEAL_UP_TO_FROM_HAND,

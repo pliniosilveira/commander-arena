@@ -390,3 +390,30 @@ describe('Wild Magic Surge', () => {
     g.expect.invariants();
   });
 });
+
+describe('Karn, the Great Creator', () => {
+  const KARN = real('Karn, the Great Creator');
+  const relic = parsed('SYNTHETIC Relic', 'Artifact', '', {});
+  test('-2 puts a face-up artifact card you own in exile into your hand, not another card or another owner', () => {
+    const g = scenario({ seats: 3 })
+      .define(KARN)
+      .define(relic)
+      .define(one)
+      .seat(0)
+      .library('Forest', { count: 4 })
+      .exile(relic.name, one.name)
+      .battlefield(KARN.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .exile(relic.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).activate(KARN.name, { ability: 2 });
+    g.passAll();
+    const d = g.state.pending;
+    expect(d?.kind === 'chooseCards' ? d.legal.length : null).toBe(1);
+    g.act(0).chooseCards(relic.name);
+    g.expect.zone(relic.name, 'hand', { seat: 0 });
+    g.expect.invariants();
+  });
+});
