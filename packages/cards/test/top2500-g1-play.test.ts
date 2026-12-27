@@ -389,7 +389,11 @@ describe('Fighter Class', () => {
       b.seat(0).battlefield(FIGHTER.name, BEAR.name, BLADE.name, 'Plains'),
     );
     // Equip {3} with one Plains: not offered.
-    expect(getLegalActions(g.state, 0).filter((a) => a.kind === 'activateAbility')).toEqual([]);
+    const blade = g.state.battlefield[2];
+    const equips = getLegalActions(g.state, 0).filter(
+      (a) => a.kind === 'activateAbility' && a.source === blade,
+    );
+    expect(equips).toEqual([]);
   });
 
   test('level 3: the attacked player must block the attacker with the chosen creature', () => {
