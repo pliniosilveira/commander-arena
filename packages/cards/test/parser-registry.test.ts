@@ -2363,6 +2363,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pt-counters-on-source': asIs,
   'static.self-pt-counters-on-it': asIs,
   'static.pt-counters-on-affected': asIs,
+  'static.pt-same-name': asIs,
   'condition.not-declared-attacker': permanent(
     (e) => `Whenever a creature becomes tapped, if ${e}, you gain 1 life.`,
   ),

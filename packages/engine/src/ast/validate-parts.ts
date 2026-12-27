@@ -6073,6 +6073,13 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 201.2 (Mirror Box): "for each other creature you control with the same name as that creature": plain (+N/+N) only, read for the creature each effect affects.
+  if (amount?.kind === 'sameNameAsAffected') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not names of the object');
+    }
+    return;
+  }
   // CR 105.2 (Knight of New Alara): "for each of its colors": plain (+N/+N) only, read for the creature each effect affects.
   if (amount?.kind === 'colorsOfAffected') {
     if (!plain) {

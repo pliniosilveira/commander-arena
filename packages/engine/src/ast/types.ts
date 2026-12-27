@@ -1280,6 +1280,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'colorsOfAffected' }
   /**
+   * "Each nontoken creature you control gets +1/+1 for each other creature you control with the same name as that creature" (Mirror Box; CR 201.2, 201.2a, 613.4c, 611.3a): the other
+   * creatures the controller of the permanent with the ability controls whose name is the name of the creature this static ability affects (a face-down creature has none, CR 708.2a),
+   * read through layers 1, 4 and 5 each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents, so "that creature" is each.
+   */
+  | { readonly kind: 'sameNameAsAffected' }
+  /**
    * "Equipped creature gets +1/+1 for each quest counter among permanents you control" (Moira Brown, Guide Author) and "~'s power is equal to the number of +1/+1 counters on lands you control"
    * (Toph, the Blind Bandit; CR 122.1, 604.3, 208.2a, 613.4c): the counters of the kind `counter` (every kind when it is left out) on the battlefield permanents `filter` matches, added
    * together, read each time the characteristics are worked out. The filter reads no power, toughness, combat, source power or keyword, and the permanents it matches are those after

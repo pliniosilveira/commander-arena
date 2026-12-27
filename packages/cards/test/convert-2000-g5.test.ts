@@ -231,3 +231,49 @@ describe('Anticausal Vestige', () => {
     g.expect.invariants();
   });
 });
+
+// Mirror Box: the legend rule doesn't apply to your permanents; legendary creatures get +1/+1; each nontoken creature you control gets +1/+1 for each other creature you control with
+// the same name. Pins: CR 704.5j (the exception), CR 201.2a, 613.4c; ruling: tokens count as the others but get no bonus, a face-down creature has no name.
+describe('Mirror Box', () => {
+  const BOX = real('Mirror Box');
+  const bear = parsed('SYNTHETIC Bear', 'Creature — Bear', '', { ...pt('1') });
+  const king = parsed('SYNTHETIC King', 'Legendary Creature — Bear', '', { ...pt('1') });
+  const pts = (g: ScenarioGame, name: string) =>
+    getView(g.state, 0)
+      .battlefield.filter((o) => o.name === name)
+      .map((o) => `${o.controller}:${o.power}/${o.toughness}`)
+      .sort();
+
+  test('copies of a name count for each other, only for the controller', () => {
+    const g = scenario({ seats: 3 })
+      .define(BOX)
+      .define(bear)
+      .seat(0)
+      .battlefield(BOX.name, bear.name, bear.name, bear.name)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .battlefield(bear.name, bear.name)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    expect(pts(g, bear.name)).toEqual(['0:3/3', '0:3/3', '0:3/3', '1:1/1', '1:1/1']);
+    g.expect.invariants();
+  });
+
+  test('two legends of one name both stay and get +1/+1 and +1/+1 for the other', () => {
+    const g = scenario()
+      .define(BOX)
+      .define(king)
+      .seat(0)
+      .battlefield(BOX.name, king.name, king.name)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .library('Forest', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.passAll();
+    expect(pts(g, king.name)).toEqual(['0:3/3', '0:3/3']);
+  });
+});

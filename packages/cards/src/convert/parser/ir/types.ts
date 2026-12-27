@@ -3207,6 +3207,8 @@ export type IrStaticEffect =
    * creature the effect affects has (the engine's `colorsOfAffected`).
    */
   | { readonly kind: 'ptColorsOfAffected'; readonly power: boolean; readonly toughness: boolean }
+  /** "+1/+1 for each other creature you control with the same name as that creature" (Mirror Box, CR 201.2). */
+  | { readonly kind: 'ptSameNameAsAffected' }
   /**
    * "Each creature you control gets +1/+1 for each +1/+1 counter on it." (Clamavus, CR 122.1, 613.4c): +1 to each stat whose flag is set, for each counter of the kind `counter` (any kind when
    * left out) on the creature the effect affects, each its own (the engine's `countersOnAffected`).

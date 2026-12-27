@@ -3547,6 +3547,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sharedCreatureTypes',
     // CR 105.2 (Knight of New Alara): "for each of its colors" (a static ability's +N/+N).
     'colorsOfAffected',
+    // CR 201.2 (Mirror Box): "for each other creature you control with the same name as that creature" (a static ability's +N/+N).
+    'sameNameAsAffected',
     // CR 402.1 (Righteous Authority): "for each card in its controller's hand" (a static ability's +N/+N).
     'affectedControllerHandSize',
     // Issue 81 (Omnath): "for each unspent mana you have" (a static ability's +N/+N).
@@ -6147,6 +6149,8 @@ export const AMOUNT_KINDS = [
   'sharedCreatureTypes',
   /** "+1/+1 for each of its colors" (CR 105.2, Knight of New Alara): the engine's `colorsOfAffected`, a static ability's +N/+N. */
   'colorsOfAffected',
+  /** "+1/+1 for each other creature you control with the same name as that creature" (CR 201.2, Mirror Box): the engine's `sameNameAsAffected`, a static ability's +N/+N. */
+  'sameNameAsAffected',
   /** "For each card in its controller's hand" (CR 402.1, Righteous Authority): the engine's `affectedControllerHandSize`, a static ability's +N/+N. */
   'affectedControllerHandSize',
   /** "For each unspent mana you have" (CR 106.4, issue 81): the engine's `unspentMana`, a static ability's +N/+N. */
