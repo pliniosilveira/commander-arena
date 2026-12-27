@@ -1,6 +1,6 @@
 // Ranks 2,500 to 3,000, group 4 (triggered abilities): each card is the real text of the golden corpus, played through applyAction.
 import { getView } from '@commander-arena/engine';
-import type { ScenarioGame } from '@commander-arena/engine/testing';
+import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { creature, real, settle, spell, table } from './convert-2500-g2-helpers';
 
@@ -149,5 +149,60 @@ describe('Aclazotz, Deepest Betrayal', () => {
       settle(g);
     }
     expect(hand(g, 0)).toBe(0);
+  });
+});
+
+// Fecund Greenshell: "Whenever this creature or another creature you control with toughness greater than its power enters, look at the top card of your library. If it's a land card,
+// you may put it onto the battlefield tapped. Otherwise, put it into your hand." CR 603.6a, 608.2c.
+describe('Fecund Greenshell', () => {
+  const SHELL = real('Fecund Greenshell');
+  const wall = creature('Wall', '', 0, 3);
+  const bear = creature('Bear', '', 2, 2);
+  const run = (card: string, top: string) => {
+    const g = scenario({ seats: 3 })
+      .define(SHELL)
+      .define(wall)
+      .define(bear)
+      .seat(0)
+      .battlefield(SHELL.name)
+      .hand(card)
+      .library(top, 'Plains')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(card).pay();
+    settle(g);
+    return g;
+  };
+  const inPlay = (g: ScenarioGame, name: string) =>
+    getView(g.state, 0).battlefield.filter((o) => o.name === name);
+
+  test('a land may be put onto the battlefield tapped', () => {
+    const g = run(wall.name, 'Forest');
+    g.act(0).chooseCards('Forest');
+    settle(g);
+    expect(inPlay(g, 'Forest')[0]?.tapped).toBe(true);
+    expect(hand(g, 0)).toBe(0);
+    g.expect.invariants();
+  });
+
+  test('a declined land goes into the hand', () => {
+    const g = run(wall.name, 'Forest');
+    g.act(0).chooseCards();
+    const d = g.state.pending;
+    if (d?.kind === 'chooseCards') g.act(0).chooseCards('Forest');
+    settle(g);
+    expect(inPlay(g, 'Forest')).toHaveLength(0);
+    expect(hand(g, 0)).toBe(1);
+  });
+
+  test('another kind of card goes into the hand, and a creature that is not tougher does nothing', () => {
+    const g = run(wall.name, bear.name);
+    const d = g.state.pending;
+    if (d?.kind === 'chooseCards') g.act(0).chooseCards(bear.name);
+    settle(g);
+    expect(hand(g, 0)).toBe(1);
+    const none = run(bear.name, 'Forest');
+    expect(none.state.pending?.kind).toBe('priority');
+    expect(hand(none, 0)).toBe(0);
   });
 });

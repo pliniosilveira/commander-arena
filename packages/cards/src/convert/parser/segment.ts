@@ -927,8 +927,9 @@ const IF_ITS_CARD_MAY_PUT_TAPPED =
 /** N'Yami-Class Mother Ship (CR 608.2c): the card put onto the battlefield untapped, and the second sentence naming it "it". */
 const IF_ITS_CARD_MAY_PUT =
   /^if it['’]s an? [^.,]* card, you may put it onto the battlefield(?: tapped)?\.$/i;
+/** Fecund Greenshell says the same "Otherwise": a card not put onto the battlefield, of the kind or not, goes into the hand. */
 const IF_NOT_ONTO_BATTLEFIELD_HAND =
-  /^if you don['’]t put (?:the card|it) onto the battlefield, put it into your hand\.$/i;
+  /^(?:if you don['’]t put (?:the card|it) onto the battlefield|otherwise), put it into your hand\.$/i;
 
 /**
  * "Choose an opponent at random that ~ didn't attack during your last combat. ~ attacks that player this combat if able. If you can't choose an opponent this way, tap ~." (Territorial
