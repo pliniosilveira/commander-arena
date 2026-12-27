@@ -154,6 +154,8 @@ function chooseLifeTotal(view: GameView, d: ChooseOptionDecision): Action {
 
 export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Action {
   if (d.purpose === 'replacement') return chooseFirstReplacement(d);
+  // Talion (CR 607.2d, 614.12a): a number for "mana value, power, or toughness equal to the chosen number": 2, the most common of them.
+  if (d.options.join() === '1,2,3,4,5,6,7,8,9,10') return { kind: 'chooseOption', option: '2' };
   // CR 712.21a, 712.21b (D-279): the order of the two cards a melded permanent became. Nothing in the game reads it for the agent's plans, so the first
   // option, deterministic and always legal.
   if (d.purpose === 'meldOrder') return chooseFirstReplacement(d);
