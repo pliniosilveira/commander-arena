@@ -2595,7 +2595,10 @@ export type Instruction =
       /** `attachChosen` (Cass, Hand of Vengeance, CR 701.3, 608.2d): the controller chooses which of the permanents `filter` matches are attached to `host`. */
       readonly kind: 'chooseAttach';
       readonly filter: ObjectFilter;
-      readonly host: ObjectId;
+      /** The permanent they become attached to; absent when the host is a player (`player`). */
+      readonly host?: ObjectId;
+      /** CR 303.4c (Ardenn): the player they become attached to; only Auras that enchant players can. */
+      readonly player?: SeatId;
       readonly chosen: readonly ObjectId[] | null;
     }
   | {

@@ -17746,7 +17746,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       });
       if (e.filter.zone !== undefined && e.filter.zone !== 'battlefield')
         issue(out, `${path}.filter`, 'attachChosen chooses among permanents on the battlefield');
-      checkRef(e.to, 'object', `${path}.to`, scope, out);
+      // Ardenn: a target may be a permanent or a player (CR 303.4c), so only a reference that is not a target must be an object.
+      checkRef(e.to, kindOf(e.to) === 'target' ? 'any' : 'object', `${path}.to`, scope, out);
       break;
     case 'attachToRandomOpponent':
       // CR 701.3, 303.4m (Maddening Hex): the Aura is named by reference ("this"); `other` is true when present.

@@ -8177,6 +8177,21 @@ function runEffect(
     case 'attachChosen': {
       // CR 701.3, 608.2d (Cass, Hand of Vengeance): "attach any number of Equipment that were attached to it to that creature": the controller chooses, as the effect runs, among what could be attached.
       const hostId = resolveObjects(state, effect.to, ctx, targets)[0];
+      const hostPlayer =
+        effect.to.kind === 'target'
+          ? targets.flatMap((t) =>
+              t.kind === 'player' && t.specId === (effect.to as { id: string }).id ? [t.seat] : [],
+            )[0]
+          : undefined;
+      if (hostPlayer !== undefined) {
+        const instruction = {
+          kind: 'chooseAttach' as const,
+          filter: effect.filter,
+          player: hostPlayer,
+          chosen: null,
+        };
+        return done(state, [], [instruction]);
+      }
       if (hostId === undefined || state.objects[hostId]?.zone !== 'battlefield') return done(state);
       return done(
         state,

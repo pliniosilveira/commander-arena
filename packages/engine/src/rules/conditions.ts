@@ -1531,7 +1531,7 @@ export function evaluateCondition(
       const n = playerStatOf(state, seat, condition.stat);
       return state.seats.every(
         (s, other) =>
-          other === seat || s.eliminated === true || n > playerStatOf(state, other, condition.stat),
+          other === seat || s.hasLost === true || n > playerStatOf(state, other, condition.stat),
       );
     }
     case 'triggerPlayerStat': {

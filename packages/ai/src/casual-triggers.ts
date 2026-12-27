@@ -165,6 +165,7 @@ export function planFor(effect: Effect, id: string): SlotPlan | null {
       if (effect.to === 'hand') return { ...harm(), regain: true };
       return effect.to === 'battlefield' ? help() : harm();
     case 'attach':
+    case 'attachChosen':
       return isTarget(effect.to, id) ? help() : null;
     case 'unattach':
       return null;

@@ -595,6 +595,8 @@ export interface AssignDamageDecision extends DecisionBase {
  */
 export interface ChoosePermanentDecision extends DecisionBase {
   readonly kind: 'choosePermanent';
+  /** The player the chosen permanents would be attached to (purpose `attach` with a player as the host, CR 303.4c). */
+  readonly subjectPlayer?: SeatId;
   /** The spell or ability on the stack that is resolving. */
   readonly source: ObjectId;
   /**

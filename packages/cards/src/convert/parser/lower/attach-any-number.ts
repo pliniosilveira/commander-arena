@@ -4,11 +4,11 @@
  * is not offered); "put onto the battlefield attached to it any number of Aura cards that could enchant it from your graveyard and/or hand" is its `moveToZone` of a choice among the
  * Aura cards of both places, entering attached to the permanent.
  */
-import type { Effect, ObjectFilter } from '@commander-arena/engine';
+import type { Effect, ObjectFilter, ObjectRef } from '@commander-arena/engine';
 import type { IrClause, IrNoun } from '../ir/types';
 import { arg, type Effects, failure, operand } from './clauses';
 import { missingFeatures } from './features';
-import { objectRefOf } from './nouns';
+import { objectRefOf, recipientOf } from './nouns';
 import type { LowerContext, Lowering, LowerResult } from './types';
 
 /** The permanent with the ability that "it" or `~` names: refused for any other object (the pronoun of a trigger about another permanent, a target, a token). */
@@ -21,6 +21,24 @@ function hostOf(clause: IrClause, ctx: LowerContext): LowerResult<IrNoun> {
   return { ok: true, value: host, rule: clause.rule };
 }
 
+/** Ardenn: the one target that gets them ("target creature", "target permanent or player"), the permanent with the ability, or a refusal. */
+function chosenHostOf(clause: IrClause, ctx: LowerContext): LowerResult<ObjectRef> {
+  const host = operand(clause, 'host');
+  if (host?.kind !== 'noun' || ctx.owner !== 'ability') return failure(clause);
+  if (host.det !== 'target') {
+    const self = hostOf(clause, ctx);
+    return self.ok ? { ok: true, value: { kind: 'this' }, rule: clause.rule } : self;
+  }
+  if (host.upTo || host.plural) return failure(clause);
+  // "Target permanent or player" declares a target that is either, so its reference reads both.
+  const ref =
+    host.filter.player === undefined ? objectRefOf(host, ctx) : recipientOf(host, ctx);
+  if (!ref.ok) return ref;
+  return ref.value.kind === 'target'
+    ? { ok: true, value: { kind: 'target', id: ref.value.id }, rule: clause.rule }
+    : failure(clause);
+}
+
 const ATTACH_ANY_NUMBER: Lowering<IrClause, Effects> = {
   head: 'attachAnyNumberToSource',
   id: 'lower.attach-any-number',
@@ -30,7 +48,7 @@ const ATTACH_ANY_NUMBER: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const what = arg(clause, 'what');
     if (what?.kind !== 'name') return failure(clause);
-    const host = hostOf(clause, ctx);
+    const host = chosenHostOf(clause, ctx);
     if (!host.ok) return host;
     const blocked = missingFeatures(this.needs);
     if (blocked.length > 0) return failure(clause, blocked);
@@ -43,7 +61,7 @@ const ATTACH_ANY_NUMBER: Lowering<IrClause, Effects> = {
             ? { controller: 'you', subtypes: ['Aura'] }
             : { subtypes: [] };
     if (filter.subtypes?.length === 0) return failure(clause);
-    const effect: Effect = { kind: 'attachChosen', filter, to: { kind: 'this' } };
+    const effect: Effect = { kind: 'attachChosen', filter, to: host.value };
     return { ok: true, value: [effect], rule: clause.rule };
   },
 };

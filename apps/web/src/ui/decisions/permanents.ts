@@ -183,8 +183,8 @@ export function permanentsDetail(
   }
   if (decision.purpose === 'attach') {
     return chosen.length === 0
-      ? 'Click Equipment to attach them, or Confirm to attach none.'
-      : `${plural(chosen.length, 'Equipment', 'Equipment')} chosen. Click one again to take it back.`;
+      ? 'Click Auras or Equipment to attach them, or Confirm to attach none.'
+      : `${chosen.length} chosen to attach. Click one again to take it back.`;
   }
   if (decision.purpose === 'devour') return devourDetail(chosen.length, decision.devourQuality);
   if (decision.purpose === 'entersRemoveCounters') return removeCountersDetail(chosen.length);
@@ -444,6 +444,7 @@ export function choosePermanentPrompt(
     ChoosePermanentDecision,
     'purpose' | 'min' | 'max' | 'source' | 'forCost' | 'legal' | 'minTotalPower' | 'subject'
   > &
+    Pick<ChoosePermanentDecision, 'subjectPlayer'> &
     Partial<
       Pick<
         ChoosePermanentDecision,
@@ -459,8 +460,13 @@ export function choosePermanentPrompt(
   }
   // Cass, Hand of Vengeance (CR 701.3, 608.2d): the Equipment that were attached to the creature that died, moved to the creature the Auras went to.
   if (decision.purpose === 'attach') {
-    const host = decision.subject === undefined ? 'that creature' : nameOf(index, decision.subject);
-    return `Choose any number of Equipment to attach to ${host} (${nameOf(index, decision.source)}).`;
+    const host =
+      decision.subjectPlayer !== undefined
+        ? 'that player'
+        : decision.subject === undefined
+          ? 'that creature'
+          : nameOf(index, decision.subject);
+    return `Choose any number of Auras or Equipment to attach to ${host} (${nameOf(index, decision.source)}).`;
   }
   // Enlist (CR 702.154a, 508.1g): an optional cost of the attack, up to one creature; the confirm with none chosen declines it.
   if (decision.purpose === 'enlist') {
