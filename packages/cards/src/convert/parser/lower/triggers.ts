@@ -1786,6 +1786,10 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
   }
   if (more.length > 0) return null;
+  // Horn of Greed, Manabarbs (CR 305.1, 106.12, 603.2): "that player" of "a player plays a land" or "a player taps a land for mana" is the player who did it.
+  if ((only.event === 'playsCard' && only.landsOnly === true) || only.event === 'tapsForMana') {
+    return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
+  }
   // Widespread Panic: the player who shuffled.
   if (only.event === 'ownShuffle') {
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
