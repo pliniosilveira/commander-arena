@@ -104,6 +104,7 @@ const CHOOSE_TARGET: Lowering<IrClause, Effects> = {
         ) {
           ctx.chosenCardsSlot = selector.value.id;
         }
+        if (selector.value.kind === 'target') ctx.chosenObjectSlot = selector.value.id;
       }
     }
     return { ok: true, value: [], rule: clause.rule };

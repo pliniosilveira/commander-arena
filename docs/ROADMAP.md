@@ -330,7 +330,6 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - An Aura attached to a card in a graveyard (Animate Dead, until its enters ability resolves) shows as unattached in the view and the web: the card is no permanent.
 - "That many plus one counters" (`countersPlus`) gives one bonus to counters entering from two sources; add, double, halve apply unasked in that order (CR 616.1).
 - All Will Be One: counters put on players name no one who put them.
-- "Choose a creature, then exile all other creatures" also exiles the chosen one.
 - Forge Anew always takes {0} for the first equip.
 - Bloatfly Swarm's `removeThatMany` uses the damage left when it applies, in the default order; the order is not asked about.
 - "Distribute X counters" (`distributeCounters`) and the odd or even choice of Zimone's Hypothesis have no wording in the web's ability labels; cast-or-copy triggers (Deekah, Quandrix Apprentice) are tested with casts, not with copies of a spell.

@@ -795,6 +795,21 @@ function transformsSelf(clause: IrClause): boolean {
   );
 }
 
+/** "Choose target creature, then exile all other creatures": "other" than the chosen one (CR 608.2c), which the engine's `except` leaves out. */
+function otherThanChosen<T extends Extract<Effect, { kind: 'exile' }>['objects']>(
+  objects: T,
+  verb: string,
+  ctx: LowerContext,
+): T {
+  const id = ctx.chosenObjectSlot;
+  if (id === null || (verb !== 'exile' && verb !== 'destroy')) return objects;
+  if (objects.kind !== 'each' || objects.filter.other !== true || objects.except !== undefined) {
+    return objects;
+  }
+  const { other: _, ...filter } = objects.filter;
+  return { ...objects, filter, except: { kind: 'target', id } };
+}
+
 function simple(
   verb: 'destroy' | 'exile' | 'counter' | 'tap' | 'untap' | 'transform' | 'flip' | 'explore',
 ): Lowering<IrClause, Effects> {
@@ -845,14 +860,16 @@ function simple(
       eachObject(
         clause,
         ctx,
-        (objects): Effect =>
+        (found): Effect => {
+          const objects = otherThanChosen(found, verb, ctx);
           // "... until ~ leaves the battlefield" (stage P33, D-150, CR 610.3): the cards return when the permanent with the ability leaves.
-          verb === 'exile' && clause.args.until !== undefined
+          return verb === 'exile' && clause.args.until !== undefined
             ? { kind: verb, objects, until: 'sourceLeaves' }
             : // "... until an opponent becomes the monarch" (stage P70, D-231, CR 610.3): the cards return when an opponent of the controller becomes the monarch.
               verb === 'exile' && clause.args.untilMonarch !== undefined
               ? { kind: verb, objects, until: 'opponentBecomesMonarch' }
-              : { kind: verb, objects },
+              : { kind: verb, objects };
+        },
         'objects',
         // D-178: "untap that land" and "tap it" after a search name the card it found (the engine's `moved`).
         verb === 'exile'
