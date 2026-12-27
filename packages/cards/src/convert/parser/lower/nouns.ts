@@ -604,6 +604,10 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:manaSpentFromSubtype');
   }
+  if (filter.manaSpentFromSource === true) {
+    if (inner) return bad([]);
+    parts.push('selector:manaSpentFromSource');
+  }
   if (filter.firstManaSpentFromSubtypeThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:firstManaSpentFromSubtypeThisTurn');
@@ -1126,6 +1130,7 @@ function lowerFilterAt(
     ...(filter.manaSpentFromSubtype === undefined
       ? {}
       : { manaSpentFromSubtype: filter.manaSpentFromSubtype }),
+    ...(filter.manaSpentFromSource === true ? { manaSpentFromSource: true as const } : {}),
     ...(filter.firstManaSpentFromSubtypeThisTurn === true
       ? { firstManaSpentFromSubtypeThisTurn: true as const }
       : {}),

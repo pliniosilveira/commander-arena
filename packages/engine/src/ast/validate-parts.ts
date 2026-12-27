@@ -670,6 +670,7 @@ export function checkFilter(
     'sharesColorWithTriggerMana',
     'powerAboveBase',
     'sameNameAsLinkedExile',
+    'manaSpentFromSource',
     'toughnessAbovePower',
     'powerDiffersFromBase',
     'putFromBattlefieldThisTurn',

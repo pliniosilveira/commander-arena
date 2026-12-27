@@ -496,3 +496,61 @@ describe('Extraplanar Lens', () => {
     expect(() => g.act(2).cast(blue.name, { pay: true })).toThrow();
   });
 });
+
+// Brass's Tunnel-Grinder // Tecutlan, the Searing Rift: back face "{T}: Add {R}. Whenever you cast a permanent spell using mana produced by Tecutlan, discover X, where X is that
+// spell's mana value." Pins: CR 601.2h, 603.2, 701.57 (discover); ruling: the discover resolves before the spell.
+describe('Tecutlan, the Searing Rift', () => {
+  const GRINDER = real("Brass's Tunnel-Grinder // Tecutlan, the Searing Rift");
+  const relic = parsed('SYNTHETIC Relic', 'Artifact', '', { manaCost: '{R}{1}' });
+  const small = parsed('SYNTHETIC Small', 'Creature — Bear', '', { manaCost: '{1}', ...pt('1') });
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(GRINDER)
+      .define(relic)
+      .define(small)
+      .seat(0)
+      .battlefield(GRINDER.name, { face: 1 })
+      .battlefield('Mountain', 'Mountain')
+      .hand(relic.name, relic.name)
+      .library(small.name, { count: 3 })
+      .seat(1)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('a permanent spell paid with its mana discovers the spell’s mana value, before the spell resolves', () => {
+    const g = board();
+    // Tapped by hand: the relic is paid with Tecutlan's {R} and a Mountain.
+    g.act(0).cast(`${relic.name}[0]`).payManual(['Tecutlan, the Searing Rift', 'Mountain[0]']);
+    expect(g.state.stack).toHaveLength(2);
+    g.passAll();
+    // The discover resolves first: the relic is still on the stack while the player decides about the found card (mana value 1, at most 2).
+    expect(g.state.pending?.kind).not.toBe('priority');
+    expect(g.state.stack).toHaveLength(2);
+    expect(getView(g.state, 0).exile.map((o) => o.name)).toContain(small.name);
+    g.expect.invariants();
+  });
+
+  test('the automatic payment counts it too', () => {
+    const g = scenario()
+      .define(GRINDER)
+      .define(relic)
+      .seat(0)
+      .battlefield(GRINDER.name, { face: 1 })
+      .battlefield('Mountain')
+      .hand(relic.name)
+      .library('Mountain', { count: 3 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(relic.name, { pay: true });
+    expect(g.state.stack).toHaveLength(2);
+  });
+
+  test('a spell paid with other mana does not', () => {
+    const g = board();
+    g.act(0).cast(`${relic.name}[0]`).payManual(['Mountain[0]', 'Mountain[1]']);
+    expect(g.state.stack).toHaveLength(1);
+  });
+});

@@ -675,6 +675,8 @@ export interface IrFilter {
   readonly firstCastNotFromHandThisTurn?: true;
   /** "that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2h): the spell was paid in part with mana made by a source of this subtype (the engine's `manaSpentFromSubtype`). */
   readonly manaSpentFromSubtype?: string;
+  /** "using mana produced by ~" (Tecutlan, CR 601.2h): the engine's `manaSpentFromSource`. */
+  readonly manaSpentFromSource?: true;
   /** "the first spell you cast each turn that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2i): the first such spell the caster cast this turn (the engine's `firstManaSpentFromSubtypeThisTurn`). */
   readonly firstManaSpentFromSubtypeThisTurn?: true;
   /** "the second spell you cast each turn" (Alisaie Leveilleur, CR 601.2i), "the first" (Maelstrom Nexus): the spell is the nth (1 or more) its caster cast this turn (the engine's `nthSpellThisTurn`). */

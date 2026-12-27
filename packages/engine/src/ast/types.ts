@@ -1643,6 +1643,11 @@ export interface ObjectFilter {
    */
   readonly manaSpentFromSubtype?: string;
   /**
+   * "A permanent spell using mana produced by ~" (Tecutlan, the Searing Rift; CR 601.2h): mana the source of the ability made was spent to cast the spell (`StackData.manaSpent.fromSources`).
+   * Read only in the spell filter of a cast trigger of the source. A copy was not cast and has none. `true` only.
+   */
+  readonly manaSpentFromSource?: true;
+  /**
    * "Whenever you discard a card, if it has madness" (Anje Falkenrath, CR 702.35a, 603.4): the card has madness: one of its faces lists a madness cost (`CardFace.alternativeCosts`). Read from
    * the card itself, so it also reads a card in a graveyard or in exile, where it has no permanent to have a keyword. `true` only.
    */

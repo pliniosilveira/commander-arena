@@ -989,6 +989,18 @@ export function matchesFilterWith(
   ) {
     return false;
   }
+  // CR 601.2h (Tecutlan, the Searing Rift): "a spell using mana produced by ~": the spell was paid, in part, with mana the source of the ability made.
+  if (
+    filter.manaSpentFromSource === true &&
+    !(
+      obj.zone === 'stack' &&
+      obj.stack?.kind === 'spell' &&
+      ctx.source !== null &&
+      obj.stack.manaSpent?.fromSources?.includes(ctx.source) === true
+    )
+  ) {
+    return false;
+  }
   // CR 601.2i (Rain of Riches): "the first spell you cast each turn that mana from a Treasure was spent to cast": no other spell the caster cast this turn so far was paid so.
   if (
     filter.firstManaSpentFromSubtypeThisTurn === true &&
