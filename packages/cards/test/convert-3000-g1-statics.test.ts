@@ -1,0 +1,75 @@
+// Ranks 2,500 to 3,000, group 1: static abilities. Real card text from the golden corpus, played through applyAction.
+import { describe, expect, test } from 'vitest';
+import { creature, made, real, settle, table } from './convert-2500-g2-helpers';
+
+const ZAP = made({
+  name: 'SYNTHETIC Zap',
+  manaCost: '{R}',
+  typeLine: 'Instant',
+  oracleText: 'SYNTHETIC Zap deals 1 damage to target creature.',
+});
+
+describe('Nowhere to Run', () => {
+  const NOWHERE = real('Nowhere to Run');
+  const SHY = creature('Shy', 'Hexproof', '2', '5', '{G}');
+  const WARD = creature('Warded', 'Ward {2}', '2', '5', '{G}');
+  const WRAPPED = creature('Wrapped', 'Shroud', '2', '5', '{G}');
+
+  const board = (withNowhere: boolean) =>
+    table([NOWHERE, ZAP, SHY, WARD, WRAPPED], (b) => {
+      // Seat 0 has the enchantment, seat 1 the creatures, seat 2 (another opponent of seat 1) acts too.
+      const s0 = b.seat(0).hand(ZAP.name).battlefield('Mountain', WARD.name);
+      if (withNowhere) s0.battlefield(NOWHERE.name);
+      return s0
+        .seat(1)
+        .battlefield(SHY.name, WRAPPED.name)
+        .battlefield(WARD.name, { label: 'their ward' })
+        .seat(2)
+        .hand(ZAP.name)
+        .battlefield('Mountain', SHY.name);
+    });
+
+  test('hexproof does not stop the opponents; shroud still does', () => {
+    const g = board(false);
+    const theirs = { name: SHY.name, seat: 1 };
+    expect(() =>
+      g.act(0).cast({ name: ZAP.name, seat: 0 }, { targets: [theirs], pay: true }),
+    ).toThrow();
+    const h = board(true);
+    expect(() =>
+      board(true)
+        .act(0)
+        .cast({ name: ZAP.name, seat: 0 }, { targets: [WRAPPED.name], pay: true }),
+    ).toThrow();
+    h.act(0).cast(
+      { name: ZAP.name, seat: 0 },
+      { targets: [{ name: SHY.name, seat: 1 }], pay: true },
+    );
+    settle(h);
+    expect(h.object({ name: SHY.name, seat: 1 }).damage).toBe(1);
+    h.expect.invariants();
+  });
+
+  test('a third player may target them too; creatures of its controller keep hexproof', () => {
+    const g = board(true);
+    g.act(0).pass();
+    g.act(1).pass();
+    g.act(2).cast(
+      { name: ZAP.name, seat: 2 },
+      { targets: [{ name: SHY.name, seat: 1 }], pay: true },
+    );
+    settle(g);
+    expect(g.object({ name: SHY.name, seat: 1 }).damage).toBe(1);
+  });
+
+  test("ward does not trigger for the opponents' creatures", () => {
+    const without = board(false);
+    without.act(0).cast({ name: ZAP.name, seat: 0 }, { targets: ['their ward'], pay: true });
+    expect(without.state.stack).toHaveLength(2);
+    const g = board(true);
+    g.act(0).cast({ name: ZAP.name, seat: 0 }, { targets: ['their ward'], pay: true });
+    expect(g.state.stack).toHaveLength(1);
+    settle(g);
+    expect(g.object('their ward').damage).toBe(1);
+  });
+});

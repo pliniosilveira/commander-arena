@@ -4459,6 +4459,8 @@ export type IrStaticEffect =
    * ability. The subject is a placeholder (`~`); the engine's `graveyardCardsCantBeTargeted`.
    */
   | { readonly kind: 'graveyardCardsCantBeTargeted' }
+  // Nowhere to Run (CR 702.11e, 702.21a): no hexproof and no ward for the opponents' creatures.
+  | { readonly kind: 'opposingCreaturesLoseHexproofAndWard' }
   /** "Enchanted creature can't be the target of spells or abilities your opponents control." (Shielding Plax, CR 115.1, 303.4b): the engine's `attachedCantBeTargetedByOpponents`; the subject is a placeholder (`~`). */
   | { readonly kind: 'attachedCantBeTargetedByOpponents' }
   /** "~ can't be the target of nongreen spells or abilities from nongreen sources." (Gaea's Revenge, CR 115.1, 105.2): the engine's `cantBeTargetedBySources`; the subject is the permanent itself. */

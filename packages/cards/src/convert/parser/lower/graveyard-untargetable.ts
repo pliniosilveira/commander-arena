@@ -38,6 +38,31 @@ export function lowerGraveyardUntargetable(ability: Static): LowerResult<readonl
   };
 }
 
+export const isHexproofWardStripper = (effect: IrStaticEffect): boolean =>
+  effect.kind === 'opposingCreaturesLoseHexproofAndWard';
+
+/** Nowhere to Run (CR 702.11e, 702.21a): one whole line, the engine's static of the permanent. */
+export function lowerHexproofWardStripper(ability: Static): LowerResult<readonly Ability[]> {
+  const { statement } = ability;
+  const [effect, ...more] = statement.effects;
+  if (
+    effect === undefined ||
+    effect.kind !== 'opposingCreaturesLoseHexproofAndWard' ||
+    more.length > 0 ||
+    statement.also !== undefined ||
+    statement.condition !== undefined
+  ) {
+    return failed(ability);
+  }
+  const needed = missingFeatures(['ability:static', 'static:opposingCreaturesLoseHexproofAndWard']);
+  if (needed.length > 0) return failed(ability, needed);
+  return {
+    ok: true,
+    value: [{ kind: 'static', static: { kind: 'opposingCreaturesLoseHexproofAndWard' } }],
+    rule: ability.rule,
+  };
+}
+
 export const isAttachedUntargetable = (effect: IrStaticEffect): boolean =>
   effect.kind === 'attachedCantBeTargetedByOpponents';
 
@@ -160,6 +185,7 @@ export function lowerTypedActivationLock(ability: Static): LowerResult<readonly 
 export const GRAVEYARD_UNTARGETABLE_NEEDS: readonly FeatureRef[] = [
   'ability:static',
   'static:graveyardCardsCantBeTargeted',
+  'static:opposingCreaturesLoseHexproofAndWard',
   'static:attachedCantBeTargetedByOpponents',
   'static:cantBeTargetedBySources',
   'static:cantActivateTypedAbilities',

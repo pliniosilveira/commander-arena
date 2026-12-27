@@ -1467,6 +1467,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'graveyardCardsCantBeTargeted':
     case 'attachedCantBeTargetedByOpponents':
+    case 'opposingCreaturesLoseHexproofAndWard':
       break;
     // CR 115.1, 105.2: "can't be the target of nongreen spells or abilities from nongreen sources".
     // CR 602.5, 605.1a: "Activated abilities of artifacts can't be activated".

@@ -67,10 +67,12 @@ import { lowerGrantedGroupStatics, lowerGrantedOwnCountStatic } from './granted-
 import {
   isAttachedUntargetable,
   isGraveyardUntargetable,
+  isHexproofWardStripper,
   isSourceUntargetable,
   isTypedActivationLock,
   lowerAttachedUntargetable,
   lowerGraveyardUntargetable,
+  lowerHexproofWardStripper,
   lowerSourceUntargetable,
   lowerTypedActivationLock,
 } from './graveyard-untargetable';
@@ -1503,6 +1505,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:keepsCounters'];
     case 'graveyardCardsCantBeTargeted':
       return ['static:graveyardCardsCantBeTargeted'];
+    case 'opposingCreaturesLoseHexproofAndWard':
+      return ['static:opposingCreaturesLoseHexproofAndWard'];
     case 'attachedCantBeTargetedByOpponents':
       return ['static:attachedCantBeTargetedByOpponents'];
     case 'cantBeTargetedBySources':
@@ -2550,6 +2554,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (isKeepsCounters(first)) return lowerKeepsCounters(ability);
   // Group E1 (Dennick, Pious Apprentice, CR 115.1): cards in graveyards can't be targeted.
   if (isGraveyardUntargetable(first)) return lowerGraveyardUntargetable(ability);
+  if (isHexproofWardStripper(first)) return lowerHexproofWardStripper(ability);
   if (isAttachedUntargetable(first)) return lowerAttachedUntargetable(ability);
   if (isSourceUntargetable(first)) return lowerSourceUntargetable(ability);
   if (isTypedActivationLock(first)) return lowerTypedActivationLock(ability);

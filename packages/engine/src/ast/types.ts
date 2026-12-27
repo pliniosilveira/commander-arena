@@ -12596,6 +12596,8 @@ export type Trigger =
       readonly kind: 'becomesTarget';
       readonly what: TriggerSubject;
       readonly by: 'you' | 'opponent' | 'any';
+      /** The ability Ward expands to (CR 702.21a), which the engine writes: what "Ward abilities of those creatures don't trigger" (Nowhere to Run) names. */
+      readonly ward?: true;
       /**
        * "Whenever this creature becomes the target of a spell" (D-177, CR 603.2, 601.2c): only a spell (a card cast, or a copy of a spell) triggers
        * it, not an ability. Left out: a spell or an ability.
@@ -18003,6 +18005,11 @@ export type StaticEffect =
    * restricts targeting only: an effect that does not target a card of a graveyard (a "return all", a search, a mill) is not affected.
    */
   | { readonly kind: 'graveyardCardsCantBeTargeted' }
+  /**
+   * "Creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger." (Nowhere to Run; CR 702.11e, 702.21a):
+   * for every player's spells and abilities, "hexproof from" included; shroud and protection still apply.
+   */
+  | { readonly kind: 'opposingCreaturesLoseHexproofAndWard' }
   /**
    * "Enchanted creature can't be the target of spells or abilities your opponents control." (Shielding Plax; CR 115.1, 303.4b, 604.1, 113.6): an ability of an Aura or an Equipment. While the
    * permanent with it is attached to a permanent, the spells and abilities controlled by an opponent of the controller of the Aura (not of the attached permanent, which is what hexproof reads)

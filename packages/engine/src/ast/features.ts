@@ -3423,6 +3423,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'keepsCounters',
     // Dennick, Pious Apprentice (CR 115.1): "Cards in graveyards can't be the targets of spells or abilities."
     'graveyardCardsCantBeTargeted',
+    'opposingCreaturesLoseHexproofAndWard',
     // Shielding Plax (CR 115.1, 303.4b): "Enchanted creature can't be the target of spells or abilities your opponents control."
     'attachedCantBeTargetedByOpponents',
     // CR 115.1, 105.2 (Gaea's Revenge): "~ can't be the target of nongreen spells or abilities from nongreen sources."
@@ -6039,6 +6040,8 @@ export const STATIC_KINDS = [
   'keepsCounters',
   /** "Cards in graveyards can't be the targets of spells or abilities" (CR 115.1, Dennick, Pious Apprentice): the engine's `graveyardCardsCantBeTargeted`. */
   'graveyardCardsCantBeTargeted',
+  /** Nowhere to Run (CR 702.11e, 702.21a): the engine's `opposingCreaturesLoseHexproofAndWard`. */
+  'opposingCreaturesLoseHexproofAndWard',
   /** "Enchanted creature can't be the target of spells or abilities your opponents control" (CR 115.1, 303.4b, Shielding Plax): the engine's `attachedCantBeTargetedByOpponents`. */
   'attachedCantBeTargetedByOpponents',
   /** "~ can't be the target of nongreen spells or abilities from nongreen sources" (CR 115.1, 105.2, Gaea's Revenge): the engine's `cantBeTargetedBySources`. */

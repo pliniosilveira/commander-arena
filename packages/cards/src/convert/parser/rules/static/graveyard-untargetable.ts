@@ -284,7 +284,50 @@ export const STATIC_CANT_ACTIVATE_TYPED_ABILITIES = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.opposing-creatures-lose-hexproof-and-ward`: "Creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of
+ * those creatures don't trigger." (Nowhere to Run; CR 702.11e, 702.21a, 604.1). One whole line, both sentences. Not read: one of the two alone, another group, "spells and abilities you
+ * control", permanents, a duration or condition, no period.
+ */
+export const STATIC_OPPOSING_CREATURES_LOSE_HEXPROOF_AND_WARD = defineRule<IrStatic>({
+  id: 'static.opposing-creatures-lose-hexproof-and-ward',
+  family: 'static',
+  leading: ['creatures'],
+  cites: ['CR 702.11e (Hexproof)', 'CR 702.21a (Ward)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: [
+    "Creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger.",
+    'Creatures your opponents control can be the targets of spells and abilities as though they didn\u2019t have hexproof. Ward abilities of those creatures don\u2019t trigger.',
+  ],
+  rejects: [
+    "Creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof.",
+    "Creatures your opponents control can be the targets of spells and abilities you control as though they didn't have hexproof. Ward abilities of those creatures don't trigger.",
+    "Permanents your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those permanents don't trigger.",
+    "Creatures you control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger.",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /creatures your opponents control can be the targets of spells and abilities as though they didn['\u2019]t have hexproof\. ward abilities of those creatures don['\u2019]t trigger\./iuy,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return fail(ctx, pos);
+    const id = 'static.opposing-creatures-lose-hexproof-and-ward';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('self', '~', r.value.span, id),
+        [{ kind: 'opposingCreaturesLoseHexproofAndWard' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 export const GRAVEYARD_UNTARGETABLE_STATIC_RULES = [
+  STATIC_OPPOSING_CREATURES_LOSE_HEXPROOF_AND_WARD,
   STATIC_GRAVEYARD_CARDS_CANT_BE_TARGETED,
   STATIC_ATTACHED_CANT_BE_TARGETED_BY_OPPONENTS,
   STATIC_CANT_BE_TARGETED_BY_SOURCES,
