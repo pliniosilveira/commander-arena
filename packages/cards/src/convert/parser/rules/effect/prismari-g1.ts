@@ -187,7 +187,12 @@ export const EFFECT_END_STEP_MADE_TOKENS = defineRule<Clauses>({
     const verb = (r.value.value[1] ?? '').toLowerCase().startsWith('sacrifice')
       ? 'sacrificeAtEndStepMade'
       : 'exileAtEndStepMade';
-    return { ok: true, value: [makeClause(id, verb, {}, r.value.span)], pos: r.pos };
+    // "Sacrifice it" (Slave of Bolas, Fatal Frenzy, Macabre Mockery; CR 603.7c): the lowering also reads "it" as the one target or the one object an instruction before named or moved.
+    const only = /^sacrifice it$/iu.test(r.value.value[1] ?? '');
+    const args: Record<string, IrArg> = only
+      ? { it: { kind: 'flag', value: true, span: r.value.span, rule: id } }
+      : {};
+    return { ok: true, value: [makeClause(id, verb, args, r.value.span)], pos: r.pos };
   },
 });
 
