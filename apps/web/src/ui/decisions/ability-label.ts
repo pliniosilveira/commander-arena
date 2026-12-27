@@ -1056,10 +1056,16 @@ function tokenText(
   const words =
     size === null
       ? given
-      : {
-          one: given.one.replace('0/0 ', `${size}/${size} `),
-          many: given.many.replace('0/0 ', `${size}/${size} `),
-        };
+      : effect.token.kind === 'custom' && effect.token.ptAmountIsPower === true
+        ? {
+            // "X/1": the amount is the power only.
+            one: given.one.replace('0/', `${size}/`),
+            many: given.many.replace('0/', `${size}/`),
+          }
+        : {
+            one: given.one.replace('0/0 ', `${size}/${size} `),
+            many: given.many.replace('0/0 ', `${size}/${size} `),
+          };
   const what = quantity(effect.count, defs, { one: withArticle(words.one), many: words.many });
   // D-652 (CR 508.1d): "For each opponent, create two 3/3 ... tokens that attack that opponent this turn if able".
   if (effect.forEachOpponent !== undefined) {

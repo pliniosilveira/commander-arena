@@ -9559,6 +9559,12 @@ function checkTokenSpec(
     case 'custom':
       checkTokenDefinition(spec.definition, `${path}.definition`, scope, out);
       if (spec.ptAmount !== undefined) checkAmount(spec.ptAmount, `${path}.ptAmount`, scope, out);
+      if (
+        spec.ptAmountIsPower !== undefined &&
+        (spec.ptAmountIsPower !== true || spec.ptAmount === undefined)
+      ) {
+        issue(out, `${path}.ptAmountIsPower`, 'ptAmountIsPower is true, with a ptAmount');
+      }
       break;
     case 'copyOf':
       checkCopySource(spec.object, `${path}.object`, scope, out);

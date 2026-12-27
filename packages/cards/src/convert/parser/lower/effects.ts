@@ -5208,7 +5208,15 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     value: [
       {
         kind: 'createToken',
-        token: { kind: 'custom', definition, ...(ptAmount === undefined ? {} : { ptAmount }) },
+        token: {
+          kind: 'custom',
+          definition,
+          ...(ptAmount === undefined ? {} : { ptAmount }),
+          // "X/1": the toughness is printed.
+          ...(token.ptAmount === true && token.toughness !== undefined
+            ? { ptAmountIsPower: true as const }
+            : {}),
+        },
         count: count.value,
         ...entersTapped,
         ...by,

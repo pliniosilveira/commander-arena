@@ -4254,6 +4254,8 @@ export type TokenSpec =
        * as the token is created (the numbers of `definition` are placeholders).
        */
       readonly ptAmount?: Amount;
+      /** "An X/1 red Phyrexian Horror creature token" (Urabrask's Forge, CR 111.4): `ptAmount` is the power only; the toughness is the number of `definition`. */
+      readonly ptAmountIsPower?: true;
     }
   /**
    * "Create a token that's a copy of target creature" / "of it" (CR 707.2, 111.4): a token with the

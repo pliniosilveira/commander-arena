@@ -512,7 +512,8 @@ export function customToken(count: Parser<IrAmount>, pluralOnly = false): Parser
       ),
       ([amount, , , pt, , , , , plural, named, withs, , , , namedAfter]) =>
         ((amount.kind !== 'x' && amount.kind !== 'half' && !pluralOnly) || plural) &&
-        ((pt[1] === 'X' && pt[2] === 'X') || (pt[1] !== 'X' && pt[2] !== 'X')) &&
+        // "X/1" too: the amount is the power only. A number then X is not read.
+        (pt[1] === 'X' || pt[2] !== 'X') &&
         (namedAfter === null ||
           (named === null && withs.keywords.length > 0 && withs.abilities.length === 0)),
     ),
@@ -542,7 +543,7 @@ export function customToken(count: Parser<IrAmount>, pluralOnly = false): Parser
       ...(tapped === 'attacking' ? { attacking: true as const } : {}),
       ...(named === null && namedAfter === null ? {} : { named: named ?? namedAfter ?? '' }),
       ...(pt[1] === 'X'
-        ? { ptAmount: true as const }
+        ? { ptAmount: true as const, ...(pt[2] === 'X' ? {} : { toughness: Number(pt[2]) }) }
         : { power: Number(pt[1]), toughness: Number(pt[2]) }),
       colors,
       types,

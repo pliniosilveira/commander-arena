@@ -394,3 +394,31 @@ describe('Court of Ambition', () => {
     g.expect.invariants();
   });
 });
+
+// Urabrask's Forge: "At the beginning of combat on your turn, put an oil counter on this artifact, then create an X/1 red Phyrexian Horror creature token with trample and haste,
+// where X is the number of oil counters on this artifact. Sacrifice that token at the beginning of the next end step." CR 111.4, 603.7.
+describe("Urabrask's Forge", () => {
+  const FORGE = real("Urabrask's Forge");
+
+  for (const [before, power] of [
+    [0, 1],
+    [2, 3],
+  ] as const) {
+    test(`with ${before} oil counters the token is ${power}/1 and is sacrificed at the end step`, () => {
+      const g = table([FORGE], (s) =>
+        s.seat(0).battlefield(FORGE.name, before === 0 ? {} : { counters: { oil: before } }),
+      );
+      const horrors = () =>
+        getView(g.state, 0).battlefield.filter((o) => o.name === 'Phyrexian Horror');
+      g.advanceTo('declareAttackers', { attack: false });
+      settle(g);
+      const [token] = horrors();
+      expect([token?.power, token?.toughness]).toEqual([power, 1]);
+      expect(JSON.stringify(token?.keywords)).toContain('haste');
+      g.advanceTo('end');
+      settle(g);
+      expect(horrors()).toHaveLength(0);
+      g.expect.invariants();
+    });
+  }
+});

@@ -2358,7 +2358,7 @@ export interface IrToken extends IrNode {
   readonly investigate?: true;
   readonly power?: number;
   readonly toughness?: number;
-  /** "X/X creature token": use the X value bound by the enclosing ability's where-X clause. */
+  /** "X/X creature token": use the X value bound by the enclosing ability's where-X clause. With `toughness`, "X/1": the value is the power only. */
   readonly ptAmount?: true;
   /** "... with base power and toughness each equal to <amount>" (The Skullspore Nexus): the amount both numbers are set to as the token is created. */
   readonly ptFrom?: IrAmount;
