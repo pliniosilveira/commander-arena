@@ -496,3 +496,50 @@ describe("Praetor's Grasp", () => {
     g.expect.invariants();
   });
 });
+
+// Hoarding Broodlord: "Convoke. Flying. When this creature enters, search your library for a card, exile it face down, then shuffle. For as long as that card remains exiled, you may
+// play it. Spells you cast from exile have convoke." Pins: CR 406.3, CR 702.51a (Convoke), CR 613.1f.
+describe('Hoarding Broodlord', () => {
+  const LORD = real('Hoarding Broodlord');
+  const bears = { name: 'Grizzly Bears' };
+
+  test('the card found is exiled face down, played from exile, and paid for with convoke', () => {
+    const g = scenario({ seats: 3 })
+      .define(LORD)
+      .seat(0)
+      .battlefield(...Array.from({ length: 8 }, () => 'Swamp'), 'Forest', 'Llanowar Elves')
+      .hand(LORD.name)
+      .library('Island', bears.name, 'Forest')
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(LORD.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseCards(bears.name);
+    expect(getView(g.state, 0).exile.map((o) => o.name)).toEqual([bears.name]);
+    expect(getView(g.state, 1).exile.map((o) => o.name)).not.toContain(bears.name);
+    g.act(0).cast({ name: bears.name, zone: 'exile' });
+    expect(g.state.pending?.kind).toBe('choosePayOptions');
+    g.act(0).choose({
+      kind: 'choosePayOptions',
+      objects: [g.id({ name: LORD.name, zone: 'battlefield', seat: 0 })],
+    });
+    if (g.state.pending?.kind === 'payMana') g.act(0).payAuto();
+    g.passAll();
+    const onField = getView(g.state, 0).battlefield.filter((o) => o.controller === 0);
+    expect(onField.map((o) => o.name)).toContain(bears.name);
+    expect(onField.find((o) => o.name === LORD.name)?.tapped).toBe(true);
+    g.expect.invariants();
+  });
+
+  test('a spell cast from the hand has no convoke', () => {
+    const g = scenario()
+      .define(LORD)
+      .seat(0)
+      .battlefield(LORD.name, 'Forest', 'Forest')
+      .hand(bears.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(bears.name);
+    expect(g.state.pending?.kind).not.toBe('choosePayOptions');
+  });
+});

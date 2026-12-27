@@ -12,6 +12,7 @@ import { SPELL, spellSubject } from './cost';
 const ALLOWED: ReadonlySet<string> = new Set([
   'raw',
   'types',
+  'castFromExile',
   'notTypes',
   'subtypes',
   'notSubtypes',
@@ -43,6 +44,7 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
     'Creature spells you cast have demonstrate.',
     'Creature spells you cast have convoke.',
     'Spells you cast have convoke.',
+    'Spells you cast from exile have convoke.',
     'Nonartifact spells you cast have improvise.',
     'Noncreature spells you cast have demonstrate.',
     'Red creature spells you cast have convoke.',
@@ -67,7 +69,6 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
     'Enchantment spells you cast from your hand have cascade and demonstrate.',
     'Enchantment spells you cast from your hand has cascade.',
     "Enchantment spells you cast from your opponent's hand have cascade.",
-    'Enchantment spells you cast from exile have cascade.',
     'Enchantment spells you cast from your hand have cascade until end of turn.',
     'Creature spells you cast have demonstrate and convoke.',
     'Creature spells you cast have demonstrate {1}.',
@@ -93,8 +94,12 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
           spellSubject(undefined, { supertypes: true, colorCount: true }),
           literal(' you cast'),
           // CR 601.2a: "from your hand" is the zone the spell is cast from (the engine's `castFromHand`).
+          // Hoarding Broodlord: "from exile" (the engine's `castFromExile`).
           optional(
-            map(literal(' from your hand'), () => true as const),
+            choice(
+              map(literal(' from your hand'), () => 'castFromHand' as const),
+              map(literal(' from exile'), () => 'castFromExile' as const),
+            ),
             undefined,
           ),
           // Imoti, Celebrant of Bounty (CR 202.3): "with mana value 6 or greater": the mana value of the spell as it is cast.
@@ -114,8 +119,8 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
       literal('.'),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [[spells, , fromHand, minManaValue, , keyword]] = r.value;
-    const fromZone: IrFilter = fromHand === true ? { ...spells, castFromHand: true } : spells;
+    const [[spells, , from, minManaValue, , keyword]] = r.value;
+    const fromZone: IrFilter = from === undefined ? spells : { ...spells, [from]: true };
     // The spells are named by what they are: types, colors and subtypes. A quality the engine's filter of a granted spell does not read is never dropped.
     if (!Object.keys(fromZone).every((k) => ALLOWED.has(k))) return fail(ctx, pos);
     const filter: IrFilter =
