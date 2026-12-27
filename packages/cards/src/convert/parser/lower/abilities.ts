@@ -2773,6 +2773,18 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         unlessCastFromHand: true,
       });
     }
+    // "~ enters with an indestructible counter on it if you cast it from your hand" (the Myojin, CR 601.2a, 614.1c): a fixed number, only if its spell was cast from a hand.
+    if (event.args.castFromHand?.kind === 'flag') {
+      if (count?.kind !== 'number' || kickedOnly) return failure(ability);
+      const blocked = gate(ability, ['ability:replacement', 'replacement:entersWithCounters']);
+      if (blocked !== null) return blocked;
+      return entry({
+        kind: 'entersWithCounters',
+        counter: counter.name,
+        count: count.value,
+        onlyIfCastFromHand: true,
+      });
+    }
     // "~ escapes with two +1/+1 counters on it" (D-482, CR 702.138c): the counters of a permanent that escaped, a fixed number of them.
     if (event.args.escapes?.kind === 'flag') {
       if (count?.kind !== 'number') return failure(ability);

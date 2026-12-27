@@ -650,6 +650,16 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       if (r.unlessCastFromHand !== undefined && r.unlessCastFromHand !== true) {
         issue(out, `${path}.unlessCastFromHand`, 'unlessCastFromHand is true or absent');
       }
+      if (r.onlyIfCastFromHand !== undefined && r.onlyIfCastFromHand !== true) {
+        issue(out, `${path}.onlyIfCastFromHand`, 'onlyIfCastFromHand is true or absent');
+      }
+      if (r.onlyIfCastFromHand === true && r.unlessCastFromHand === true) {
+        issue(
+          out,
+          `${path}.onlyIfCastFromHand`,
+          'onlyIfCastFromHand and unlessCastFromHand say opposite things',
+        );
+      }
       if (r.ifEscaped !== undefined && r.ifEscaped !== true) {
         issue(out, `${path}.ifEscaped`, 'ifEscaped is true or absent');
       }

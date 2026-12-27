@@ -15003,6 +15003,11 @@ export type Replacement =
        */
       readonly unlessCastFromHand?: true;
       /**
+       * "~ enters with an indestructible counter on it if you cast it from your hand" (the Myojin, CR 601.2a, 614.1c, 122.6): the counters are put on it only if it came from a spell cast
+       * from its caster's hand; one put onto the battlefield by an effect, or a token (never cast), gets none. Not with `unlessCastFromHand`.
+       */
+      readonly onlyIfCastFromHand?: true;
+      /**
        * "If you control five or more untapped lands, this creature enters with two +1/+1 counters ... on it." (Dust Animus, CR 614.1c, 614.12): the counters are put on it only if the
        * condition holds as it enters, read for its controller without the permanent on the battlefield (the condition of `entersTapped.unless`).
        */
