@@ -19088,10 +19088,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'scry':
     case 'surveil':
       // CR 701.22a, 701.25a: the player looks at their own library, which is hidden from everyone
-      // else. Only the controller is asked (another player's scry is not built).
+      // else. A scry may be a target player's ("target player scries X"); a surveil is only the controller's (another player's is not built).
       if (e.player !== undefined) {
         checkPlayerSelector(e.player, `${path}.player`, scope, out);
-        if (kindOf(e.player) !== 'you') {
+        const asked = kindOf(e.player);
+        if (asked !== 'you' && !(e.kind === 'scry' && asked === 'target')) {
           issue(
             out,
             `${path}.player`,

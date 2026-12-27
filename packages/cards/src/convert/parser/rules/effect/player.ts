@@ -653,6 +653,13 @@ const poisonAction: Action = (subject, you, rule) => {
 };
 
 /** "shuffle your library" and "shuffles their library" (CR 701.24). */
+/** "scries 2", "scries X": another player's scry (CR 701.22a). The plural "you scry" is the keyword action's own rule. */
+const scryAction: Action = (subject, _you, rule) =>
+  map(
+    spanned(sequence(literal('scries '), family<IrAmount>('amount'))),
+    ({ value: [, count], span }) => actionClause(rule, 'scry', { player: subject, count }, span),
+  );
+
 const shuffleAction: Action = (subject, you, rule) =>
   map(
     spanned(sequence(verbWord('shuffle', you), pattern(you ? /your library/i : /their library/i))),
@@ -1192,6 +1199,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each opponent loses 3 life',
     'target player draws two cards and loses 2 life',
     'target player shuffles their library',
+    'target player scries 2',
+    'target player scries X, then draws a card',
     'its controller manifests the top card of their library',
     'its controller cloaks the top card of their library',
     'you manifest the top card of your library',
@@ -1578,6 +1587,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         alone('effect.player.return-commanders', returnCommandersAction),
         alone('effect.player.investigate', investigateAction),
         alone('effect.player.shuffle', shuffleAction),
+        // Kozilek's Command (CR 701.22a): "target player scries X".
+        alone('effect.player.scry', scryAction),
         part('effect.player.create-token', createAction),
         alone('effect.player.incubate', incubateAction),
         alone('effect.player.monarch', monarchAction),

@@ -8,6 +8,8 @@ const KIND_KEYS: ReadonlySet<string> = new Set([
   'zone',
   'token',
   'colors',
+  // "Other" is every one but the source, which nothing a counter or a keyword does changes (CR 109.3).
+  'other',
 ]);
 export const namesKindOnly = (filter: object): boolean =>
   Object.keys(filter).every((key) => KIND_KEYS.has(key));

@@ -9826,7 +9826,7 @@ export type Effect =
   /**
    * CR 701.22 (Scry): look at the top `count` cards of the library, put any number of them on the
    * bottom in any order and the rest on top in any order. `player` is left out or `you`: the
-   * controller of the effect scries (another player's scry is not supported, `docs/ROADMAP.md`).
+   * controller of the effect scries, or the target player it names ("target player scries X").
    * "Scry 0" does nothing and no scry event occurs (CR 701.22b).
    */
   | { readonly kind: 'scry'; readonly player?: PlayerSelector; readonly count: Amount }

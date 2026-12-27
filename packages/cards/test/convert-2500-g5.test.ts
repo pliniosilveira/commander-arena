@@ -1,0 +1,279 @@
+// The last cards of the top 2,500, group 5: tokens, copies, sagas and planeswalkers. Each card is the real text of the golden corpus, played through applyAction.
+import { getView } from '@commander-arena/engine';
+import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { real } from './agatha-helpers';
+import { settle } from './convert-2000-g5-helpers';
+import { parsed } from './convert-grammar-helpers';
+
+const pt = (p: string) => ({ power: p, toughness: p });
+const bear = parsed('SYNTHETIC Bear', 'Creature — Bear', '', { ...pt('2'), manaCost: '{1}{G}' });
+const ogre = parsed('SYNTHETIC Ogre', 'Creature — Ogre', '', { ...pt('5'), manaCost: '{4}{G}' });
+
+const seen = (g: ScenarioGame, name: string) =>
+  getView(g.state, 0).battlefield.filter((o) => o.name === name);
+const life = (g: ScenarioGame, seat = 0) => g.state.seats[seat]?.life;
+
+// Song of Totentanz: "Create X 1/1 black Rat creature tokens with "This token can't block." Creatures you control gain haste until end of turn."
+// Pins: CR 111.1, 111.10, 509.1b, 611.2c (the creatures there as it resolves).
+describe('Song of Totentanz', () => {
+  const SONG = real('Song of Totentanz');
+
+  test('X Rats that cannot block, and every creature the caster controls then has haste', () => {
+    const g = scenario({ seats: 3 })
+      .define(SONG)
+      .define(bear)
+      .seat(0)
+      .battlefield('Mountain', 'Mountain', 'Mountain', 'Mountain', bear.name)
+      .hand(SONG.name)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(SONG.name).x(3).pay();
+    settle(g);
+    const rats = seen(g, 'Rat');
+    expect(rats).toHaveLength(3);
+    for (const rat of rats) {
+      expect(rat.keywords).toContain('haste');
+      expect(rat.oracleText).toContain("can't block");
+    }
+    expect(seen(g, bear.name)[0]?.keywords).toContain('haste');
+    g.advanceTo('declareAttackers');
+    g.expect.invariants();
+  });
+});
+
+// Summon: Knights of Round: chapters I to IV make three Knights each, V pumps the other creatures and puts indestructible counters on them.
+// Pins: CR 714.2b, 714.2c (chapter abilities), CR 122.1b (keyword counters), CR 611.2c.
+describe('Summon: Knights of Round', () => {
+  const KNIGHTS = real('Summon: Knights of Round');
+
+  test('the fifth chapter pumps the other creatures and gives each an indestructible counter', () => {
+    const g = scenario({ seats: 4 })
+      .define(KNIGHTS)
+      .define(bear)
+      .seat(0)
+      .battlefield(KNIGHTS.name, { counters: { lore: 4 } })
+      .battlefield(bear.name)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .battlefield(bear.name)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .seat(3)
+      .library('Swamp', { count: 6 })
+      .at('upkeep', { active: 0 })
+      .build();
+    g.advanceTo('precombatMain');
+    settle(g);
+    const bears = seen(g, bear.name);
+    const mine = bears.find((b) => b.controller === 0);
+    const theirs = bears.find((b) => b.controller === 1);
+    expect([mine?.power, mine?.toughness]).toEqual([4, 4]);
+    expect(mine?.keywords).toContain('indestructible');
+    expect([theirs?.power, theirs?.toughness]).toEqual([2, 2]);
+    expect(theirs?.keywords).not.toContain('indestructible');
+    g.expect.invariants();
+  });
+});
+
+// Liliana of the Dark Realms, the second ability: "Target creature gets +X/+X or -X/-X until end of turn, where X is the number of Swamps you control."
+// Pins: CR 606.4, 608.2d (which change is chosen as it resolves), 608.2h (the Swamps counted as it resolves).
+describe('Liliana of the Dark Realms', () => {
+  const LILIANA = real('Liliana of the Dark Realms');
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(LILIANA)
+      .define(ogre)
+      .seat(0)
+      .battlefield(LILIANA.name, { counters: { loyalty: 5 } })
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .library('Swamp', { count: 6 })
+      .seat(1)
+      .battlefield(ogre.name)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('-X/-X kills a creature whose toughness is at most the number of Swamps', () => {
+    const g = board();
+    g.act(0).activate(LILIANA.name, { ability: 1, targets: [ogre.name] });
+    g.passAll();
+    g.act(0).chooseOption('-X/-X');
+    settle(g);
+    expect(seen(g, ogre.name)).toHaveLength(0);
+    g.expect.invariants();
+  });
+
+  test('+X/+X adds the number of Swamps', () => {
+    const g = board();
+    g.act(0).activate(LILIANA.name, { ability: 1, targets: [ogre.name] });
+    g.passAll();
+    g.act(0).chooseOption('+X/+X');
+    settle(g);
+    expect(seen(g, ogre.name)[0]?.power).toBe(10);
+  });
+});
+
+// Weaver of Harmony: "{G}, {T}: Copy target activated or triggered ability you control from an enchantment source. You may choose new targets for the copy."
+// Pins: CR 707.10, 707.10c, 113.7a (the source of an ability).
+describe('Weaver of Harmony', () => {
+  const WEAVER = real('Weaver of Harmony');
+  const fountain = parsed('SYNTHETIC Fountain', 'Enchantment', '{1}: You gain 2 life.');
+  const rod = parsed('SYNTHETIC Rod', 'Artifact', '{1}: You gain 3 life.');
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(WEAVER)
+      .define(fountain)
+      .define(rod)
+      .seat(0)
+      .life(20)
+      .battlefield(WEAVER.name, fountain.name, rod.name, 'Forest', 'Forest', 'Forest', 'Forest')
+      .library('Island', { count: 6 })
+      .seat(1)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test("an enchantment's ability is copied", () => {
+    const g = board();
+    g.act(0).activate(fountain.name, { pay: true });
+    const ability = g.state.stack.at(-1) ?? '';
+    g.act(0).activate(WEAVER.name, { pay: true, targets: [ability] });
+    settle(g);
+    expect(life(g)).toBe(24);
+    g.expect.invariants();
+  });
+
+  test("an artifact's ability is no target", () => {
+    const g = board();
+    g.act(0).activate(rod.name, { pay: true });
+    const ability = g.state.stack.at(-1) ?? '';
+    expect(() => g.act(0).activate(WEAVER.name, { pay: true, targets: [ability] })).toThrow();
+  });
+});
+
+// Kozilek's Command: two of four modes with the same X.
+// Pins: CR 700.2, 601.2b-c (modes, then targets), 701.22a (a target player's scry), 107.3a (the X), 111.10.
+describe("Kozilek's Command", () => {
+  const COMMAND = real("Kozilek's Command");
+  const waste = parsed('SYNTHETIC Waste', 'Land', '{T}: Add {C}.');
+  const board = () =>
+    scenario({ seats: 4 })
+      .define(COMMAND)
+      .define(waste)
+      .define(bear)
+      .define(ogre)
+      .seat(0)
+      .battlefield(waste.name, waste.name, waste.name, waste.name, waste.name)
+      .hand(COMMAND.name)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .library('Forest', { count: 6 })
+      .graveyard(bear.name)
+      .seat(2)
+      .battlefield(bear.name, ogre.name)
+      .library('Swamp', { count: 6 })
+      .graveyard(ogre.name)
+      .seat(3)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('X Spawn for one player, and another player scries X and draws', () => {
+    const g = board();
+    g.act(0)
+      .cast(COMMAND.name)
+      .modes(0, 1)
+      .x(3)
+      .targets([{ player: 1 }, { player: 2 }])
+      .pay();
+    g.passAll();
+    const scry = g.state.pending;
+    expect(scry?.kind).toBe('arrangeCards');
+    expect(scry?.seat).toBe(2);
+    if (scry?.kind !== 'arrangeCards') return;
+    expect(scry.cards).toHaveLength(3);
+    g.act(2).arrange({ top: scry.cards, other: [] });
+    settle(g);
+    expect(seen(g, 'Eldrazi Spawn').map((s) => s.controller)).toEqual([1, 1, 1]);
+    expect(g.state.seats[2]?.hand).toHaveLength(1);
+    g.expect.invariants();
+  });
+
+  test('a creature of mana value X or less is exiled, and up to X cards from any graveyards', () => {
+    const g = board();
+    g.act(0)
+      .cast(COMMAND.name)
+      .modes(2, 3)
+      .x(3)
+      .targets([
+        { name: bear.name, seat: 2, zone: 'battlefield' },
+        { name: bear.name, zone: 'graveyard' },
+        { name: ogre.name, zone: 'graveyard' },
+      ])
+      .pay();
+    settle(g);
+    expect(seen(g, bear.name)).toHaveLength(0);
+    expect(g.state.seats[1]?.graveyard).toHaveLength(0);
+    expect(g.state.seats[2]?.graveyard).toHaveLength(0);
+    g.expect.invariants();
+  });
+});
+
+// Electroduplicate: a token copy with haste and "At the beginning of the end step, sacrifice this token.", with flashback.
+// Pins: CR 707.2, 707.9a, 707.9b (the exceptions are copiable), CR 513.1a (the end step), CR 702.34a (flashback).
+describe('Electroduplicate', () => {
+  const ELECTRO = real('Electroduplicate');
+
+  test('the copy has haste and is sacrificed at the end step, and the card can be flashed back', () => {
+    const g = scenario({ seats: 3 })
+      .define(ELECTRO)
+      .define(bear)
+      .seat(0)
+      .battlefield(bear.name)
+      .battlefield(
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+      )
+      .hand(ELECTRO.name)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(ELECTRO.name, { targets: [bear.name], pay: true });
+    settle(g);
+    const copies = seen(g, bear.name);
+    expect(copies).toHaveLength(2);
+    expect(copies.filter((c) => c.keywords.includes('haste'))).toHaveLength(1);
+    g.act(0).cast(ELECTRO.name, {
+      alternative: 'flashback',
+      targets: [`${bear.name}[0]`],
+      pay: true,
+    });
+    settle(g);
+    expect(seen(g, bear.name)).toHaveLength(3);
+    g.advanceTo('end');
+    settle(g);
+    expect(seen(g, bear.name)).toHaveLength(1);
+    expect(getView(g.state, 0).exile.map((c) => c.name)).toEqual([ELECTRO.name]);
+    g.expect.invariants();
+  });
+});

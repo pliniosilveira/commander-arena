@@ -3426,12 +3426,21 @@ function libraryVerb(
     id: `lower.${verb}`,
     needs: [`effect:${verb}`],
     lower(clause, ctx) {
+      // Kozilek's Command (CR 701.22a, 115.1): "target player scries X": the player the clause names, else the controller. Read before the count, so its target is the first slot.
+      const who = arg(clause, 'player');
+      let player: PlayerSelector | undefined;
+      if (who !== undefined) {
+        if (who.kind !== 'noun' || verb !== 'scry') return failure(clause);
+        const selector = playerSelectorOf(who, ctx);
+        if (!selector.ok) return selector;
+        player = selector.value;
+      }
       const count = amountArg(clause, 'count', ctx);
       if (!count.ok) return count;
       // One literal for each kind (see the player-count lowering): a union of kinds with an amount is too wide for TypeScript to check against `Effect`.
       const effect: Effect =
         verb === 'scry'
-          ? { kind: 'scry', count: count.value }
+          ? { kind: 'scry', ...(player === undefined ? {} : { player }), count: count.value }
           : verb === 'surveil'
             ? { kind: 'surveil', count: count.value }
             : verb === 'lookAndReorder'
