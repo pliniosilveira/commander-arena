@@ -569,7 +569,7 @@ function joinInsteadLines(lines: readonly string[]): string[] {
  * creatures ..." is the second paragraph of a spell whose first paragraph named the creatures ("Creatures you control gain indestructible until end of turn.").
  */
 const REFERENCE_LINE =
-  /^(?:If you cast ~ during your main phase, [^\n]*?\bthose creatures\b[^\n]*\.|If [^\n]+?, untap those lands\.|If [^\n]+?, untap all [A-Za-z]+ put onto the battlefield this way\. They become [^\n.]+\.|If [^\n]+?, (?:exile|destroy|return|sacrifice|tap|untap|put) (?:it|that (?:creature|permanent|artifact|land|enchantment|planeswalker))\.|That creature gets [^\n]+ instead if [^\n]+\.|Return that card from your graveyard to the battlefield instead if [^\n]+\.)$/u;
+  /^(?:If you cast ~ during your main phase, [^\n]*?\bthose creatures\b[^\n]*\.|If [^\n]+?, untap those lands\.|If [^\n]+?, untap all [A-Za-z]+ put onto the battlefield this way\. They become [^\n.]+\.|If [^\n]+?, (?:exile|destroy|return|sacrifice|tap|untap|put) (?:it|that (?:creature|permanent|artifact|land|enchantment|planeswalker))\.|That creature gets [^\n]+ instead if [^\n]+\.|Return that card from your graveyard to the battlefield instead if [^\n]+\.|Destroy that creature if it has mana value [^\n]+ instead if [^\n]+\.)$/u;
 
 function joinReferenceLines(lines: readonly string[]): string[] {
   const out: string[] = [];
