@@ -285,6 +285,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   gainsControlOfThis: { kind: 'gainsControlOfThis' },
   losesControlOfThis: { kind: 'losesControlOfThis' },
   crimeCommitted: { kind: 'crimeCommitted', who: 'you' },
+  proliferates: { kind: 'proliferates', who: 'you' },
   givesGift: { kind: 'givesGift', who: 'you' },
   tokenCreated: { kind: 'tokenCreated', who: 'you' },
   playsCard: { kind: 'playsCard', minCardTypes: 2 },

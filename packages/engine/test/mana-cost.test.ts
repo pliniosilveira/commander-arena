@@ -44,6 +44,10 @@ describe('parseManaCost (CR 107.4)', () => {
     expect(parseManaCost(['W/P', 'B/P', 'W/P']).phyrexian).toEqual(['W', 'B', 'W']);
   });
 
+  test('hybrid Phyrexian symbols keep both colors (CR 107.4f)', () => {
+    expect(parseManaCost(['G/W/P']).phyrexian).toEqual([['G', 'W']]);
+  });
+
   test('a mixed cost fills every field', () => {
     const cost = parseManaCost(['X', '2', 'W', 'W/U', '2/G', 'W/P', 'S', 'C']);
     expect(cost).toEqual({
@@ -77,7 +81,7 @@ describe('parseManaCost (CR 107.4)', () => {
     '3/W',
     '2/C',
     '2/2',
-    'W/U/P',
+    'W/P/U',
     'W/',
     '/W',
     'W/U/B',

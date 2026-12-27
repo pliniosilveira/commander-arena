@@ -65,6 +65,7 @@ export function triggerHasPlayer(t: Trigger): boolean {
     case 'tappedForMana':
     case 'discarded':
     case 'crimeCommitted':
+    case 'proliferates':
     // CR 702.174c: the player who gave the gift.
     case 'givesGift':
     case 'tokenCreated':

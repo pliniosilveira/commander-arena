@@ -2160,6 +2160,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Narci, Fable Singer (issue 131).
   'trigger.final-chapter-resolves': whenever,
   'trigger.explores': whenever,
+  'trigger.proliferate': whenever,
   'trigger.fights': whenever,
   'trigger.connives': whenever,
   'trigger.evolves': whenever,

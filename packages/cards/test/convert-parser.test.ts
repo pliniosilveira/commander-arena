@@ -669,6 +669,7 @@ describe('unmatched abilities', () => {
       'trigger.mutates-self',
       'trigger.final-chapter-resolves',
       'trigger.explores',
+      'trigger.proliferate',
       'trigger.fights',
       'trigger.connives',
       'trigger.evolves',

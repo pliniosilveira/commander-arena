@@ -119,7 +119,8 @@ describe('the choice', () => {
     expect(actions.length).toBe(2 + 3 + 1);
   });
 
-  test('nothing has a counter: nobody is asked and nothing happens', () => {
+  // "Whenever you proliferate" triggers even when nothing was chosen, so the event is still emitted.
+  test('nothing has a counter: nobody is asked and no counter is added', () => {
     const g = scenario()
       .seat(0)
       .library(...LIBRARY)
@@ -130,7 +131,8 @@ describe('the choice', () => {
       .build();
     g.act(0).cast(SPREAD, { pay: true });
     g.passAll();
-    g.expect.noEvent({ kind: 'proliferated' });
+    g.expect.noEvent({ kind: 'counterAdded' });
+    expect(g.events.filter((e) => e.kind === 'proliferated')).toHaveLength(1);
     expect(g.state.pending?.kind).toBe('priority');
   });
 

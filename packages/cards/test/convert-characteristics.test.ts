@@ -91,19 +91,10 @@ describe('mana cost conversion', () => {
     expect(convertManaCost('2W').problems.length).toBeGreaterThan(0);
   });
 
-  test('hybrid Phyrexian symbols are valid symbols the cost parser cannot represent yet', () => {
+  test('hybrid Phyrexian symbols are represented (CR 107.4f)', () => {
     const converted = convertManaCost('{1}{G/W/P}');
     expect(converted.symbols).toEqual(['1', 'G/W/P']);
-    expect(converted.problems).toHaveLength(1);
-    const card = importCard(
-      syntheticCard({
-        name: 'SYNTHETIC Phyrexian',
-        manaCost: '{1}{G/W/P}',
-        power: '1',
-        toughness: '1',
-      }),
-    );
-    expect(card.support.status).toBe('unsupported');
+    expect(converted.problems).toEqual([]);
   });
 });
 

@@ -10,7 +10,7 @@ import { makeNoun } from './subjects';
 const NOT_IN_WORD = '(?![\\p{L}\\p{N}])';
 
 /** The player of a trigger as the noun the lowering reads: `you`, any player (`eachPlayer`) or an opponent (`eachOpponent`), with the span of the words. */
-function actorNoun(rule: string, words: string, start: number): IrNoun {
+export function actorNoun(rule: string, words: string, start: number): IrNoun {
   const span: Span = { start, end: start + words.length };
   const lower = words.toLowerCase();
   const det = lower === 'you' ? 'you' : lower === 'a player' ? 'eachPlayer' : 'eachOpponent';
