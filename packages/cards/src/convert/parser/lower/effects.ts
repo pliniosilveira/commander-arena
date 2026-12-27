@@ -158,6 +158,7 @@ import { COUNTER_INTELLIGENCE_G3_LOWERINGS } from './counter-intelligence-g3';
 import { COUNTER_KIND_CHOICE_LOWERINGS } from './counter-kind-choice';
 import { COUNTER_KINDS_LOWERINGS } from './counter-kinds';
 import { counterYourChoiceLowerings } from './counter-your-choice';
+import { COUNTERED_SOURCE_LOWERINGS } from './countered-source';
 import { CREATURES_SHARE_KEYWORDS } from './creatures-share-keywords';
 import { CYBERMAN_LOWERINGS } from './cyberman';
 import { DACK_LOWERINGS } from './dack';
@@ -5940,6 +5941,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...OPPONENT_REVEALS_PUT_LOWERINGS,
   ...LANDING_PARTY_LOWERINGS,
   ...RETURN_THAT_MANY_LOWERINGS,
+  ...COUNTERED_SOURCE_LOWERINGS,
   ...EXILE_OWNER_CAST_LOWERINGS,
   ...SHELL_GAME_LOWERINGS,
   ...REVEAL_UNTIL_SHUFFLE_LOWERINGS,

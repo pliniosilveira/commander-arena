@@ -150,6 +150,7 @@ import { COUNTER_KIND_CHOICE_EFFECT_RULES } from './counter-kind-choice';
 import { COUNTER_KINDS_EFFECT_RULES } from './counter-kinds';
 import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
 import { COUNTER_YOUR_CHOICE_EFFECT_RULES } from './counter-your-choice';
+import { EFFECT_COUNTERED_SOURCE_LOSES_ABILITIES } from './countered-source';
 import { COUNTER_RULES } from './counters';
 import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
 import { EFFECT_ADD_COUNTERS_GROUPS_OTHER_AND_SELF } from './counters-two-groups';
@@ -2884,6 +2885,7 @@ export const EFFECT_RULES = [
   ...PLANESWALKER_PARTY_EFFECT_RULES,
   EFFECT_FLICKER_END_STEP_CREATURE_COUNTER,
   EFFECT_RETURN_THAT_MANY_SACRIFICED,
+  EFFECT_COUNTERED_SOURCE_LOSES_ABILITIES,
   ...THEN_MAY_RETURN_EFFECT_RULES,
   ...PARTY_TIME_LIBRARY_EFFECT_RULES,
   ...DURNAN_EFFECT_RULES,
