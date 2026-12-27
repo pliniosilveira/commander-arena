@@ -301,3 +301,101 @@ describe('Case of the Locked Hothouse', () => {
     }
   });
 });
+
+describe('Ulamog, the Defiler', () => {
+  const ULAMOG = real('Ulamog, the Defiler');
+  const GIANT = synthetic({
+    name: 'SYNTHETIC Colossus',
+    manaCost: '{7}',
+    typeLine: 'Creature — Golem',
+    oracleText: '',
+    power: '7',
+    toughness: '7',
+  });
+  const FORESTS = Array.from({ length: 10 }, () => 'Forest');
+
+  test('half the library exiled, counters from the greatest mana value in exile, annihilator X', () => {
+    const g = table([ULAMOG, GIANT, BEAR], (b) =>
+      b
+        .seat(0)
+        .battlefield(...FORESTS)
+        .hand(ULAMOG.name)
+        .seat(1)
+        .library(GIANT.name, 'Plains')
+        .seat(2)
+        .battlefield(
+          'Forest',
+          'Forest',
+          'Forest',
+          'Forest',
+          'Forest',
+          'Forest',
+          'Forest',
+          BEAR.name,
+        ),
+    );
+    g.act(0).cast(ULAMOG.name);
+    g.act(0).payAuto();
+    g.act(0).chooseTargets({ player: 1 });
+    settle(g);
+    // 22 cards, half rounded up, the top ones.
+    expect(seatOf(g, 1).library.length).toBe(11);
+    g.expect.zone(GIANT.name, 'exile');
+    g.expect.pt(ULAMOG.name, 14, 14);
+    expect(g.state.objects[g.state.battlefield.at(-1) ?? '']?.counters['+1/+1']).toBe(7);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('it enters from exile and counts itself; annihilator X takes that many permanents from the defender', () => {
+    const g = table([ULAMOG, BEAR], (b) =>
+      b
+        .seat(0)
+        .battlefield(ULAMOG.name, { counters: { '+1/+1': 2 } })
+        .seat(2)
+        .battlefield('Forest', 'Forest', 'Forest', BEAR.name),
+    );
+    g.act(0).pass();
+    for (let i = 0; i < 20 && g.state.pending?.kind !== 'declareAttackers'; i += 1) {
+      const d = g.state.pending;
+      if (d?.kind !== 'priority') break;
+      g.act(d.seat).pass();
+    }
+    g.act(0).attack(ULAMOG.name, { player: 2 });
+    for (let i = 0; i < 10; i += 1) {
+      const d = g.state.pending;
+      if (d?.kind === 'priority' && g.state.stack.length > 0) g.passAll();
+      else break;
+    }
+    expect(g.state.pending).toMatchObject({ kind: 'choosePermanent', seat: 2, min: 2, max: 2 });
+    g.act(2).choosePermanents('Forest[0]', BEAR.name);
+    g.expect.zone(BEAR.name, 'graveyard');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('a card exiled face down has no mana value', () => {
+    const HIDE = synthetic({
+      name: 'SYNTHETIC Hide',
+      manaCost: '{G}',
+      typeLine: 'Sorcery',
+      oracleText: "Exile the top two cards of target opponent's library face down.",
+    });
+    const g = table([ULAMOG, GIANT, HIDE], (b) =>
+      b
+        .seat(0)
+        .battlefield(...FORESTS, 'Forest')
+        .hand(HIDE.name, ULAMOG.name)
+        .seat(1)
+        .library(GIANT.name),
+    );
+    g.act(0).cast(HIDE.name, { targets: [{ player: 1 }] });
+    settle(g);
+    g.expect.zone(GIANT.name, 'exile');
+    g.act(0).cast(ULAMOG.name);
+    g.act(0).payAuto();
+    g.act(0).chooseTargets({ player: 2 });
+    settle(g);
+    // Seat 2 exiled Plains only (mana value 0) and the Colossus is face down.
+    g.expect.pt(ULAMOG.name, 7, 7);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});

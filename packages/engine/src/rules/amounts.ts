@@ -301,6 +301,8 @@ function aggregateOf(
     if (id === ctx.excluded) continue;
     const obj = state.objects[id];
     if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
+    // CR 406.3 (Ulamog, the Defiler): a card exiled face down has no characteristics, so no mana value or any other stat.
+    if (obj.exiledFaceDown === true) continue;
     const value = statOf(state, id, amount.stat, amount.counter);
     if (value === null) continue;
     best = Math.max(best, value);
