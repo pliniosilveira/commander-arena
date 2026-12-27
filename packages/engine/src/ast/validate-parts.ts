@@ -15663,8 +15663,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             "the chosen cards are split between the battlefield and the hand with take.to 'battlefield', a min of 1 and the rest in the graveyard",
           );
         }
+        // Ojer Kaslem (CR 608.2d): "a creature card and/or a land card from among them onto the battlefield", of a reveal whose rest goes to the bottom in a random order.
+        const ontoRevealed =
+          e.take.to === 'battlefield' && e.revealAll === true && e.rest === 'bottomRandom';
         if (
-          (e.take.to !== undefined && e.take.to !== 'hand' && !split) ||
+          (e.take.to !== undefined && e.take.to !== 'hand' && !split && !ontoRevealed) ||
           (e.take.min !== undefined && !split) ||
           e.take.hidden !== undefined ||
           e.take.all !== undefined ||
@@ -15677,7 +15680,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(
             out,
             `${path}.take`,
-            'a take of one card for each kind goes into the hand, with an empty filter and no min, hidden, all, tapped, totalManaValue, manaValueAtMost or elseAnyToHand',
+            'a take of one card for each kind goes into the hand (or onto the battlefield from a reveal), with an empty filter and no min, hidden, all, tapped, totalManaValue, manaValueAtMost or elseAnyToHand',
           );
         }
       }

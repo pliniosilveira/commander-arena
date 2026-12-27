@@ -1843,6 +1843,9 @@ const PUT_UP_TO_TOTAL_SACRIFICED =
  */
 const PUT_ALL_OR_ANY_FROM_AMONG_BOTTOM =
   /^put (?:all|any number of) [^.]* cards(?: with mana value \d+ or less)? from among them (?:into your hand|onto the battlefield) and the rest on the bottom of your library in a random order\.$/i;
+/** Ojer Kaslem: the middle sentence of a reveal of "that many", one card of each of two kinds (`effect.reveal-that-many-put-one-of-each`). */
+const PUT_ONE_OF_EACH_FROM_AMONG =
+  /^you may put an? [a-z]+ card and\/or an? [a-z]+ card from among them onto the battlefield\.$/i;
 const PUT_ALL_FROM_AMONG =
   /^put all [^.]* cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order\.$/i;
 /**
@@ -3844,6 +3847,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, PAY_REFLEXIVE_AND_COPY_THEM) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, SEPARATES_INTO_PILES) && said(b, PUT_ALL_FROM_CHOSEN_PILE)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_FROM_AMONG)) ||
+        (said(a, REVEAL_THAT_MANY) && said(b, PUT_ALL_OR_ANY_FROM_AMONG_BOTTOM)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_UP_TO_TOTAL_SACRIFICED)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_OR_ANY_FROM_AMONG_BOTTOM)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||
@@ -3889,6 +3893,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           said(b, CAST_FROM_AMONG_FREE) ||
           said(b, CAST_FROM_AMONG_WITH_LIMIT_FREE))) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_FROM_AMONG_REVEALED)) ||
+        (said(a, REVEAL_THAT_MANY) && said(b, PUT_ONE_OF_EACH_FROM_AMONG)) ||
         // Hatchery Spider (CR 701.20a, 107.3c): "You may put a green permanent card with mana value X or less from among them onto the battlefield." after the reveal of X cards.
         (said(a, REVEAL_TOP_X_WHERE) &&
           (said(b, CAST_FROM_AMONG_REVEALED) || said(b, PUT_FROM_AMONG_ONTO)))) &&

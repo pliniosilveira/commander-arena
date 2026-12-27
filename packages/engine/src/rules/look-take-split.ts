@@ -19,8 +19,18 @@ export function kindPrompt(ins: LookTake, looked: number): string {
   const filter = ins.kinds?.[at];
   const keywords = filter?.keywords ?? [];
   const what =
-    keywords.length > 0 ? `a card with ${keywords.join(' and ')}` : 'a card that matches';
+    keywords.length > 0
+      ? `a card with ${keywords.join(' and ')}`
+      : (filter?.types?.length ?? 0) > 0
+        ? `a ${filter?.types?.join(' ')} card`
+        : 'a card that matches';
   const must = (ins.min ?? 0) > 0;
+  // CR 608.2d (Ojer Kaslem): "a creature card and/or a land card": every card chosen goes onto the battlefield.
+  if (ins.otherChosenToHand !== true) {
+    return `Reveal the top ${looked} card${looked === 1 ? '' : 's'} of your library. ${
+      must ? 'Choose' : 'You may choose'
+    } ${what} from among them (${at + 1} of ${ins.kinds?.length ?? 1}); the cards chosen are put onto the battlefield, the rest on the bottom of your library in a random order`;
+  }
   return `Reveal the top ${looked} card${looked === 1 ? '' : 's'} of your library. ${
     must ? 'Choose' : 'You may choose'
   } ${what} from among them (${at + 1} of ${ins.kinds?.length ?? 1}); the cards chosen are put onto the battlefield (one) and into your hand (the others), the rest into your graveyard`;

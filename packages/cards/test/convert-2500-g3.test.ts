@@ -10,17 +10,16 @@ const one = creature('SYNTHETIC One', '{G}');
 const two = creature('SYNTHETIC Two', '{1}{G}');
 const three = creature('SYNTHETIC Three', '{2}{G}');
 
+const offeredName = (g: ReturnType<ReturnType<typeof scenario>['build']>, id: string): string => {
+  const card = g.state.objects[id as `o${number}`]?.card;
+  return card == null ? id : (g.state.definitions[g.state.cards[card]?.definition ?? -1]?.name ?? id);
+};
+
 const offered = (g: ReturnType<ReturnType<typeof scenario>['build']>): string[] => {
   const d = g.state.pending;
   expect(d?.kind).toBe('chooseCards');
   if (d?.kind !== 'chooseCards') return [];
-  return (d.legal ?? [])
-    .map(
-      (id) =>
-        g.state.definitions[g.state.cards[g.state.objects[id]?.card ?? 'c0']?.definition ?? -1]
-          ?.name ?? id,
-    )
-    .sort();
+  return (d.legal ?? []).map((id) => offeredName(g, id)).sort();
 };
 
 describe('Birthing Pod', () => {
@@ -170,6 +169,73 @@ describe('Turntimber Symbiosis', () => {
     g.passAll();
     g.act(0).chooseCards(big.name);
     g.expect.pt(big.name, 1, 1);
+    g.expect.invariants();
+  });
+});
+
+const attackUntilDamage = (g: ReturnType<ReturnType<typeof scenario>['build']>, name: string) => {
+  g.advanceTo('declareAttackers');
+  g.act(0).attack(name, { player: 1 });
+  for (let i = 0; i < 30 && g.state.pending?.kind !== 'chooseCards'; i += 1) {
+    const d = g.state.pending;
+    if (d?.kind === 'declareBlockers') g.act(d.seat).noBlocks();
+    else if (d?.kind === 'priority') g.passAll();
+    else break;
+  }
+};
+
+describe("Gishath, Sun's Avatar", () => {
+  const GISHATH = real("Gishath, Sun's Avatar");
+  const dino = parsed('SYNTHETIC Dino', 'Creature — Dinosaur', '', { power: '2', toughness: '2' });
+  test('reveals as many cards as the damage and puts any number of Dinosaurs onto the battlefield', () => {
+    const g = scenario({ seats: 3 })
+      .define(GISHATH)
+      .define(dino)
+      .define(one)
+      .seat(0)
+      .library(dino.name, one.name, dino.name, 'Forest', 'Forest', 'Forest', 'Forest', dino.name)
+      .battlefield(GISHATH.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .seat(2)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    attackUntilDamage(g, GISHATH.name);
+    expect(offered(g)).toEqual(['SYNTHETIC Dino', 'SYNTHETIC Dino']);
+    const d = g.state.pending;
+    if (d?.kind === 'chooseCards') g.act(0).chooseCards(...(d.legal ?? []));
+    const dinos = Object.values(g.state.objects).filter(
+      (o) => o.zone === 'battlefield' && offeredName(g, o.id) === 'SYNTHETIC Dino',
+    );
+    expect(dinos).toHaveLength(2);
+    expect(g.state.seats[0]?.library).toHaveLength(6);
+    g.expect.invariants();
+  });
+});
+
+describe('Ojer Kaslem, Deepest Growth', () => {
+  const OJER = real('Ojer Kaslem, Deepest Growth // Temple of Cultivation');
+  test('puts at most one creature card and one land card (CR 608.2d)', () => {
+    const g = scenario({ seats: 4 })
+      .define(OJER)
+      .define(one)
+      .define(two)
+      .seat(0)
+      .library(one.name, two.name, 'Forest', 'Island', 'Forest', 'Forest', 'Forest')
+      .battlefield(OJER.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    attackUntilDamage(g, OJER.name);
+    expect(offered(g)).toEqual(['SYNTHETIC One', 'SYNTHETIC Two']);
+    g.act(0).chooseCards(two.name);
+    expect(offered(g)).toEqual(['Forest', 'Forest', 'Forest', 'Island']);
+    g.act(0).chooseCards('Island');
+    g.expect.zone(two.name, 'battlefield');
+    g.expect.zone('Island', 'battlefield');
+    g.expect.zone(one.name, 'library');
     g.expect.invariants();
   });
 });

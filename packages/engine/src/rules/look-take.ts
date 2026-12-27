@@ -233,7 +233,7 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
           }),
       reveal: to !== 'exileFaceDown' && ins.hidden !== true,
       prompt:
-        ins.kinds !== undefined && ins.otherChosenToHand === true
+        ins.kinds !== undefined && (ins.otherChosenToHand === true || to === 'battlefield')
           ? kindPrompt(ins, looked.length)
           : `${ins.revealAll === true ? 'Reveal' : 'Look at'} the top ${looked.length} card${looked.length === 1 ? '' : 's'} of ${ins.libraryOf === undefined ? 'your' : 'that player’s'} library. ${
               ins.max === 0
