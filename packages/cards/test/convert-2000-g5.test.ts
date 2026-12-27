@@ -318,3 +318,50 @@ describe('Vaultborn Tyrant', () => {
     g.expect.invariants();
   });
 });
+
+// For the Common Good: "Create X tokens that are copies of target token you control. Then tokens you control gain indestructible until your next turn. You gain 1 life for each token
+// you control." Pins: CR 107.3a, 707.2, 702.12b, 611.2c (the tokens gaining indestructible are the ones there as it resolves), CR 111.1.
+describe('For the Common Good', () => {
+  const GOOD = real('For the Common Good');
+  const enlist = parsed(
+    'SYNTHETIC Enlist',
+    'Sorcery',
+    'Create a 1/1 white Soldier creature token.',
+    {
+      manaCost: '{1}',
+    },
+  );
+  const storm = parsed('SYNTHETIC Storm', 'Sorcery', '~ deals 5 damage to each creature.', {
+    manaCost: '{1}',
+  });
+
+  test('X copies of the token, all of them indestructible, and 1 life for each token', () => {
+    const g = scenario({ seats: 3 })
+      .define(GOOD)
+      .define(enlist)
+      .define(storm)
+      .seat(0)
+      .life(20)
+      .battlefield('Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest')
+      .hand(enlist.name, GOOD.name, storm.name)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(enlist.name, { pay: true });
+    settle(g);
+    const token = getView(g.state, 0).battlefield.find((o) => o.name === 'Soldier');
+    g.act(0).cast(GOOD.name, { x: 2, pay: true, targets: [token?.id ?? ''] });
+    settle(g);
+    const soldiers = () => getView(g.state, 0).battlefield.filter((o) => o.name === 'Soldier');
+    expect(soldiers()).toHaveLength(3);
+    expect(life(g)).toBe(23);
+    g.act(0).cast(storm.name, { pay: true });
+    settle(g);
+    expect(soldiers()).toHaveLength(3);
+    g.expect.invariants();
+  });
+});

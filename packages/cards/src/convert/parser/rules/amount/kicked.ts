@@ -80,6 +80,8 @@ export const AMOUNT_TIMES_KICKED = defineRule<IrAmount>({
  */
 export const FOR_EACH_AMOUNTS = [
   'amount.for-each',
+  // For the Common Good (CR 111.1): the tokens of the controller, which `amount.for-each` does not read.
+  'amount.for-each-token',
   // Exit from Exile deck (Journey to the Lost City): the creature cards the exile before it exiled.
   'amount.for-each-creature-card-among-those-cards',
   'amount.for-each-counter',
