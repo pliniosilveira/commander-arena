@@ -82,11 +82,10 @@ describe('the codex', () => {
       Object.entries(sections).map(([id, items]) => [id, items.map((i) => i.name)]),
     );
     expect(shown).toEqual({
-      people: [],
+      people: ['Synthetic Boar'],
       places: ['Synthetic Tower'],
       spells: ['Hurl Away', 'Synthetic Blast'],
       items: ['Synthetic Lantern'],
-      creatures: ['Synthetic Boar'],
       other: [],
     });
     expect(count).toBe(5);
@@ -100,19 +99,27 @@ describe('the codex', () => {
       attitude: 'wary' as const,
       note: 'SECRET NOTE',
     };
-    const mentions = [names('Mira', 'Mira, Synthetic Captain')];
-    let state = after(start(), 1, { narration: 'Mira waits.', characters: [mira], mentions });
+    const mentions = [names('Mira', 'Mira, Synthetic Captain'), names('Synthetic Boar')];
+    let state = after(start(), 1, {
+      narration: 'Mira waits by a Synthetic Boar.',
+      characters: [mira],
+      mentions,
+    });
     expect(codexView(state, CARDS, 1).sections.people).toMatchObject([
       { name: 'Mira', attitude: 'wary', was: null, fresh: true },
+      { name: 'Synthetic Boar', attitude: null },
     ]);
     state = after(state, 2, { characters: [{ ...mira, attitude: 'ally' }] });
     const view = codexView(state, CARDS, 2);
-    expect(view.sections.people).toMatchObject([{ attitude: 'ally', was: 'wary', fresh: false }]);
+    expect(view.sections.people).toMatchObject([
+      { attitude: 'ally', was: 'wary', fresh: false },
+      { name: 'Synthetic Boar' },
+    ]);
     const out = renderToStaticMarkup(<Codex view={view} open onClose={() => {}} />);
     expect(out).toContain('(was wary)');
     expect(out).toContain('crop:Mira, Synthetic Captain');
     expect(out).not.toContain('SECRET NOTE');
-    expect(codexView(state, CARDS, 3).sections.people).toMatchObject([{ was: null }]);
+    expect(codexView(state, CARDS, 3).sections.people[0]).toMatchObject({ was: null });
   });
 
   test('people saved before the codex stay hidden until a scene names them again', () => {
