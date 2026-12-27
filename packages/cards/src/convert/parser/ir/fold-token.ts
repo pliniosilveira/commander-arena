@@ -11,6 +11,14 @@ export function foldTokenAbilities(sentences: readonly IrSentence[]): readonly I
   const out: IrSentence[] = [];
   for (const sentence of sentences) {
     const [clause, ...more] = sentence.clauses;
+    // Malcolm (CR 608.2c): "Draw a card, then discard a card. ... you may cast the discarded card": the discard before it must keep the card it discarded.
+    if (clause?.verb === 'castDiscarded' && markDiscard(out, clause)) {
+      out.push({
+        ...sentence,
+        clauses: [{ ...clause, args: { ...clause.args, remembered: flagOf(clause) } }, ...more],
+      });
+      continue;
+    }
     const before = out[out.length - 1];
     const [create, ...others] = before?.clauses ?? [];
     // Phelia (CR 603.7, 110.2a): "At the beginning of the next end step, return that card to the battlefield ... If it entered under your control, ...": the second sentence
@@ -104,4 +112,27 @@ export function foldTokenAbilities(sentences: readonly IrSentence[]): readonly I
     out.push(sentence);
   }
   return out;
+}
+
+function flagOf(clause: IrClause) {
+  return { kind: 'flag' as const, value: true, span: clause.span, rule: clause.rule };
+}
+
+/** Marks the discard of the nearest sentence before that discards, when there is exactly one such instruction in it. */
+function markDiscard(out: IrSentence[], clause: IrClause): boolean {
+  for (let i = out.length - 1; i >= 0; i -= 1) {
+    const found = out[i]?.clauses.filter((c) => c.verb === 'discard') ?? [];
+    const sentence = out[i];
+    const [only] = found;
+    if (sentence === undefined || only === undefined) continue;
+    if (found.length !== 1) return false;
+    out[i] = {
+      ...sentence,
+      clauses: sentence.clauses.map((c) =>
+        c === only ? { ...c, args: { ...c.args, remember: flagOf(clause) } } : c,
+      ),
+    };
+    return true;
+  }
+  return false;
 }

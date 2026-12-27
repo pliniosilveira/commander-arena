@@ -54,6 +54,7 @@ import { ARVINOX_EFFECT_RULES } from './arvinox';
 import { ASSIMILATE_EFFECT_RULES } from './assimilate';
 import { ATTACH_RULES } from './attach';
 import { ATTACH_ANY_NUMBER_RULES } from './attach-any-number';
+import { CAST_DISCARDED_RULES } from './cast-discarded';
 import { ATTACHED_CARDS_RULES } from './attached-cards';
 import { AURA_GRAVEYARD_EFFECT_RULES } from './aura-graveyard';
 import { AURA_PER_TOKEN_EFFECT_RULES } from './aura-per-token';
@@ -3362,6 +3363,7 @@ export const EFFECT_RULES = [
   ...ATTACH_RULES,
   // Heavenly Blademaster, Bruna, Light of Alabaster: "any number of" Auras and Equipment attached to the permanent with the ability (before effect.attach reads less of the line).
   ...ATTACH_ANY_NUMBER_RULES,
+  ...CAST_DISCARDED_RULES,
   // Estrid, the Masked: "then do the same for Aura cards".
   EFFECT_DO_THE_SAME_FOR,
   // Cass, Hand of Vengeance: the Auras and Equipment that were attached to a permanent that died.

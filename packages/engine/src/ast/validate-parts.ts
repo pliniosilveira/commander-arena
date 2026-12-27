@@ -8235,6 +8235,8 @@ function movesObjects(e: Effect): boolean {
     e?.kind === 'createCopies' ||
     // Wildfire Devils (CR 701.13): the card a player exiled from their graveyard is "that card" (`copyCardAndCast` of `moved`).
     e?.kind === 'exileOwnGraveyardCard' ||
+    // Malcolm: a `discard` with `remember` names the card discarded.
+    (e?.kind === 'discard' && e.remember === true) ||
     // Arcane Artisan (CR 400.7j): the card a player exiled from their hand is "that card" (a token that's a copy of it, "if a creature card is exiled this way").
     e?.kind === 'exileOwnHandCard' ||
     e?.kind === 'populate' ||

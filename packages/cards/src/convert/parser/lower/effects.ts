@@ -470,6 +470,7 @@ import { villainousLowerings } from './villainous';
 import { VOTE_CREATURE_OR_DRAW_LOWERINGS } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
+import { CAST_DISCARDED_LOWERINGS } from './cast-discarded';
 import { VRONOS_LOWERINGS } from './vronos';
 import { WHILE_COUNTER_PT_LOWERINGS } from './while-counter-pt';
 import { WILD_RICOCHET_LOWERINGS } from './wild-ricochet';
@@ -3114,7 +3115,12 @@ function playerVerb(
         verb === 'draw'
           ? { kind: 'draw', player: player.value, count: amount.value }
           : verb === 'discard'
-            ? { kind: 'discard', player: player.value, count: amount.value }
+            ? {
+                kind: 'discard',
+                player: player.value,
+                count: amount.value,
+                ...(arg(clause, 'remember') === undefined ? {} : { remember: true as const }),
+              }
             : verb === 'mill'
               ? { kind: 'mill', player: player.value, count: amount.value }
               : verb === 'gainLife'
@@ -5507,6 +5513,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...BECOME_COPY_EXILED_LOWERINGS,
   ...OBSCURA_G2_LOWERINGS,
   ...VRONOS_LOWERINGS,
+  ...CAST_DISCARDED_LOWERINGS,
   ...DECOY_GAMBIT_LOWERINGS,
   // D-517, D-519: "Those creatures don't untap during ... next untap step", "Until your next turn, creatures ... enter tapped".
   ...HYLDA_G2_LOWERINGS,

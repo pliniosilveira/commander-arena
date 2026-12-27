@@ -7967,6 +7967,8 @@ export type Effect =
       readonly player: PlayerSelector;
       readonly count: Amount;
       readonly unless?: ObjectFilter;
+      /** Malcolm, Alluring Scoundrel (CR 608.2c, 701.9a): the cards discarded are what `moved` names afterwards ("the discarded card"). */
+      readonly remember?: true;
       /**
        * "Discard a card at random" (CR 701.9b, D-209): the cards come from the hand as the game's seeded generator picks them: nobody chooses. `count` cards,
        * or the whole hand when it holds fewer. Never with `anyNumber` or `unless`.

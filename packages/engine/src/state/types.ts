@@ -3151,6 +3151,8 @@ export type Instruction =
       readonly kind: 'discard';
       readonly seat: SeatId;
       readonly count: number;
+      /** `discard.remember`: the cards discarded become `lastMoved`. */
+      readonly remember?: true;
       /** "... unless you discard an artifact card" (`discard.unless`, D-139): one card this filter matches is an answer too. */
       readonly unless?: ObjectFilter;
       /** "Discard any number of cards" (`discard.anyNumber`, D-151): the player chooses none, some or all of the hand. */

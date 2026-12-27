@@ -7075,13 +7075,14 @@ function runEffect(
       // CR 701.9, 101.4: with several players, they choose in APNAP order, one instruction for the first that keeps the others' turns to choose, and all the chosen cards go at once
       // (Plaguecrafter's `together` is the same for every discard by several players now).
       const group = seats.length > 1 ? { later: seats.slice(1), held: [] } : undefined;
-      return done(
+      const asked = done(
         state,
         [],
         (group === undefined ? seats : seats.slice(0, 1)).map((seat) => ({
           kind: 'discard' as const,
           seat,
           count,
+          ...(effect.remember === true ? { remember: true as const } : {}),
           ...(anyNumber ? { anyNumber: true as const } : {}),
           ...(effect.cards === undefined ? {} : { cards: effect.cards }),
           ...(effect.upTo === true ? { upTo: true as const } : {}),
@@ -7093,6 +7094,7 @@ function runEffect(
           chosen: null,
         })),
       );
+      return effect.remember === true ? { ...asked, lastMoved: [] } : asked;
     }
 
     case 'gainLevel': {
