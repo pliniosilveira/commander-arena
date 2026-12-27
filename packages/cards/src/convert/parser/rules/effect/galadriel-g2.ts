@@ -116,7 +116,7 @@ export const EFFECT_PUT_UP_TO_FROM_AMONG = defineRule<Clauses>({
         map(literal('you may put up to '), () => ' into your hand'),
       )(ctx, pos);
       if (!head.ok) return head;
-      const kinds = choice(
+      const kinds = choice<{ types: string[]; subtypes: string[]; either?: readonly string[] }>(
         map(EITHER_TYPE_CARDS, (either) => ({
           types: [] as string[],
           subtypes: [] as string[],
@@ -147,7 +147,7 @@ export const EFFECT_PUT_UP_TO_FROM_AMONG = defineRule<Clauses>({
         filter: {
           ...(cards.types.length > 0 ? { types: cards.types } : {}),
           ...(cards.subtypes.length > 0 ? { subtypes: cards.subtypes } : {}),
-          ...('either' in cards
+          ...(cards.either !== undefined
             ? { anyOf: cards.either.map((t) => ({ types: [t], raw: t })) }
             : {}),
           card: true,

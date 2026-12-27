@@ -2549,8 +2549,6 @@ export type IrArg =
   | IrNameArg
   | IrQuotedAbility
   | IrDestinationList
-  // Demonic Counsel: the condition of an "instead" search that one clause carries with both searches.
-  | IrCondition
   | IrCostList
   | IrRestrictionArg
   | IrChoiceArg

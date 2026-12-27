@@ -1682,7 +1682,6 @@ describe('unmatched abilities', () => {
       'effect.repeat-each-opponent-unless',
       'effect.may-pay-if-attached-copy-else-token',
       'effect.search-instead-if-evidence-collected',
-      'effect.search-instead-if',
       'effect.search-if-kicked-battlefield',
       'effect.reveal-until-chosen-type',
       'effect.pay-or-cant-attack-planeswalkers',
