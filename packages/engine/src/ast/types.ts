@@ -5510,6 +5510,11 @@ export type Effect =
        */
       readonly afterPayment?: true;
       /**
+       * "Roll a d20. When you do, ..." (CR 603.12, 706.2): the ability is created when this resolution rolled a die, and a total mana value limit of its targets that reads `dieResult`
+       * is fixed to the result then. Only after a `rollDie` earlier in the same sequence.
+       */
+      readonly afterRoll?: true;
+      /**
        * "You may pay an amount of {E} equal to target nonland permanent's mana value. When you do, destroy that permanent." (Behemoth of Vault 0; CR 603.12, 115.1, 608.2c): the reflexive
        * ability names, as `moved`, the permanents the creating ability's targets named (the ones it still had when it resolved), fixed as the reflexive ability is created. It chooses no
        * target of its own for them: they are not targeted again. Only with `afterPayment`, in an ability that declares a target.

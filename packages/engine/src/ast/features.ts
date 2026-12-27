@@ -563,6 +563,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-511: "You may pay {1}. When you do, choose one —" (a `reflexive` effect with `modes`, and with `afterPayment` inside a `mayPay`, CR 603.12, 700.2b).
     'reflexiveModal',
     'reflexivePaid',
+    'reflexiveRoll',
     // Behemoth of Vault 0 (CR 603.12, 115.1): "you may pay an amount of {E} equal to target ...'s mana value. When you do, destroy that permanent" (`reflexive.carriesTarget`).
     'reflexiveCarriesTarget',
     // CR 118.3, 608.2c (Timothar, Baron of Bats): "You may pay {1} and exile it. If you do, ..." (`mayPay` with `exiling`).
@@ -4439,6 +4440,7 @@ export const ABILITY_FEATURES = [
   'reflexiveModal',
   /** "You may pay {1}. When you do, ..." (CR 603.12, 118.1, D-511): a `reflexive` effect with `afterPayment`, the `effect` of a `mayPay`. */
   'reflexivePaid',
+  'reflexiveRoll',
   /** "You may pay an amount of {E} equal to target nonland permanent's mana value. When you do, destroy that permanent." (CR 603.12, 115.1, Behemoth of Vault 0): a `reflexive` effect with `carriesTarget`, after a payment, naming as `moved` the target of the ability that created it. */
   'reflexiveCarriesTarget',
   /** "You may pay {1} and exile it. If you do, ..." (CR 118.3, 608.2c, 400.7, Timothar, Baron of Bats): a `mayPay` with `exiling`, offered only when the card can be exiled. */
@@ -6658,6 +6660,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   sacrificeDifferentNames: true,
   reflexiveModal: true,
   reflexivePaid: true,
+  reflexiveRoll: true,
   reflexiveCarriesTarget: true,
   mayPayExiling: true,
   payZeroPays: true,

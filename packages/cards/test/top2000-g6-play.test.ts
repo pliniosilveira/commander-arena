@@ -399,3 +399,58 @@ describe('Ulamog, the Defiler', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe('Ancient Brass Dragon', () => {
+  const DRAGON = real('Ancient Brass Dragon');
+  const HUGE = synthetic({
+    name: 'SYNTHETIC Behemoth',
+    manaCost: '{25}',
+    typeLine: 'Creature — Beast',
+    oracleText: '',
+    power: '9',
+    toughness: '9',
+  });
+
+  test('the roll limits the total mana value of creature cards taken from any graveyard', () => {
+    const g = table([DRAGON, BEAR, ELF, HUGE], (b) =>
+      b
+        .seat(0)
+        .battlefield(DRAGON.name)
+        .graveyard(HUGE.name)
+        .seat(1)
+        .graveyard(BEAR.name)
+        .seat(2)
+        .graveyard(ELF.name),
+    );
+    g.act(0).pass();
+    for (let i = 0; i < 20 && g.state.pending?.kind !== 'declareAttackers'; i += 1) {
+      const d = g.state.pending;
+      if (d?.kind !== 'priority') break;
+      g.act(d.seat).pass();
+    }
+    g.act(0).attack(DRAGON.name, { player: 1 });
+    for (let i = 0; i < 30 && g.state.pending?.kind !== 'targets'; i += 1) {
+      const d = g.state.pending;
+      if (d?.kind === 'priority') g.act(d.seat).pass();
+      else break;
+    }
+    expect(g.state.pending).toMatchObject({ kind: 'targets', seat: 0 });
+    const pending = g.state.pending;
+    const slot = pending?.kind === 'targets' ? pending.specs[0] : undefined;
+    const limit = slot?.totalManaValueAtMost ?? -1;
+    expect(limit).toBeGreaterThanOrEqual(1);
+    expect(limit).toBeLessThanOrEqual(20);
+    // Every creature card of every graveyard is a candidate, but the total has to fit the roll: the {25} creature never does.
+    expect(slot?.legal.length).toBe(3);
+    expect(() => g.act(0).chooseTargets(HUGE.name)).toThrow(/total mana value/u);
+    g.act(0).chooseTargets(...(limit >= 3 ? [BEAR.name, ELF.name] : [ELF.name]));
+    settle(g);
+    if (limit >= 3) {
+      const taken = g.state.battlefield.map((id) => g.state.objects[id]);
+      expect(taken.filter((o) => o?.owner !== 0 && o?.controller === 0).length).toBe(2);
+    }
+    g.expect.zone(HUGE.name, 'graveyard');
+    expect(life(g, 1)).toBe(33);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});

@@ -2059,8 +2059,13 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         const blocked = missingFeatures(['selector:totalManaValueAtMost']);
         if (blocked.length > 0) return failure(noun, blocked);
         if (!anyNumberTarget) return failure(noun, []);
-        if (noun.totalManaValueAtMost === 'x') {
-          // A sentence that defines X ("where X is ...") is not read here.
+        if (noun.totalManaValueAtMost === 'x' && ctx.xIs?.amount.kind === 'dieResult') {
+          // Ancient Brass Dragon (CR 706.2): "... total mana value X or less ..., where X is the result": the roll before it in the same text.
+          if (ctx.dieSides === null) return failure(noun, []);
+          ctx.xIs.used = true;
+          totalMana = { kind: 'dieResult' };
+        } else if (noun.totalManaValueAtMost === 'x') {
+          // Any other sentence that defines X ("where X is ...") is not read here.
           if (ctx.xIs !== null) return failure(noun, []);
           if (ctx.triggeredBody) {
             if (!ctx.entersX) return failure(noun, []);

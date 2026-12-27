@@ -51,6 +51,9 @@ export function runReflexive(
   } else if (effect.chosenAsTriggerPlayer === true) {
     // Strax (CR 603.12, 701.13): "When you do" after "choose a player at random": a player was chosen.
     if (res.chosenPlayer === undefined) return done(state);
+  } else if (effect.afterRoll === true) {
+    // CR 603.12, 706.2: "Roll a d20. When you do, ...": a die was rolled.
+    if (res.dieResult === undefined) return done(state);
   } else if (effect.afterPayment !== true && (res.performed ?? 0) <= 0) return done(state);
   // CR 603.4 (Earthbender Ascension): the intervening "if" of the reflexive ability decides whether it is created at all, then is read again as it resolves.
   if (
@@ -88,8 +91,15 @@ export function runReflexive(
       ]),
   );
   if ([...upToAmounts.values()].some((n) => n <= 0)) return done(state);
-  const targets = effect.targets?.map((spec) => {
-    const amount = upToAmounts.get(spec);
+  const targets = effect.targets?.map((declared) => {
+    // CR 603.12, 706.2 (Ancient Brass Dragon): "where X is the result": the limit is the result of the roll, fixed as the ability is created.
+    const spec =
+      effect.afterRoll === true &&
+      typeof declared.totalManaValueAtMost === 'object' &&
+      declared.totalManaValueAtMost.kind === 'dieResult'
+        ? { ...declared, totalManaValueAtMost: res.dieResult ?? 0 }
+        : declared;
+    const amount = upToAmounts.get(declared);
     if (amount !== undefined) {
       const { upToAmount: _amount, ...rest } = spec;
       return { ...rest, min: 0, max: amount };
