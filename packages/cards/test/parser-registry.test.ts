@@ -2070,6 +2070,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spend-mana-as-any-color': asIs,
   'static.first-equip-free': asIs,
   'static.self-differently-named-creature-abilities': asIs,
+  'static.self-opponents-creature-abilities': asIs,
   'static.opponents-cant-cast-spells': asIs,
   'static.opponents-parity-cant-block': asIs,
   'static.players-cant-cast-more-than-one-noncreature-spell': asIs,

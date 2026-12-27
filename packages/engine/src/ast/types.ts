@@ -3343,6 +3343,11 @@ export type Cost =
        * any color of this cost. Set on the copies of the abilities a `gainActivatedAbilitiesOf` with `blueAsAnyColor` gives, never written by a card.
        */
       readonly blueAsAnyColor?: true;
+      /**
+       * "You may spend mana as though it were mana of any color to activate those abilities" (Drana and Linvala, CR 609.4b): mana of any color pays any color of this cost.
+       * Set on the copies of the abilities a `grantActivatedAbilitiesOfLinkedExile` with `spendAnyColor` gives, never written by a card.
+       */
+      readonly asAnyColor?: true;
     }
   | { readonly kind: 'tap' }
   | { readonly kind: 'untap' }
@@ -17244,6 +17249,11 @@ export type StaticEffect =
        * its name as both are now are left out; a permanent with no name shares none. Only with `onBattlefield`.
        */
       readonly differentName?: true;
+      /**
+       * "You may spend mana as though it were mana of any color to activate those abilities" (Drana and Linvala, CR 609.4b): the mana costs of the copies given take mana of
+       * any color for any color; the abilities of the permanents copied are not changed. Only with `onBattlefield`.
+       */
+      readonly spendAnyColor?: true;
     }
   /**
    * "As long as a creature card with flying is in a graveyard, this creature has flying. The same is true for fear, first strike, double strike, deathtouch, haste, landwalk, lifelink,

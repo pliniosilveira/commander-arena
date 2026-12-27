@@ -602,6 +602,7 @@ function effectOf(
         ...(effect.oncePerTurnEach === true ? { oncePerTurnEach: true as const } : {}),
         ...(effect.onBattlefield === true ? { onBattlefield: true as const } : {}),
         ...(effect.differentName === true ? { differentName: true as const } : {}),
+        ...(effect.spendAnyColor === true ? { spendAnyColor: true as const } : {}),
         ...(effect.triggered === true ? { triggered: true as const } : {}),
       });
     }

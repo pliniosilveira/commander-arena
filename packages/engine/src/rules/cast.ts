@@ -2677,6 +2677,7 @@ export function answerPayment(
         activation.ability.cost.some((c) => c.kind === 'mana' && c.onlyChosenColor === true),
         activation.ability.cost.some((c) => c.kind === 'mana' && c.blueAsAnyColor === true),
         seat,
+        activation.ability.cost.some((c) => c.kind === 'mana' && c.asAnyColor === true),
       )
     : // D-351 (CR 609.4b): "mana of any type can be spent to cast that spell".
       spellSpendTarget(state, spellObject, spellObject.stack?.anyManaType === true);
@@ -2765,6 +2766,7 @@ function abilitySpend(
   onlyChosenColor = false,
   blueAsAnyColor = false,
   seat: SeatId | null = null,
+  asAnyColor = false,
 ) {
   const obj = state.objects[source];
   const x = costHasX ? ({ hasX: true } as const) : {};
@@ -2776,7 +2778,7 @@ function abilitySpend(
   const d = derive(state, obj);
   // Manascape Refractor (CR 609.4b): the permanent's own permission to spend mana as though it were mana of any color on its abilities.
   const anyColor = {
-    ...(abilitiesPayAsAnyColor(state, obj) ? ({ anyColor: true } as const) : {}),
+    ...(asAnyColor || abilitiesPayAsAnyColor(state, obj) ? ({ anyColor: true } as const) : {}),
     ...(seat === null ? {} : withAbilityAnyMana(state, seat, obj)),
   };
   return {

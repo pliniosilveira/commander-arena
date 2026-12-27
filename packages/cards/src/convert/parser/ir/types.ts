@@ -3711,6 +3711,8 @@ export type IrStaticEffect =
       readonly onBattlefield?: true;
       /** Marvin: "... that don't have the same name as ~" (CR 201.2). */
       readonly differentName?: true;
+      /** Drana and Linvala: "You may spend mana as though it were mana of any color to activate those abilities" (CR 609.4b). */
+      readonly spendAnyColor?: true;
     }
   /**
    * "As long as a creature card with flying is in a graveyard, ~ has flying. The same is true for fear, ..." (Cairn Wanderer) and "If a creature card with flying was exiled with ~'s delve

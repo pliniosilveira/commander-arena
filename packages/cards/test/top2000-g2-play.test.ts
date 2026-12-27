@@ -1,7 +1,7 @@
 // The last cards of the top 2,000, group 2: their REAL Oracle texts (the golden corpus) go through the grammar with no override and are played through applyAction.
 import { readFileSync } from 'node:fs';
 import type { CardDefinition, SeatId } from '@commander-arena/engine';
-import { checkInvariants, validateCard } from '@commander-arena/engine';
+import { checkInvariants, getLegalActions, validateCard } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
@@ -673,5 +673,52 @@ describe('Ojer Axonil, Deepest Might', () => {
     g.act(0).activate('Temple of Power', { ability: 1, pay: true });
     settle(g);
     g.expect.zone(ojerName, 'battlefield');
+  });
+});
+
+/** The indexes of the activated abilities of the named permanent that seat 0 is offered now. */
+function offered(g: ScenarioGame, name: string): number[] {
+  const id = g.id(name);
+  const indexes = getLegalActions(g.state, 0).flatMap((a) => {
+    if (a.kind === 'activate') return a.object === id ? [a.abilityIndex] : [];
+    return a.kind === 'activateAbility' && a.source === id ? [a.abilityIndex] : [];
+  });
+  return [...new Set(indexes)];
+}
+
+describe('Drana and Linvala', () => {
+  const DRANA = real('Drana and Linvala');
+  const FIREBREATHER = creature(
+    'SYNTHETIC Firebreather',
+    'Creature — Dragon',
+    '1',
+    '1',
+    '{R}: SYNTHETIC Firebreather gets +1/+0 until end of turn.',
+  );
+  const ELF = creature('SYNTHETIC Elf', 'Creature — Elf', '1', '1', '{T}: Add {G}.');
+  const OWN = creature('SYNTHETIC Own', 'Creature — Wizard', '1', '1', '{T}: Draw a card.');
+
+  test("has the activated abilities of the opponents' creatures, paid with any color", () => {
+    const g = table([DRANA, FIREBREATHER, ELF, OWN], (b) =>
+      b
+        .seat(0)
+        .battlefield(DRANA.name, 'Plains', OWN.name)
+        .seat(1)
+        .battlefield(FIREBREATHER.name, 'Mountain')
+        .seat(2)
+        .battlefield(ELF.name),
+    );
+    // The abilities of the two opponents' creatures and none of its controller's own creature.
+    const before = offered(g, DRANA.name);
+    expect(before).toHaveLength(2);
+    const [pump] = [...before].sort((x, y) => x - y);
+    g.act(0).activate(DRANA.name, { ability: pump ?? 0, pay: true });
+    settle(g);
+    g.expect.pt(DRANA.name, 4, 4);
+    g.act(0).tapForMana(DRANA.name);
+    expect(seatOf(g, 0).manaPool).toHaveLength(1);
+    g.act(0).pass();
+    expect(() => g.act(1).activate(FIREBREATHER.name, { ability: 0, pay: true })).toThrow();
+    expect(checkInvariants(g.state)).toEqual([]);
   });
 });

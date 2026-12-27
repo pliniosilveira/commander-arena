@@ -6252,6 +6252,13 @@ export function checkCost(
       if (cost.onlyChosenColor !== undefined && cost.onlyChosenColor !== true) {
         issue(out, `${path}.onlyChosenColor`, 'onlyChosenColor must be true when present');
       }
+      if (cost.asAnyColor !== undefined) {
+        issue(
+          out,
+          `${path}.asAnyColor`,
+          'asAnyColor is given by a static ability to the abilities it grants, a card does not write it',
+        );
+      }
       if (cost.blueAsAnyColor !== undefined) {
         issue(
           out,

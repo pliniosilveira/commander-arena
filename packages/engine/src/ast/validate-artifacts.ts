@@ -371,6 +371,14 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           'allGraveyards names the cards of every graveyard, not those of yourGraveyard or withCounter',
         );
       }
+      // Drana and Linvala (CR 609.4b): the permission is for the copies of abilities read from the battlefield.
+      if (s.spendAnyColor !== undefined && (s.spendAnyColor !== true || s.onBattlefield !== true)) {
+        issue(
+          out,
+          `${path}.spendAnyColor`,
+          'spendAnyColor is true, for the abilities onBattlefield gives',
+        );
+      }
       // Marvin (CR 201.2): another name, among the permanents on the battlefield.
       if (s.differentName !== undefined && (s.differentName !== true || s.onBattlefield !== true)) {
         issue(

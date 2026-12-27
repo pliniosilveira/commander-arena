@@ -3326,6 +3326,7 @@ describe('unmatched abilities', () => {
       'static.self-owned-counter-exile-abilities',
       'static.self-battlefield-abilities',
       'static.self-differently-named-creature-abilities',
+      'static.self-opponents-creature-abilities',
       'static.self-abilities-any-color',
       'static.pay-life-for-colored-mana',
       'static.keywords-of-graveyard-cards',

@@ -596,6 +596,14 @@ function onceEachTurn(
   return { ...rest, oncePerTurn: true, instance: card };
 }
 
+/** CR 609.4b (Drana and Linvala): a copy of the ability whose mana costs take mana of any color for any color. */
+function payableWithAnyColor(ability: Extract<Ability, { kind: 'activated' | 'mana' }>): Ability {
+  const cost = ability.cost.map((c) =>
+    c.kind === 'mana' ? { ...c, asAnyColor: true as const } : c,
+  );
+  return { ...ability, cost };
+}
+
 function isModifier(a: Ability): a is Extract<Ability, { kind: 'static' }> & { static: Modifier } {
   return (
     a.kind === 'static' &&
@@ -2098,7 +2106,10 @@ export function staticEffectsOn(
           }
           for (const ability of base.abilitiesOf?.(permanent) ?? []) {
             if (ability.kind === 'activated' || ability.kind === 'mana') {
-              grants.push({ ability, timestamp: source.object.timestamp });
+              grants.push({
+                ability: mod.spendAnyColor === true ? payableWithAnyColor(ability) : ability,
+                timestamp: source.object.timestamp,
+              });
             }
           }
         }
