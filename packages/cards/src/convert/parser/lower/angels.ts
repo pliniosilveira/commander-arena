@@ -524,6 +524,7 @@ export function lowerAngelStatic(
             kind: 'instantSpeedLoyalty',
             planeswalkers: {
               types: ['planeswalker'],
+              ...(effect.self === true ? { isSource: true as const } : {}),
               ...(effect.subtype === undefined ? {} : { subtypes: [effect.subtype] }),
               controller: 'you',
             },

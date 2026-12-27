@@ -11,7 +11,7 @@ const COUNTER_NAME = /[+-]\d+\/[+-]\d+|[a-z]+/i;
 /**
  * `effect.distribute-counters`: "Distribute X +1/+1 counters among any number of target creatures you control" (CR 601.2d: the caster divides the counters among the targets as the
  * spell is cast, each target getting at least 1; CR 122.6: counters put on an object). The count is a number or the X the spell announces (CR 107.3a); the targets are "any number of
- * target ..." (no fewest, at most as many as the counters). Not read: "up to" targets, "target creature" (one target), a missing "among", the singular "counter", "that many",
+ * target ..." (no fewest, at most as many as the counters), "up to two/three target" creatures (a number of counters only). Not read: "up to" with X, "target creature" (one target), a missing "among", the singular "counter", "that many",
  * "divided as you choose", counters put on each of the targets, or anything after the sentence.
  */
 export const EFFECT_DISTRIBUTE_COUNTERS = defineRule<Clauses>({
@@ -30,6 +30,8 @@ export const EFFECT_DISTRIBUTE_COUNTERS = defineRule<Clauses>({
     'distribute 4 -1/-1 counters among any number of target creatures you don’t control',
     // Abzan Charm (CR 601.2d, 115.1): one or two targets, each getting at least 1.
     'distribute two +1/+1 counters among one or two target creatures',
+    // Ajani, Sleeper Agent (CR 601.2d): none to three targets, each chosen one getting at least 1.
+    'distribute three +1/+1 counters among up to three target creatures',
     // Biogenic Upgrade (CR 601.2d, 701.10): one to three targets, then each of those creatures doubles its counters of the kind.
     'distribute three +1/+1 counters among one, two, or three target creatures, then double the number of +1/+1 counters on each of those creatures',
   ],
@@ -41,6 +43,7 @@ export const EFFECT_DISTRIBUTE_COUNTERS = defineRule<Clauses>({
     'distribute two +1/+1 counters among one or three target creatures',
     'distribute two +1/+1 counters among one or two target creature',
     'distribute X +1/+1 counters among up to three target creatures you control',
+    'distribute three +1/+1 counters among up to four target creatures',
     'distribute X +1/+1 counter among any number of target creatures you control',
     'distribute X +1/+1 counters among any number of creatures you control',
     'distribute X +1/+1 counters any number of target creatures you control',
@@ -51,50 +54,54 @@ export const EFFECT_DISTRIBUTE_COUNTERS = defineRule<Clauses>({
   ],
   parse: single(
     'effect.distribute-counters',
-    sequence(
-      literal('distribute '),
-      family<IrAmount>('amount', { only: ['amount.number', 'amount.x'] }),
-      literal(' '),
-      map(
-        spanned(pattern(COUNTER_NAME)),
-        ({ value, span }): IrCounterSpec => ({
-          kind: 'counterSpec',
-          name: value[0].toLowerCase(),
-          span,
-          rule: 'effect.distribute-counters',
-        }),
-      ),
-      literal(' counters among '),
-      choice(
-        family<IrNoun>('noun', { only: ['noun.any-number-targets'] }),
-        // "one or two target creatures": at least one target, at most two (the noun's `minTargets` and count).
-        satisfy(
-          family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
-          (n) =>
-            n.minTargets === 1 &&
-            n.count?.kind === 'number' &&
-            (n.count.value === 2 || n.count.value === 3),
-        ),
-      ),
-      optional(
+    satisfy(
+      sequence(
+        literal('distribute '),
+        family<IrAmount>('amount', { only: ['amount.number', 'amount.x'] }),
+        literal(' '),
         map(
-          sequence(
-            literal(', then double the number of '),
-            map(
-              spanned(pattern(COUNTER_NAME)),
-              ({ value, span }): IrCounterSpec => ({
-                kind: 'counterSpec',
-                name: value[0].toLowerCase(),
-                span,
-                rule: 'effect.distribute-counters',
-              }),
-            ),
-            literal(' counters on each of those creatures'),
-          ),
-          ([, doubled]) => doubled,
+          spanned(pattern(COUNTER_NAME)),
+          ({ value, span }): IrCounterSpec => ({
+            kind: 'counterSpec',
+            name: value[0].toLowerCase(),
+            span,
+            rule: 'effect.distribute-counters',
+          }),
         ),
-        null,
+        literal(' counters among '),
+        choice(
+          family<IrNoun>('noun', { only: ['noun.any-number-targets'] }),
+          // "one or two target creatures": at least one target, at most two (the noun's `minTargets` and count).
+          satisfy(
+            family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+            (n) =>
+              (n.minTargets === 1 || n.upTo === true) &&
+              n.count?.kind === 'number' &&
+              (n.count.value === 2 || n.count.value === 3),
+          ),
+        ),
+        optional(
+          map(
+            sequence(
+              literal(', then double the number of '),
+              map(
+                spanned(pattern(COUNTER_NAME)),
+                ({ value, span }): IrCounterSpec => ({
+                  kind: 'counterSpec',
+                  name: value[0].toLowerCase(),
+                  span,
+                  rule: 'effect.distribute-counters',
+                }),
+              ),
+              literal(' counters on each of those creatures'),
+            ),
+            ([, doubled]) => doubled,
+          ),
+          null,
+        ),
       ),
+      // "up to N" targets is read with a number to divide only, not with X.
+      ([, count, , , , to]) => count.kind === 'number' || to.upTo !== true,
     ),
     ([, count, , counter, , to, doubled]) => ({
       verb: 'distributeCounters',

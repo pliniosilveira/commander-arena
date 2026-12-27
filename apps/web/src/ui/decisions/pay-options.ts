@@ -105,8 +105,8 @@ function colorsOfSymbol(symbol: string): readonly string[] {
   if (hybrid !== null) return [hybrid[1] ?? '', hybrid[2] ?? ''];
   const half = /^(?:2|C)\/([WUBRG])$/.exec(symbol);
   if (half !== null) return [half[1] ?? ''];
-  const phyrexian = /^([WUBRG])\/P$/.exec(symbol);
-  if (phyrexian !== null) return [phyrexian[1] ?? ''];
+  const phyrexian = /^([WUBRG])(?:\/([WUBRG]))?\/P$/.exec(symbol);
+  if (phyrexian !== null) return phyrexian.slice(1).filter((c) => c !== undefined);
   return LETTERS.includes(symbol) ? [symbol] : [];
 }
 

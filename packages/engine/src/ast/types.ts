@@ -11281,6 +11281,11 @@ export type Trigger =
    */
   | { readonly kind: 'crimeCommitted'; readonly who: 'you' | 'opponent' | 'any' }
   /**
+   * "Whenever you proliferate" (CR 701.34a, 603.2): once each time the player `who` names (relative to the controller of this ability) proliferates, whatever they chose,
+   * nothing included (the rulings of Ezuri, Stalker of Spheres); a proliferate doubled by a replacement effect is two. No `triggerSubject`; `triggerPlayer` is the player.
+   */
+  | { readonly kind: 'proliferates'; readonly who: 'you' | 'opponent' | 'any' }
+  /**
    * "Whenever you create a token" (CR 111.2, 111.1, 603.2, D-465): once for each token the player `who` names (relative to the controller of this
    * ability) creates, as it enters the battlefield (a token a player creates is theirs even if control of it changes later, CR 111.2). A copy of a
    * permanent spell that becomes a permanent is a token that nobody created (CR 707.10f) and is not counted. `triggerSubject` is the token,

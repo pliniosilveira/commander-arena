@@ -3237,7 +3237,19 @@ const EXTRA_TURN: Lowering<IrClause, Effects> = {
     if (who?.kind !== 'noun') return failure(clause);
     const player = playerSelectorOf(who, ctx);
     if (!player.ok) return player;
-    return { ok: true, value: [{ kind: 'extraTurn', player: player.value }], rule: clause.rule };
+    const count = arg(clause, 'count');
+    if (count !== undefined && count.kind !== 'number') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'extraTurn',
+          player: player.value,
+          ...(count === undefined ? {} : { count: count.value }),
+        },
+      ],
+      rule: clause.rule,
+    };
   },
 };
 

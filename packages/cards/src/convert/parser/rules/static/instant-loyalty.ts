@@ -24,6 +24,7 @@ export const STATIC_ACTIVATE_LOYALTY_AT_INSTANT_SPEED = defineRule<IrStatic>({
   examples: [
     "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant.",
     'You may activate loyalty abilities of Jace planeswalkers you control on any player’s turn any time you could cast an instant.',
+    "You may activate loyalty abilities of ~ on any player's turn any time you could cast an instant.",
   ],
   rejects: [
     "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant",
@@ -35,10 +36,12 @@ export const STATIC_ACTIVATE_LOYALTY_AT_INSTANT_SPEED = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      /you may activate loyalty abilities of (?:(\p{Lu}[\p{L}'-]*) )?planeswalkers you control on any player['’]s turn any time you could cast an instant\.(?!\s*\S)/iu,
+      /you may activate loyalty abilities of (?:(~)|(?:(\p{Lu}[\p{L}'-]*) )?planeswalkers you control) on any player['’]s turn any time you could cast an instant\.(?!\s*\S)/iu,
     )(ctx, pos);
     if (!r.ok) return r;
-    const subtype = r.value[1];
+    // "loyalty abilities of ~" (Teferi, Master of Time): the planeswalker with the ability alone.
+    const self = r.value[1] !== undefined;
+    const subtype = r.value[2];
     if (subtype !== undefined && !PLANESWALKER_TYPES.includes(subtype)) return fail(ctx, pos);
     return {
       ok: true,
@@ -48,6 +51,7 @@ export const STATIC_ACTIVATE_LOYALTY_AT_INSTANT_SPEED = defineRule<IrStatic>({
         [
           {
             kind: 'instantSpeedLoyalty',
+            ...(self ? { self } : {}),
             ...(subtype === undefined ? {} : { subtype }),
           },
         ],

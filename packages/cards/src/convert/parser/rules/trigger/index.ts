@@ -114,6 +114,7 @@ import { PLAYER_DEALT_DAMAGE_TRIGGER_RULES } from './player-dealt-damage';
 import { PLURAL_SELF_TAP_TRIGGER_RULES } from './plural-self-tap';
 import { POWER_HUNGRY_TRIGGER_RULES } from './power-hungry';
 import { PRISMARI_G1_TRIGGER_RULES } from './prismari-g1';
+import { PROLIFERATE_TRIGGER_RULES } from './proliferate';
 import { PUT_WITH_TRIGGER_RULES } from './put-with';
 import { QUANDRIX_E_TRIGGER_RULES } from './quandrix-e';
 import { RECURSION_TRIGGER_RULES, TRIGGER_SELF_OR_OTHER_LEAVES_TO } from './recursion';
@@ -2620,6 +2621,7 @@ export const TRIGGER_RULES = [
   ...FINAL_CHAPTER_TRIGGER_RULES,
   // CR 701.44a: "a creature you control explores", with the card revealed.
   ...EXPLORES_TRIGGER_RULES,
+  ...PROLIFERATE_TRIGGER_RULES,
   ...FIGHTS_TRIGGER_RULES,
   ...CONNIVES_TRIGGER_RULES,
   ...EVOLVES_TRIGGER_RULES,

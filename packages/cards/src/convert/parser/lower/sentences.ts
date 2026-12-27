@@ -380,23 +380,32 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       lastLowered?.kind === 'addCounters' &&
       lastLowered.objects.kind === 'target' &&
       pluralTarget(ctx, lastLowered.objects.id);
+    // Ajani, Sleeper Agent (CR 601.2d, 608.2c): "Distribute three +1/+1 counters among up to three target creatures. They gain ...": the same for divided targets.
+    const dividedTargets =
+      lastLowered?.kind === 'distributeCounters' &&
+      lastLowered.to.kind === 'target' &&
+      pluralTarget(ctx, lastLowered.to.id)
+        ? lastLowered.to
+        : null;
     ctx.lastCounteredGroup =
       lastLowered?.kind === 'addCounters' &&
       (lastLowered.objects.kind === 'each' || counteredTargets)
         ? lastLowered.objects
-        : // Karlach (CR 608.2c, 611.2c): "untap all attacking creatures. They gain first strike until end of turn": "they" is that group.
-          lastLowered?.kind === 'untap' &&
-            lastLowered.objects.kind === 'each' &&
-            lastLowered.objects.filter.attacking === true
-          ? lastLowered.objects
-          : // In the Darkness Bind Them (CR 608.2c, 611.2c): "For each opponent, gain control of up to one target creature ... Untap those creatures. They gain haste ...": the creatures
-            // the control effect named as targets (`untapThose` does not clear it: it is not lowered as a clause).
-            lastLowered?.kind === 'gainControl' && lastLowered.objects.kind === 'target'
+        : (dividedTargets ??
+          // Karlach (CR 608.2c, 611.2c): "untap all attacking creatures. They gain first strike until end of turn": "they" is that group.
+          (lastLowered?.kind === 'untap' &&
+          lastLowered.objects.kind === 'each' &&
+          lastLowered.objects.filter.attacking === true
             ? lastLowered.objects
-            : // "They gain flying and vigilance until end of turn": one grant for each keyword, all of the same group.
-              lastLowered?.kind === 'grantKeyword' && lastLowered.objects === ctx.lastCounteredGroup
-              ? ctx.lastCounteredGroup
-              : null;
+            : // In the Darkness Bind Them (CR 608.2c, 611.2c): "For each opponent, gain control of up to one target creature ... Untap those creatures. They gain haste ...": the creatures
+              // the control effect named as targets (`untapThose` does not clear it: it is not lowered as a clause).
+              lastLowered?.kind === 'gainControl' && lastLowered.objects.kind === 'target'
+              ? lastLowered.objects
+              : // "They gain flying and vigilance until end of turn": one grant for each keyword, all of the same group.
+                lastLowered?.kind === 'grantKeyword' &&
+                  lastLowered.objects === ctx.lastCounteredGroup
+                ? ctx.lastCounteredGroup
+                : null));
     // Call for Aid: "those creatures" after "gain control of all creatures target opponent controls": the permanents the group `gainControl` took (`moved`), until an instruction moves other objects.
     ctx.gainedGroup =
       lastLowered?.kind === 'gainControl' && lastLowered.objects.kind === 'each'

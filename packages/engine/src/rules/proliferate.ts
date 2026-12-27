@@ -55,7 +55,17 @@ export function runProliferate(
   if (instruction.chosen === null) {
     const { permanents, players } = proliferateCandidates(state);
     // `moved` is what this proliferate gave counters to (CR 701.34a): nothing here.
-    if (permanents.length === 0 && players.length === 0) return { ...done(state), lastMoved: [] };
+    // CR 701.34a: with nothing that has a counter the player still proliferates ("whenever you proliferate" triggers).
+    if (permanents.length === 0 && players.length === 0) {
+      const none: GameEvent = {
+        kind: 'proliferated',
+        seat: res.controller,
+        source: res.object,
+        objects: [],
+        players: [],
+      };
+      return { ...done(state, [none]), lastMoved: [] };
+    }
     return {
       state,
       events: [],

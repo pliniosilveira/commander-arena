@@ -3999,7 +3999,7 @@ export type IrStaticEffect =
    * "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant." (Teferi, Temporal Archmage's emblem, CR 606.3): the
    * planeswalkers of the controller of the object, of the planeswalker type `subtype` when the line names one.
    */
-  | { readonly kind: 'instantSpeedLoyalty'; readonly subtype?: string }
+  | { readonly kind: 'instantSpeedLoyalty'; readonly subtype?: string; readonly self?: true }
   /** "You may activate equip abilities any time you could cast an instant." (Leonin Shikari, CR 702.6a, 602.5d). */
   // `yourTurn` (Forge Anew): "During your turn, you may activate ...".
   | { readonly kind: 'instantSpeedEquip'; readonly yourTurn?: true }
