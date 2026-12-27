@@ -424,6 +424,7 @@ interface SpellGrantSource {
             | 'convoke'
             | 'improvise'
             | 'cascade'
+            | 'storm'
             | 'offspring'
             | 'replicate'
             | 'casualty'
@@ -1294,6 +1295,8 @@ function buildIndex(state: GameState): BoardIndex {
     }
     reductions.push(...costReductionsOf(object, printed));
     flashes.push(...flashesOf(object, printed));
+    // Ral, Crackling Wit (CR 114.4): "Instant and sorcery spells you cast have storm." works from the command zone.
+    spellGrants.push(...spellGrantsOf(object, printed));
     // Tibalt, Cosmic Impostor (CR 114.4, 607.2a): "You may play cards exiled with ~": the cards the emblem remembers (`GameObject.linkedExile`).
     for (const a of printed) {
       if (a.kind === 'static' && a.static.kind === 'playFromLinkedExile') {

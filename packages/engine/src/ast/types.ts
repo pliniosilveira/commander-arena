@@ -16257,6 +16257,7 @@ export type StaticEffect =
                 | 'convoke'
                 | 'improvise'
                 | 'cascade'
+                | 'storm'
                 | 'offspring'
                 | 'replicate'
                 | 'casualty'

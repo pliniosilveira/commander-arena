@@ -327,3 +327,47 @@ describe('Summon: Primal Odin', () => {
     expect(seen(g, ODIN.name)).toHaveLength(0);
   });
 });
+
+// Ral, Crackling Wit: a loyalty counter for each noncreature spell; the last ability draws three and gives an emblem that gives storm to instants and sorceries.
+// Pins: CR 114.4, 613.1f, 702.40a; rulings: the copies are not cast, and every spell cast before this turn counts.
+describe('Ral, Crackling Wit', () => {
+  const RAL = real('Ral, Crackling Wit');
+  const zap = parsed('SYNTHETIC Zap', 'Instant', '~ deals 1 damage to any target.', {
+    manaCost: '{R}',
+  });
+
+  test('the emblem gives storm to the instants cast after it', () => {
+    const g = scenario({ seats: 3 })
+      .define(RAL)
+      .define(zap)
+      .seat(0)
+      .battlefield(RAL.name, { counters: { loyalty: 10 } })
+      .battlefield('Mountain', 'Mountain')
+      .hand(zap.name, zap.name)
+      .library('Island', { count: 10 })
+      .seat(1)
+      .life(20)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .life(20)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(`${zap.name}[0]`, { targets: [{ player: 1 }], pay: true });
+    settle(g);
+    expect(life(g, 1)).toBe(19);
+    g.act(0).activate(RAL.name, { ability: 3 });
+    settle(g);
+    expect(g.state.seats[0]?.hand).toHaveLength(4);
+    g.act(0).cast(zap.name, { targets: [{ player: 2 }], pay: true });
+    // The storm trigger and Ral's own trigger of the same cast.
+    g.act(0).orderTriggers(0, 1);
+    for (let i = 0; i < 8 && g.state.pending?.kind === 'priority'; i += 1) g.passAll();
+    // The copy of the storm trigger asks for new targets.
+    g.act(0).chooseTargets({ player: 2 });
+    settle(g);
+    // One spell was cast before it this turn: one copy and the spell.
+    expect(life(g, 2)).toBe(18);
+    g.expect.invariants();
+  });
+});
