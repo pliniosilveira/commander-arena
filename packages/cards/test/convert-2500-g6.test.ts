@@ -190,3 +190,53 @@ describe('Tinder Wall', () => {
     g.expect.invariants();
   });
 });
+
+// Ruthless Technomancer: "{2}{B}, Sacrifice X artifacts: Return target creature card with power X or less from your graveyard to the battlefield. X can't be 0."
+// Pins: CR 107.3a (X is announced; at least 1), CR 601.2c (the target's power is at most X), CR 701.21a (the artifacts are sacrificed as the cost).
+describe('Ruthless Technomancer', () => {
+  const MANCER = real('Ruthless Technomancer');
+  const trinket = parsed('SYNTHETIC Trinket', 'Artifact', '');
+  const two = parsed('SYNTHETIC Two Power', 'Creature — Bear', '', { power: '2', toughness: '2' });
+  const six = parsed('SYNTHETIC Six Power', 'Creature — Bear', '', { power: '6', toughness: '6' });
+  const zero = parsed('SYNTHETIC No Power', 'Creature — Wall', '', { power: '0', toughness: '4' });
+  const build = (artifacts: number) =>
+    scenario()
+      .define(MANCER)
+      .define(trinket)
+      .define(two)
+      .define(six)
+      .define(zero)
+      .seat(0)
+      .library('Swamp', { count: 4 })
+      .battlefield(MANCER.name, 'Swamp', 'Swamp', 'Swamp')
+      .battlefield(...Array.from({ length: artifacts }, () => trinket.name))
+      .graveyard(two.name, six.name, zero.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+  const offered = (g: ReturnType<typeof build>) =>
+    g.legalActions(0).some((a) => a.kind === 'activate');
+
+  test('X is the artifacts sacrificed, and the card returned has power X or less', () => {
+    const g = build(3);
+    const ask = g.act(0).activate(MANCER.name);
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseX') throw new Error('no X question');
+    expect(d.min).toBe(1);
+    ask.x(2).targets([two.name]).pay();
+    const trinkets = g.find({ name: trinket.name });
+    const [first, second] = trinkets;
+    if (first === undefined || second === undefined) throw new Error('no artifacts');
+    g.act(0).choosePermanents(first.id, second.id);
+    g.passAll();
+    g.expect.zone(two.name, 'battlefield');
+    g.expect.invariants();
+    expect(getView(g.state, 0).battlefield.filter((o) => o.name === trinket.name)).toHaveLength(1);
+  });
+
+  test('no artifact, no activation: X cannot be 0 even with a card of power 0', () => {
+    expect(offered(build(0))).toBe(false);
+    expect(offered(build(1))).toBe(true);
+  });
+});

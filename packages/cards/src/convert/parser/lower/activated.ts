@@ -1565,10 +1565,14 @@ function prepare(
   if (costs.value.filter((c) => c.kind === 'discard').length > 1) return failure(ability);
   const restrictions = restrictionsOf(ability, true);
   if (!restrictions.ok) return restrictions;
-  // CR 107.3a: "X can't be 0" says something only of an {X} of the mana cost the engine announces.
+  // CR 107.3a: "X can't be 0" says something only of an X the engine announces: an {X} of the mana cost, or "Sacrifice X artifacts".
   if (
     restrictions.value.xNotZero === true &&
-    !costs.value.some((c) => c.kind === 'mana' && c.symbols.includes('X'))
+    !costs.value.some(
+      (c) =>
+        (c.kind === 'mana' && c.symbols.includes('X')) ||
+        (c.kind === 'sacrifice' && c.countX === true),
+    )
   ) {
     return failure(ability);
   }

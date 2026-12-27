@@ -2393,6 +2393,8 @@ export function graveyardPhrase(
         ),
         false,
       ),
+      // "creature card with power X or less from your graveyard" (Ruthless Technomancer, CR 107.3a, 208.1): only a target reads it (the lowering refuses it elsewhere).
+      optional(plural ? fail : quiet(POWER_X_OR_LESS), false),
       // "Saga card with mana value X from your graveyard" (CR 107.3a, 202.3): the mana value is the X announced for the ability.
       optional(quiet(MANA_VALUE_X), false),
       // Reunion of the House (CR 208.1): "creature cards with total power 10 or less from your graveyard".
@@ -2458,6 +2460,7 @@ export function graveyardPhrase(
       noAbilitiesCard,
       withForetell,
       atMostX,
+      powerAtMostX,
       equalsX,
       totalPower,
       totalManaValue,
@@ -2527,6 +2530,7 @@ export function graveyardPhrase(
           ...(putThere === 'milled' ? { milledThisTurn: true as const } : {}),
           ...(byOpponent === null ? {} : { chosenByOpponent: true as const }),
           ...(atMostX ? { manaValueAtMostX: true as const } : {}),
+          ...(powerAtMostX ? { powerAtMostX: true as const } : {}),
           ...(equalsX || equalsXAfter ? { manaValueX: true as const } : {}),
           ...(lesser ? { lesserThanTriggerSubject: true as const } : {}),
           ...(totalPower === undefined ? {} : { totalPowerAtMost: totalPower }),

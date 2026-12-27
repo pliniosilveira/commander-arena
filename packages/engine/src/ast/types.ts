@@ -18646,7 +18646,7 @@ export type Ability =
       readonly timesPerTurn?: number;
       /**
        * "{X}{G}: ... X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced as the ability is activated is at least 1, so the ability can be
-       * activated only when its cost can be paid with X = 1. The cost has an {X}.
+       * activated only when its cost can be paid with X = 1. The cost has an {X}, or a "Sacrifice X ..." (Ruthless Technomancer).
        */
       readonly xNotZero?: true;
       /**

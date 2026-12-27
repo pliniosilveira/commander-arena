@@ -4872,8 +4872,13 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       if (a.xNotZero !== undefined) {
         if (a.xNotZero !== true)
           issue(out, `${path}.xNotZero`, 'xNotZero must be true when present');
-        if (a.cost?.some((c) => c?.kind === 'mana' && c.symbols?.includes('X') === true) !== true) {
-          issue(out, `${path}.xNotZero`, 'xNotZero needs a mana cost with an {X}');
+        const announced = a.cost?.some(
+          (c) =>
+            (c?.kind === 'mana' && c.symbols?.includes('X') === true) ||
+            (c?.kind === 'sacrifice' && c.countX === true),
+        );
+        if (announced !== true) {
+          issue(out, `${path}.xNotZero`, 'xNotZero needs an X in the cost');
         }
       }
       // CR 107.3a, 202.3, 607.2a (Prototype Portal): the {X} of the cost is the mana value of the card exiled with the permanent, so there is an {X} in the mana cost to give it to, no
