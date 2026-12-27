@@ -13,7 +13,12 @@ const CARDS = [BRUVAC, MILL, CRYSTAL];
 const milled = (g: ReturnType<typeof table>, n: number) => g.state.seats[n]?.graveyard.length ?? 0;
 
 function run(at: 0 | 1 | 2, mine: readonly string[]): number {
-  const g = table(CARDS, (b) => b.seat(0).battlefield(...mine).hand(MILL.name));
+  const g = table(CARDS, (b) =>
+    b
+      .seat(0)
+      .battlefield(...mine)
+      .hand(MILL.name),
+  );
   g.act(0).cast(MILL.name, { targets: [{ player: at }], pay: true });
   settle(g);
   return milled(g, at) - (at === 0 ? 1 : 0);

@@ -6,7 +6,10 @@ import { creature, real, settle, spell, table } from './convert-2500-g2-helpers'
 const BALOTH = real('Frenzied Baloth');
 const FOG = spell('Fog', 'Prevent all combat damage that would be dealt this turn.');
 const BOLT = spell('Bolt', 'This spell deals 3 damage to any target.');
-const BARRIER = spell('Barrier', 'Prevent the next 5 damage that would be dealt to any target this turn.');
+const BARRIER = spell(
+  'Barrier',
+  'Prevent the next 5 damage that would be dealt to any target this turn.',
+);
 const BEAR = creature('Bear', '', 2, 2);
 
 const life = (g: ReturnType<typeof table>, n: SeatId) => g.state.seats[n]?.life ?? 0;

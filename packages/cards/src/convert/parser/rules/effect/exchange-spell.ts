@@ -103,7 +103,9 @@ export const EFFECT_EXCHANGE_CONTROL_ENERGY_OR_SACRIFICE = defineRule<Clauses>({
           noun.filter.controller === 'opponent' &&
           noun.filter.types?.join() === 'creature',
       ),
-      pattern(/\. if you do, you get ((?:\{E\})+), then sacrifice that creature unless you pay an amount of \{E\} equal to its mana value(?![\p{L}\p{N}])/iu),
+      pattern(
+        /\. if you do, you get ((?:\{E\})+), then sacrifice that creature unless you pay an amount of \{E\} equal to its mana value(?![\p{L}\p{N}])/iu,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
     const [, creature, rest] = r.value;
@@ -115,7 +117,10 @@ export const EFFECT_EXCHANGE_CONTROL_ENERGY_OR_SACRIFICE = defineRule<Clauses>({
         makeClause(
           ENERGY_OF_EXCHANGE_RULE,
           'exchangeControlEnergyOrSacrifice',
-          { creature, energy: { kind: 'number', value: count, span, rule: ENERGY_OF_EXCHANGE_RULE } },
+          {
+            creature,
+            energy: { kind: 'number', value: count, span },
+          },
           span,
         ),
       ],

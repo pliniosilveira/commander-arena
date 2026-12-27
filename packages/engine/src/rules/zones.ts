@@ -73,7 +73,6 @@ import { applyCreatureGains } from './creature-gains';
 import { quietFlow } from './damage-order';
 import { entersTransformed } from './day-night';
 import { derive, oracleTextOf } from './derive';
-import { creatureCardsBarredFromEntering } from './global-statics';
 import { permanentAlternative } from './derive-alt';
 import { characteristicPtOf, commandersCastCount } from './derive-count';
 import { typeViewOf } from './derive-view';
@@ -136,6 +135,7 @@ import { withoutRun } from './enters-run';
 import { entersTurnFaceDownOf, turnDownCandidates } from './enters-turn-face-down';
 import { noteExiledCard } from './exile-notes';
 import { faceDownEntry } from './face-down';
+import { creatureCardsBarredFromEntering } from './global-statics';
 import { applyGraveyardRider } from './graveyard-play';
 import {
   exilesInsteadOfOwnGraveyard,

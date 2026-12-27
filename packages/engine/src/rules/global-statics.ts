@@ -10,7 +10,10 @@ import { controllerOf } from './control';
 import { derive } from './derive';
 import { mayHaveStatic, permanentsThatMayHaveStatic } from './printed-statics';
 
-type GlobalKind = Extract<StaticEffect['kind'], 'damageAsThoughWither'>;
+type GlobalKind = Extract<
+  StaticEffect['kind'],
+  'damageAsThoughWither' | 'noCreatureEntryFromGraveyardOrLibrary' | 'noCastFromGraveyardOrLibrary'
+>;
 
 /** Whether a permanent on the battlefield has a static ability of `kind` now. */
 function someHas(state: GameState, kind: GlobalKind): boolean {

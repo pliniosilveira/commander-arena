@@ -511,22 +511,22 @@ function lowerCostedKeyword(
         name === 'cumulativeUpkeep'
         ? ['mana', 'payLife']
         : // CR 702.84a, 107.14 (Salvation Colossus, issue 114): "Unearth—Pay eight {E}." is paid with energy counters.
-        name === 'unearth'
-        ? ['mana', 'energy']
-        : // CR 702.56a (Psionic Ritual): a replicate cost is mana or the tapping of an untapped permanent, paid once for each copy.
-          // CR 702.120a (Collective Effort): "Escalate—Tap an untapped creature you control." is paid once for each mode chosen beyond the first.
-          name === 'replicate' || name === 'escalate'
-          ? ['mana', 'tapPermanents']
-          : name === 'ward'
-            ? ['mana', 'payLife', 'sacrifice', 'discard', 'blight', 'waterbend']
-            : // CR 702.29a, 702.27a (Edge of Autumn, Constant Mists): a cycling cost or a buyback cost may be a sacrifice.
-              name === 'cycling' || name === 'buyback'
-              ? ['mana', 'sacrifice', ...(name === 'cycling' ? ['payLife'] : [])]
-              : // CR 702.33a, 118.8, 701.21a: "Kicker—Sacrifice a creature." is paid after the mana, as an additional cost's sacrifice is.
-                // Or "Kicker—Tap an untapped Vampire you control." (CR 118.3, 701.26a), tapped after the mana.
-                name === 'kicker'
-                ? ['mana', 'payLife', 'sacrifice', 'tapPermanents']
-                : ['mana', 'payLife'];
+          name === 'unearth'
+          ? ['mana', 'energy']
+          : // CR 702.56a (Psionic Ritual): a replicate cost is mana or the tapping of an untapped permanent, paid once for each copy.
+            // CR 702.120a (Collective Effort): "Escalate—Tap an untapped creature you control." is paid once for each mode chosen beyond the first.
+            name === 'replicate' || name === 'escalate'
+            ? ['mana', 'tapPermanents']
+            : name === 'ward'
+              ? ['mana', 'payLife', 'sacrifice', 'discard', 'blight', 'waterbend']
+              : // CR 702.29a, 702.27a (Edge of Autumn, Constant Mists): a cycling cost or a buyback cost may be a sacrifice.
+                name === 'cycling' || name === 'buyback'
+                ? ['mana', 'sacrifice', ...(name === 'cycling' ? ['payLife'] : [])]
+                : // CR 702.33a, 118.8, 701.21a: "Kicker—Sacrifice a creature." is paid after the mana, as an additional cost's sacrifice is.
+                  // Or "Kicker—Tap an untapped Vampire you control." (CR 118.3, 701.26a), tapped after the mana.
+                  name === 'kicker'
+                  ? ['mana', 'payLife', 'sacrifice', 'tapPermanents']
+                  : ['mana', 'payLife'];
   if (!kinds.includes(only.kind)) return failure(ability);
   // "Kicker {X}. X can't be 0." (Thieving Skydiver, CR 702.33a, 107.3a): only the kicker keyword, and only with that sentence.
   if (ability.xNotZero === true && name !== 'kicker') return failure(ability);
@@ -2755,8 +2755,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       if (blocked !== null) return blocked;
       // Nine-Lives Familiar (CR 601.2a, 614.12): "if you cast it" of the permanent itself, read as it enters (the spell it was).
       const cast = event.condition.test.kind === 'wasCast' ? event.condition.test : undefined;
-      const castBlocked =
-        cast === undefined ? null : gate(ability, ['condition:wasCast']);
+      const castBlocked = cast === undefined ? null : gate(ability, ['condition:wasCast']);
       if (castBlocked !== null) return castBlocked;
       const onlyIf =
         cast !== undefined && cast.negated !== true && cast.from === undefined

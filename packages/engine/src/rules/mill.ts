@@ -36,7 +36,8 @@ function millReplaced(state: GameState, seat: SeatId, requested: number): number
       if (ability.kind === 'replacement' && ability.replacement.kind === 'millPlus') {
         extra += ability.replacement.extra;
         // A library can't give more than it has: the cap keeps many doublings from overflowing.
-        if (ability.replacement.twice === true) count = Math.min(count * 2, Number.MAX_SAFE_INTEGER);
+        if (ability.replacement.twice === true)
+          count = Math.min(count * 2, Number.MAX_SAFE_INTEGER);
       }
     }
   }

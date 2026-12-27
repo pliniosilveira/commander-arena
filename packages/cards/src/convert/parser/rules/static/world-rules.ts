@@ -126,13 +126,24 @@ export const STATIC_NO_CREATURE_ENTRY_FROM_YARD = defineRule<IrStatic>({
     "Creature cards in graveyards and libraries can't enter the battlefield this turn.",
   ],
   parse: (ctx, pos) => {
-    const r = sequence(spanned(pattern(/creature cards in graveyards and libraries can['’]t enter the battlefield/iu)), literal('.'))(ctx, pos);
+    const r = sequence(
+      spanned(
+        pattern(/creature cards in graveyards and libraries can['’]t enter the battlefield/iu),
+      ),
+      literal('.'),
+    )(ctx, pos);
     if (!r.ok) return r;
     const [read] = r.value;
     const id = 'static.no-creature-entry-from-graveyard-or-library';
     return {
       ok: true,
-      value: staticOf(id, damageNoun(read.span, id), [{ kind: 'noCreatureEntryFromGraveyardOrLibrary' }], pos, r.pos),
+      value: staticOf(
+        id,
+        damageNoun(read.span, id),
+        [{ kind: 'noCreatureEntryFromGraveyardOrLibrary' }],
+        pos,
+        r.pos,
+      ),
       pos: r.pos,
     };
   },
@@ -152,13 +163,22 @@ export const STATIC_NO_CAST_FROM_YARD = defineRule<IrStatic>({
     "Players can't cast spells from anywhere other than their hands.",
   ],
   parse: (ctx, pos) => {
-    const r = sequence(spanned(pattern(/players can['’]t cast spells from graveyards or libraries/iu)), literal('.'))(ctx, pos);
+    const r = sequence(
+      spanned(pattern(/players can['’]t cast spells from graveyards or libraries/iu)),
+      literal('.'),
+    )(ctx, pos);
     if (!r.ok) return r;
     const [read] = r.value;
     const id = 'static.no-casting-from-graveyards-or-libraries';
     return {
       ok: true,
-      value: staticOf(id, damageNoun(read.span, id), [{ kind: 'noCastFromGraveyardOrLibrary' }], pos, r.pos),
+      value: staticOf(
+        id,
+        damageNoun(read.span, id),
+        [{ kind: 'noCastFromGraveyardOrLibrary' }],
+        pos,
+        r.pos,
+      ),
       pos: r.pos,
     };
   },
@@ -191,7 +211,13 @@ export const STATIC_EVERYTHING_IS_COLORLESS = defineRule<IrStatic>({
     const id = 'static.everything-is-colorless';
     return {
       ok: true,
-      value: staticOf(id, damageNoun(read.span, id), [{ kind: 'everythingIsColorless' }], pos, r.pos),
+      value: staticOf(
+        id,
+        damageNoun(read.span, id),
+        [{ kind: 'everythingIsColorless' }],
+        pos,
+        r.pos,
+      ),
       pos: r.pos,
     };
   },

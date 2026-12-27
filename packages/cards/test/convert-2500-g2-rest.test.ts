@@ -12,7 +12,15 @@ const CARDS = [PEACE, BEAR, DIES, BOLT, BREAK];
 describe('Rest in Peace', () => {
   test('entering exiles every graveyard', () => {
     const g = table(CARDS, (b) =>
-      b.seat(0).hand(PEACE.name).battlefield('Plains', 'Plains').graveyard(BEAR.name).seat(1).graveyard(BOLT.name).seat(2).graveyard(BEAR.name),
+      b
+        .seat(0)
+        .hand(PEACE.name)
+        .battlefield('Plains', 'Plains')
+        .graveyard(BEAR.name)
+        .seat(1)
+        .graveyard(BOLT.name)
+        .seat(2)
+        .graveyard(BEAR.name),
     );
     g.act(0).cast(PEACE.name, { pay: true });
     settle(g);

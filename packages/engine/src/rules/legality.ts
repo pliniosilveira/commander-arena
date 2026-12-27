@@ -42,7 +42,6 @@ import { sameCreatureType } from './chosen';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { creatureCardsBarredFromEntering } from './global-statics';
 import { altCostGrantSources, libraryCastSources, onceCastSources } from './derive-statics';
 import { emergeCandidates, emergeOf } from './emerge';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
@@ -50,6 +49,7 @@ import { exiledByYouPermitted } from './exiled-by';
 import { hasGrantedFlashback } from './flashback-grant';
 import { foretellCostFor } from './foretell-grant';
 import { freeCastCards, freeCastSlots } from './free-cast';
+import { creatureCardsBarredFromEntering } from './global-statics';
 import {
   graveyardCastTypes,
   graveyardPlayPermission,

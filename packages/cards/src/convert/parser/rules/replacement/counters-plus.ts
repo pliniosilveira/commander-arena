@@ -376,13 +376,13 @@ export const REPLACEMENT_COUNTERS_DOUBLE_EACH_KIND = defineRule<IrAbility>({
     const r = put.ok
       ? put
       : sequence(
-      literal('if an effect would put one or more counters on '),
-      quiet(family<IrNoun>('noun', { only: ['noun.a-permanent'] })),
-      literal(', it puts twice that many of those counters on '),
-      pattern(/that (?:creature|permanent)(?![\p{L}\p{N}])/iu),
-      pattern(/ instead(?![\p{L}\p{N}])/iu),
-      literal('.'),
-    )(ctx, pos);
+          literal('if an effect would put one or more counters on '),
+          quiet(family<IrNoun>('noun', { only: ['noun.a-permanent'] })),
+          literal(', it puts twice that many of those counters on '),
+          pattern(/that (?:creature|permanent)(?![\p{L}\p{N}])/iu),
+          pattern(/ instead(?![\p{L}\p{N}])/iu),
+          literal('.'),
+        )(ctx, pos);
     if (!r.ok) return r;
     const [, what] = r.value;
     if (what.filter.controller !== 'you' || what.count !== undefined || what.plural) {

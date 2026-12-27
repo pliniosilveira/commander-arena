@@ -16,11 +16,10 @@ const life = (g: Game, n: number) => g.state.seats[n]?.life ?? 0;
 function upkeep(g: Game, pay: boolean): void {
   for (let i = 0; i < 200; i += 1) {
     const d = g.state.pending;
-    if (d?.kind === 'payCost' || d?.kind === 'confirmOptional') break;
+    if (d?.kind === 'confirmOptional') break;
     if (d?.kind === 'priority') g.act(d.seat).pass();
     else if (d?.kind === 'declareAttackers') g.act(d.seat).declareAttackers([]);
     else if (d?.kind === 'declareBlockers') g.act(d.seat).declareBlockers([]);
-    else if (d?.kind === 'discardToHandSize') g.act(d.seat).discard(...d.hand.slice(0, d.count));
     else break;
   }
   const d = g.state.pending;

@@ -6,7 +6,10 @@ const FORCE = real('Force of Despair');
 const BEAR = creature('Bear', '');
 const NEWCOMER = creature('Newcomer', '');
 const ROCK = spell('Rock', '{T}: Add {C}.', '{0}', 'Artifact');
-const ANIMATE = spell('Animate', 'Target artifact becomes a 3/3 artifact creature until end of turn.');
+const ANIMATE = spell(
+  'Animate',
+  'Target artifact becomes a 3/3 artifact creature until end of turn.',
+);
 const BLACK = creature('Black', '', 1, 1, '{B}');
 const CARDS = [FORCE, BEAR, NEWCOMER, ROCK, ANIMATE, BLACK];
 
@@ -32,10 +35,7 @@ describe('Force of Despair', () => {
 
   test('a permanent that entered this turn and became a creature later is destroyed', () => {
     const g = table(CARDS, (b) =>
-      b
-        .seat(0)
-        .battlefield('Swamp', 'Swamp', 'Swamp')
-        .hand(FORCE.name, ROCK.name, ANIMATE.name),
+      b.seat(0).battlefield('Swamp', 'Swamp', 'Swamp').hand(FORCE.name, ROCK.name, ANIMATE.name),
     );
     g.act(0).cast(ROCK.name, { pay: true });
     settle(g);

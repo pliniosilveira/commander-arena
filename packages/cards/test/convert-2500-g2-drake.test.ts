@@ -35,9 +35,6 @@ function enter(g: Game, pay: boolean) {
   for (let i = 0; i < 20; i += 1) {
     const d = g.state.pending;
     if (d?.kind === 'priority' && g.state.stack.length > 0) g.act(d.seat).pass();
-    else if (d?.kind === 'targets') {
-      g.act(d.seat).targets([controller(g, BIG.name) === undefined ? SMALL.name : BIG.name]);
-    }
     else if (d?.kind === 'confirmOptional') {
       if (pay) g.act(d.seat).accept();
       else g.act(d.seat).decline();

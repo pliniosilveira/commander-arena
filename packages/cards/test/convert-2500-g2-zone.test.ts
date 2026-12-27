@@ -45,9 +45,7 @@ describe('Loading Zone', () => {
   });
 
   test('a creature that enters with counters, and a Spacecraft that is no creature', () => {
-    const g = table(CARDS, (b) =>
-      b.seat(0).battlefield(ZONE.name, SHIP.name).hand(EGG.name),
-    );
+    const g = table(CARDS, (b) => b.seat(0).battlefield(ZONE.name, SHIP.name).hand(EGG.name));
     g.act(0).cast(EGG.name, { pay: true });
     settle(g);
     expect(countersOf(g, EGG.name, '+1/+1')).toBe(6);

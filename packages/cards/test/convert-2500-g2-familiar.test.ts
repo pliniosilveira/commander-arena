@@ -20,11 +20,9 @@ const toEndStep = (g: Game) => {
 };
 
 function play(seats = 3) {
-  return table(CARDS, (b) =>
-    b
-      .seat(0)
-      .battlefield('Swamp', 'Swamp', 'Swamp')
-      .hand(CAT.name, BOLT.name, RAISE.name),
+  return table(
+    CARDS,
+    (b) => b.seat(0).battlefield('Swamp', 'Swamp', 'Swamp').hand(CAT.name, BOLT.name, RAISE.name),
     seats,
   );
 }
@@ -57,7 +55,10 @@ describe('Nine-Lives Familiar', () => {
 
   test('with one counter it returns with none', () => {
     const g = table(CARDS, (b) =>
-      b.seat(0).battlefield(CAT.name, { counters: { revival: 1 } }).hand(BOLT.name),
+      b
+        .seat(0)
+        .battlefield(CAT.name, { counters: { revival: 1 } })
+        .hand(BOLT.name),
     );
     g.act(0).cast(BOLT.name, { targets: [CAT.name], pay: true });
     settle(g);

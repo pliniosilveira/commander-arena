@@ -8,10 +8,7 @@ import { node } from '../registry';
 export function hexproofFromAbilitiesKeyword(rule: string) {
   return node<string, IrKeyword>(
     rule,
-    map(
-      pattern(/hexproof from activated and triggered abilities(?![\p{L}\p{N}])/iu),
-      (m) => m[0],
-    ),
+    map(pattern(/hexproof from activated and triggered abilities(?![\p{L}\p{N}])/iu), (m) => m[0]),
     () => ({ kind: 'keyword', name: 'hexproofFromAbilities', params: [] }),
   );
 }

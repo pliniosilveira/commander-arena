@@ -118,7 +118,9 @@ export const KEYWORD_CUMULATIVE_UPKEEP_PAY_LIFE = defineRule<readonly IrKeyword[
         span,
         rule: id,
       };
-      return [{ kind: 'keyword', name: 'cumulativeUpkeep', params: [], cost: [cost], span, rule: id }];
+      return [
+        { kind: 'keyword', name: 'cumulativeUpkeep', params: [], cost: [cost], span, rule: id },
+      ];
     },
   ),
 });

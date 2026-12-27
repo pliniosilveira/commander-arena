@@ -1155,7 +1155,8 @@ export function canBeTargetedBy(
   if (
     !isSpellSource(state, source) &&
     abilities.some(
-      (a) => a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' && a.keyword.abilities === true,
+      (a) =>
+        a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' && a.keyword.abilities === true,
     )
   ) {
     return false;
