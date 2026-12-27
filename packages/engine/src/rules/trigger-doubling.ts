@@ -16,6 +16,7 @@
  */
 import { LOOK_BACK_TRIGGER_KINDS } from '../ast/features';
 import type { Ability, StaticEffect, StaticSubject } from '../ast/types';
+import type { CardType, Supertype } from '../characteristics';
 import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import type { GameObject, GameState, PendingTrigger } from '../state/types';
@@ -159,6 +160,72 @@ function causedByDeath(
 }
 
 /**
+ * Whether `trigger` triggered because a permanent with one of the `cause`'s supertypes or card types entered or left the battlefield (Gandalf the White; CR 603.2d, 603.6a,
+ * 603.6c), under any player's control. The permanent is read as it is on the battlefield, or as it last was there (CR 603.10a). The triggers that see an entering:
+ * `entersBattlefield`, `entersBatch`, `landfall`; a leaving: `dies`, `destroyedByEffect`, `leavesBattlefield`, a card put into a graveyard, an exiled batch, and the batches of
+ * the dead and the departed. A trigger on a sacrifice has another event.
+ */
+function causedByEnteringOrLeaving(
+  state: GameState,
+  trigger: PendingTrigger,
+  cause: Extract<NonNullable<DoubleTriggers['cause']>, { kind: 'permanentEntersOrLeaves' }>,
+  events: readonly GameEvent[],
+): boolean {
+  if (trigger.ability.kind !== 'triggered') return false;
+  const when = trigger.ability.trigger;
+  const named = (of: { supertypes: readonly Supertype[]; types: readonly CardType[] }) =>
+    cause.supertypes.some((t) => of.supertypes.includes(t)) ||
+    cause.types.some((t) => of.types.includes(t));
+  if (
+    when.kind === 'entersBattlefield' ||
+    when.kind === 'landfall' ||
+    when.kind === 'entersBatch'
+  ) {
+    const entered = when.kind === 'entersBatch' ? (trigger.cards ?? []) : [trigger.subject];
+    return entered.some((id) => {
+      if (id === null) return false;
+      const live = state.objects[id];
+      const known =
+        live?.zone === 'battlefield' ? derive(state, live) : state.lki[id]?.characteristics;
+      return known !== undefined && named(known);
+    });
+  }
+  const departed = events.flatMap((e) => {
+    if (e.kind !== 'zoneChanged' || e.fromZone !== 'battlefield') return [];
+    const known = state.lki[e.from]?.characteristics;
+    return known !== undefined && named(known) ? [{ old: e.from, now: e.to }] : [];
+  });
+  if (departed.length === 0) return false;
+  const about = (d: { old: ObjectId; now: ObjectId }) =>
+    [trigger.subject, ...(trigger.cards ?? [])].some((id) => id === d.old || id === d.now);
+  switch (when.kind) {
+    case 'dies':
+    case 'destroyedByEffect':
+    case 'leavesBattlefield':
+    case 'putIntoGraveyard':
+    case 'exiledBatch':
+      return departed.some(about);
+    case 'diesBatch':
+    case 'leavesBatch':
+      return departed.some((d) => {
+        const gone = state.lki[d.old]?.object;
+        return (
+          gone !== undefined &&
+          (when.kind !== 'diesBatch' || state.objects[d.now]?.zone === 'graveyard') &&
+          matchesFilter(
+            state,
+            gone,
+            { ...when.what, zone: 'battlefield' },
+            { controller: trigger.controller, source: trigger.source ?? d.old },
+          )
+        );
+      });
+    default:
+      return false;
+  }
+}
+
+/**
  * Whether the event that made `trigger` trigger is the one `cause` names (CR 603.2d): a cast trigger (`castSpell`) of a spell, or of a copy put onto the stack, that the
  * controller of the doubler cast or copied ("you casting or copying") and that the cause's filter names, read as the spell is on the stack or last was (CR 113.7a).
  */
@@ -170,6 +237,9 @@ function causedBy(
   events: readonly GameEvent[],
 ): boolean {
   if (cause.kind === 'creatureDies') return causedByDeath(state, trigger, events);
+  if (cause.kind === 'permanentEntersOrLeaves') {
+    return causedByEnteringOrLeaving(state, trigger, cause, events);
+  }
   if (cause.kind === 'creatureAttacks') {
     // CR 603.2d (issue 81): the event is a creature attacking, whoever controls it. With `byYou` (Wulfgar of Icewind Dale) the attacker is a creature the doubler's controller controls.
     if (trigger.ability.kind !== 'triggered') return false;

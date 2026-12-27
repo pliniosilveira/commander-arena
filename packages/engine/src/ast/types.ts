@@ -17843,6 +17843,12 @@ export type StaticEffect =
         | { readonly kind: 'cardDrawn' }
         // Teysa Karlov (CR 603.2d, 700.4): "If a creature dying causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature going from the battlefield to a graveyard (`dies`, `leavesBattlefield`, `putIntoGraveyard`, the batches of them), whoever controls it, counts. A sacrifice trigger is not one.
         | { readonly kind: 'creatureDies' }
+        // Gandalf the White (CR 603.2d, 603.6a, 603.6c): "If a legendary permanent or an artifact entering or leaving the battlefield causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent with one of the `supertypes` or `types` entering or leaving the battlefield, under any player's control, counts.
+        | {
+            readonly kind: 'permanentEntersOrLeaves';
+            readonly supertypes: readonly Supertype[];
+            readonly types: readonly CardType[];
+          }
         // Wayta, Trainer Prodigy (CR 603.2d, 120.3): "If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature the doubler's controller controls being dealt damage (`dealtDamage`, the creature's own "Whenever this creature is dealt damage" included) counts.
         | { readonly kind: 'creatureDealtDamage' }
         // Yarok, the Desecrated (CR 603.2d, 603.6a): "If a permanent entering causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent entering the battlefield, under any player's control (`entersBattlefield`, `entersBatch`, `landfall`) counts.

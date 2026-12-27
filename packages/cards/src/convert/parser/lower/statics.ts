@@ -2783,6 +2783,26 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     }
     if (subject.value.kind !== 'filter' && subject.value.kind !== 'attached')
       return failure(ability);
+    if (first.causeEntersOrLeaves === true) {
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'static',
+            static: {
+              kind: 'doubleTriggers',
+              subject: subject.value,
+              cause: {
+                kind: 'permanentEntersOrLeaves',
+                supertypes: ['legendary'],
+                types: ['artifact'],
+              },
+            },
+          },
+        ],
+        rule: ability.rule,
+      };
+    }
     if (first.causeDies === true || first.spellsToo === true) {
       return {
         ok: true,

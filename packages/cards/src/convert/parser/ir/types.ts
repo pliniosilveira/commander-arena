@@ -4023,6 +4023,8 @@ export type IrStaticEffect =
       readonly causeEnters?: true;
       /** Teysa Karlov: "If a creature dying causes a triggered ability ... to trigger". */
       readonly causeDies?: true;
+      /** Gandalf the White: "If a legendary permanent or an artifact entering or leaving the battlefield causes ...". */
+      readonly causeEntersOrLeaves?: true;
       /** Echoes of Eternity: the permanents named and the spells on the stack. */
       readonly spellsToo?: true;
       /** Cloud: "~ or an Equipment attached to it". */

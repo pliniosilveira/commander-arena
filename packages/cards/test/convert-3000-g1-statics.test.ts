@@ -152,3 +152,83 @@ describe('Lurrus of the Dream-Den', () => {
     g.expect.invariants();
   });
 });
+
+describe('Gandalf the White', () => {
+  const GANDALF = real('Gandalf the White');
+  const WATCHER = creature('Watcher', 'Whenever another creature enters, you gain 1 life.', 0, 4);
+  const MOURNER = creature('Mourner', 'Whenever a creature dies, you gain 1 life.', 0, 4);
+  const HERO = made({
+    name: 'SYNTHETIC Hero',
+    manaCost: '{0}',
+    typeLine: 'Legendary Creature — Human',
+    oracleText: '',
+    power: '1',
+    toughness: '1',
+  });
+  const GOLEM = made({
+    name: 'SYNTHETIC Golem',
+    manaCost: '{0}',
+    typeLine: 'Artifact Creature — Golem',
+    oracleText: '',
+    power: '1',
+    toughness: '1',
+  });
+  const PLAIN = creature('Plain', '', 1, 1);
+
+  const board = (active: number) =>
+    table(
+      [GANDALF, WATCHER, MOURNER, HERO, GOLEM, PLAIN, ZAP],
+      (b) => {
+        const s = b
+          .seat(0)
+          .battlefield(GANDALF.name, WATCHER.name, MOURNER.name, 'Mountain')
+          .hand(HERO.name, GOLEM.name, PLAIN.name, ZAP.name);
+        return s.seat(1).battlefield(MOURNER.name);
+      },
+      3,
+      active,
+    );
+
+  test('legendary and artifact spells have flash, others do not', () => {
+    const g = board(1);
+    g.act(1).pass();
+    g.act(2).pass();
+    expect(() => g.act(0).cast(PLAIN.name, { pay: true })).toThrow();
+    g.act(0).cast(HERO.name, { pay: true });
+    settle(g);
+    g.expect.zone(HERO.name, 'battlefield');
+  });
+
+  test('its controller abilities trigger twice for a legendary or artifact creature entering', () => {
+    const g = board(0);
+    g.act(0).cast(HERO.name, { pay: true });
+    settle(g);
+    g.expect.life(0, 42);
+    g.act(0).cast(GOLEM.name, { pay: true });
+    settle(g);
+    g.expect.life(0, 44);
+    g.act(0).cast(PLAIN.name, { pay: true });
+    settle(g);
+    g.expect.life(0, 45);
+    g.expect.invariants();
+  });
+
+  test("and leaving: a death of one doubles its controller's abilities, not another player's", () => {
+    const g = board(0);
+    g.act(0).cast(GOLEM.name, { pay: true });
+    settle(g);
+    g.act(0).cast(ZAP.name, { targets: [GOLEM.name], pay: true });
+    settle(g);
+    g.expect.life(0, 44);
+    g.expect.life(1, 41);
+  });
+
+  test('a creature that is neither is not doubled as it dies', () => {
+    const g = board(0);
+    g.act(0).cast(PLAIN.name, { pay: true });
+    settle(g);
+    g.act(0).cast(ZAP.name, { targets: [PLAIN.name], pay: true });
+    settle(g);
+    g.expect.life(0, 42);
+  });
+});

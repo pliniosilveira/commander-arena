@@ -58,6 +58,11 @@ function spellEachPhrase(): Parser<IrFilter> {
       pattern(new RegExp(`colorless spells${BOUNDARY}`, 'u')),
       (): IrFilter => ({ colorless: true, raw: 'colorless' }),
     ),
+    // CR 205.4 (Gandalf the White): "legendary spells and artifact spells".
+    map(
+      pattern(new RegExp(`legendary spells${BOUNDARY}`, 'u')),
+      (): IrFilter => ({ supertypes: ['legendary'], raw: 'legendary' }),
+    ),
     map(
       pattern(new RegExp(`(${CARD_TYPES}) spells${BOUNDARY}`, 'u')),
       (m): IrFilter => ({ types: [m[1] ?? ''], raw: m[1] ?? '' }),
@@ -128,6 +133,7 @@ export const STATIC_CAST_AS_THOUGH_FLASH = defineRule<IrStatic>({
     'You may cast Aura and Equipment spells as though they had flash.',
     'You may cast artifact and enchantment spells as though they had flash.',
     'You may cast colorless spells and artifact spells as though they had flash.',
+    'You may cast legendary spells and artifact spells as though they had flash.',
     'Any player may cast Sliver spells as though they had flash.',
     'Any player may cast spells as though they had flash.',
   ],
