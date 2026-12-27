@@ -145,6 +145,7 @@ describe('the dimensions', () => {
       'sacrificedAsCost',
       'controlCommander',
       'sourceHasCounter',
+      'sourceHasAnyCounter',
       'subjectGreaterPt',
       'subjectControllerHasMore',
       // Auntie Ool, Massacre Girl, Lasting Tarfire.
@@ -166,6 +167,7 @@ describe('the dimensions', () => {
       'triggerPlayerAttackedYouLastTurn',
       'triggerPlayerIsOpponent',
       'triggerPlayerStat',
+      'triggerPlayerHasMost',
       'triggerPlayerControlsCommander',
       'triggerPlayerControlsAtLeast',
       // Overclocked Electromancer (CR 120.10): "if that creature was dealt excess damage this turn".
