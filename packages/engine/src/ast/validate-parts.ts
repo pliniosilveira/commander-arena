@@ -18719,6 +18719,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.sources.controller`, "the sources are the controller's own ('you')");
       }
       break;
+    case 'multiplyDamageToPlayer':
+      if (e.duration !== 'untilYourNextTurn') {
+        issue(out, `${path}.duration`, "this damage multiplier lasts 'untilYourNextTurn'");
+      }
+      if (!Number.isInteger(e.multiplier) || e.multiplier < 2) {
+        issue(out, `${path}.multiplier`, 'the multiplier is an integer of at least 2');
+      }
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      checkSinglePlayer(e.player, `${path}.player`, 'multiplyDamageToPlayer', out);
+      break;
     case 'doubleNextCombatDamage':
       // Impulsive Maneuvers: the creature whose next combat damage is doubled, one object; until end of turn.
       if (kindOf(e.by) === 'each') {

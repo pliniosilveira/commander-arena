@@ -27,6 +27,26 @@ export const MULTIPLY_DAMAGE_THIS_TURN: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Until your next turn, ... to that player or a permanent that player controls, it deals double that damage instead" (Lightning, Army of One): the player of the trigger. */
+export const MULTIPLY_DAMAGE_TO_PLAYER: Lowering<IrClause, Effects> = {
+  head: 'multiplyDamageToPlayer',
+  id: 'lower.multiply-damage-to-player',
+  needs: ['effect:multiplyDamageToPlayer', 'selector:triggerPlayer'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'multiplyDamageToPlayer',
+        player: { kind: 'triggerPlayer' },
+        multiplier: 2,
+        duration: 'untilYourNextTurn',
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
 export const DAMAGE_MULTIPLIER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   MULTIPLY_DAMAGE_THIS_TURN,
+  MULTIPLY_DAMAGE_TO_PLAYER,
 ];

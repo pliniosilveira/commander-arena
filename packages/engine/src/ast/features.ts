@@ -933,6 +933,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'redirectDamageTo',
     // CR 614.1a, 614.5 (Isengard Unleashed): "if a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead" (`multiplyDamageThisTurn`).
     'multiplyDamageThisTurn',
+    // CR 614.1a, 611.2a (Lightning, Army of One): double damage to one player and their permanents until your next turn.
+    'multiplyDamageToPlayer',
     // D-120: regenerate (CR 701.19), "you may pay [cost]. If you do" (Extort) and Cascade (CR 702.85a).
     'regenerate',
     'mayPay',
@@ -6950,6 +6952,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   preventDamage: true,
   redirectDamageTo: true,
   multiplyDamageThisTurn: true,
+  multiplyDamageToPlayer: true,
   regenerate: true,
   mayPay: true,
   cascade: true,

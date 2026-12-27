@@ -142,7 +142,7 @@ import {
   runDealDamageToSelf,
   runDealDividedDamage,
 } from './damage-effects';
-import { runMultiplyDamageThisTurn } from './damage-multiplier';
+import { runMultiplyDamageThisTurn, runMultiplyDamageToPlayer } from './damage-multiplier';
 import { runDoubleNextCombatDamage } from './damage-once';
 import { askingFlow, type OrderFlow, quietFlow } from './damage-order';
 import { defendingPlayerOf } from './defending';
@@ -5743,6 +5743,14 @@ function runEffect(
     case 'multiplyDamageThisTurn':
       // CR 614.1a, 614.5, 611.2a (Isengard Unleashed): "it deals triple that damage instead", for the rest of the turn (rules/damage-multiplier.ts).
       return runMultiplyDamageThisTurn(state, effect, ctx);
+    case 'multiplyDamageToPlayer':
+      // CR 614.1a, 611.2a (Lightning, Army of One): until your next turn (rules/damage-multiplier.ts).
+      return runMultiplyDamageToPlayer(
+        state,
+        effect,
+        ctx,
+        resolvePlayers(state, effect.player, ctx, targets),
+      );
     case 'doubleNextCombatDamage':
       // CR 614.1a, 615.8, 611.2c (Impulsive Maneuvers): "the next time that creature would deal combat damage this turn, it deals double that damage instead" (rules/damage-bonus.ts).
       return runDoubleNextCombatDamage(state, effect, ctx, targets);

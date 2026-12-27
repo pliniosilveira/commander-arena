@@ -483,3 +483,54 @@ describe('Food Chain', () => {
     expect(activations(build([]))).toHaveLength(0);
   });
 });
+
+// Lightning, Army of One: "First strike, trample, lifelink. Stagger — Whenever Lightning deals combat damage to a player, until your next turn, if a source would deal damage to that
+// player or a permanent that player controls, it deals double that damage instead."
+// Pins: CR 614.1a, 616.1 (a replacement of the damage), CR 611.2a (until your next turn), the other players unaffected.
+describe('Lightning, Army of One', () => {
+  const LIGHTNING = real('Lightning, Army of One');
+  const bear = parsed('SYNTHETIC Bear', 'Creature — Bear', '', { power: '2', toughness: '2' });
+  const zap = parsed('SYNTHETIC Zap', 'Instant', '~ deals 1 damage to any target.', {
+    manaCost: '{0}',
+  });
+
+  test('after the hit, damage to that player is doubled and damage to another is not, until your next turn', () => {
+    const g = scenario({ seats: 3 })
+      .define(LIGHTNING)
+      .define(bear)
+      .define(zap)
+      .seat(0)
+      .library('Plains', { count: 4 })
+      .hand(zap.name, zap.name, zap.name)
+      .battlefield(LIGHTNING.name, bear.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .seat(2)
+      .library('Island', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    const life = (seat: number) => g.state.seats[seat]?.life;
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([LIGHTNING.name, bear.name], { player: 1 });
+    g.advanceTo('postcombatMain');
+    // Lightning's first strike damage (3) is dealt before the doubling starts; the Bear's 2 are doubled.
+    expect(life(1)).toBe(40 - 3 - 4);
+    const hit = (target: 1 | 2) => {
+      g.act(0)
+        .cast({ name: zap.name, nth: 0 })
+        .targets([{ player: target }])
+        .pay();
+      g.passAll();
+    };
+    hit(1);
+    hit(2);
+    expect(life(1)).toBe(31);
+    expect(life(2)).toBe(39);
+    g.expect.invariants();
+    while (g.state.turn.activeSeat !== 0 || g.state.turn.step !== 'draw') {
+      g.advanceTo(g.state.turn.step === 'upkeep' ? 'draw' : 'upkeep');
+    }
+    hit(1);
+    expect(life(1)).toBe(30);
+  });
+});

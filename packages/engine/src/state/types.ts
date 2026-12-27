@@ -4809,7 +4809,10 @@ export type ContinuousChange =
   | {
       readonly kind: 'damageMultiplier';
       readonly controller: SeatId;
-      readonly sources: ObjectFilter;
+      /** The sources whose damage is multiplied (`multiplyDamageThisTurn`); absent for every source (`multiplyDamageToPlayer`). */
+      readonly sources?: ObjectFilter;
+      /** `multiplyDamageToPlayer` (Lightning, Army of One): only the damage to this player and to the permanents this player controls; absent, the opponents of `controller`. */
+      readonly toPlayer?: SeatId;
       readonly multiplier: number;
     };
 

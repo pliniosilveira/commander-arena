@@ -5746,6 +5746,17 @@ export type Effect =
       readonly duration: 'untilEndOfTurn';
     }
   /**
+   * "Until your next turn, if a source would deal damage to that player or a permanent that player controls, it deals double that damage instead." (Lightning, Army of One; CR 614.1a,
+   * 614.5, 120.3, 616.1, 611.2a): a replacement effect of a continuous effect that ends as the controller's next turn begins. Damage from any source, the player's own included, to
+   * `player` (one player, `triggerPlayer`) or to a permanent that player controls as it is dealt is multiplied by `multiplier` (an integer of at least 2).
+   */
+  | {
+      readonly kind: 'multiplyDamageToPlayer';
+      readonly player: PlayerSelector;
+      readonly multiplier: number;
+      readonly duration: 'untilYourNextTurn';
+    }
+  /**
    * "Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 613.1f, 611.2a, 611.2c): the instant
    * and sorcery cards that `what` describes in the controller's graveyard as the effect resolves have flashback until the end of the turn, with the cost equal to their own mana cost
    * (CR 118.9). The cards are fixed as the effect resolves (CR 611.2c: an effect that changes characteristics affects the objects there then), so a card that enters the graveyard
