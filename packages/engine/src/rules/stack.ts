@@ -63,6 +63,7 @@ import {
   declineUnless,
   discardUnless,
   payUnlessMana,
+  waterbendUnless,
   putExileUnless,
   runCounterUnlessPays,
   sacrificeUnless,
@@ -1424,6 +1425,16 @@ export function answerResolutionChoice(
     const d = state.pending;
     if (d?.kind !== 'choosePermanent') return null;
     const answer = sacrificeUnless(state, res, head, d.seat, chosen);
+    return answer === null ? null : continueUnless(answer, res);
+  }
+  // CR 701.67a (Ward—Waterbend): the permanents tapped for the cost the payer accepted (rules/pay-unless.ts).
+  if (
+    (head.kind === 'counterUnlessPays' || head.kind === 'unlessPays') &&
+    head.stage === 'waterbend'
+  ) {
+    const d = state.pending;
+    if (d?.kind !== 'choosePermanent') return null;
+    const answer = waterbendUnless(state, res, head, d.seat, chosen);
     return answer === null ? null : continueUnless(answer, res);
   }
   // D-668 (CR 303.4f): the permanent a token that is an Aura enters enchanting.

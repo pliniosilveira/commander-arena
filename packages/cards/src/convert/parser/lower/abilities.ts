@@ -518,7 +518,7 @@ function lowerCostedKeyword(
           name === 'replicate' || name === 'escalate'
           ? ['mana', 'tapPermanents']
           : name === 'ward'
-            ? ['mana', 'payLife', 'sacrifice', 'discard', 'blight']
+            ? ['mana', 'payLife', 'sacrifice', 'discard', 'blight', 'waterbend']
             : // CR 702.29a, 702.27a (Edge of Autumn, Constant Mists): a cycling cost or a buyback cost may be a sacrifice.
               name === 'cycling' || name === 'buyback'
               ? ['mana', 'sacrifice', ...(name === 'cycling' ? ['payLife'] : [])]

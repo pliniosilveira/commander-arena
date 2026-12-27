@@ -391,7 +391,8 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
             kind: 'choosePermanents' as const,
             objects: [...objects],
           })),
-          { kind: 'cancel' as const },
+          // Only a cost of an activation is taken back; a ward payment has `cancel` at its mana.
+          ...(d.forCost ? [{ kind: 'cancel' as const }] : []),
           { kind: 'concede' },
         ];
       }

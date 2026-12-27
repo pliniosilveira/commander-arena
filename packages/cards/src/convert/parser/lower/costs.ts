@@ -118,6 +118,8 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         : failure(cost);
     case 'waterbend': {
       // CR 701.67a, 602.2b: "Waterbend {6}: Draw a card." as the cost of an ordinary activated ability.
+      // CR 702.21a: "Ward—Waterbend {4}" is paid as the ward ability resolves (rules/pay-unless.ts).
+      if (options.ward === true) return ok({ kind: 'waterbend', amount: cost.amount });
       if (options.optionalWaterbend !== true) {
         if (options.ordinary !== true) return failure(cost);
         const unsupported = missingFeatures(['cost:waterbend', 'ability:activatedWaterbend']);

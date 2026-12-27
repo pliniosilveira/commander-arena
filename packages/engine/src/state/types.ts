@@ -3298,7 +3298,9 @@ export type Instruction =
       readonly kind: 'counterUnlessPays';
       readonly object: ObjectId;
       readonly cost: readonly Cost[];
-      readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'putExile' | 'pay';
+      readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'putExile' | 'waterbend' | 'pay';
+      /** The artifacts and creatures chosen for the generic mana of a waterbend cost (Ward—Waterbend, CR 701.67a), tapped as the rest is paid. */
+      readonly waterbent?: readonly ObjectId[];
       readonly purpose: 'ward' | 'counterUnlessPays';
     }
   /**
@@ -3314,7 +3316,9 @@ export type Instruction =
       readonly cost: readonly Cost[];
       /** The other costs the payer may pay instead of `cost`, asked in turn when they do not pay the one before (`Effect` `unlessPays`, `orCosts`). */
       readonly orCosts?: readonly (readonly Cost[])[];
-      readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'putExile' | 'pay';
+      readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'putExile' | 'waterbend' | 'pay';
+      /** The artifacts and creatures chosen for the generic mana of a waterbend cost (Ward—Waterbend, CR 701.67a), tapped as the rest is paid. */
+      readonly waterbent?: readonly ObjectId[];
       readonly effect: Effect;
       /**
        * Feather, Radiant Arbiter (`copySpell.chooseAndPay`): what runs when the payment is made, in place of `effect` (a computed list of instructions no effect of a card can write).

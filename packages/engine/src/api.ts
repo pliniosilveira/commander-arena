@@ -1617,7 +1617,9 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           : answerRemoveCounters(state, action.objects);
       }
       // CR 701.67a: the artifacts and creatures tapped for the generic mana of a waterbend cost.
-      if (d.purpose === 'waterbendCost') return answerWaterbend(state, action.objects);
+      if (d.purpose === 'waterbendCost' && state.casting !== null) {
+        return answerWaterbend(state, action.objects);
+      }
       // CR 701.26b: the permanents untapped to pay "Untap two tapped creatures you control".
       if (d.purpose === 'untapCost') return answerUntapCost(state, action.objects);
       // D-139: the permanents returned to their owners' hands to pay "Return an artifact you control to its owner's hand".

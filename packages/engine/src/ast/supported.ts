@@ -1196,6 +1196,7 @@ function walkAbility(
           'discard',
           'blight',
           'sacrifice',
+          'waterbend',
         ]);
         unlessSacrificeIssues(a.keyword.cost, `${path}.keyword.cost`, out);
       } else if (a.keyword.kind === 'kicker' || a.keyword.kind === 'multikicker') {

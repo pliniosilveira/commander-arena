@@ -48,6 +48,13 @@ import { sacrificeCandidates, sacrificePermanent } from './sacrifice';
 import { recordObjectsTogether } from './simultaneous';
 import { sourceInfo } from './source-info';
 import { done, type StepOutcome } from './step-outcome';
+import {
+  manaAfterWaterbend,
+  tappedFor,
+  waterbendCandidates,
+  waterbendCap,
+  waterbendSets,
+} from './waterbend-cost';
 
 /**
  * "Counter it unless its controller pays" (`counterUnlessPays`) and "[do something] unless [that player]
@@ -243,6 +250,7 @@ export function canPayUnless(
         c.kind !== 'energy' &&
         c.kind !== 'blight' &&
         c.kind !== 'sacrifice' &&
+        c.kind !== 'waterbend' &&
         c.kind !== 'putOpponentExileInGraveyard',
     )
   ) {
@@ -264,10 +272,45 @@ export function canPayUnless(
   // CR 107.14, 118.3 (D-209): {E} is paid by removing an energy counter, so the payer needs that many.
   if ((seat.energy ?? 0) < energyOf(cost)) return false;
   if (seat.hand.length < discardOf(cost)) return false;
-  const symbols = manaSymbolsOf(cost);
+  const symbols = unlessMana(cost);
   if (symbols.length === 0) return true;
   const afterLife = life > 0 ? loseLifeBy(state, payer, life) : state;
+  // CR 701.67a: artifacts and creatures may be tapped for the generic mana of a waterbend cost.
+  if (waterbendOf(cost) > 0) return waterbendChoices(afterLife, payer, cost).length > 0;
   return planFor(afterLife, payer, symbols, { ability: true }) !== null;
+}
+
+/** The generic mana of the waterbend costs (Ward—Waterbend {4}, CR 701.67a). */
+function waterbendOf(cost: readonly Cost[]): number {
+  return cost.reduce((n, c) => n + (c.kind === 'waterbend' ? c.amount : 0), 0);
+}
+
+/** All the mana of the cost, a waterbend cost counted as its generic mana. */
+function unlessMana(cost: readonly Cost[]): string[] {
+  const waterbend = waterbendOf(cost);
+  return [...manaSymbolsOf(cost), ...(waterbend > 0 ? [String(waterbend)] : [])];
+}
+
+/** The sets of permanents the payer may tap for the waterbend cost that leave mana they can pay (CR 701.67a, 701.67b). */
+function waterbendChoices(state: GameState, payer: SeatId, cost: readonly Cost[]): ObjectId[][] {
+  const mana = unlessMana(cost);
+  return waterbendSets(
+    state,
+    payer,
+    waterbendCap(waterbendOf(cost), mana),
+    mana,
+    (after, left) => left.length === 0 || planFor(after, payer, left, { ability: true }) !== null,
+  );
+}
+
+/** The mana still to pay for the cost, the state with the permanents chosen for waterbend tapped, and the events of those taps. */
+function unlessPayment(state: GameState, head: UnlessInstruction, payer: SeatId) {
+  const taps = head.waterbent ?? [];
+  return {
+    tapped: tappedFor(state, taps),
+    symbols: manaAfterWaterbend(unlessMana(head.cost), taps.length),
+    events: taps.map((object): GameEvent => ({ kind: 'tapped', object, by: payer })),
+  };
 }
 
 /** CR 701.6: the spell or ability is countered: the event, then it leaves the stack. */
@@ -406,6 +449,24 @@ export function runCounterUnlessPays(
       },
     };
   }
+  if (instruction.stage === 'waterbend') {
+    // CR 701.67a: the artifacts and creatures tapped for the generic mana; none pays all in mana.
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: {
+        kind: 'choosePermanent',
+        seat: payer,
+        source: res.object,
+        purpose: 'waterbendCost',
+        min: 0,
+        max: waterbendCap(waterbendOf(instruction.cost), unlessMana(instruction.cost)),
+        legal: waterbendCandidates(state, payer),
+        choices: waterbendChoices(state, payer, instruction.cost),
+      },
+    };
+  }
   if (instruction.stage === 'discard') {
     // The cards to discard, chosen by the payer from their hand; they accepted, so no `cancel`.
     return {
@@ -429,8 +490,8 @@ export function runCounterUnlessPays(
       kind: 'payMana',
       seat: payer,
       source: res.object,
-      totalCost: manaSymbolsOf(instruction.cost),
-      manaSources: payableSources(state, payer),
+      totalCost: unlessPayment(state, instruction, payer).symbols,
+      manaSources: payableSources(unlessPayment(state, instruction, payer).tapped, payer),
       purpose: purposeOf(instruction),
       ...(instruction.kind === 'counterUnlessPays' ? { subject: instruction.object } : {}),
       ...upkeepField(instruction),
@@ -616,6 +677,7 @@ function afterDiscard(
   head: UnlessInstruction,
   rest: readonly Instruction[],
 ): readonly Instruction[] {
+  if (waterbendOf(head.cost) > 0) return [{ ...head, stage: 'waterbend' }, ...rest];
   const needsMana = manaSymbolsOf(head.cost).length > 0;
   return needsMana ? [{ ...head, stage: 'pay' }, ...rest] : paid(head, rest);
 }
@@ -728,15 +790,50 @@ export function payUnlessMana(
     | { readonly kind: 'payAuto' }
     | { readonly kind: 'payManual'; readonly taps: readonly ManualTap[] },
 ): UnlessAnswer | { readonly error: string } {
-  const symbols = manaSymbolsOf(head.cost);
+  const { tapped, symbols, events } = unlessPayment(state, head, payer);
   const rest = res.queue.slice(1);
   if (action.kind === 'payManual') {
-    const payment = payByTapping(state, payer, symbols, { ability: true }, action.taps);
+    const payment = payByTapping(tapped, payer, symbols, { ability: true }, action.taps);
     if ('error' in payment) return { error: payment.error };
-    return { state: payment.state, events: payment.events, queue: paid(head, rest) };
+    return {
+      state: payment.state,
+      events: [...events, ...payment.events],
+      queue: paid(head, rest),
+    };
   }
-  const plan = planFor(state, payer, symbols, { ability: true });
+  const plan = planFor(tapped, payer, symbols, { ability: true });
   if (plan === null) return { error: 'You cannot pay that cost' };
-  const applied = applyPaymentPlan(state, payer, plan, plan.lifePaid);
-  return { state: applied.state, events: applied.events, queue: paid(head, rest) };
+  const applied = applyPaymentPlan(tapped, payer, plan, plan.lifePaid);
+  return { state: applied.state, events: [...events, ...applied.events], queue: paid(head, rest) };
+}
+
+/** The payer chose what to tap for a waterbend cost: the rest is paid in mana, or the cost is paid. Null when the choice leaves mana they can't pay. */
+export function waterbendUnless(
+  state: GameState,
+  res: ResolutionContext,
+  head: UnlessInstruction,
+  payer: SeatId,
+  chosen: readonly ObjectId[],
+): UnlessAnswer | null {
+  const next: UnlessInstruction = { ...head, stage: 'pay', waterbent: chosen };
+  const { tapped, symbols, events } = unlessPayment(state, next, payer);
+  const rest = res.queue.slice(1);
+  const chose: GameEvent[] =
+    chosen.length === 0
+      ? []
+      : [
+          {
+            kind: 'permanentsChosen',
+            seat: payer,
+            source: res.object,
+            objects: chosen,
+            purpose: 'waterbendCost',
+            automatic: false,
+          },
+        ];
+  if (symbols.length === 0) {
+    return { state: tapped, events: [...chose, ...events], queue: paid(head, rest) };
+  }
+  if (planFor(tapped, payer, symbols, { ability: true }) === null) return null;
+  return { state, events: chose, queue: [next, ...rest] };
 }
