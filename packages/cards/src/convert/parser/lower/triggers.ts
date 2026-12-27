@@ -854,6 +854,18 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // "Whenever you tap a permanent for {C}" (stage P31, D-140, CR 106.12, 605.1b): a mana ability of a permanent the filter matches,
       // activated with {T} by the controller, and the type of mana it made when the text names one.
       // "Whenever enchanted land is tapped for mana" (CR 106.12, 605.1b, 303.4): the land the Aura is attached to, tapped by whoever controls it, who gets the mana.
+      if (t.linkedNameTapped === true) {
+        const missing = missingFeatures([
+          'trigger:tappedForMana',
+          'selector:sameNameAsLinkedExile',
+        ]);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({
+          kind: 'tappedForMana',
+          what: { types: ['land'], sameNameAsLinkedExile: true },
+          by: 'tapper',
+        });
+      }
       if (t.enchantedTapped === true) {
         if (t.subject === undefined) return failure(t);
         const host = lowerFilter(t.subject);
@@ -3786,7 +3798,7 @@ function lowerTappedForMana(
     const named = spec.what.noun;
     const tappedTypes: readonly string[] = trigger.what.types ?? [];
     if (
-      trigger.by !== 'you' ||
+      (trigger.by !== 'you' && trigger.what.sameNameAsLinkedExile !== true) ||
       trigger.mana !== undefined ||
       (named !== 'permanent' && !tappedTypes.includes(named))
     ) {

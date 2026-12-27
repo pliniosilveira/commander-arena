@@ -443,3 +443,56 @@ describe('Overlord of the Hauntwoods', () => {
     g.expect.invariants();
   });
 });
+
+// Extraplanar Lens: "Imprint — When this artifact enters, you may exile target land you control. Whenever a land with the same name as the exiled card is tapped for mana, its
+// controller adds one mana of any type that land produced." Pins: CR 607.2a, 201.2, 605.1b, 605.4a (a triggered mana ability, for whoever taps the land).
+describe('Extraplanar Lens', () => {
+  const LENS = real('Extraplanar Lens');
+  const twin = parsed('SYNTHETIC Twin', 'Instant', 'You gain 1 life.', { manaCost: '{G}{G}' });
+  const blue = parsed('SYNTHETIC Blue Twin', 'Instant', 'You gain 1 life.', { manaCost: '{U}{U}' });
+  test('each land named like the exiled one makes a second mana, for every player who taps one', () => {
+    const g = scenario({ seats: 3 })
+      .define(LENS)
+      .define(twin)
+      .define(blue)
+      .seat(0)
+      .battlefield('Forest', 'Forest', 'Forest', 'Forest', 'Forest')
+      .hand(LENS.name, twin.name)
+      .library('Swamp', { count: 6 })
+      .seat(1)
+      .battlefield('Forest')
+      .hand(twin.name)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .battlefield('Island')
+      .hand(blue.name)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(LENS.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseTargets({ name: 'Forest', seat: 0, zone: 'battlefield', nth: 4 });
+    g.passAll();
+    g.act(0).accept();
+    settle(g);
+    const forests = getView(g.state, 0).battlefield.filter((o) => o.name === 'Forest');
+    expect(forests).toHaveLength(5);
+    // Seat 1 taps its one Forest for {G}{G}: the land has the name of the exiled card.
+    g.act(0).pass();
+    g.act(1).cast(twin.name, { pay: true });
+    settle(g);
+    expect(getView(g.state, 0).seats[1]?.life).toBe(41);
+    // Seat 0: the one untapped Forest left pays {G}{G} too.
+    g.act(0).cast(twin.name, { pay: true });
+    settle(g);
+    expect(life(g)).toBe(41);
+    expect(
+      getView(g.state, 0).battlefield.filter((o) => o.name === 'Forest' && !o.tapped),
+    ).toHaveLength(0);
+    g.expect.invariants();
+    // Seat 2's Island has another name: it makes one mana only, not enough for {U}{U}.
+    g.act(0).pass();
+    g.act(1).pass();
+    expect(() => g.act(2).cast(blue.name, { pay: true })).toThrow();
+  });
+});

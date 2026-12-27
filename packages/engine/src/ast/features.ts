@@ -2581,6 +2581,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sameNameAs',
     // CR 201.2 (Mocking Doppelganger): `ObjectFilter.sameNameAsSource`, in the subject of a static ability.
     'sameNameAsSource',
+    // CR 201.2, 607.2a (Extraplanar Lens): `ObjectFilter.sameNameAsLinkedExile`.
+    'sameNameAsLinkedExile',
     // CR 608.2c (Legions to Ashes): `each.plus`, the target besides the tokens with its name.
     'eachPlus',
     // Radiance (CR 105.1): `each.sharingColorWith`, the creatures sharing a color with the target.
@@ -5082,6 +5084,8 @@ export const SELECTOR_KINDS = [
   'sameNameAs',
   /** "Other creatures with the same name as this creature" (CR 201.2): the engine's `ObjectFilter.sameNameAsSource`, in the subject of a static ability. */
   'sameNameAsSource',
+  /** "With the same name as the exiled card" (CR 201.2, 607.2a): the engine's `ObjectFilter.sameNameAsLinkedExile`. */
+  'sameNameAsLinkedExile',
   /** "Target permanent and all tokens ... with the same name as that permanent" (CR 608.2c): the engine's `each.plus`. */
   'eachPlus',
   /** "Target creature and each other creature that shares a color with it" (radiance, CR 105.1): the engine's `each.sharingColorWith`. */

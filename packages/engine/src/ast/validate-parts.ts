@@ -669,6 +669,7 @@ export function checkFilter(
     'nameChosenBySource',
     'sharesColorWithTriggerMana',
     'powerAboveBase',
+    'sameNameAsLinkedExile',
     'toughnessAbovePower',
     'powerDiffersFromBase',
     'putFromBattlefieldThisTurn',

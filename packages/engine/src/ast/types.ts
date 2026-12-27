@@ -2240,6 +2240,11 @@ export interface ObjectFilter {
    */
   readonly sameNameAsSource?: true;
   /**
+   * "A land with the same name as the exiled card" (Extraplanar Lens; CR 201.2, 607.2a): the object has the name of a card the source of the ability exiled with its linked ability and that
+   * is still in exile. With no such card (or one with no name) it matches nothing. Read where the source of the ability is known (the trigger's filter of a triggered mana ability).
+   */
+  readonly sameNameAsLinkedExile?: true;
+  /**
    * "Of the chosen type" (D-100) or "of that type" after a resolving choice (D-566): the object has
    * the creature type the source permanent chose as it entered, or the resolving instruction chose
    * in this resolution. Matches nothing without either choice.

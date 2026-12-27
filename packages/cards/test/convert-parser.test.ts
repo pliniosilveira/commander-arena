@@ -675,6 +675,7 @@ describe('unmatched abilities', () => {
       'trigger.connives',
       'trigger.evolves',
       'trigger.enchanted-tapped-for-mana',
+      'trigger.linked-name-tapped-for-mana',
       'trigger.enchanted-or-enchantment-creature-attacks',
       'trigger.fortified-tapped-for-mana',
       'trigger.opponent-attacks-bare',
