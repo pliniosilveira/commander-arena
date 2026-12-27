@@ -8,6 +8,7 @@ import type { IrAbility, IrClause, IrKeywordList, IrNoun, IrTypeList } from '../
 import { KEYWORD_WORDS } from '../keyword/list';
 import { CREATURE_TYPES } from '../noun/creature-types';
 import { graveyardPhrase } from '../noun/phrases';
+import { LAND_TYPES } from '../noun/subtypes';
 import { defineRule, quietly, spanned } from '../registry';
 import { replacement } from './shared';
 
@@ -30,12 +31,15 @@ export const REPLACEMENT_ENTERS_AS_COPY_GRAVEYARD_EXCEPT = defineRule<IrAbility>
   examples: [
     "You may have ~ enter as a copy of a creature card in a graveyard, except he's a Klingon Spy in addition to his other types and has menace.",
     "You may have ~ enter as a copy of a creature card in your graveyard, except it's a Zombie in addition to its other types.",
+    // Echoing Deeps (CR 205.3i): a land card, a land type, entering tapped.
+    "You may have ~ enter tapped as a copy of any land card in a graveyard, except it's a Cave in addition to its other types.",
     'You may have ~ enter as a copy of a creature card in a graveyard, except she’s a Vampire in addition to her other types and has flying.',
   ],
   rejects: [
     "You may have ~ enter as a copy of a creature card in a graveyard, except he's a Klingon Spy in addition to his other types and has menace",
     "You may have ~ enter as a copy of a creature card in a graveyard, except he's a Klingon Spy in addition to her other types and has menace.",
     "You may have ~ enter as a copy of a creature card in a graveyard, except he's a Goblinoid in addition to his other types.",
+    "You may have ~ enter as a copy of any land card in a graveyard, except it's a Zombie in addition to its other types.",
     "You may have ~ enter as a copy of a creature card in a graveyard, except he's an artifact in addition to his other types.",
     "You may have ~ enter as a copy of a creature card in an opponent's graveyard, except he's a Klingon in addition to his other types.",
     'You may have ~ enter as a copy of a creature card in a graveyard, except he has menace.',
@@ -43,8 +47,9 @@ export const REPLACEMENT_ENTERS_AS_COPY_GRAVEYARD_EXCEPT = defineRule<IrAbility>
   ],
   parse: (ctx, pos) => {
     const id = 'replacement.enters-as-copy-graveyard-except';
-    const head = literal('you may have ~ enter as a copy of a ')(ctx, pos);
+    const head = pattern(/you may have ~ enter (tapped )?as a copy of (?:a|any) /iu)(ctx, pos);
     if (!head.ok) return head;
+    const tapped = head.value[1] !== undefined;
     // "in a graveyard" (no owner) is every player's graveyard; "in your graveyard" the controller's. Another owner is not read.
     const kind = spanned(choice(graveyardPhrase(false, 'inAny'), graveyardPhrase(false, 'in')))(
       ctx,
@@ -64,7 +69,9 @@ export const REPLACEMENT_ENTERS_AS_COPY_GRAVEYARD_EXCEPT = defineRule<IrAbility>
     const agrees = { he: 'his', she: 'her', it: 'its' } as const;
     if (agrees[pronoun as keyof typeof agrees] !== possessive) return fail(ctx, pos);
     const subtypes = types.value[1].value[0].split(' ');
-    if (!subtypes.every((s) => CREATURE_TYPES.has(s))) return fail(ctx, pos);
+    // The exception names types of the kind copied: land types for a land card, creature types for a creature card.
+    const known = kind.value.value.types?.includes('land') === true ? LAND_TYPES : CREATURE_TYPES;
+    if (!subtypes.every((s) => known.has(s))) return fail(ctx, pos);
     const gains = optional(
       map(sequence(literal(' and has '), spanned(KEYWORD_WORDS)), ([, words]) => words),
       null,
@@ -103,6 +110,7 @@ export const REPLACEMENT_ENTERS_AS_COPY_GRAVEYARD_EXCEPT = defineRule<IrAbility>
         duration: { kind: 'flag', value: false, span, rule: id },
         exceptTypes,
         fromGraveyard: flag,
+        ...(tapped ? { tapped: flag } : {}),
         ...(owner === undefined ? { anyGraveyard: flag } : {}),
         ...(gained === null ? {} : { gains: gained }),
       },

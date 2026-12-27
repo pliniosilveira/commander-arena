@@ -2140,7 +2140,9 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
         (t) =>
           typeof t !== 'string' ||
           (isNonCreatureSubtype(t) &&
-            !(Array.isArray(r.setTypes) && subtypeFitsTypes(t, r.setTypes))),
+            !(Array.isArray(r.setTypes) && subtypeFitsTypes(t, r.setTypes)) &&
+            // Echoing Deeps (CR 205.3i): a land card is copied "except it's a Cave in addition to its other types".
+            !(r.what?.types?.join() === 'land' && subtypeFitsTypes(t, ['land']))),
       ))
   ) {
     issue(
