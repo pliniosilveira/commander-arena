@@ -1,11 +1,11 @@
 /**
- * The campaign's deck and inventory (issue 1175): quest cards to place, released quest cards whose replaced card can come back,
- * the cards found in the story with a swap into the deck, and the deck itself with its locked quest cards. Swaps happen between
+ * The campaign's inventory (issue 1175): quest cards to place, released quest cards whose replaced card can come back, the cards
+ * found in the story with a swap into the deck, and the quest cards locked in it. The deck itself opens on the deck screen. Swaps happen between
  * battles; a finished campaign shows all this read-only. Each change is saved at once.
  */
 import type { ScryfallClient } from '@commander-arena/cards';
 import { useMemo, useState } from 'react';
-import { commanderNamesOf, mainCardsOf, sameCard } from '../../campaign/deck';
+import { mainCardsOf } from '../../campaign/deck';
 import type { CampaignState } from '../../campaign/schema';
 import { isLocked } from '../../campaign/world';
 import { imageOf } from '../import/deck-view-model';
@@ -102,10 +102,9 @@ export function DeckPanel({ state, deck, busy, editable, actions, client }: Deck
   const toPlace = state.quests.filter((q) => q.replaced === null);
   const placed = state.quests.filter((q) => q.replaced !== null);
   const pictures = usePictures(client, [...toPlace.map((q) => q.card), ...state.inventory]);
-  const count = main.reduce((n, e) => n + e.count, 0) + commanderNamesOf(deck).length;
   return (
     <section className="cmp-deck" aria-labelledby="cmp-deck-h">
-      <h3 id="cmp-deck-h">Your deck and inventory</h3>
+      <h3 id="cmp-deck-h">Your inventory</h3>
 
       {toPlace.map((quest) => (
         <div key={quest.card} className="cmp-quest" role="note">
@@ -159,7 +158,6 @@ export function DeckPanel({ state, deck, busy, editable, actions, client }: Deck
         </div>
       ))}
 
-      <h4>Inventory</h4>
       {state.inventory.length === 0 ? (
         <p className="cmp-help">
           Cards you find in the story wait here. You can swap one into your deck at any time between
@@ -184,21 +182,11 @@ export function DeckPanel({ state, deck, busy, editable, actions, client }: Deck
         </ul>
       )}
 
-      <details className="cmp-decklist">
-        <summary>The deck ({count} cards)</summary>
-        <ul>
-          {main.map((entry) => {
-            const quest = placed.find((q) => sameCard(entry.name, q.card));
-            return (
-              <li key={entry.name}>
-                {entry.count > 1 ? `${entry.count} ` : ''}
-                {entry.name}
-                {quest !== undefined && <span className="cmp-locked"> · on a quest</span>}
-              </li>
-            );
-          })}
-        </ul>
-      </details>
+      {placed.length > 0 && (
+        <p className="cmp-locked">
+          In your deck until its quest ends: {placed.map((q) => q.card).join(', ')}
+        </p>
+      )}
     </section>
   );
 }

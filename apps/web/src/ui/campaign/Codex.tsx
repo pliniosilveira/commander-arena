@@ -92,7 +92,7 @@ export function Codex({
     <aside className={`cmp-codex${open ? ' is-open' : ''}`} aria-labelledby="cmp-codex-h">
       <div className="cmp-codex-head">
         <h3 id="cmp-codex-h">Codex</h3>
-        <button type="button" className="scr-link cmp-codex-close" onClick={onClose}>
+        <button type="button" className="scr-btn cmp-codex-close" onClick={onClose}>
           Close
         </button>
       </div>
