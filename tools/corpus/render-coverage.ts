@@ -36,8 +36,8 @@ export function renderCoverage(
     ...table(
       ['Population', 'Supported', 'Cards', 'Share'],
       [
-        ['Top 2,000 by EDHREC rank', stats.top2000, 'top2000'],
         ['Top 2,500 by EDHREC rank', stats.top2500, 'top2500'],
+        ['Top 3,000 by EDHREC rank', stats.top3000, 'top3000'],
         ['All', stats.all, 'all'],
       ].map(([label, share]) => {
         const s = share as typeof stats.all;
