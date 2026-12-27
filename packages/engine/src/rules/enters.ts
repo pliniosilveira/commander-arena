@@ -232,6 +232,8 @@ export function entersWithCounters(
       if (r.onlyIfKicked === true && kicks < 1) continue;
       // Epochrasite (CR 601.2a, 614.1c): "if you didn't cast it from your hand".
       if (r.unlessCastFromHand === true && castFromHand) continue;
+      // The Myojin (CR 601.2a, 614.1c): "if you cast it from your hand": a permanent put onto the battlefield any other way, and a token, gets none.
+      if (r.onlyIfCastFromHand === true && !castFromHand) continue;
       // CR 614.1c, 614.12 (Dust Animus): "If you control five or more untapped lands, this creature enters with ...": the condition as it enters.
       if (r.onlyIf !== undefined && !holds(r.onlyIf)) continue;
       const count =

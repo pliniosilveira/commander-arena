@@ -403,6 +403,7 @@ describe('unmatched abilities', () => {
       'replacement.enters-with-counters-kicked',
       'replacement.enters-with-counters-if',
       'replacement.enters-with-counters-unless-cast-from-hand',
+      'replacement.enters-with-counters-if-cast-from-hand',
       'replacement.would-die',
       'replacement.exile-instead-of-opponent-graveyard',
       'replacement.exile-linked-instead-of-opponent-graveyard',
