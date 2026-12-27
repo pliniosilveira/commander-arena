@@ -369,8 +369,10 @@ export function runSearch(
         min: count,
         max: count,
         reveal: true,
-        prompt: `Choose ${count} of the revealed cards to put into their owner's graveyard`,
+        // Intuition: the card picked goes to the searcher's hand; Gifts Ungiven: to their graveyard.
+        prompt: `Choose ${count} of the revealed cards to put into their owner's ${search.destinations[0]?.zone === 'hand' ? 'hand' : 'graveyard'}`,
         searchPick: true,
+        ...(search.destinations[0]?.zone === 'hand' ? { searchPickToHand: true as const } : {}),
       },
     };
   }

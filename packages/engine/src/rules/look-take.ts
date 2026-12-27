@@ -382,7 +382,8 @@ function limitCounters(
   return moves.map((i) => {
     if (atMost === undefined || i.kind !== 'move') return i;
     const card = state.objects[i.object];
-    if (card !== undefined && manaValueOfCost(derive(state, card).manaCost, card) <= atMost) return i;
+    if (card !== undefined && manaValueOfCost(derive(state, card).manaCost, card) <= atMost)
+      return i;
     const { withCounters: _counters, ...plain } = i;
     void _counters;
     return plain;

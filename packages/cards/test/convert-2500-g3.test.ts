@@ -12,7 +12,9 @@ const three = creature('SYNTHETIC Three', '{2}{G}');
 
 const offeredName = (g: ReturnType<ReturnType<typeof scenario>['build']>, id: string): string => {
   const card = g.state.objects[id as `o${number}`]?.card;
-  return card == null ? id : (g.state.definitions[g.state.cards[card]?.definition ?? -1]?.name ?? id);
+  return card == null
+    ? id
+    : (g.state.definitions[g.state.cards[card]?.definition ?? -1]?.name ?? id);
 };
 
 const offered = (g: ReturnType<ReturnType<typeof scenario>['build']>): string[] => {
@@ -236,6 +238,53 @@ describe('Ojer Kaslem, Deepest Growth', () => {
     g.expect.zone(two.name, 'battlefield');
     g.expect.zone('Island', 'battlefield');
     g.expect.zone(one.name, 'library');
+    g.expect.invariants();
+  });
+});
+
+describe('Intuition', () => {
+  const INTUITION = real('Intuition');
+  const board = (...library: string[]) =>
+    scenario({ seats: 3 })
+      .define(INTUITION)
+      .define(one)
+      .define(two)
+      .define(three)
+      .seat(0)
+      .library(...library)
+      .battlefield('Island', 'Island', 'Island')
+      .hand(INTUITION.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .seat(2)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('three cards are found; the targeted opponent gives one to your hand, the rest go to the graveyard', () => {
+    const g = board(one.name, two.name, three.name, 'Forest');
+    g.act(0).cast(INTUITION.name, { targets: [{ player: 2 }], pay: true });
+    g.passAll();
+    const d = g.state.pending;
+    expect(d?.kind === 'chooseCards' ? [d.min, d.max] : null).toEqual([3, 3]);
+    g.act(0).chooseCards(one.name, two.name, three.name);
+    expect(g.state.pending?.seat).toBe(2);
+    const pick = g.state.pending;
+    const found = pick?.kind === 'chooseCards' ? (pick.legal ?? []) : [];
+    const chosen = found.find((id) => offeredName(g, id) === two.name);
+    g.act(2).chooseCards(chosen ?? '');
+    g.expect.zone(two.name, 'hand');
+    g.expect.zone(one.name, 'graveyard');
+    g.expect.zone(three.name, 'graveyard');
+    g.expect.invariants();
+  });
+
+  test('a library with one card gives it to your hand with nobody asked', () => {
+    const g = board(one.name);
+    g.act(0).cast(INTUITION.name, { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.act(0).chooseCards(one.name);
+    g.expect.zone(one.name, 'hand');
     g.expect.invariants();
   });
 });

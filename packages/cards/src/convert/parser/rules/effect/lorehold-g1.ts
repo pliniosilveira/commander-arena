@@ -179,6 +179,59 @@ export const EFFECT_SEARCH_OPPONENT_PICKS = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.search-opponent-picks-to-hand` (Intuition; CR 701.23a, 701.23d, 115.1, 608.2d): "search your library for three cards and reveal them. Target opponent chooses one. Put that card
+ * into your hand and the rest into your graveyard. Then shuffle." The cards have no stated quality, so as many as there are (up to three) must be found. Not read: an unnamed opponent,
+ * another number picked, another destination, a filter.
+ */
+export const EFFECT_SEARCH_OPPONENT_PICKS_TO_HAND = defineRule<Clauses>({
+  id: 'effect.search-opponent-picks-to-hand',
+  family: 'effect',
+  leading: ['search'],
+  cites: [
+    'CR 701.23 (Search)',
+    'CR 701.23d (Search)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'search your library for three cards and reveal them. Target opponent chooses one. Put that card into your hand and the rest into your graveyard. Then shuffle',
+  ],
+  rejects: [
+    'search your library for three cards and reveal them. An opponent chooses one. Put that card into your hand and the rest into your graveyard. Then shuffle',
+    'search your library for up to three cards and reveal them. Target opponent chooses one. Put that card into your hand and the rest into your graveyard. Then shuffle',
+    'search your library for three creature cards and reveal them. Target opponent chooses one. Put that card into your hand and the rest into your graveyard. Then shuffle',
+    'search your library for three cards and reveal them. Target opponent chooses one. Put that card into your graveyard and the rest into your hand. Then shuffle',
+  ],
+  parse: single(
+    'effect.search-opponent-picks-to-hand',
+    spanned(
+      pattern(
+        new RegExp(
+          `search your library for (two|three|four|five) cards and reveal them\\. target opponent chooses one\\. put that card into your hand and the rest into your graveyard\\. then shuffle${NOT_IN_WORD}`,
+          'iu',
+        ),
+      ),
+    ),
+    ({ value: m, span }) => {
+      const chooser = makeNoun('effect.search-opponent-picks-to-hand', span, 'target', {
+        raw: 'target opponent',
+        player: 'opponent',
+      });
+      return {
+        verb: 'searchOpponentPicksToHand',
+        args: {
+          found: {
+            kind: 'number' as const,
+            value: WORD_NUMBERS[m[1]?.toLowerCase() ?? ''] ?? 0,
+            span,
+          },
+          chooser,
+        },
+      };
+    },
+  ),
+});
+
 const WORD_NUMBERS: Readonly<Record<string, number>> = {
   one: 1,
   two: 2,
@@ -516,6 +569,7 @@ export const LOREHOLD_G1_EFFECT_RULES = [
   quietly(EFFECT_PUT_BATCH_ONTO_BATTLEFIELD_TAPPED),
   quietly(EFFECT_EXCHANGE_HAND_WITH_LIBRARY_TOP),
   quietly(EFFECT_SEARCH_OPPONENT_PICKS),
+  quietly(EFFECT_SEARCH_OPPONENT_PICKS_TO_HAND),
   quietly(EFFECT_SECRET_NUMBER_WHEEL),
   quietly(EFFECT_EXILE_ONE_OF_THEM),
   quietly(EFFECT_PUT_ONE_PER_GRAVEYARD),

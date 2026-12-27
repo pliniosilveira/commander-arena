@@ -848,9 +848,10 @@ export const EFFECT_LOOK_PUT_ONTO = defineRule<Clauses>({
           ),
           (m) => ({
             atMost: Number(m[1]),
-            count: ({ two: 2, three: 3, four: 4 } as Record<string, number>)[
-              (m[2] ?? '').toLowerCase()
-            ] ?? 0,
+            count:
+              ({ two: 2, three: 3, four: 4 } as Record<string, number>)[
+                (m[2] ?? '').toLowerCase()
+              ] ?? 0,
           }),
         ),
         null as { atMost: number; count: number } | null,

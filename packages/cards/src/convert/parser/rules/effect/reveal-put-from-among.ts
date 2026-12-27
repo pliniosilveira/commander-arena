@@ -170,7 +170,11 @@ export const EFFECT_REVEAL_THAT_MANY_PUT_ONE_OF_EACH = defineRule<Clauses>({
   id: EACH_ID,
   family: 'effect',
   leading: ['reveal'],
-  cites: ['CR 701.20a (Reveal)', 'CR 608.2d (Resolving Spells and Abilities)', 'CR 401.4 (Library)'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 401.4 (Library)',
+  ],
   examples: [
     'reveal that many cards from the top of your library. You may put a creature card and/or a land card from among them onto the battlefield. Put the rest on the bottom in a random order',
     'reveal that many cards from the top of your library. You may put an artifact card and/or a land card from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
@@ -188,7 +192,9 @@ export const EFFECT_REVEAL_THAT_MANY_PUT_ONE_OF_EACH = defineRule<Clauses>({
     satisfy(
       sequence(
         literal('reveal that many cards from the top of your library. you may put '),
-        pattern(/an? (artifact|creature|enchantment|land) card and\/or an? (artifact|creature|enchantment|land) card from among them onto the battlefield\. put the rest on the bottom (?:of your library )?in a random order/iu),
+        pattern(
+          /an? (artifact|creature|enchantment|land) card and\/or an? (artifact|creature|enchantment|land) card from among them onto the battlefield\. put the rest on the bottom (?:of your library )?in a random order/iu,
+        ),
       ),
       ([, kinds]) => (kinds[1] ?? '').toLowerCase() !== (kinds[2] ?? '').toLowerCase(),
     ),

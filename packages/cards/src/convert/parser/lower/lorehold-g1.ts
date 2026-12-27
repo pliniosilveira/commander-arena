@@ -124,6 +124,44 @@ const SEARCH_OPPONENT_PICKS: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Search your library for three cards and reveal them. Target opponent chooses one. Put that card into your hand and the rest into your graveyard. Then shuffle." (Intuition; CR 701.23d,
+ * 608.2d): a search of the library for that many cards of any kind, the targeted opponent picking the one that goes to the hand.
+ */
+const SEARCH_OPPONENT_PICKS_TO_HAND: Lowering<IrClause, Effects> = {
+  head: 'searchOpponentPicksToHand',
+  id: 'lower.search-opponent-picks-to-hand',
+  needs: ['effect:search', 'selector:target'],
+  lower(clause, ctx) {
+    const found = arg(clause, 'found');
+    const opponent = operand(clause, 'chooser');
+    if (clause.optional || found?.kind !== 'number' || opponent?.kind !== 'noun') {
+      return failure(clause);
+    }
+    const chooser = playerSelectorOf(opponent, ctx);
+    if (!chooser.ok) return chooser;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'search',
+          player: { kind: 'you' },
+          filter: {},
+          max: found.value,
+          opponentPicks: { chooser: chooser.value },
+          destinations: [
+            { zone: 'hand', count: 1 },
+            { zone: 'graveyard', count: 'rest' },
+          ],
+          reveal: true,
+          shuffle: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** Wheel of Misfortune (CR 101.4, 608.2c): the secret numbers, the damage to those who chose the highest, then those not lowest discard their hands and draw. */
 const SECRET_NUMBER_WHEEL: Lowering<IrClause, Effects> = {
   head: 'secretNumberWheel',
@@ -245,6 +283,7 @@ export const LOREHOLD_G1_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PUT_BATCH_ONTO_BATTLEFIELD,
   EXCHANGE_HAND_WITH_LIBRARY_TOP,
   SEARCH_OPPONENT_PICKS,
+  SEARCH_OPPONENT_PICKS_TO_HAND,
   SECRET_NUMBER_WHEEL,
   PUT_ONE_PER_GRAVEYARD,
   PLAY_VOID_CARD,

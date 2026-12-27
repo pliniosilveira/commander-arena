@@ -56,10 +56,7 @@ import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
 import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
 import { KEYWORD_COUNTERS_TRIPLE_JOINS } from './segment-keyword-counters';
 import { KEYWORD_GAIN_PAIR_JOINS } from './segment-keyword-gain';
-import {
-  LOOK_PAY_LIFE_TRIPLE_JOINS,
-  LOOK_PUT_COUNTERS_QUAD_JOINS,
-} from './segment-look-pay-life';
+import { LOOK_PAY_LIFE_TRIPLE_JOINS, LOOK_PUT_COUNTERS_QUAD_JOINS } from './segment-look-pay-life';
 import { REVEAL_OPPONENTS_CHOOSE_TRIPLE_JOINS } from './segment-opponents-choose';
 import { PAY_IF_ATTACHED_TRIPLE_JOINS } from './segment-pay-if-attached';
 import {
@@ -618,6 +615,11 @@ const OPPONENT_CHOOSES_OF_THOSE = /^target opponent chooses \w+ of those cards\.
 const PUT_CHOSEN_INTO_GRAVEYARD =
   /^put the chosen cards into your graveyard and the rest into your hand\.$/i;
 const THEN_SHUFFLE = /^then shuffle\.$/i;
+/** Intuition (CR 701.23d): the search, the opponent's pick and the two destinations (`effect.search-opponent-picks-to-hand`). */
+const SEARCH_AND_REVEAL_COUNTED = /^search your library for \w+ cards and reveal them\.$/i;
+const OPPONENT_CHOOSES_ONE = /^target opponent chooses one\.$/i;
+const PUT_THAT_CARD_HAND_REST_GRAVEYARD =
+  /^put that card into your hand and the rest into your graveyard\.$/i;
 
 const SECRET_NUMBERS_SENTENCE =
   /^each player secretly chooses a number 0 or greater, then all players reveal those numbers simultaneously and determine the highest and lowest numbers revealed this way\.$/i;
@@ -3624,6 +3626,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, SEARCH_DIFFERENT_NAMES) &&
       said(b, OPPONENT_CHOOSES_OF_THOSE) &&
       said(c, PUT_CHOSEN_INTO_GRAVEYARD) &&
+      said(spans[i + 3], THEN_SHUFFLE)
+    ) {
+      out.push({ start: a.start, end: (spans[i + 3] as Span).end });
+      i += 3;
+    } else if (
+      // Intuition (CR 608.2c): the search, the opponent's pick, the two destinations and the shuffle are one instruction.
+      a !== undefined &&
+      spans[i + 3] !== undefined &&
+      said(a, SEARCH_AND_REVEAL_COUNTED) &&
+      said(b, OPPONENT_CHOOSES_ONE) &&
+      said(c, PUT_THAT_CARD_HAND_REST_GRAVEYARD) &&
       said(spans[i + 3], THEN_SHUFFLE)
     ) {
       out.push({ start: a.start, end: (spans[i + 3] as Span).end });

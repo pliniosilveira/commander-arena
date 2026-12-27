@@ -39,7 +39,10 @@ const PT_BOUND = 'noun.library-card-pt-bound';
 /** Urza's Saga: "an artifact card with mana cost {0} or {1}", the cost itself and not the mana value. */
 const MANA_COST = 'noun.library-card-mana-cost';
 
-type Place = Pick<IrZoneSpec, 'zone' | 'whose' | 'tapped' | 'orGraveyard' | 'faceDown' | 'counters'>;
+type Place = Pick<
+  IrZoneSpec,
+  'zone' | 'whose' | 'tapped' | 'orGraveyard' | 'faceDown' | 'counters'
+>;
 
 /** Where a found card goes: the battlefield, your hand or your graveyard (CR 701.23; the top of the library is read in `tailFor`). */
 const PLACE: Parser<Place> = choice<Place>(
