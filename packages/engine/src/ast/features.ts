@@ -2340,6 +2340,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enchantedByOther',
     // Don Andres: "each creature you control but don't own", "a noncreature spell you don't own" (`ObjectFilter.notOwnedByYou`).
     'notOwnedByYou',
+    // Gonti, Night Minister: "a spell they don't own".
+    'notOwnedByController',
     // Staff of Compleation: "target permanent you own" (`ObjectFilter.ownedByYou`).
     'ownedByYou',
     'hostOfSource',
@@ -4825,6 +4827,8 @@ export const SELECTOR_KINDS = [
   'enchantedByOther',
   /** "You don't own" (`ObjectFilter.notOwnedByYou`): the object's owner is not the controller of the ability reading the filter. */
   'notOwnedByYou',
+  /** "They don't own": the object's owner is not its own controller. */
+  'notOwnedByController',
   /** "You own" (`ObjectFilter.ownedByYou`): the object's owner is the controller of the ability reading the filter. */
   'ownedByYou',
   /** "Enchanted creature" as the object another filter describes (CR 303.4b, D-422): the engine's `ObjectFilter.hostOfSource`. */

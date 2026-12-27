@@ -117,6 +117,7 @@ import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
 import { COMMAND_ZONE_EFFECT_RULES } from './command-zone';
 import { CHOOSE_ATTACKED_EFFECT_RULES, CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
+import { CONTROLLER_LOOK_EXILE_EFFECT_RULES } from './controller-look-exile';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
 import {
   EFFECT_CONVOKERS_COUNTER,
@@ -2998,6 +2999,7 @@ export const EFFECT_RULES = [
   ...GRAVEYARD_CAST_EFFECT_RULES,
   ...AIRBEND_EFFECT_RULES,
   ...ENDURE_EFFECT_RULES,
+  ...CONTROLLER_LOOK_EXILE_EFFECT_RULES,
   ...EXTRA_END_STEP_EFFECT_RULES,
   ...CANT_GAIN_LIFE_EFFECT_RULES,
   ...PLOTTED_EFFECT_RULES,

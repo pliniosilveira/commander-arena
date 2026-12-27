@@ -851,6 +851,9 @@ export function checkFilter(
   if (f.hasAttached !== undefined && (typeof f.hasAttached !== 'string' || f.hasAttached === '')) {
     issue(out, `${path}.hasAttached`, 'hasAttached must be the subtype of the attached permanent');
   }
+  if (f.notOwnedByController !== undefined && f.notOwnedByController !== true) {
+    issue(out, `${path}.notOwnedByController`, 'notOwnedByController must be true');
+  }
   if (f.notOwnedByYou !== undefined && f.notOwnedByYou !== true) {
     issue(out, `${path}.notOwnedByYou`, 'notOwnedByYou must be true');
   }

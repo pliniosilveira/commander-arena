@@ -2318,6 +2318,10 @@ export interface ObjectFilter {
    */
   readonly notOwnedByYou?: true;
   /**
+   * "Whenever a player casts a spell they don't own" (Gonti, Night Minister, CR 108.3): the object's owner is not its own controller (the player who cast the spell).
+   */
+  readonly notOwnedByController?: true;
+  /**
    * "Target permanent you own" (CR 108.3, 115.1, Staff of Compleation): the object's owner (the player whose deck it started in, or who created it as a token) is the controller
    * of the ability that reads the filter, whoever controls it now. The reverse of `notOwnedByYou`; like it, it needs no target, so a target slot, a trigger and a count may use it.
    */

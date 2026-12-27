@@ -1769,7 +1769,8 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
         null,
       ),
       // Don Andres (CR 108.3): "a noncreature spell you don't own", a spell whose owner is not the controller of the ability.
-      optional(pattern(/ you don['’]t own(?![\p{L}\p{N}'’])/iu), null),
+      // "they don't own" (Gonti, Night Minister; CR 108.3): the spell's owner is not the player who casts it (`ownedByAnother`).
+      optional(pattern(/ (?:you|they) don['’]t own(?![\p{L}\p{N}'’])/iu), null),
       // Issue 145 (Ancient Cornucopia, CR 105.2): "a spell that's one or more colors", a spell with at least one color.
       optional(pattern(/ that['’]s one or more colors(?![\p{L}\p{N}])/iu), null),
       optional(pattern(/ using mana produced by (?:~|this land)(?![\p{L}\p{N}'’])/iu), null),
@@ -1880,12 +1881,17 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     if (unowned !== null && (colored !== null || aimed !== null || alternative !== null)) {
       return fail(ctx, pos);
     }
+    // "they don't own" is said of a player who casts, not of you; "you don't own" of your own spells.
+    const theirs = unowned !== null && /they/iu.test(unowned[0]);
+    if (theirs && actor.det === 'you') return fail(ctx, pos);
     const spellBase: IrFilter =
       below !== null
         ? { ...spell.value[1], manaValueBelowSourcePower: true }
         : unowned === null
           ? spell.value[1]
-          : { ...spell.value[1], notOwnedByYou: true };
+          : theirs
+            ? { ...spell.value[1], notOwnedByController: true }
+            : { ...spell.value[1], notOwnedByYou: true };
     if (colored !== null && (spellBase.colors !== undefined || spellBase.colorless === true)) {
       return fail(ctx, pos);
     }

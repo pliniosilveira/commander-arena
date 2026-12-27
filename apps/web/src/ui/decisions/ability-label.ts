@@ -1471,6 +1471,10 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
             ? 'player'
             : null;
       const inner = effectText(effect.effect, ability, self, defs);
+      if (effect.runsAs === 'each' && effect.players.kind === 'controllerOf') {
+        // Gonti, Night Minister: the controller of the creature the trigger is about does it.
+        return inner === '' ? UNSAID : `Its controller does this: ${lower(inner)}`;
+      }
       if (effect.runsAs === 'each') {
         // Sail into the West: "Each player returns up to two cards from their graveyard to their hand": each does it themselves.
         return who !== 'player' || inner === '' ? UNSAID : `Each player does this: ${lower(inner)}`;

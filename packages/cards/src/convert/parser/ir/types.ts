@@ -760,6 +760,8 @@ export interface IrFilter {
   readonly enchantedByOther?: true;
   /** "but don't own", "you don't own" (CR 108.3): the engine's `notOwnedByYou`. */
   readonly notOwnedByYou?: true;
+  /** "they don't own" of the player who casts (CR 108.3): the engine's `notOwnedByController`. */
+  readonly notOwnedByController?: true;
   /** "you own" (CR 108.3): the engine's `ownedByYou`. */
   readonly ownedByYou?: true;
   /** "that target enchanted creature" (D-426, CR 601.2c, 303.4): of a spell, that it targets the permanent the source is attached to. Read in the filter of a cost reduction only. */
