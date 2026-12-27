@@ -7466,6 +7466,11 @@ export type Effect =
       readonly player: PlayerSelector;
       /** "Take an extra turn after this one for each coin that comes up heads" (Ral Zarek, CR 500.7): that many extra turns; one when absent. */
       readonly count?: Amount;
+      /**
+       * "At the beginning of that turn's end step, you lose the game." (Final Fortune, CR 603.7, 603.7c): as each turn this effect gave begins, a delayed triggered ability of the
+       * controller of this effect is created that does this at the beginning of that turn's end step. A turn that is skipped (CR 614.10), or whose end step never comes, does nothing.
+       */
+      readonly atEndStep?: Effect;
     }
   /**
    * "Reverse the game's turn order" (Aeon Engine, CR 103.1 gives the default order): from now on the turn order goes the other way, and reversing it again gives the default

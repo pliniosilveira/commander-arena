@@ -5359,8 +5359,25 @@ function runEffect(
         effect.count === undefined ? 1 : Math.max(0, amountOf(state, effect.count, ctx, targets));
       const given = Array.from({ length: turns }, () => seats).flat();
       if (given.length === 0) return done(state);
+      const waiting = state.extraTurns ?? [];
+      const atEnd = effect.atEndStep;
+      const riders =
+        atEnd === undefined
+          ? []
+          : given.map((_, i) => ({
+              index: waiting.length + i,
+              source: res.source,
+              controller: res.controller,
+              effect: atEnd,
+            }));
       return done(
-        { ...state, extraTurns: [...(state.extraTurns ?? []), ...given] },
+        {
+          ...state,
+          extraTurns: [...waiting, ...given],
+          ...(riders.length === 0
+            ? {}
+            : { extraTurnRiders: [...(state.extraTurnRiders ?? []), ...riders] }),
+        },
         given.map((seat) => ({ kind: 'extraTurnAdded' as const, seat })),
       );
     }

@@ -1644,6 +1644,14 @@ export interface PendingTrigger {
  * changed zones is a new object it no longer names) and `controller` who controlled the spell that
  * created it (CR 603.7d).
  */
+/** What one waiting extra turn does at its end step (CR 603.7): the effect, and the source and controller of the spell or ability that created the turn. */
+export interface ExtraTurnRider {
+  readonly index: number;
+  readonly source: ObjectId;
+  readonly controller: SeatId;
+  readonly effect: Effect;
+}
+
 export interface DelayedTrigger {
   readonly source: ObjectId;
   readonly controller: SeatId;
@@ -5428,6 +5436,11 @@ export interface GameState {
    * current turn and the most recently created one is taken first, so the next turn is the last of the list. Absent when there are none.
    */
   readonly extraTurns?: readonly SeatId[];
+  /**
+   * What the extra turns do at their end step (`extraTurn.atEndStep`): `index` is the place of the turn in `extraTurns`, which does not move while the turn waits, as turns are only added
+   * and taken at the end of the list. Absent when there is none.
+   */
+  readonly extraTurnRiders?: readonly ExtraTurnRider[];
   /** CR 723.1: players whose next turn another player controls (`by`), at most one per `seat` (CR 723.1a). Absent with none (rules/turn-control.ts). */
   readonly turnControls?: readonly { readonly seat: SeatId; readonly by: SeatId }[];
   /**

@@ -255,3 +255,55 @@ describe("Orim's Chant", () => {
     g.expect.invariants();
   });
 });
+
+// CR 500.7, 603.7, 104.3e, 614.10: Final Fortune.
+describe('Final Fortune', () => {
+  const FORTUNE = real('Final Fortune');
+
+  function cast(seats: 2 | 3 | 4 = 3): ScenarioGame {
+    const b = withLibraries(seats).define(FORTUNE);
+    b.seat(0).hand(FORTUNE.name).battlefield('Mountain', { count: 2 });
+    const g = b.at('precombatMain', { active: 0, turn: 4 }).build();
+    g.act(0).cast(FORTUNE.name, { pay: true });
+    g.passAll();
+    return g;
+  }
+
+  test('an extra turn, and its caster loses at that turn’s end step, not this one’s', () => {
+    const g = cast(4);
+    g.advanceTo('end');
+    if (g.state.seats[0]?.hasLost) throw new Error('not at this turn’s end step');
+    g.advanceTo('end', { turn: 5 });
+    if (g.state.turn.activeSeat !== 0) throw new Error('the extra turn is the caster’s');
+    g.passAll();
+    if (!g.state.seats[0]?.hasLost) throw new Error('the caster should have lost');
+    g.expect.invariants();
+  });
+
+  test('without the end step, nothing happens before it', () => {
+    const g = cast();
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.advanceTo('postcombatMain');
+    if (g.state.turn.activeSeat !== 0) throw new Error('the extra turn is the caster’s');
+    if (g.state.seats[0]?.hasLost) throw new Error('not yet');
+  });
+});
+
+describe('Final Fortune and a skipped extra turn', () => {
+  const FORTUNE = real('Final Fortune');
+  const PAIRS = real('Trouble in Pairs');
+
+  test('a turn that is skipped (CR 614.10) never reaches its end step: nobody loses', () => {
+    const b = withLibraries().define(FORTUNE).define(PAIRS);
+    b.seat(0).hand(FORTUNE.name).battlefield('Mountain', { count: 2 });
+    b.seat(1).battlefield(PAIRS.name);
+    const g = b.at('precombatMain', { active: 0, turn: 4 }).build();
+    g.act(0).cast(FORTUNE.name, { pay: true });
+    g.passAll();
+    g.advanceTo('upkeep', { turn: 5 });
+    if (g.state.turn.activeSeat !== 1) throw new Error('the extra turn is skipped');
+    g.advanceTo('end');
+    if (g.state.seats[0]?.hasLost) throw new Error('nothing happens');
+    g.expect.invariants();
+  });
+});

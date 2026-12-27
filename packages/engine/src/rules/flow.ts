@@ -20,7 +20,7 @@ import {
   seatAfter,
   seatsInOrder,
 } from '../state/ops';
-import type { DelayedTrigger, GameState, PhaseId, StepId } from '../state/types';
+import type { DelayedTrigger, ExtraTurnRider, GameState, PhaseId, StepId } from '../state/types';
 import { EMPTY_TURN_LOG } from '../state/types';
 import { bindThoseCreatures } from './added-combat';
 import { beginCombatRecord } from './attack-random-opponent';
@@ -889,6 +889,43 @@ export function afterDiscard(input: GameState, prior: readonly GameEvent[] = [])
   );
 }
 
+/** The rider of the extra turn at `index` of the waiting ones, taken off the list. */
+function takeExtraTurnRider(
+  state: GameState,
+  index: number,
+): { readonly state: GameState; readonly rider: ExtraTurnRider | undefined } {
+  const riders = state.extraTurnRiders ?? [];
+  const rider = riders.find((r) => r.index === index);
+  if (rider === undefined) return { state, rider };
+  const left = riders.filter((r) => r !== rider);
+  const { extraTurnRiders: _riders, ...rest } = state;
+  return { state: left.length === 0 ? rest : { ...rest, extraTurnRiders: left }, rider };
+}
+
+/**
+ * CR 603.7 (Final Fortune): as the extra turn begins, the delayed triggered ability "at the beginning of that turn's end step" is created. It ends with the turn, so a turn whose end step
+ * never comes does nothing later.
+ */
+function withEndStepRider(state: GameState, rider: ExtraTurnRider | undefined): GameState {
+  if (rider === undefined) return state;
+  return {
+    ...state,
+    delayedTriggers: [
+      ...state.delayedTriggers,
+      {
+        source: rider.source,
+        controller: rider.controller,
+        ability: {
+          kind: 'triggered',
+          trigger: { kind: 'step', step: 'endStep', whose: 'each' },
+          effect: rider.effect,
+        },
+        untilEndOfTurn: true,
+      },
+    ],
+  };
+}
+
 function startNextTurn(input: GameState): Outcome {
   // CR 500.7: the turn order goes on from the player whose turn the extra turns were added after.
   const resumeAfter = input.turn.resumeAfter ?? input.turn.activeSeat;
@@ -902,6 +939,9 @@ function startNextTurn(input: GameState): Outcome {
     waiting = waiting.slice(0, -1);
     const { extraTurns: _taken, ...rest } = state;
     state = waiting.length === 0 ? rest : { ...rest, extraTurns: waiting };
+    // CR 603.7: what this turn does at its end step leaves the list with it.
+    const taken = takeExtraTurnRider(state, waiting.length);
+    state = taken.state;
     if (seat !== undefined && seatsInOrder(state, seat).includes(seat)) {
       // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead": the turn is taken off the waiting ones and does not begin.
       if (extraTurnIsSkipped(state, seat)) {
@@ -915,7 +955,8 @@ function startNextTurn(input: GameState): Outcome {
         skipped.push({ kind: 'turnSkipped', seat });
         continue;
       }
-      return join({ state, events: skipped }, startTurn(state, seat, { resumeAfter }));
+      const begun = withEndStepRider(state, taken.rider);
+      return join({ state: begun, events: skipped }, startTurn(begun, seat, { resumeAfter }));
     }
   }
   // Aeon Engine (rulings of 2019-08-23): the next normal turn is the next player's in the turn order as it is now, counted from the last player who took a normal turn.

@@ -13650,6 +13650,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'extraTurn':
       // CR 500.7: each player the selector names takes an extra turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      // CR 603.7: the one thing a turn does at its end step that is run: its controller loses the game (Final Fortune).
+      if (
+        e.atEndStep !== undefined &&
+        (e.atEndStep.kind !== 'loseGame' || e.atEndStep.player.kind !== 'you')
+      ) {
+        issue(out, `${path}.atEndStep`, 'the controller of the effect loses the game');
+      }
       break;
     case 'reverseTurnOrder':
       // Aeon Engine: no operands.

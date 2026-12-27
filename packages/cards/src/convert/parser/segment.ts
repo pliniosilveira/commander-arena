@@ -48,6 +48,7 @@ import {
   EXILE_INSTEAD_RETURN_SPELL,
 } from './segment-exile-instead-return';
 import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
+import { EXTRA_TURN_PAIR_JOINS } from './segment-extra-turn';
 import { FACELESS_MENACE_PAIR_JOINS } from './segment-faceless-menace';
 import { FLICKER_WITH_AURAS_TRIPLE_JOINS } from './segment-flickerform';
 import { FORETELL_PAIR_JOINS, FORETELL_TRIPLE_JOINS } from './segment-foretell';
@@ -3721,6 +3722,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...ENTROPIC_PAIR_JOINS,
           ...FACELESS_MENACE_PAIR_JOINS,
           ...SEIZE_CONTROL_PAIR_JOINS,
+          // Final Fortune (CR 603.7, 500.7).
+          ...EXTRA_TURN_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
           ...POWER_HUNGRY_PAIR_JOINS,

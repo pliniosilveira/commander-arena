@@ -2569,6 +2569,7 @@ describe('unmatched abilities', () => {
       'effect.owner-draws-then-shuffles',
       'effect.exile-made-token-at-end-of-combat',
       'effect.sacrifice-made-token-at-end-of-combat',
+      'effect.extra-turn-lose-at-its-end',
       'effect.take-extra-turn',
       'effect.creatures-cant-attack-you',
       'effect.return-those-delayed',
