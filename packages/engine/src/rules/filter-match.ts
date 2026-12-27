@@ -1352,6 +1352,12 @@ export function matchesFilterWith(
     const theirs = ctx.subjectTypes;
     if (theirs === undefined || !d.types.some((t) => theirs.includes(t))) return false;
   }
+  // CR 110.4, 205.2a (Cloudstone Curio): "another permanent that shares a permanent type with it": not that one, and a permanent type both have.
+  if (filter.sharesPermanentTypeWith !== undefined) {
+    const theirs = ctx.subjectTypes;
+    if (theirs === undefined || (ctx.excludedCards ?? []).includes(obj.id)) return false;
+    if (!d.types.some((t) => t !== 'kindred' && theirs.includes(t))) return false;
+  }
   // CR 105.1, 105.2c (Ringsight): "shares a color with a legendary creature you control": a color that both have; a colorless object has none to share.
   if (filter.sharesColorWith !== undefined) {
     const theirs = ctx.sharedColors;

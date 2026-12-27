@@ -99,8 +99,12 @@ export function cardNoun(filter: ObjectFilter, many = false): string | null {
 
 /** "Put the rest on the bottom of your library in a random order" / "Put the rest into your graveyard". */
 const REST_WORDS: Readonly<
-  Record<'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand', string>
+  Record<
+    'bottomRandom' | 'graveyard' | 'mayGraveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand',
+    string
+  >
 > = {
+  mayGraveyard: 'You may put the rest into your graveyard',
   bottomRandom: 'Put the rest on the bottom of your library in a random order',
   // D-324 (CR 401.4): the owner of the cards chooses the order.
   bottomChosen: 'Put the rest on the bottom of your library in any order',
@@ -189,6 +193,10 @@ export function lookAtTopText(
   // D-151: one card looked at and put back on top ("If it's a creature card of the chosen type, you may reveal it ...").
   if (rest === 'top' && count === 1 && one && (take.min ?? 0) === 0 && take.to !== 'battlefield') {
     return `${look}. If it's ${what}, you may reveal it and put it into your hand. If you don't, it stays on top of your library`;
+  }
+  // Gathering Stone: the card not taken may go to the graveyard.
+  if (rest === 'mayGraveyard') {
+    return `${look}. If it's ${what}, you may reveal it and put it into your hand. If you don't, you may put it into your graveyard`;
   }
   // Galadriel group 1 (Nissa, Steward of Elements): one card looked at, put onto the battlefield when it is of the kind, or left on top; it is not revealed.
   if (

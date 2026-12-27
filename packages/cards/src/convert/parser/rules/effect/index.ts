@@ -513,6 +513,7 @@ import { REMOVE_ALL_OF_THEM_EFFECT_RULES } from './remove-all-of-them';
 import { EFFECT_DRAWS_REPEATED_BY_OPPONENT } from './repeat-by-opponent';
 import { REPEAT_UNLESS_EFFECT_RULES } from './repeat-unless';
 import { RESTRICT_RULES } from './restrict';
+import { RETARGET_ROLL_EFFECT_RULES } from './retarget-roll';
 import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-ability';
 import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
 import { RETURN_AS_CREATURES_EFFECT_RULES } from './return-as-creatures-if-x';
@@ -522,6 +523,7 @@ import { RETURN_FEWER_COUNTERS_EFFECT_RULES } from './return-fewer-counters';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
 import { RETURN_ONE_OF_THEM_EFFECT_RULES } from './return-one-of-them';
+import { EFFECT_RETURN_SHARING_PERMANENT_TYPE } from './return-sharing-type';
 import { RETURN_THEN_CHOSEN_PUT_EFFECT_RULES } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_EFFECT_RULES } from './return-total-mana-value';
 import { EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
@@ -2498,6 +2500,7 @@ export const EFFECT_RULES = [
   ...CAST_FREE_BOUNDED_EFFECT_RULES,
   ...EXILE_TOP_X_CAST_EFFECT_RULES,
   ...GRAND_LARCENY_B_EFFECT_RULES,
+  ...RETARGET_ROLL_EFFECT_RULES,
   // Vault 21: House Gambit: "reveal up to five nonland cards from your hand".
   ...REVEAL_FROM_HAND_EFFECT_RULES,
   ...PAY_OR_TOP_EFFECT_RULES,
@@ -3166,6 +3169,7 @@ export const EFFECT_RULES = [
   // Before the plain return, whose words are a prefix of these.
   EFFECT_RETURN_OR_TOP_IF_WON,
   EFFECT_RETURN,
+  EFFECT_RETURN_SHARING_PERMANENT_TYPE,
   // Before the plain counter: its phrase is a prefix of this one.
   EFFECT_COUNTER_UNLESS,
   EFFECT_COUNTER,

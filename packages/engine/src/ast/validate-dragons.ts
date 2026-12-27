@@ -584,9 +584,23 @@ export function checkDragonsEffect(
           issue(out, `${path}.castAtMost`, 'castAtMost must be a non-negative whole number');
         }
       }
-      if (e.notCast !== undefined && (e.notCast !== 'bottom' || e.rest !== 'bottomRandom')) {
-        issue(out, `${path}.notCast`, 'notCast is "bottom" and goes with rest "bottomRandom"');
+      if (
+        e.notCast !== undefined &&
+        ((e.notCast !== 'bottom' && e.notCast !== 'exile') || e.rest !== 'bottomRandom')
+      ) {
+        issue(
+          out,
+          `${path}.notCast`,
+          'notCast is "bottom" or "exile" and goes with rest "bottomRandom"',
+        );
       }
+      if (e.foundBelow !== undefined) {
+        if (e.foundAtMost !== undefined) {
+          issue(out, `${path}.foundBelow`, 'foundBelow and foundAtMost say the same limit twice');
+        }
+        checkAmount(e.foundBelow, `${path}.foundBelow`, scope, out);
+      }
+      if (e.filter !== undefined) checkFilter(e.filter, `${path}.filter`, out);
       if (!isOneOf(e.rest, ['bottomRandom', 'stayExiled'])) {
         issue(out, `${path}.rest`, `unknown place for the rest ${JSON.stringify(e.rest)}`);
       }
@@ -596,12 +610,13 @@ export function checkDragonsEffect(
       if (
         e.manaValueBelow === undefined &&
         e.manaValueAtMost === undefined &&
+        e.manaValueEquals === undefined &&
         e.ifMatches === undefined
       ) {
         issue(
           out,
           path,
-          'a revealTopCast needs manaValueBelow, manaValueAtMost or ifMatches to say which card may be cast',
+          'a revealTopCast needs manaValueBelow, manaValueAtMost, manaValueEquals or ifMatches to say which card may be cast',
         );
       }
       if (e.manaValueBelow !== undefined && e.manaValueAtMost !== undefined) {
@@ -617,12 +632,18 @@ export function checkDragonsEffect(
       if (e.manaValueAtMost !== undefined) {
         checkAmount(e.manaValueAtMost, `${path}.manaValueAtMost`, scope, out);
       }
+      if (e.manaValueEquals !== undefined) {
+        if (e.manaValueBelow !== undefined || e.manaValueAtMost !== undefined) {
+          issue(out, path, 'manaValueEquals is the only limit of its revealTopCast');
+        }
+        checkAmount(e.manaValueEquals, `${path}.manaValueEquals`, scope, out);
+      }
       if (e.ifMatches !== undefined) checkFilter(e.ifMatches, `${path}.ifMatches`, out);
-      if (e.otherwiseTo !== undefined && e.otherwiseTo !== 'bottom' && e.otherwiseTo !== 'draw') {
+      if (e.otherwiseTo !== undefined && !isOneOf(e.otherwiseTo, ['bottom', 'draw', 'stay'])) {
         issue(
           out,
           `${path}.otherwiseTo`,
-          'a card that is not cast goes on the bottom of the library, is drawn when it is still on top, or, by default, goes into the hand',
+          'a card that is not cast goes on the bottom of the library, is drawn when it is still on top, stays on top, or, by default, goes into the hand',
         );
       }
       if (e.landEntersTapped !== undefined && e.landEntersTapped !== true) {

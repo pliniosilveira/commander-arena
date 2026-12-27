@@ -16,7 +16,8 @@
  * Replacement effects of mana (CR 106.7 "in any possible order") change no mana in this engine.
  */
 import type { ManaAbility, ManaProduction } from '../ast/types';
-import { COLORS } from '../characteristics';
+import { COLORS, type Subtype } from '../characteristics';
+import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId } from '../ids';
 import type { ManaColor, ManaRestriction, ManaRider } from '../mana/types';
 import type { GameObject, GameState } from '../state/types';
@@ -56,7 +57,13 @@ export function sameCombination(a: readonly ManaColor[], b: readonly ManaColor[]
  */
 export function spendRestrictionOf(
   ability: ManaAbility,
-  source?: { readonly chosen?: { readonly creatureType?: string; readonly color?: string } },
+  source?: {
+    readonly chosen?: {
+      readonly creatureType?: string;
+      readonly color?: string;
+      readonly option?: string;
+    };
+  },
 ): ManaRestriction | null {
   const only = ability.spendOnly;
   if (only === undefined) return null;
@@ -94,7 +101,13 @@ export function spendRestrictionOf(
   // CR 106.6 (issue 345): "Spend this mana only to activate abilities".
   if (only.abilitiesOnly === true) return { kind: 'abilitiesOnly' };
   // Issue 199 (CR 106.6, 607.2d): "of the chosen type" is the creature type the source chose as it entered; none chosen, an empty list (no spell matches it).
-  const chosen = source?.chosen?.creatureType;
+  // Eclipsed Realms chooses among named creature types ("choose Elemental, Elf, ..."), an `option` choice that names one all the same (CR 205.3m).
+  const option = source?.chosen?.option;
+  const chosen =
+    source?.chosen?.creatureType ??
+    (option !== undefined && (CREATURE_TYPES as readonly string[]).includes(option)
+      ? (option as Subtype)
+      : undefined);
   const subtypes =
     only.chosenType === true
       ? chosen === undefined

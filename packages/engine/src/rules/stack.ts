@@ -515,6 +515,14 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                       discardedLand:
                         (res.thisWay?.discardedLand ?? 0) + (out.thisWay.discardedLand ?? 0),
                     }),
+                ...(res.thisWay?.discardedArtifact === undefined &&
+                out.thisWay.discardedArtifact === undefined
+                  ? {}
+                  : {
+                      discardedArtifact:
+                        (res.thisWay?.discardedArtifact ?? 0) +
+                        (out.thisWay.discardedArtifact ?? 0),
+                    }),
                 ...(res.thisWay?.landCardsToGraveyard === undefined &&
                 out.thisWay.landCardsToGraveyard === undefined
                   ? {}

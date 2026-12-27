@@ -22,7 +22,7 @@ import { chooseEnteringDiscard } from './casual-enters-discard';
 import { chooseEnteringExile } from './casual-enters-exile';
 import { chooseEvidenceCover } from './casual-evidence';
 import { chooseFreeCast } from './casual-free';
-import { choosePutOnTop } from './casual-library';
+import { chooseMayGraveyard, choosePutOnTop } from './casual-library';
 import { chooseLifePaidTake } from './casual-look-pay-life';
 import { chooseLeastWorthCard } from './casual-pair';
 import { chooseCardToSetAside, chooseSeparation } from './casual-piles';
@@ -378,6 +378,8 @@ export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Act
   if (d.purpose === 'lookTake' && d.lifePerCard !== undefined) {
     return chooseLifePaidTake(view, d, d.lifePerCard);
   }
+  // "You may put it into your graveyard" (CR 608.2d): the card goes there unless it is one the agent wants to draw.
+  if (d.toGraveyard === true) return chooseMayGraveyard(view, d);
   if (d.purpose === 'move' || d.purpose === 'lookTake' || d.purpose === 'drawEmpty') {
     return chooseToTake(view, d);
   }

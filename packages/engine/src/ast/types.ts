@@ -1055,6 +1055,8 @@ export type ThisWayKind =
   | 'discardedNonland'
   // Lord Windgrace (CR 608.2c, 701.9): "If a land card is discarded this way": the land cards `discard` effects discarded, read in the hand (one that a replacement effect exiles still counts).
   | 'discardedLand'
+  // CR 608.2c, 701.9 (Discard): "If an artifact card was discarded this way": the artifact cards `discard` effects discarded, read in the hand.
+  | 'discardedArtifact'
   // CR 202.3, 608.2c (Summon: Kujata): "that card's mana value": the total mana value of the cards `discard` effects discarded.
   | 'discardedValue'
   // Federation Fleet deck, group D (CR 122.6, 608.2c): "If you put two or more +1/+1 counters on creatures this way": the counters `addCounters` effects of this resolution put on objects.
@@ -2361,6 +2363,11 @@ export interface ObjectFilter {
    * exiled nothing or the cards have left. Read in the filter of a `costReduction`.
    */
   readonly sharesCardTypeWith?: 'triggerSubject' | 'sacrificed' | 'target' | 'linkedExile';
+  /**
+   * "Another permanent you control that shares a permanent type with it" (Cloudstone Curio; CR 110.4, 205.2a, 608.2c): a permanent other than the one the trigger is about that has one of
+   * the permanent types it has, or last had (artifact, battle, creature, enchantment, land, planeswalker: kindred is a card type but no permanent type).
+   */
+  readonly sharesPermanentTypeWith?: 'triggerSubject';
   /**
    * "A card that shares a color with a legendary creature you control" (CR 105.1, 105.2, 109.4, Ringsight): the object has at least one color that at least one permanent on
    * the battlefield matching this filter has, read now (so a colorless object shares none: colorless is no color, CR 105.2c). The filter names its own controller ("you control"); its
@@ -4777,6 +4784,11 @@ export type Effect =
        */
       readonly perVote?: string;
       /**
+       * "For each money vote, choose a permanent owned by the voter and gain control of it" (Expropriate; CR 701.38a, 108.3, 608.2d): with `perVote`, the controller of the effect (not the
+       * voter) makes each choice, among the permanents the voter owns, one that has not been chosen for an earlier vote; the choice is mandatory (`exactly`).
+       */
+      readonly ownedByVoter?: true;
+      /**
        * "For each player who chose fame, gain control of a creature that player controls" (CR 101.4, 608.2d, Seize the Spotlight): one choice of `count` permanents for each player who chose the
        * option `perChoice` in the latest `eachPlayerChooses` of this resolution, made by the controller of the ability, among the permanents the filter matches that THAT player controls (the
        * filter's own `controller` is left out). The choices are all remembered under `id`. Valid only after such an effect that offers the option; with `exactly` the controller must choose
@@ -6733,12 +6745,16 @@ export type Effect =
       /** An amount read as the effect runs ("Discover X, where X is its toughness", CR 701.57a, 608.2c; a dead creature is read from last-known information, CR 113.7a). */
       readonly foundAtMost?: Amount;
       readonly castAtMost?: Amount;
+      /** "... until you exile a card with lesser mana value" (Jodah, the Unifier, CR 202.3): the card found has a mana value below this amount, read as the effect runs. Not with `foundAtMost`. */
+      readonly foundBelow?: Amount;
+      /** "... until you exile a legendary nonland card": the card found also matches this filter (it is described as a card in a library: no zone, controller or owner). */
+      readonly filter?: ObjectFilter;
       readonly rest: 'bottomRandom' | 'stayExiled';
       /**
        * "Put the exiled cards not cast this way on the bottom of your library in a random order." (Ryan Sinclair; CR 401.4): the card found is put there with the others when it is not cast,
-       * not into the hand. Only with `rest` "bottomRandom".
+       * not into the hand. Only with `rest` "bottomRandom". `exile` (Jodah): the card found that is not cast stays in exile.
        */
-      readonly notCast?: 'bottom';
+      readonly notCast?: 'bottom' | 'exile';
     }
   /**
    * "Until end of turn, for each nonland card type, you may cast a spell of that type from among the exiled cards without paying its mana cost" (CR 601.2, 118.9, 611.2a):
@@ -6851,7 +6867,12 @@ export type Effect =
        * draw a card", Commander Spock, CR 121.1, 608.2c): the card is not moved by the effect itself; when it was neither cast nor put onto the battlefield and is still the top card of the
        * library, the controller draws a card (the draw itself, with every replacement and trigger of a draw).
        */
-      readonly otherwiseTo?: 'bottom' | 'draw';
+      readonly otherwiseTo?: 'bottom' | 'draw' | 'stay';
+      /**
+       * "... if the two spells have the same mana value" (Powerbalance, CR 202.3, 608.2g): the card may be cast only when it is not a land and its mana value (an {X} counts as 0)
+       * equals this amount. With no other limit.
+       */
+      readonly manaValueEquals?: Amount;
     }
 
   /**
@@ -6919,6 +6940,11 @@ export type Effect =
   | {
       readonly kind: 'handCards';
       readonly player: PlayerSelector;
+      /**
+       * "Look at a card at random in target player's hand." (Urza's Bauble, CR 402.3): the controller looks at one card of the hand picked by the game's generator, and no other player learns it.
+       * Alone: no `count`, `filter`, `upTo`, `anyNumber` or `reveal`. An empty hand is looked at without a question.
+       */
+      readonly atRandom?: true;
       readonly count?: Amount;
       readonly filter?: ObjectFilter;
       readonly upTo?: true;
@@ -10076,7 +10102,16 @@ export type Effect =
        * looked at) chooses, an `arrangeCards` decision of purpose `bottom`; the order stays hidden. `hand` (Genesis Ultimatum, "Put any number of permanent cards from among them onto the
        * battlefield and the rest into your hand", CR 401.2, 701.20): the cards not taken go into the hand of the controller, unrevealed; with `take.any` it need not be a reveal.
        */
-      readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand';
+      /** `mayGraveyard` (Gathering Stone, "If you don't put the card into your hand, you may put it into your graveyard", CR 608.2d): the one card looked at and not taken is
+       * put into the graveyard if the controller says so, and stays on top otherwise. Only with `count` 1, `take.max` 1 and no `from` or other destination. */
+      readonly rest:
+        | 'bottomRandom'
+        | 'graveyard'
+        | 'mayGraveyard'
+        | 'top'
+        | 'bottomChosen'
+        | 'topChosen'
+        | 'hand';
       /**
        * "Create a Treasure token for each card put into your graveyard this way" (Dihada, CR 608.2c): the effects after it read `moved` and `movedCount` as the cards the rest
        * put into the graveyard only, not the cards taken. Only with `rest` `graveyard`.

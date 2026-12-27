@@ -6,7 +6,9 @@
  * A resolving creature-type choice instead belongs to that spell's effect sequence (D-566). This file
  * only imports types, so `validate-parts.ts` can call it.
  */
+
 import { CARD_TYPES } from '../characteristics';
+import { CREATURE_TYPES } from '../data/creature-types';
 import { GRANTABLE_KEYWORDS } from './features';
 import type { Ability } from './types';
 import type { AstIssue } from './validate-base';
@@ -383,9 +385,13 @@ export function chosenIssues(
       });
     }
   }
+  // Eclipsed Realms (CR 205.3m, 607.2d): a choice among named creature types chooses a creature type.
+  const namedCreatureTypes =
+    offered.length > 0 && offered.every((n) => (CREATURE_TYPES as readonly string[]).includes(n));
   for (const choice of used) {
     if (
       !asked.includes(choice) &&
+      !(choice === 'creatureType' && namedCreatureTypes) &&
       !(choice === 'creatureType' && resolutionTypeChoice) &&
       !(choice === 'cardType' && resolutionCardTypeChoice) &&
       !(choice === 'color' && resolutionColorChoice) &&

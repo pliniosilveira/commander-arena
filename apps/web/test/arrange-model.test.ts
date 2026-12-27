@@ -467,3 +467,12 @@ describe('a redraw (Lim-Dûl’s Vault)', () => {
     expect(hasOtherPile({ purpose: 'redraw', piles: ['top'] })).toBe(false);
   });
 });
+
+describe('the offer of the card looked at to the graveyard (CR 608.2d)', () => {
+  const ask = { purpose: 'lookTake' as const, toGraveyard: true as const, prompt: '' };
+
+  test('Confirm says whether the card goes to the graveyard or stays on top', () => {
+    expect(confirmLabel(ask, [], 'graveyard')).toBe('Leave on top');
+    expect(confirmLabel(ask, ['o1'], 'graveyard')).toBe('Put into graveyard');
+  });
+});

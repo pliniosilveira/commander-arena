@@ -125,7 +125,7 @@ import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
 import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
 import { SACRIFICES_OR_DISCARDS_TRIGGER_RULES } from './sacrifice-or-discards';
-import { SACRIFICE_SELF_TRIGGER_RULES } from './sacrifice-self';
+import { SACRIFICE_SELF_TRIGGER_RULES, TRIGGER_ENTERS_AND_SACRIFICE_SELF } from './sacrifice-self';
 import { SEARCHES_TRIGGER_RULES } from './searches';
 import { SELF_OR_COMMANDER_ALONE_TRIGGER_RULES } from './self-or-commander-alone';
 import { SOURCE_DAMAGE_TRIGGER_RULES } from './source-damage';
@@ -2570,6 +2570,7 @@ export const TRIGGER_RULES = [
   TRIGGER_ENTERS_AND_CAST,
   TRIGGER_PERMANENT_ENTERS_AND_ROOM,
   TRIGGER_ENTERS_AND_UPKEEP,
+  TRIGGER_ENTERS_AND_SACRIFICE_SELF,
   // CR 709.5h, 709.5i: "you unlock this door", "you fully unlock a Room" (a Room), and "~ or another enchantment enters and whenever you fully unlock a Room", which comes before the
   // `trigger.or-subjects` it extends.
   ...ROOM_TRIGGER_RULES,

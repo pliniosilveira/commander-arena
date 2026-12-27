@@ -73,6 +73,7 @@ import { chooseCardsFromZone } from './casual-search';
 import { chooseSecretRevealTarget } from './casual-secret-player';
 import { chooseSoulbondPartner } from './casual-soulbond';
 import { chooseSuccessionCreature } from './casual-succession';
+import { chooseTaken } from './casual-taken';
 import { chooseTimeTravel, isTimeTravel } from './casual-time-travel';
 import { chooseCrewCreatures } from './casual-vehicles';
 import { chooseXAnswer, chooseXDamageTarget } from './casual-x';
@@ -209,7 +210,8 @@ export function createCasualHandlers(
                                                   ? chooseAuraHost(view, d)
                                                   : d.counter !== undefined
                                                     ? chooseCounterHost(view, d) // CR 122.1 (Eye of Doom): the permanent that gets the counter
-                                                    : (chooseChampion(view, d) ?? // CR 702.72a: the permanent exiled to keep the creature
+                                                    : (chooseTaken(view, d) ?? // Expropriate: the most valuable permanent to gain control of
+                                                      chooseChampion(view, d) ?? // CR 702.72a: the permanent exiled to keep the creature
                                                       chooseSparedUnchosen(view, d) ??
                                                       chooseSuccessionCreature(view, d) ?? // Order of Succession: the creature it gains
                                                       choosePermanentToReturn(view, d))

@@ -263,10 +263,10 @@ function spellKindsOf(
   // Issue 199 (CR 106.6, 607.2d): "a creature spell of the chosen type": the card types, and the creature type the permanent chose as it entered; not with named creature types.
   if (filter.chosen === 'type') {
     const only = filter.types ?? [];
-    if (only.length === 0 || filter.subtypes !== undefined || filter.anyOf !== undefined)
-      return null;
+    if (filter.subtypes !== undefined || filter.anyOf !== undefined) return null;
     if (!only.every((t) => (CARD_TYPES as readonly string[]).includes(t))) return null;
-    return { types: only as CardType[], chosenType: true };
+    // Eclipsed Realms: "a spell of the chosen type" names no card type: a spell of any card type with the creature type.
+    return { ...(only.length === 0 ? {} : { types: only as CardType[] }), chosenType: true };
   }
   const types = [...(filter.types ?? [])];
   const subtypes = [...(filter.subtypes ?? [])];

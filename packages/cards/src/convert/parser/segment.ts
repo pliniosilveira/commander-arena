@@ -1380,7 +1380,7 @@ const IF_YOU_DO_GOADED_WHILE_THEY_CONTROL =
  */
 const LOOK_AT_TOP_CARD = /^look at the top card of your library\.$/i;
 const IF_ITS_CARD_MAY_TAKE =
-  /^if it['’]s an? [^.,]* card(?: of the chosen type)?, you may reveal it and put it into your hand\.$/i;
+  /^if it['’]s an? (?:[^.,]* )?card(?: of the chosen type)?, you may reveal it and put it into your hand\.$/i;
 /**
  * "Look at the top card of your library. You may exile it face down." (Urianger Augurelt, CR 701.20, 406.3): the second sentence says what is done with the card the first one looked at, so
  * the two are one instruction, kept together for `effect.look-top-may-exile-face-down`.
@@ -1394,7 +1394,7 @@ const UNTIL_EOT_PLAY_CARDS_EXILED_WITH = /^until end of turn, you may play cards
 const SPELLS_CAST_THIS_WAY_COST_LESS = /^spells you cast this way cost \{\d+\} less to cast\.$/i;
 /** "If you don't put the card into your hand, put it on the bottom of your library." (Vivien's Grizzly, issue 345): the third sentence of the instruction of `LOOK_AT_TOP_CARD`. */
 const ELSE_BOTTOM_OF_LIBRARY =
-  /^if you don['’]t put the card into your hand, put it on the bottom of your library\.$/i;
+  /^if you don['’]t put the card into your hand, (?:put it on the bottom of your library|you may put it into your graveyard)\.$/i;
 
 /**
  * "Each player exiles a card from their graveyard. When one or more nonland cards are exiled this way, put that many +1/+1 counters on target attacking creature."
@@ -2362,6 +2362,13 @@ const DAMAGE_DIFFERENCE_OF_SPELL_AND_FOUND =
  */
 const EXILE_UNTIL_YOU_EXILE =
   /(?:^|, )exile cards from the top of your library until you exile [^.]*\.$/i;
+/** Jodah, the Unifier: the third sentence of `effect.exile-until-lesser-cast-free`. */
+const PUT_THE_REST_BOTTOM_RANDOM =
+  /^put the rest on the bottom of your library in a random order\.$/i;
+/** Powerbalance: the two sentences of `effect.reveal-top-may-cast-same-value`. */
+const MAY_REVEAL_TOP_CARD = /(?:^|, )you may reveal the top card of your library\.$/i;
+const IF_DO_CAST_IF_SAME_VALUE =
+  /^if you do, you may cast that card without paying its mana cost if the two spells have the same mana value\.$/i;
 const MAY_CAST_THAT_CARD_ENERGY =
   /^you may cast that card by paying an amount of \{E\} equal to its mana value rather than paying its mana cost\.$/i;
 /**
@@ -3051,6 +3058,29 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, EACH_OPPONENT_REVEALS_TOP) &&
       said(b, IF_ANY_SHARES_TYPE_COPY) &&
       said(c, OTHERWISE_YOU_DRAW)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Powerbalance (CR 608.2c, 701.20a): the offer to reveal and the cast of the card revealed are one instruction (`effect.reveal-top-may-cast-same-value`).
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, MAY_REVEAL_TOP_CARD) &&
+      said(b, IF_DO_CAST_IF_SAME_VALUE)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // Jodah, the Unifier (CR 608.2g, 401.4): the exile until a legendary card, the cast of it and the rest to the bottom are one instruction (`effect.exile-until-lesser-cast-free`).
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EXILE_UNTIL_YOU_EXILE) &&
+      said(b, MAY_CAST_THAT_CARD_FREE) &&
+      said(c, PUT_THE_REST_BOTTOM_RANDOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

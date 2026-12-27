@@ -191,7 +191,15 @@ export function cascadeKind(
   d: Pick<ConfirmOptionalDecision, 'source'>,
   index: Index,
 ): {
-  readonly kind: 'cascade' | 'discover' | 'cast' | 'spell' | 'revealDraw' | 'bottom';
+  readonly kind:
+    | 'cascade'
+    | 'discover'
+    | 'cast'
+    | 'spell'
+    | 'revealDraw'
+    | 'bottom'
+    | 'exiled'
+    | 'stays';
   readonly limit?: number;
 } {
   const source = index.get(d.source);
@@ -202,6 +210,8 @@ export function cascadeKind(
   if (findEffect(effect, 'cascade') !== null) return { kind: 'cascade' };
   // "Reveal the top card ... if it's a land card, you may put it onto the battlefield tapped; if it is still on top, draw a card" (Commander Spock): declining leaves it on top.
   if (findEffect(effect, 'revealTopCast')?.otherwiseTo === 'draw') return { kind: 'revealDraw' };
+  // Powerbalance: a card not cast stays on top of the library.
+  if (findEffect(effect, 'revealTopCast')?.otherwiseTo === 'stay') return { kind: 'stays' };
   const found = findEffect(effect, 'exileUntilCast');
   // "Discover X, where X is its toughness" has no number in the card: the limit is worked out as the ability resolves.
   if (found?.foundAtMost !== undefined) {
@@ -211,6 +221,8 @@ export function cascadeKind(
   }
   // Ryan Sinclair: a card that is not cast goes to the bottom of the library with the others, and the limit is worked out as the ability resolves.
   if (found?.notCast === 'bottom') return { kind: 'bottom' };
+  // Jodah: a card not cast stays in exile.
+  if (found?.notCast === 'exile') return { kind: 'exiled' };
   if (typeof found?.castAtMost === 'number') return { kind: 'cast', limit: found.castAtMost };
   return { kind: 'spell' };
 }
@@ -235,6 +247,10 @@ export function cascadePrompt(
       return `Cast ${card} without paying its mana cost (its mana value is ${ask.limit} or less), or put it into your hand?`;
     case 'spell':
       return `Cast ${card} without paying its mana cost, or put it into your hand?`;
+    case 'stays':
+      return `Cast ${card} without paying its mana cost? If you don't, it stays on top of your library.`;
+    case 'exiled':
+      return `Cast ${card} without paying its mana cost? If you don't, it stays in exile.`;
     case 'bottom':
       return `Cast ${card} without paying its mana cost? If you don't, it goes to the bottom of your library.`;
     case 'revealDraw':
@@ -245,8 +261,8 @@ export function cascadePrompt(
 /** The button that declines the cascade question: "Don't cast it" for Cascade, "Put it into your hand" for the others (D-151). */
 export function cascadeDecline(d: Pick<ConfirmOptionalDecision, 'source'>, index: Index): string {
   const kind = cascadeKind(d, index).kind;
-  if (kind === 'revealDraw') return 'Leave it';
-  return kind === 'cascade' ? "Don't cast it" : 'Put it into your hand';
+  if (kind === 'revealDraw' || kind === 'stays') return 'Leave it';
+  return kind === 'cascade' || kind === 'exiled' ? "Don't cast it" : 'Put it into your hand';
 }
 
 /**

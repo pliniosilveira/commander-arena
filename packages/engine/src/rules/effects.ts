@@ -646,7 +646,9 @@ export function runInstruction(
           ) &&
           // CR 101.4 (`perChoice`): only what the player who chose controls.
           (instruction.ofPlayer === undefined ||
-            controllerOf(state, getObject(state, id)) === instruction.ofPlayer.seat) &&
+            (instruction.ofPlayer.owned === true
+              ? getObject(state, id).owner
+              : controllerOf(state, getObject(state, id))) === instruction.ofPlayer.seat) &&
           (instruction.hostsSource !== true || couldHost(state, res.source, id)),
       );
     if (candidates.length === 0) return { ...done(state), front: [{ ...instruction, chosen: [] }] };
@@ -709,6 +711,7 @@ export function runInstruction(
         max,
         legal: candidates,
         ...(powers === null ? {} : { distinctPowers: powers }),
+        ...(instruction.ofPlayer?.owned === true ? { gainsControl: true as const } : {}),
         // CR 201.2 (Battle for Bretagard): "with different names": the names the answer may not repeat.
         ...(instruction.differentNames === true
           ? {
@@ -1827,6 +1830,23 @@ function runEffect(
       // in the order the votes were cast; the filter is read for that voter as "you" and every choice is remembered under the one id.
       if (effect.perVote !== undefined) {
         const votes = (ctx.voteCast ?? []).filter((c) => c.option === effect.perVote);
+        if (effect.ownedByVoter === true) {
+          // Expropriate (CR 108.3): the controller chooses, for each vote, a permanent the voter owns that no earlier vote took.
+          return done(
+            state,
+            [],
+            votes.map((c, i) => ({
+              kind: 'chooseObjects' as const,
+              id: effect.id,
+              filter: effect.filter,
+              count: effect.count,
+              exactly: true as const,
+              ofPlayer: { seat: c.seat, first: i === 0, owned: true as const },
+              unchosen: true as const,
+              chosen: null,
+            })),
+          );
+        }
         return done(
           state,
           [],
@@ -8937,6 +8957,10 @@ function runEffect(
               ...(effect.castAtMost === undefined
                 ? {}
                 : { castAtMost: amountOf(state, effect.castAtMost, ctx, targets) }),
+              ...(effect.foundBelow === undefined
+                ? {}
+                : { foundBelow: amountOf(state, effect.foundBelow, ctx, targets) }),
+              ...(effect.filter === undefined ? {} : { filter: effect.filter }),
               rest: effect.rest,
               ...(effect.notCast === undefined ? {} : { notCast: effect.notCast }),
             },
@@ -8964,6 +8988,10 @@ function runEffect(
                 ...(effect.ifMatches === undefined ? {} : { matches: effect.ifMatches }),
                 ...(effect.otherwiseTo === 'bottom' ? { bottom: true as const } : {}),
                 ...(effect.otherwiseTo === 'draw' ? { draw: true as const } : {}),
+                ...(effect.otherwiseTo === 'stay' ? { stay: true as const } : {}),
+                ...(effect.manaValueEquals === undefined
+                  ? {}
+                  : { equals: amountOf(state, effect.manaValueEquals, ctx, targets) }),
                 ...(effect.manaValueAtMost === undefined
                   ? {}
                   : { atMost: amountOf(state, effect.manaValueAtMost, ctx, targets) }),

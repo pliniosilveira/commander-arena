@@ -282,6 +282,8 @@ export interface Scope {
   readonly mayAvailable?: boolean;
   /** The number of sides of the latest `rollDie` earlier in the same sequence: the condition `dieResult` reads its result (CR 706.2, D-271). */
   readonly dieSides?: number;
+  /** A reflexive ability made after a roll: the amount `dieResult` is written into it as a number (CR 603.12). */
+  readonly fixedDie?: boolean;
   /** True after a `rollDie` of two dice earlier in the same sequence: the amount `otherDieResult` reads the result not chosen (CR 706.3, Reckless Endeavor). */
   readonly otherDie?: boolean;
   /** True after a `rollDie` of several dice (`dice`) earlier in the same sequence: `diceResultCount` counts their results (CR 706.1, Luck Bobblehead). */
@@ -1388,6 +1390,9 @@ export function checkFilter(
       `${path}.sharesCardTypeWith`,
       "sharesCardTypeWith 'sacrificed' is read in the filter of a sacrifice that follows another sacrifice (or the offer of one) in the same sequence",
     );
+  }
+  if (f.sharesPermanentTypeWith !== undefined && f.sharesPermanentTypeWith !== 'triggerSubject') {
+    issue(out, `${path}.sharesPermanentTypeWith`, "sharesPermanentTypeWith is 'triggerSubject'");
   }
   // CR 105.1 (Ringsight): "shares a color with a legendary creature you control": a filter of permanents on the battlefield, with no such filter of its own.
   if (f.sharesColorWith !== undefined) {
@@ -3958,6 +3963,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   discardedNoncreature: 'a discard effect',
   discardedNonland: 'a discard effect',
   discardedLand: 'a discard effect',
+  discardedArtifact: 'a discard effect',
   discardedValue: 'a discard effect',
   countersPut: 'an addCounters effect',
   discardedInstantOrSorcery: 'a discard effect',
@@ -4072,6 +4078,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'discardedNoncreature',
       'discardedNonland',
       'discardedLand',
+      'discardedArtifact',
       'discardedValue',
       'discardedInstantOrSorcery',
       'discardedMost',
@@ -4374,7 +4381,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'dieResult':
       // CR 706.2 (Galadriel group 3): "Scry X, where X is the result": the die rolled earlier in the same sequence (`scope.dieSides` is set after a `rollDie`).
-      if (scope.dieSides === undefined) {
+      if (scope.dieSides === undefined && scope.fixedDie !== true) {
         issue(
           out,
           path,
@@ -10966,6 +10973,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Expropriate: the controller chooses among what each voter of the option owns.
+      if (
+        e.ownedByVoter !== undefined &&
+        (e.ownedByVoter !== true || e.perVote === undefined || e.exactly !== true)
+      ) {
+        issue(out, `${path}.ownedByVoter`, 'ownedByVoter is true, with perVote and exactly');
+      }
       // Ripples of Potential: any number of the permanents the effect before it produced.
       if (e.anyNumber !== undefined && (e.anyNumber !== true || e.exactly === true)) {
         issue(out, `${path}.anyNumber`, 'anyNumber must be true, and is not with exactly');
@@ -11056,6 +11070,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.fromChosen === undefined &&
         e.fromTarget === undefined &&
         e.damageSource !== true &&
+        // Expropriate: the controller chooses among what a voter owns.
+        e.ownedByVoter !== true &&
         // Kamiz (CR 608.2d): "choose another attacking creature with lesser power" is forced, among the attackers of any player.
         !(e.filter.controller === undefined && e.filter.attacking === true) &&
         e.filter.controller !== 'you' &&
@@ -13424,6 +13440,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'the cards are those of the hand of the player: controller is left out or you',
           );
         }
+      }
+      // Urza's Bauble: a card looked at at random is picked by the game and only looked at.
+      if (
+        e.atRandom !== undefined &&
+        (e.atRandom !== true ||
+          e.count !== undefined ||
+          e.filter !== undefined ||
+          e.upTo !== undefined ||
+          e.anyNumber !== undefined ||
+          e.reveal !== undefined)
+      ) {
+        issue(out, `${path}.atRandom`, 'atRandom is true and is the only option of its handCards');
       }
       // Vault 21: House Gambit: "up to" needs a number of cards to name.
       if (e.upTo === true && e.count === undefined) {
@@ -16057,9 +16085,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       if (
-        !isOneOf(e.rest, ['bottomRandom', 'graveyard', 'top', 'bottomChosen', 'topChosen', 'hand'])
+        !isOneOf(e.rest, [
+          'bottomRandom',
+          'graveyard',
+          'mayGraveyard',
+          'top',
+          'bottomChosen',
+          'topChosen',
+          'hand',
+        ])
       ) {
         issue(out, `${path}.rest`, `unknown place for the rest ${JSON.stringify(e.rest)}`);
+      }
+      // CR 608.2d: "you may put it into your graveyard" is said of the one card looked at and not taken into the hand.
+      if (
+        e.rest === 'mayGraveyard' &&
+        (e.count !== 1 || e.take?.max !== 1 || e.take?.to !== undefined || e.from !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.rest`,
+          'mayGraveyard is for one card looked at and taken into the hand',
+        );
       }
       // CR 701.20, 608.2c: "Put all land cards from among them onto the battlefield" and "Put all land cards revealed this way into your hand": every matching card goes, in a reveal of the top.
       if (
@@ -18368,6 +18415,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         ...(scope.sacrificedEarlier === true ? { sacrificedEarlier: true } : {}),
         // CR 603.12, 608.2h (Biting-Palm Ninja): "that player" of the creating ability is the player of its event, which the reflexive ability reads too (`rules/may-effects.ts`).
         ...(scope.triggerPlayer === true ? { triggerPlayer: true } : {}),
+        // CR 603.12, 706.2: after "Roll a d20. When you do," the reflexive ability reads the result, fixed as it is created (`rules/may-effects.ts`).
+        ...(e.afterRoll === true ? { fixedDie: true } : {}),
         // D-231: and the count the `ifThisWay` names.
         // Summon: Kujata: a reflexive ability of the cards discarded also reads their total mana value ("that card's mana value", `discardedValue`), counted with them.
         ...(e.ifThisWay === undefined

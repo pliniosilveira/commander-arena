@@ -477,6 +477,13 @@ export function matchesFilter(
     ...(filter.notTriggerCard === true && ctx.triggerSubject !== undefined
       ? { excludedCards: successorsOf(state, ctx.triggerSubject, () => true) }
       : {}),
+    // CR 110.4 (Cloudstone Curio): the permanent the trigger is about, as it is or was, gives the permanent types and is left out.
+    ...(filter.sharesPermanentTypeWith !== undefined && ctx.triggerSubject !== undefined
+      ? {
+          ...subjectSubtypesOf(state, ctx.triggerSubject),
+          excludedCards: [ctx.triggerSubject],
+        }
+      : {}),
     // CR 508.1 (Shared Animosity): "each other attacking creature": the creature the trigger is about is left out (on the battlefield or as it last was).
     ...(filter.otherThanTriggerSubject === true && ctx.triggerSubject !== undefined
       ? {
@@ -722,6 +729,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.powerAtMostMoved === true ||
     f.sharesCreatureTypeWith !== undefined ||
     f.sharesCardTypeWith !== undefined ||
+    f.sharesPermanentTypeWith !== undefined ||
     f.noTypeSharedWithConvokers === true ||
     f.sharesColorWith !== undefined ||
     f.notTriggerCard === true ||

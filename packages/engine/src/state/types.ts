@@ -1987,7 +1987,8 @@ export type Instruction =
       /** `chooseObjects.unchosen` (CR 608.2c): what `id` already names is no candidate, unless this choice is the `first`. */
       readonly unchosen?: true;
       /** `chooseObjects.perChoice` (CR 101.4): the candidates are the permanents of `seat` the filter matches, `seat` is not the chooser, and the choice joins what `id` already names (`first` starts it afresh). */
-      readonly ofPlayer?: { readonly seat: SeatId; readonly first: boolean };
+      /** `owned` (Expropriate): the permanents `seat` owns, not controls. */
+      readonly ofPlayer?: { readonly seat: SeatId; readonly first: boolean; readonly owned?: true };
       /** `chooseObjects.fromChosen` (Benthic Anomaly): the candidates are only the objects remembered under this id. */
       readonly fromChosen?: string;
       /** `chooseObjects.fromTarget` (Change of Plans): the candidates are only these objects (the ones the target slot named), when they are still on the battlefield. */
@@ -2853,6 +2854,8 @@ export type Instruction =
       readonly upTo?: true;
       /** The cards chosen are revealed (CR 701.20a): a `cardsRevealed` event, and the decision shows them (`reveal`). */
       readonly reveal?: true;
+      /** Urza's Bauble: `cards` holds the one card picked at random, which `seat` only looks at (a question with nothing to choose). */
+      readonly lookOnly?: true;
     }
   /**
    * "An opponent chooses a nonland card exiled this way" (`opponentChoosesCard`, D-660, CR 608.2d): `seat` is the opponent who chooses, `cards` the cards of `moved` the filter
@@ -2951,7 +2954,8 @@ export type Instruction =
    */
   | {
       readonly kind: 'lookTake';
-      readonly stage: 'take' | 'rest';
+      /** `mayGraveyard`: the card not taken is being offered to the graveyard (`rest` `mayGraveyard`). */
+      readonly stage: 'take' | 'rest' | 'mayGraveyard';
       readonly seat: SeatId;
       readonly count: number;
       readonly filter: ObjectFilter;
@@ -3012,7 +3016,14 @@ export type Instruction =
       /** With `otherChosenToHand`, once every kind has its card: the cards chosen (more than one), of which the controller chooses the one that goes onto the battlefield. */
       readonly splitFrom?: readonly ObjectId[];
       /** The remaining cards are left, ordered or randomized as the effect says. */
-      readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand';
+      readonly rest:
+        | 'bottomRandom'
+        | 'graveyard'
+        | 'mayGraveyard'
+        | 'top'
+        | 'bottomChosen'
+        | 'topChosen'
+        | 'hand';
       readonly chosen: readonly ObjectId[] | null;
       readonly left?: readonly ObjectId[];
     }
@@ -3380,9 +3391,12 @@ export type Instruction =
       readonly variant?: {
         readonly foundAtMost?: number;
         readonly castAtMost?: number;
+        /** Jodah, the Unifier: the card found has a mana value below this and matches `filter`. */
+        readonly foundBelow?: number;
+        readonly filter?: ObjectFilter;
         readonly rest: 'bottomRandom' | 'stayExiled';
-        /** Ryan Sinclair: the card found that is not cast goes on the bottom with the others. */
-        readonly notCast?: 'bottom';
+        /** Ryan Sinclair: the card found that is not cast goes on the bottom with the others. Jodah: it stays in exile. */
+        readonly notCast?: 'bottom' | 'exile';
         /**
          * `revealTopCast` (CR 701.20a, 608.2g): the card is the top card of the library, revealed and not exiled, and may be cast, from the library, only when it
          * is not a land and its mana value is less than `below` (read as the effect ran); a card that is not cast goes into the hand.
@@ -3399,6 +3413,10 @@ export type Instruction =
           readonly landTapped?: true;
           /** Commander Spock: a card still on top of the library, neither cast nor put onto the battlefield, is drawn. */
           readonly draw?: true;
+          /** Powerbalance: the card may be cast only when its mana value is exactly this (read as the effect ran). */
+          readonly equals?: number;
+          /** Powerbalance: a card that is not cast stays on top of the library. */
+          readonly stay?: true;
         };
       };
     }
@@ -4079,6 +4097,7 @@ export interface ThisWayCounts {
   readonly discardedNonland?: number;
   /** The land cards discarded by `discard` effects, read in the hand (Lord Windgrace: "If a land card is discarded this way", CR 608.2c, 701.9); left out until there is one. */
   readonly discardedLand?: number;
+  readonly discardedArtifact?: number;
   /** The total mana value of the cards discarded by `discard` effects, each as it was in the hand (Summon: Kujata: "that card's mana value", CR 202.3, 608.2c). */
   readonly discardedValue?: number;
   /** The counters `addCounters` effects put on objects (Federation Fleet group D: "If you put two or more +1/+1 counters on creatures this way", CR 122.6); left out until some are put. */
