@@ -101,6 +101,8 @@ function reduction(): Parser<IrAmount> {
         only: [
           'amount.for-each',
           'amount.for-each-counter',
+          // Emrakul, the Promised End (CR 205.2a): "costs {1} less to cast for each card type among cards in your graveyard".
+          'amount.for-each-card-type',
           'amount.for-each-this-way',
           // Eris, Roar of the Storm (issue 121): "costs {2} less to cast for each different mana value among ...".
           'amount.for-each-different-mana-value',

@@ -5446,7 +5446,12 @@ export interface GameState {
    */
   readonly extraTurnRiders?: readonly ExtraTurnRider[];
   /** CR 723.1: players whose next turn another player controls (`by`), at most one per `seat` (CR 723.1a). Absent with none (rules/turn-control.ts). */
-  readonly turnControls?: readonly { readonly seat: SeatId; readonly by: SeatId }[];
+  readonly turnControls?: readonly {
+    readonly seat: SeatId;
+    readonly by: SeatId;
+    /** How many extra turns the player takes after the controlled one (Emrakul, CR 500.7); absent, none. */
+    readonly extraTurns?: number;
+  }[];
   /**
    * Present, and `true`, while the game's turn order is the reverse of the default one (CR 103.1: the default begins with the starting player and proceeds clockwise; Aeon
    * Engine, rulings of 2019-08-23). Read only through the turn-order helpers of `state/ops.ts` (`turnOrderStep`). Absent in the default order: reversing again removes the key

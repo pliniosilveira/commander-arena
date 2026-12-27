@@ -7496,6 +7496,11 @@ export type Effect =
       readonly kind: 'controlNextTurn';
       readonly player: PlayerSelector;
       readonly by?: PlayerSelector;
+      /**
+       * "After that turn, that player takes an extra turn." (Emrakul, the Promised End; CR 500.7): the controlled player takes an extra turn after the controlled one. A skipped turn
+       * leaves both waiting for the next turn taken; each effect gives an extra turn of its own, though only the last one decides who controls (CR 723.1a).
+       */
+      readonly thenExtraTurn?: true;
     }
   /**
    * "Starting with you, each player separates all permanents they control into N piles. Then each player chooses one of their piles at random and sacrifices those permanents." (CR 700.3,

@@ -480,3 +480,42 @@ describe('The Last Agni Kai', () => {
     if (red(g) !== 0) throw new Error(`${red(g)}`);
   });
 });
+
+// CR 723.1 (Controlling Another Player), 500.7 (extra turns), 601.2f (cost reduction), 702.16 (Protection): Emrakul, the Promised End.
+describe('Emrakul, the Promised End', () => {
+  const EMRAKUL = real('Emrakul, the Promised End');
+
+  function cast(lands: number): ScenarioGame {
+    const b = withLibraries().define(EMRAKUL);
+    b.seat(0)
+      .hand(EMRAKUL.name)
+      .graveyard('Grizzly Bears', 'Lightning Bolt', 'Island', 'Grizzly Bears')
+      .battlefield('Mountain', { count: lands });
+    b.seat(1).hand('Lightning Bolt').battlefield('Mountain');
+    return b.at('precombatMain', { active: 0, turn: 4 }).build();
+  }
+
+  test('three card types in the graveyard make it cost {10}', () => {
+    cast(9).expect.illegal(0, { cast: EMRAKUL.name });
+    cast(10).act(0).cast(EMRAKUL.name, { pay: true });
+  });
+
+  test('the caster controls the opponent’s next turn, and then that player takes an extra one', () => {
+    const g = cast(10);
+    g.act(0).cast(EMRAKUL.name, { pay: true });
+    g.act(0).chooseTargets({ player: 1 });
+    g.passAll();
+    g.advanceTo('precombatMain', { turn: 5 });
+    if (g.state.turn.activeSeat !== 1 || g.state.turn.controlledBy !== 0) {
+      throw new Error(JSON.stringify(g.state.turn));
+    }
+    g.advanceTo('precombatMain', { turn: 6 });
+    if (g.state.turn.activeSeat !== 1 || g.state.turn.controlledBy !== undefined) {
+      throw new Error(JSON.stringify(g.state.turn));
+    }
+    g.advanceTo('precombatMain', { turn: 7 });
+    const after: number = g.state.turn.activeSeat;
+    if (after !== 2) throw new Error(JSON.stringify(g.state.turn));
+    g.expect.invariants();
+  });
+});

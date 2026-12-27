@@ -2026,6 +2026,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return effect.atRandom === true
         ? 'Choose one of the exiled cards at random and copy it. You may cast the copy without paying its mana cost'
         : 'Copy the exiled card. You may cast the copy without paying its mana cost';
+    case 'controlNextTurn':
+      // CR 723.1 (Emrakul): "... After that turn, that player takes an extra turn."
+      return `${effect.by === undefined ? 'you control' : 'a player controls'} a player's next turn${effect.thenExtraTurn === true ? ', then they take an extra turn' : ''}`;
     case 'playerKeepsUnspentMana':
       return `until end of turn, ${effect.colors.map((c) => `{${c}}`).join('')} mana isn't lost as steps and phases end`;
     case 'playerDamageLifeFloor':

@@ -106,6 +106,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'ifKicked',
     // Final Fortune: what an extra turn does at its end step (`extraTurn.atEndStep`, CR 603.7).
     'extraTurnAtEndStep',
+    'extraTurnAfterControlledTurn',
     // Issue 244: a target that exists only if the spell was cast during its controller's main phase (`TargetSpec.ifCastInOwnMain`).
     'ifCastInOwnMain',
     'additionalCostChoice',
@@ -3976,6 +3977,8 @@ export const ABILITY_FEATURES = [
   'ifKicked',
   /** Final Fortune: `extraTurn.atEndStep` (CR 603.7). */
   'extraTurnAtEndStep',
+  /** Emrakul, the Promised End: `controlNextTurn.thenExtraTurn` (CR 500.7). */
+  'extraTurnAfterControlledTurn',
   /** D-181: `CardFace.additionalCostChoice`: "As an additional cost to cast this spell, sacrifice an artifact or creature or pay {4}" (CR 118.8, 601.2b). */
   'additionalCostChoice',
   /** D-181: "This spell costs {3} less to cast if you control a creature with power 4 or greater": a `costReduction` of `this` with a condition (CR 601.2f). */
@@ -6416,6 +6419,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   ifGiftPromised: true,
   ifKicked: true,
   extraTurnAtEndStep: true,
+  extraTurnAfterControlledTurn: true,
   ifCastInOwnMain: true,
   additionalCostChoice: true,
   selfCostReducedIf: true,

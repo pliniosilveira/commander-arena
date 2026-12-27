@@ -13696,6 +13696,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 723.1: one player is controlled, and one player controls them.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       checkSinglePlayer(e.player, `${path}.player`, 'controlled player', out);
+      if (e.thenExtraTurn !== undefined && e.thenExtraTurn !== true) {
+        issue(out, `${path}.thenExtraTurn`, 'thenExtraTurn is true or absent');
+      }
       if (e.by !== undefined) {
         checkPlayerSelector(e.by, `${path}.by`, scope, out);
         checkSinglePlayer(e.by, `${path}.by`, 'controlling player', out);

@@ -1470,6 +1470,7 @@ describe('unmatched abilities', () => {
       'effect.exile-all-but-bottom-card',
       'effect.damage-back-to-self',
       'effect.each-of-those-deals-damage-equal-to-power-to-self',
+      'effect.control-opponent-then-extra-turn',
       'effect.mutual-turn-control',
       'effect.cast-exiled-with-self',
       'effect.look-exile-top-each-opponent',

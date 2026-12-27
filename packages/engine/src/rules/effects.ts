@@ -5404,7 +5404,9 @@ function runEffect(
         effect.by === undefined ? [ctx.controller] : resolvePlayers(state, effect.by, ctx, targets);
       if (seat === undefined || by === undefined) return done(state);
       if (getSeat(state, seat).hasLost || getSeat(state, by).hasLost) return done(state);
-      return done(addTurnControl(state, seat, by), [{ kind: 'turnControlSet', seat, by }]);
+      return done(addTurnControl(state, seat, by, effect.thenExtraTurn === true), [
+        { kind: 'turnControlSet', seat, by },
+      ]);
     }
 
     case 'sacrificeRandomPile':

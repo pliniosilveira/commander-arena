@@ -11,9 +11,20 @@ import { getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
 
 /** CR 723.1a: the player `seat` is under, the last effect created winning (it replaces the one waiting). A player who gives themselves control makes their own choices (CR 723.9). */
-export function addTurnControl(state: GameState, seat: SeatId, by: SeatId): GameState {
+export function addTurnControl(
+  state: GameState,
+  seat: SeatId,
+  by: SeatId,
+  thenExtraTurn = false,
+): GameState {
   const others = (state.turnControls ?? []).filter((c) => c.seat !== seat);
-  return { ...state, turnControls: [...others, { seat, by }] };
+  // CR 723.1a overwrites who controls; the extra turns the earlier effects give are still taken.
+  const before = state.turnControls?.find((c) => c.seat === seat)?.extraTurns ?? 0;
+  const extraTurns = before + (thenExtraTurn ? 1 : 0);
+  return {
+    ...state,
+    turnControls: [...others, { seat, by, ...(extraTurns === 0 ? {} : { extraTurns }) }],
+  };
 }
 
 /**
@@ -28,7 +39,12 @@ export function takeTurnControl(
   if (found === undefined) return { state, by: null };
   const rest = (state.turnControls ?? []).filter((c) => c !== found);
   const { turnControls: _taken, ...without } = state;
-  const next: GameState = rest.length === 0 ? without : { ...without, turnControls: rest };
+  let next: GameState = rest.length === 0 ? without : { ...without, turnControls: rest };
+  // CR 500.7 (Emrakul): the extra turns come after this one, the controlled player's own; they are made as it begins, so a turn skipped makes none.
+  if (found.extraTurns !== undefined) {
+    const turns = Array.from({ length: found.extraTurns }, () => seat);
+    next = { ...next, extraTurns: [...(next.extraTurns ?? []), ...turns] };
+  }
   const by = found.by === seat || getSeat(state, found.by).hasLost ? null : found.by;
   return { state: next, by };
 }
