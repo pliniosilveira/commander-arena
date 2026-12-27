@@ -118,3 +118,41 @@ describe('Jin-Gitaxias, Core Augur', () => {
     g.expect.invariants();
   });
 });
+
+// CR 106.6 (Mana): Maelstrom of the Spirit Dragon.
+describe('Maelstrom of the Spirit Dragon', () => {
+  const MAELSTROM = real('Maelstrom of the Spirit Dragon');
+  const FERAL = real('Stormshriek Feral // Flush Out');
+
+  function game(): ScenarioGame {
+    const b = withLibraries().define(MAELSTROM).define(FERAL);
+    b.seat(0)
+      .hand(FERAL.name, 'Divination')
+      .battlefield(MAELSTROM.name)
+      .battlefield('Mountain', { count: 4 });
+    return b.at('precombatMain', { active: 0, turn: 4 }).build();
+  }
+
+  test('its coloured mana pays for a Dragon spell', () => {
+    const g = game();
+    g.act(0).cast(FERAL.name, { pay: true });
+    g.passAll();
+    g.expect.zone(FERAL.name, 'battlefield');
+  });
+
+  test('its coloured mana pays for an Omen spell', () => {
+    const b = withLibraries().define(MAELSTROM).define(FERAL);
+    b.seat(0).hand(FERAL.name).battlefield(MAELSTROM.name).battlefield('Island');
+    const g = b.at('precombatMain', { active: 0, turn: 4 }).build();
+    g.act(0).cast(FERAL.name, { face: 1, pay: true });
+    g.passAll();
+    g.expect.invariants();
+  });
+
+  test('and for nothing else', () => {
+    const b = withLibraries().define(MAELSTROM);
+    b.seat(0).hand('Divination').battlefield(MAELSTROM.name).battlefield('Mountain', { count: 2 });
+    const g = b.at('precombatMain', { active: 0, turn: 4 }).build();
+    g.expect.illegal(0, { cast: 'Divination' });
+  });
+});
