@@ -18886,6 +18886,11 @@ export interface ModeChoice {
    */
   readonly countIsX?: true;
   /**
+   * "Choose up to five {P} worth of modes" (CR 700.2i, the pawprint Seasons): the pawprints of each mode, in printed order. `max` is then the most pawprints the modes chosen may
+   * add up to, not their number. Only a spell, with `repeatable` and `min` 0.
+   */
+  readonly pawprints?: readonly number[];
+  /**
    * "At the beginning of combat on your turn, you may choose two." (CR 700.2, 700.2b): the controller chooses no mode at all or exactly `max` of them, never fewer. `min`
    * is 0. Only a triggered ability (no mode chosen removes it from the stack), not with `repeatable` or `maxIf`, and `max` is at least 2.
    */

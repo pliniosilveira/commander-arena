@@ -4526,6 +4526,8 @@ export interface IrModeChoice {
   readonly max: number | 'all';
   /** "Choose X" (Doomsday Confluence, CR 107.3): the engine's `ModeChoice.countIsX`. */
   readonly countIsX?: true;
+  /** "Choose up to five {P} worth of modes" (CR 700.2i): `max` counts pawprints; the pawprints of each bullet are its `IrModes.costs`. */
+  readonly pawprints?: true;
   /** The wording only fits this many modes ("both"): any other number of bullets is not read. */
   readonly exactly?: number;
   readonly widen?: IrCondition;

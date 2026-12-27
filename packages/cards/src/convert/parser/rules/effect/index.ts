@@ -560,6 +560,7 @@ import { SEARCH_PUT_BOTH_EFFECT_RULES } from './search-put-both';
 import { SEARCH_REPEAT_EFFECT_RULES } from './search-repeat';
 import { EFFECT_SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SEARCH_TOP_RULES } from './search-top';
+import { EFFECT_DESTROY_ALL_OF_CHOSEN_KIND } from './season';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
 import { EFFECT_SECRET_NUMBER_GUESS } from './secret-number-guess';
 import { SECRET_NUMBERS_EFFECT_RULES } from './secret-numbers';
@@ -2460,6 +2461,8 @@ export const EFFECT_RULES = [
   EFFECT_ROLL_FOR_COPY_TOKEN,
   // The Great Work: "exile ~, then return it to the battlefield" starts like the plain exile, and is tried first.
   EFFECT_EXILE_SELF_THEN_RETURN,
+  // Season of Gathering: "choose artifact or enchantment. Destroy ..." is one choice with its effect.
+  EFFECT_DESTROY_ALL_OF_CHOSEN_KIND,
   // The Cyberman wordings start like the plain turn, put and mill rules, and are tried first.
   ...CYBERMAN_EFFECT_RULES,
   // Necropotence: "exile the top card of your library face down. Put that card into your hand ..." starts like the plain face-down exile, and is tried first.

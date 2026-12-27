@@ -83,3 +83,23 @@ export const EXILE_SELF_THEN_RETURN: Lowering<IrClause, Effects> = {
     };
   },
 };
+
+export const DESTROY_ALL_OF_CHOSEN_KIND: Lowering<IrClause, Effects> = {
+  head: 'destroyAllOfChosenKind',
+  id: 'lower.destroy-all-of-chosen-kind',
+  needs: ['effect:chooseOne', 'effect:destroy'],
+  lower(clause) {
+    const destroy = (type: 'artifact' | 'enchantment') => ({
+      label: type === 'artifact' ? 'Artifact' : 'Enchantment',
+      effect: {
+        kind: 'destroy' as const,
+        objects: { kind: 'each' as const, filter: { types: [type] } },
+      },
+    });
+    return {
+      ok: true,
+      value: [{ kind: 'chooseOne', options: [destroy('artifact'), destroy('enchantment')] }],
+      rule: clause.rule,
+    };
+  },
+};

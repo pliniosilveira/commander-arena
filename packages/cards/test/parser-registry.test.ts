@@ -1306,6 +1306,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.pay-life-amount': permanent((e) => `${e}: Draw a card.`),
   'modal.choose': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.`),
   'modal.choose-commander': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.`),
+  // Season of Gathering: each bullet starts with its pawprints.
+  'modal.choose-pawprints': spell((e) => `${e}\n• {P} — Draw a card.\n• {P}{P} — You gain 1 life.`),
   'modal.choose-commander-trigger': permanent(
     (e) => `At the beginning of combat on your turn, ${e}\n• Draw a card.\n• You gain 1 life.`,
   ),

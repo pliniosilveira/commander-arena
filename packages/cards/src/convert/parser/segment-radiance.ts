@@ -20,7 +20,12 @@ const MAY_CAST_FROM_ANY_GRAVEYARD =
 const CAST_THIS_WAY_EXILE =
   /^if a spell cast this way would be put into a graveyard, exile it instead\.$/i;
 
+/** Season of Gathering (CR 608.2d): the choice of a type and what is done to that type are one instruction (`effect.destroy-all-of-chosen-kind`). */
+const CHOOSE_ARTIFACT_OR_ENCHANTMENT = /(?:^|— ?)choose artifact or enchantment\.$/i;
+const DESTROY_ALL_OF_CHOSEN = /^destroy all permanents of the chosen type\.$/i;
+
 export const RADIANCE_JOINS: readonly (readonly [RegExp, RegExp])[] = [
+  [CHOOSE_ARTIFACT_OR_ENCHANTMENT, DESTROY_ALL_OF_CHOSEN],
   [MAY_CAST_FROM_ANY_GRAVEYARD, CAST_THIS_WAY_EXILE],
   [CHOOSE_A_COLOR, GAIN_PROTECTION_FROM_CHOSEN],
   [CHOOSE_AT_RANDOM_FROM_OPPONENT, PUT_THAT_CARD_UNDER_YOUR_CONTROL],

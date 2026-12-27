@@ -209,6 +209,24 @@ function checkChoice(
   if (choose.randomUnlessDiscarded === true && choose.random !== true) {
     issue(out, `${p}.randomUnlessDiscarded`, 'randomUnlessDiscarded is only valid with random');
   }
+  if (choose.pawprints !== undefined) {
+    // CR 700.2i: the pawprint modes are a repeatable choice of a spell, from none, with a number of pawprints for each mode.
+    if (
+      !spell ||
+      !repeatable ||
+      choose.min !== 0 ||
+      choose.countIsX !== undefined ||
+      !Array.isArray(choose.pawprints) ||
+      choose.pawprints.length !== count ||
+      !choose.pawprints.every((n) => Number.isInteger(n) && n >= 1)
+    ) {
+      issue(
+        out,
+        `${p}.pawprints`,
+        'pawprints is one positive number for each mode of a repeatable spell choice with min 0',
+      );
+    }
+  }
   if (choose.differentTargets === true && repeatable) {
     issue(out, `${p}.differentTargets`, 'differentTargets is not for a repeatable choice');
   }

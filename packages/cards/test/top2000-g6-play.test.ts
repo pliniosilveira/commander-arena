@@ -625,3 +625,81 @@ describe('Urabrask // The Great Work', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe('Season of Gathering', () => {
+  const SEASON = real('Season of Gathering');
+  const ROCK = synthetic({
+    name: 'SYNTHETIC Rock',
+    manaCost: '{2}',
+    typeLine: 'Artifact',
+    oracleText: '',
+  });
+  const OX = creature('SYNTHETIC Ox', 'Creature — Ox', '3', '5');
+
+  const build = () =>
+    table([SEASON, ROCK, OX, BEAR], (b) =>
+      b
+        .seat(0)
+        .battlefield(OX.name, ROCK.name, ...Array.from({ length: 6 }, () => 'Forest'))
+        .hand(SEASON.name)
+        .seat(1)
+        .battlefield(ROCK.name, BEAR.name),
+    );
+
+  const offered = (g: ScenarioGame) => {
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseModes') throw new Error('expected the modes');
+    return d;
+  };
+
+  test('the modes chosen add up to at most five pawprints, and are done in printed order', () => {
+    const g = build();
+    g.act(0).cast(SEASON.name);
+    const d = offered(g);
+    expect(d.max).toBe(5);
+    expect(d.modes.map((m) => m.pawprints)).toEqual([1, 2, 3]);
+    const weight = (set: readonly number[]) => set.reduce((n, i) => n + i + 1, 0);
+    expect(d.sets.every((set) => weight(set) <= 5)).toBe(true);
+    expect(d.sets.map((set) => set.join(''))).toContain('00000');
+    expect(d.sets.map((set) => set.join(''))).toContain('');
+    expect(d.sets.map((set) => set.join(''))).not.toContain('22');
+    // One counter, then the artifacts, then the cards: 1 + 2 would leave no room for the draw, so 0, 0 and 2.
+    g.act(0).chooseModes(0, 0, 2);
+    g.act(0).payAuto();
+    g.passAll();
+    for (let i = 0; i < 2; i += 1) {
+      const pick = g.state.pending;
+      if (pick?.kind === 'choosePermanent') g.act(0).choosePermanents(OX.name);
+    }
+    settle(g);
+    g.expect.pt(OX.name, 5, 7);
+    // Greatest power 5.
+    expect(seatOf(g, 0).hand.length).toBe(5);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('destroys every artifact or every enchantment, as chosen on resolution', () => {
+    const g = build();
+    g.act(0).cast(SEASON.name);
+    g.act(0).chooseModes(1);
+    g.act(0).payAuto();
+    g.passAll();
+    const d = g.state.pending;
+    expect(d?.kind).toBe('chooseOption');
+    g.act(0).chooseOption('Artifact');
+    settle(g);
+    expect(g.state.battlefield.map((id) => g.state.objects[id]?.card)).toHaveLength(8);
+    expect(seatOf(g, 1).graveyard).toHaveLength(1);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('no mode at all is a legal choice', () => {
+    const g = build();
+    g.act(0).cast(SEASON.name);
+    g.act(0).chooseModes();
+    g.act(0).payAuto();
+    settle(g);
+    g.expect.zone(SEASON.name, 'graveyard');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});

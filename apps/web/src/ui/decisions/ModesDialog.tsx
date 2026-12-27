@@ -6,6 +6,7 @@ import type { Index } from './lookup';
 import type { DecisionModel } from './model';
 import {
   addMode,
+  hasRoomFor,
   isPickOne,
   isRepeatable,
   modeCount,
@@ -99,7 +100,6 @@ export function ModesDialog({
 
   const one = isPickOne(d);
   const counted = isRepeatable(d);
-  const full = ui.modes.length >= d.max;
   // D-145 (CR 702.120a): with escalate a mode that is in no payable set says so.
   // D-151: a mode this permanent chose earlier this turn is out too ("choose one that hasn't been chosen this turn").
   const repeats = !notRepeatedThisTurn(d, index);
@@ -155,7 +155,7 @@ export function ModesDialog({
                       className="dec-mode-step"
                       data-mode-plus
                       aria-label={`Choose this mode once more: ${m.text}`}
-                      disabled={full}
+                      disabled={!hasRoomFor(d, ui.modes, m.index)}
                       onClick={() => update((u) => ({ ...u, modes: addMode(d, u.modes, m.index) }))}
                     >
                       +

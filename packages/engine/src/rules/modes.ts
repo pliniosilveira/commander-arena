@@ -141,6 +141,11 @@ export function legalModeSets(
   for (let size = modal.choose.min; size <= max; size += 1) {
     if (!allOrNone || size === 0 || size === max) build(0, [], size);
   }
+  // CR 700.2i: with pawprints `max` is the most the chosen modes may add up to; every mode is at least one, so no larger set exists.
+  const { pawprints } = modal.choose;
+  if (pawprints !== undefined) {
+    return out.filter((set) => set.reduce((sum, i) => sum + (pawprints[i] ?? 0), 0) <= max);
+  }
   // CR 700.2d: "each mode must target a different player": a set whose modes cannot all get a target of their own is not offered.
   return modal.choose.differentTargets === true
     ? out.filter((set) => distinctTargetsPossible(state, modal, set, ctx))
@@ -363,6 +368,9 @@ export function modesDecision(
       index,
       text: mode.text,
       legal: sets.some((s) => s.includes(index)),
+      ...(modal.choose.pawprints === undefined
+        ? {}
+        : { pawprints: modal.choose.pawprints[index] ?? 0 }),
     })),
     min: modal.choose.min,
     // CR 107.3 ("choose X"): the dialog says "up to" the most the caster can pay for, not the cap on the sets listed.

@@ -494,6 +494,7 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
     tokenSelfInQuotes(tokenEntersWith(commaOutsideQuote(chooseThenReturn(out)))),
   );
   let spree = false;
+  let pawprints = false;
   return out
     .split('\n')
     .map((line) =>
@@ -511,6 +512,9 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
     .map((line) => {
       // Spree (CR 702.172b): the plus signs before the modes "do not have additional rules meaning": they are the bullets of the modal text.
       if (/^spree$/iu.test(line)) spree = true;
+      // Pawprint modes (CR 700.2i): the pawprints stand where the bullets of a modal text would.
+      if (/\{P\} worth of modes\./iu.test(line)) pawprints = true;
+      else if (pawprints && /^\{P\}/u.test(line)) return `• ${line}`;
       return spree && /^\+ (?=\{)/u.test(line) ? line.replace(/^\+ /u, '• ') : line;
     })
     .join('\n');
