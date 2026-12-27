@@ -1,6 +1,6 @@
 // Top 3,000 group 3: library searches. Each card is the real text of the golden corpus, played through applyAction.
-import { describe, test } from 'vitest';
-import { real, spell, table } from './convert-2500-g2-helpers';
+import { describe, expect, test } from 'vitest';
+import { creature, real, spell, table, zoneNames } from './convert-2500-g2-helpers';
 
 const relic = spell('Relic', '', '{1}', 'Artifact');
 
@@ -39,5 +39,54 @@ describe('Reckless Handling', () => {
     g.act(0).cast(HANDLING.name, { pay: true });
     run(g, 'Forest');
     for (const seat of [1, 2]) g.expect.life(seat, 40);
+  });
+});
+
+describe('Beseech the Queen', () => {
+  const BESEECH = real('Beseech the Queen');
+  const cheap = creature('Cheap', '', 1, 1, '{2}');
+  const dear = creature('Dear', '', 1, 1, '{3}');
+  const huge = creature('Huge', '', 1, 1, '{4}');
+
+  test('finds only a card with mana value at most the number of lands you control (CR 202.3, 107.4e)', () => {
+    const g = table(
+      [BESEECH, cheap, dear],
+      (s) =>
+        s
+          .seat(0)
+          .battlefield('Swamp', 'Swamp')
+          .hand(BESEECH.name)
+          .library(cheap.name, dear.name, 'Forest'),
+      4,
+    );
+    // {2/B}{2/B}{2/B}: two Swamps pay two of the hybrid symbols with black; the third needs two generic.
+    expect(() => g.act(0).cast(BESEECH.name, { pay: true })).toThrow();
+  });
+
+  test('offers the cards within the limit and puts the one found into the hand', () => {
+    const g = table(
+      [BESEECH, cheap, dear, huge],
+      (s) =>
+        s
+          .seat(0)
+          .battlefield('Swamp', 'Swamp', 'Swamp')
+          .hand(BESEECH.name)
+          .library(cheap.name, dear.name, huge.name, 'Forest'),
+      3,
+    );
+    g.act(0).cast(BESEECH.name, { pay: true });
+    g.passAll();
+    const d = g.state.pending;
+    expect(d?.kind).toBe('chooseCards');
+    if (d?.kind !== 'chooseCards') return;
+    expect([...new Set(zoneNames(g, d.legal ?? []))].sort()).toEqual([
+      'Forest',
+      'Plains',
+      'SYNTHETIC Cheap',
+      'SYNTHETIC Dear',
+    ]);
+    g.act(0).chooseCards(dear.name);
+    g.expect.zone(dear.name, 'hand');
+    g.expect.invariants();
   });
 });

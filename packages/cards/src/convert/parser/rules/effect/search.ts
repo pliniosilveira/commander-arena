@@ -413,6 +413,8 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for a Forest card, put that card onto the battlefield, then shuffle',
     'search your library for a creature card, reveal it, put it into your hand, then shuffle',
     'search your library for a card, exile it face down, then shuffle',
+    // Beseech the Queen (CR 202.3): the limit is a count of your permanents.
+    'search your library for a card with mana value less than or equal to the number of lands you control, reveal it, put it into your hand, then shuffle',
     // Dina's Guidance (CR 701.23, 608.2d): the card found goes into the hand or the graveyard, as the player chooses.
     'search your library for a creature card, reveal it, put it into your hand or graveyard, then shuffle',
     'search your library for a card, put that card into your hand, then shuffle',
@@ -635,6 +637,17 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
           limit = equalTo.value[1];
           exact = true;
           after = equalTo.pos;
+        }
+      }
+      // Beseech the Queen (CR 202.3, 608.2h): "a card with mana value less than or equal to the number of lands you control": at most a count, read as the search resolves.
+      if (limit === null && cards.count === undefined && cards.filter.manaValueAtMostX !== true) {
+        const atMost = sequence(
+          literal(' with mana value less than or equal to '),
+          family<IrAmount>('amount'),
+        )(ctx, after);
+        if (atMost.ok) {
+          limit = atMost.value[1];
+          after = atMost.pos;
         }
       }
       // Final Parting (CR 701.23d): after a counted noun the put may be a sentence of its own ("... for two cards. Put one into your hand and the other into your graveyard.").
