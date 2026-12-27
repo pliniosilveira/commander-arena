@@ -194,6 +194,8 @@ export interface Scope {
   readonly convokers?: boolean;
   /** True in the effect of a triggered ability about the cards that left a graveyard (`becomeCopyOfCard`, D-232). */
   readonly triggerCards?: boolean;
+  /** The effect is that of a `diesBatch` trigger (`diedBatchTotalPower`). */
+  readonly diedBatch?: boolean;
   /** True in the effect of an activated ability whose cost exiles cards from the graveyard (`splitCostExiled`, D-232). */
   readonly exiledCost?: boolean;
   /**
@@ -1813,6 +1815,7 @@ const READS_NO_OBJECT: ReadonlySet<string> = new Set([
   'blockersOfTriggerSubject',
   'triggerDamagedPlayerCount',
   'cardTypesAmongTriggerCards',
+  'diedBatchTotalPower',
   'dieResult',
   'otherDieResult',
   'votesFor',
@@ -5523,6 +5526,12 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'diedBatchTotalPower':
+      // CR 603.10a: the creatures of the batch that died.
+      if (scope.diedBatch !== true) {
+        issue(out, path, "'diedBatchTotalPower' needs a diesBatch trigger");
+      }
+      break;
     case 'triggerTargetCount':
       if (scope.triggerTargetCount !== true) {
         issue(
@@ -7652,6 +7661,14 @@ export function checkCondition(
         'triggerPlayerControlsAtLeast reads the player the event of a trigger is about: it is only valid in a conditional effect or the intervening "if" of such a trigger, not as a static condition or the condition of another trigger',
       );
       break;
+    case 'triggerPlayerHasMost':
+      // Battle Angels of Tyr: only in a conditional effect of a trigger about a player (`checkEffectCondition`).
+      issue(
+        out,
+        path,
+        'triggerPlayerHasMost is only valid in a conditional effect of a triggered ability whose event is about a player',
+      );
+      break;
     case 'triggerPlayerStat':
       // CR 603.4, 402.1 (Ghirapur Orrery): "if that player has no cards in hand", the intervening "if" of a trigger about a player, read as the ability triggers and as it resolves.
       if (scope.triggerPlayer === true) {
@@ -8155,6 +8172,8 @@ export function checkCondition(
         issue(out, `${path}.asTurnBegan`, 'asTurnBegan is true and of the monarch');
       }
       checkConditionPlayers(c.player, `${path}.player`, out);
+      break;
+    case 'sourceHasAnyCounter':
       break;
     case 'sourceHasCounter':
       if (typeof c.counter !== 'string' || c.counter === '') {
@@ -10528,6 +10547,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
     case 'triggerPlayerIsOpponent':
     case 'triggerPlayerControlsCommander':
     case 'triggerPlayerStat':
+    case 'triggerPlayerHasMost':
       // CR 603.2b, 402.1, 608.2c (Fevered Visions): "if the player is your opponent and has four or more cards in hand": the player the event is about.
       if (scope.triggerPlayer !== true) {
         issue(
@@ -10535,6 +10555,9 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           path,
           `${c.kind} reads the player the event is about: it needs a triggered ability whose event is about a player`,
         );
+      }
+      if (c.kind === 'triggerPlayerHasMost' && !isOneOf(c.stat, PLAYER_STATS)) {
+        issue(out, `${path}.stat`, `unknown stat ${String(c.stat)}`);
       }
       if (c.kind === 'triggerPlayerStat') {
         if (!isOneOf(c.stat, PLAYER_STATS))

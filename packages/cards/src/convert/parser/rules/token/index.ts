@@ -985,6 +985,51 @@ export const TOKEN_DEFINED_PT = defineRule<IrToken>({
 });
 
 /**
+ * `token.base-pt-equal`: "a green Fungus Dinosaur creature token with base power and toughness each equal to the total power of those creatures" (The Skullspore Nexus;
+ * CR 111.4, 208.4b, 603.10a): one token whose power and toughness are both set, as it is created, to the total power of the creatures the batch trigger saw die. Not read:
+ * numbers, another amount, a plural, keywords, another card type.
+ */
+export const TOKEN_BASE_PT_EQUAL = defineRule<IrToken>({
+  id: 'token.base-pt-equal',
+  family: 'token',
+  leading: ['a'],
+  cites: ['CR 111.4 (Tokens)', 'CR 208.4b (Power/Toughness)', 'CR 603.10a (Handling Triggered Abilities)'],
+  examples: [
+    'a green Fungus Dinosaur creature token with base power and toughness each equal to the total power of those creatures',
+  ],
+  rejects: [
+    'a green Fungus Dinosaur creature token with base power and toughness each equal to the number of creatures you control',
+    'a green Fungus Dinosaur creature token with base power and toughness each equal to the total toughness of those creatures',
+    'two green Fungus Dinosaur creature tokens with base power and toughness each equal to the total power of those creatures',
+    'a 1/1 green Fungus Dinosaur creature token with base power and toughness each equal to the total power of those creatures',
+    'a green Fungus Dinosaur artifact creature token with base power and toughness each equal to the total power of those creatures',
+  ],
+  parse: node<Bare, IrToken>(
+    'token.base-pt-equal',
+    map(
+      sequence(
+        spanned(literal('a ')),
+        COLORS,
+        literal(' '),
+        SUBTYPES,
+        literal(' creature'),
+        satisfy(TOKEN_WORD, (plural) => !plural),
+        spanned(literal(' with base power and toughness each equal to the total power of those creatures')),
+      ),
+      ([article, colors, , subtypes, , , amount]): Bare => ({
+        kind: 'token',
+        colors,
+        types: ['creature'],
+        subtypes,
+        count: { kind: 'number', value: 1, span: article.span },
+        ptFrom: { kind: 'diedBatchTotalPower', span: amount.span },
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
+/**
  * `token.noncreature-named`: "a colorless snow artifact token named Icy Manalith with \"{T}: Add one mana of any color.\"" (issue 345, Svella, Ice Shaper; CR 111.4, 205.4 snow,
  * 111.3): a token that is no creature (so it has no power or toughness and no creature type), with the name the effect gives it and the abilities in its quotes, if any ("a colorless
  * artifact token named Scrap" has none). One token, or a number of them written out ("eight colorless snow artifact tokens named Replicated Ring", Replicating Ring). Not read: a color,
@@ -1315,6 +1360,7 @@ export const TOKEN_RULES = [
   TOKEN_NAMED_LEGENDARY,
   // Death Toll deck, group C: a token with no numbers whose own characteristic-defining ability defines them.
   TOKEN_DEFINED_PT,
+  TOKEN_BASE_PT_EQUAL,
   // Issue 345: a named token that is no creature.
   TOKEN_NONCREATURE_NAMED,
   TOKEN_NUMBER_OF,

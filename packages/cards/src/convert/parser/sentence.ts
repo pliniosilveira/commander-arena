@@ -563,6 +563,8 @@ const TRAILING_CONDITIONS = [
   'condition.opponent-cast-spell-this-turn',
   // Ludevic, Necro-Alchemist (CR 119.3, 608.2c): "that player may draw a card if a player other than you lost life this turn".
   'condition.a-player-lost-life-this-turn',
+  // Battle Angels of Tyr (CR 608.2c): "draw a card if that player has more cards in hand than each other player".
+  'condition.that-player-has-most',
 ] as const;
 
 /**

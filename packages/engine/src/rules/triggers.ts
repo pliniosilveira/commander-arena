@@ -2854,6 +2854,20 @@ function enteredBatchCards(
   );
 }
 
+/** The creatures (by the id each had on the battlefield) that the batch `diesBatch` trigger `trigger` names in these events (CR 603.10a). */
+function diedBatchCards(
+  state: GameState,
+  trigger: Extract<Trigger, { kind: 'diesBatch' }>,
+  events: readonly GameEvent[],
+  candidate: Candidate,
+): ObjectId[] {
+  return events.flatMap((e) =>
+    occurrences(state, trigger, e, null).flatMap((occ) =>
+      occ.subject !== null && matches(state, trigger, occ, candidate) ? [occ.subject] : [],
+    ),
+  );
+}
+
 /**
  * The cards and permanents (as the exile objects they became) that the batch `exiledBatch` trigger `trigger` names in these events (CR 603.2c, 406.1; Hero of Bretagard): each card put into
  * exile from the controller's hand and each permanent a spell or ability the controller controls exiled, in order.
@@ -2985,7 +2999,11 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
                 ? enteredBatchCards(state, ability.trigger, events, candidate)
                 : ability.trigger.kind === 'exiledBatch'
                   ? exiledBatchCards(state, ability.trigger, events, candidate)
-                  : null;
+                  : // The Skullspore Nexus (CR 603.10a): "those creatures" are every creature of the batch that died, only for an ability that reads them.
+                    ability.trigger.kind === 'diesBatch' &&
+                      JSON.stringify(ability.effect ?? null).includes('"diedBatchTotalPower"')
+                    ? diedBatchCards(state, ability.trigger, events, candidate)
+                    : null;
         for (const occ of occurrences(state, ability.trigger, event, lore, {
           events,
           index: eventIndex,

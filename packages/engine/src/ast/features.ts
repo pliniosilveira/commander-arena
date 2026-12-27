@@ -2794,6 +2794,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificedAsCost',
     'controlCommander',
     'sourceHasCounter',
+    'sourceHasAnyCounter',
     // D-120: "that creature's power or toughness is greater than this creature's" (Evolve).
     'subjectGreaterPt',
     // D-229: "if that player controls more lands than you".
@@ -2828,6 +2829,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Fevered Visions: "if the player is your opponent and has four or more cards in hand" in the effect of a trigger about a player.
     'triggerPlayerIsOpponent',
     'triggerPlayerStat',
+    // Battle Angels of Tyr: "if that player has more life than each other player".
+    'triggerPlayerHasMost',
     // Crimson Honor Guard: "unless they control a commander" in the effect of a trigger about a player.
     'triggerPlayerControlsCommander',
     // Turf War: "if that player controls one or more lands with contested counters on them" in a trigger about a player.
@@ -3619,6 +3622,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'votesForObject',
     // D-450: "for each card you've drawn this turn" (CR 121.1).
     'cardsDrawnThisTurn',
+    // The Skullspore Nexus: "the total power of those creatures" of a batch of creatures that died.
+    'diedBatchTotalPower',
     // CR 701.9a (Living Laser): "for each card you've discarded this turn".
     'cardsDiscardedThisTurn',
     // CR 120.3 (Impact Resonance): "the greatest amount of damage dealt by a source to a permanent or player this turn".
@@ -5317,6 +5322,7 @@ export const CONDITION_KINDS = [
   'controlCommander',
   /** "If it had no -1/-1 counters on it" (CR 702.79a, as `not` of this): the engine's `sourceHasCounter`. */
   'sourceHasCounter',
+  'sourceHasAnyCounter',
   /** "That creature's power or toughness is greater than this creature's" (CR 702.100a, D-120): the engine's `subjectGreaterPt`. */
   'subjectGreaterPt',
   /** "If that player controls more lands than you" (CR 603.4, D-229): the engine's `subjectControllerHasMore`. */
@@ -5355,6 +5361,7 @@ export const CONDITION_KINDS = [
   'triggerPlayerIsOpponent',
   /** "If the player has four or more cards in hand", the player being the one of the event (CR 402.1, 608.2c): the engine's `triggerPlayerStat`. */
   'triggerPlayerStat',
+  'triggerPlayerHasMost',
   /** "Unless they control a commander", the player being the one of the event (CR 903.3d, 608.2c, Crimson Honor Guard): the engine's `triggerPlayerControlsCommander`. */
   'triggerPlayerControlsCommander',
   /** "If that player controls one or more lands with contested counters on them", the player being the one of the event (CR 603.4, 109.4, Turf War): the engine's `triggerPlayerControlsAtLeast`. */
@@ -6225,6 +6232,8 @@ export const AMOUNT_KINDS = [
   'triggerDamagedPlayerCount',
   /** "For each card type among those cards" (CR 205.2a, 603.2c): the engine's `cardTypesAmongTriggerCards`, of a batch `putIntoGraveyard` trigger. */
   'cardTypesAmongTriggerCards',
+  /** "The total power of those creatures" of a `diesBatch` trigger (The Skullspore Nexus): the engine's `diedBatchTotalPower`. */
+  'diedBatchTotalPower',
   /** "The number of profit votes" (CR 701.38a, D-194): the engine's `votesFor`. */
   'votesFor',
   'highestSecretNumber',

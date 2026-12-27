@@ -796,6 +796,11 @@ export type Amount =
    */
   | { readonly kind: 'cardsDiscardedThisTurn' }
   /**
+   * "The total power of those creatures" of a batch dies trigger (The Skullspore Nexus; CR 603.10a, 608.2h): the sum of the power each creature that died had as it last existed
+   * on the battlefield; a sum below 0 counts 0 (CR 107.1b). Only in the effect of a `diesBatch` trigger.
+   */
+  | { readonly kind: 'diedBatchTotalPower' }
+  /**
    * "The greatest amount of damage dealt by a source to a permanent or player this turn" (Impact Resonance; CR 120.3, 608.2c): for each source and each permanent or player it
    * dealt damage to this turn, the damage it dealt that one (after prevention, added up over the turn, `TurnLog.damageByPair`), and the greatest of those amounts (0 when no damage
    * was dealt). Not valid in a static ability, a trigger's subject or a characteristic-defining ability: nothing refreshes a layer effect when damage is dealt.
@@ -13736,6 +13741,11 @@ export type Condition =
       readonly atLeast?: number;
     }
   /**
+   * "If it had no counters on it" (Unstoppable Slasher; CR 603.10a, 122.1): the source of the ability has at least one counter of any kind, as it is now or, once it has left the
+   * battlefield, as it last existed. The text is `not` of this.
+   */
+  | { readonly kind: 'sourceHasAnyCounter' }
+  /**
    * "That creature's power is greater than this creature's power and/or that creature's toughness is greater
    * than this creature's toughness" (CR 702.100a, Evolve, D-120): the trigger's subject (the creature that
    * entered) against the source of the ability. Both are read as they are now, or from last-known
@@ -13899,6 +13909,12 @@ export type Condition =
       readonly stat: PlayerStat;
       readonly compare: NumberComparison;
     }
+  /**
+   * "If that player has more cards in hand than each other player" (Battle Angels of Tyr; CR 608.2c, 402.1, 119.1, 109.4): the player the event of the trigger is about
+   * (`triggerPlayer`) has a greater `stat` than every other player still in the game, as the instruction comes up. False when there is no such player, on a tie, and only in a
+   * `conditional` effect of a triggered ability whose event is about a player, as `triggerPlayerIsOpponent`.
+   */
+  | { readonly kind: 'triggerPlayerHasMost'; readonly stat: PlayerStat }
   /**
    * "Unless they control a commander" (Crimson Honor Guard; CR 903.3d, 608.2c; `not` of this): the player the event of the trigger is about (`triggerPlayer`) controls a permanent on the
    * battlefield that is a commander (whose commander it is does not matter), as the instruction comes up. False when there is no such player. Only in a `conditional` effect of a triggered

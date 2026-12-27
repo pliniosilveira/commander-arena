@@ -765,6 +765,14 @@ export function amountOf(
   }
   // CR 603.2c (Malcolm): the opponents the batch's sources dealt damage to, carried as the number of its event.
   if (amount.kind === 'triggerDamagedPlayerCount') return ctx.triggerDamage ?? 0;
+  // CR 603.10a, 608.2h (The Skullspore Nexus): the creatures of the batch that died, each as it last existed; CR 107.1b: not below 0.
+  if (amount.kind === 'diedBatchTotalPower') {
+    let sum = 0;
+    for (const id of ctx.triggerCards ?? []) {
+      sum += state.lki[id]?.power ?? 0;
+    }
+    return Math.max(0, sum);
+  }
   // CR 205.2a, 603.2c: "for each card type among those cards": the types of the cards of the batch that caused the trigger, each once, as they are or as they last were.
   if (amount.kind === 'cardTypesAmongTriggerCards') {
     const seen = new Set<string>();

@@ -543,6 +543,13 @@ export function lowerCondition(
       if (!itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'thisOnBattlefield' });
     }
+    case 'itHadNoCounters': {
+      // Unstoppable Slasher (CR 603.10a, 122.1): "if it had no counters on it", the intervening "if" of a trigger about the source, whose "it" is the source.
+      const blocked = missingFeatures(['condition:sourceHasAnyCounter', 'condition:not']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (!itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
+      return ok({ kind: 'not', term: { kind: 'sourceHasAnyCounter' } });
+    }
     case 'selfOnBattlefield': {
       // CR 400.7, 608.2c (Frenetic Sliver): "if ~ is on the battlefield" as a leading condition of an effect, read as the ability resolves.
       const blocked = missingFeatures(['condition:thisOnBattlefield']);
@@ -561,6 +568,15 @@ export function lowerCondition(
       const blocked = missingFeatures([`condition:${kind}`]);
       if (blocked.length > 0) return failure(c, blocked);
       return ok({ kind, stat: test.stat });
+    }
+    case 'thatPlayerHasMost': {
+      // Battle Angels of Tyr (CR 608.2c): "that player" is the player of the event (dealt combat damage); only as the condition of an instruction.
+      if (ctx?.thatPlayer?.selector.kind !== 'triggerPlayer' || ctx.interveningCondition === true) {
+        return failure(c, []);
+      }
+      const blocked = missingFeatures(['condition:triggerPlayerHasMost']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'triggerPlayerHasMost', stat: test.stat });
     }
     case 'thatPlayerControlsAtLeast': {
       // CR 603.4, 109.4 (Turf War): "that player controls one or more lands with contested counters on them", the player the event of the trigger is about (a player dealt combat
@@ -2230,6 +2246,8 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:damagedDealtExcessThisTurn',
   'condition:triggerPlayerIsOpponent',
   'condition:triggerPlayerStat',
+  'condition:sourceHasAnyCounter',
+  'condition:triggerPlayerHasMost',
   'condition:triggerPlayerControlsCommander',
   'condition:triggerPlayerControlsAtLeast',
   'condition:thisMatches',

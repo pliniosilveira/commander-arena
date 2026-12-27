@@ -4783,7 +4783,7 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   // D-543 (CR 208.2a, 604.3): a token with no numbers has a characteristic-defining ability in its quotes that defines both ("Beau's power and toughness are each equal
   // to ..."); a token with numbers never has one (the star and the ability go together, `validateCard`).
   const definesPt =
-    token.ptAmount === true
+    token.ptAmount === true || token.ptFrom !== undefined
       ? false
       : (token.power === undefined) !== (token.toughness === undefined)
         ? null
@@ -4795,6 +4795,7 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     token.power === undefined &&
     token.toughness === undefined &&
     token.ptAmount !== true &&
+    token.ptFrom === undefined &&
     // Moira Brown (CR 702.6a): the equip ability of an Equipment token is the one keyword of a token that is no creature.
     // Nahiri, the Lithomancer (CR 702.12): an Equipment token may also be indestructible.
     (token.keywords ?? []).every(
@@ -4809,7 +4810,7 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     types.length === 1 &&
     types[0] === 'artifact' &&
     token.subtypes?.includes('Vehicle') === true &&
-    (token.ptAmount === true || (token.power !== undefined && token.toughness !== undefined));
+    (token.ptAmount === true || token.ptFrom !== undefined || (token.power !== undefined && token.toughness !== undefined));
   if (!vehicle && !noncreature && (!creature || definesPt === null)) {
     return { ok: false, needs: [], ...at };
   }
@@ -4946,8 +4947,8 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     types,
     subtypes,
     colors,
-    power: noncreature ? null : (token.power ?? (token.ptAmount === true ? 0 : '*')),
-    toughness: noncreature ? null : (token.toughness ?? (token.ptAmount === true ? 0 : '*')),
+    power: noncreature ? null : (token.power ?? (token.ptAmount === true || token.ptFrom !== undefined ? 0 : '*')),
+    toughness: noncreature ? null : (token.toughness ?? (token.ptAmount === true || token.ptFrom !== undefined ? 0 : '*')),
     loyalty: null,
     defense: null,
     // The words of the token's abilities, which the card face prints (CR 111.4): its keywords on one line, then each ability in
@@ -4956,7 +4957,11 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     abilities,
   };
   let ptAmount: Amount | undefined;
-  if (token.ptAmount === true) {
+  if (token.ptFrom !== undefined) {
+    const amount = lowerAmount(token.ptFrom, ctx, clause.rule);
+    if (!amount.ok) return amount;
+    ptAmount = amount.value;
+  } else if (token.ptAmount === true) {
     // Inscription of Insight (CR 111.2, 402.1, 608.2c): "Target player creates an X/X ... token, where X is the number of cards in their hand": "their" is the one player who creates
     // the token, so the count is made of that player's hand as the token is created.
     const creator = by.controller;

@@ -263,9 +263,62 @@ export const CONDITION_SUBTYPE_CARDS_IN_GRAVEYARD = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.that-player-has-most`: "that player has more cards in hand than each other player", "that player controls more lands than each other player", "that player has
+ * more life than each other player" (Battle Angels of Tyr; CR 608.2c, 402.1, 119.1, 109.4). The engine's `triggerPlayerHasMost`: a tie is not more. Not read: "than you",
+ * "than each opponent", another stat, another player.
+ */
+export const CONDITION_THAT_PLAYER_HAS_MOST = defineRule<IrCondition>({
+  id: 'condition.that-player-has-most',
+  family: 'condition',
+  leading: ['that'],
+  cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 402.1 (Hand)', 'CR 119.1 (Life)'],
+  examples: [
+    'that player has more cards in hand than each other player',
+    'that player controls more lands than each other player',
+    'that player has more life than each other player',
+  ],
+  rejects: [
+    'that player has more cards in hand than each opponent',
+    'that player controls more creatures than each other player',
+    'that player has more cards than each other player',
+    'that player controls more life than each other player',
+    'that player has more lands than each other player',
+    'that player has less life than each other player',
+    'you have more life than each other player',
+    'that player has more life than each other player you know',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /that player (has more (cards in hand|life)|controls more (lands)) than each other player(?![\p{L}\p{N}])(?!\s+you\b)/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const words = (r.value.value[2] ?? r.value.value[3] ?? '').toLowerCase();
+    const stat =
+      words === 'lands'
+        ? ('lands' as const)
+        : words === 'life'
+          ? ('life' as const)
+          : ('cardsInHand' as const);
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'thatPlayerHasMost', stat },
+        span: r.value.span,
+        rule: 'condition.that-player-has-most',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const HOFRI_CONDITION_RULES = [
   CONDITION_CARDS_IN_GRAVEYARD,
   CONDITION_SUBTYPE_CARDS_IN_GRAVEYARD,
   CONDITION_THAT_PLAYER_MORE_LANDS,
+  CONDITION_THAT_PLAYER_HAS_MOST,
   CONDITION_OPPONENTS_CONTROL_AT_LEAST,
 ];
