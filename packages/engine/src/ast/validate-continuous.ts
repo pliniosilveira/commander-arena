@@ -582,10 +582,11 @@ export function checkContinuousEffect(
     (e.kind === 'setPt' ||
       e.kind === 'modifyPt' ||
       e.kind === 'loseAllAbilities' ||
-      e.kind === 'setTypes') &&
+      e.kind === 'setTypes' ||
+      e.kind === 'setColors') &&
     e.duration === 'untilYourNextTurn'
   ) {
-    // CR 611.2a, 500.1 (Will Kenrith, Sylvan Awakening): "until your next turn" on base power and toughness, on losing all abilities and on a change of types (`runContinuous` ends it as the next turn of the controller begins).
+    // CR 611.2a, 500.1 (Will Kenrith, Sylvan Awakening): "until your next turn" on base power and toughness, on losing all abilities and on a change of types or colors (`runContinuous` ends it as the next turn of the controller begins).
   } else if (!isOneOf(e.duration, DURATIONS)) {
     issue(out, `${path}.duration`, `unknown duration ${JSON.stringify(e.duration)}`);
   }

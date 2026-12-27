@@ -27,6 +27,22 @@ const REVEAL_TOP_THEN: Lowering<IrClause, Effects> = {
     const otherwiseDraw = arg(clause, 'otherwiseDraw');
     const otherwiseBottom = arg(clause, 'otherwiseBottom');
     const otherwiseGraveyard = arg(clause, 'otherwiseGraveyard');
+    const offered = arg(clause, 'otherwiseOptional')?.kind === 'flag';
+    // Where a card that is not of the kind goes (CR 608.2c, 401.4, 121.1), and whether "you may" (CR 608.2d).
+    const otherwiseTo =
+      otherwise?.kind === 'flag'
+        ? ('hand' as const)
+        : otherwiseDraw?.kind === 'flag'
+          ? ('draw' as const)
+          : otherwiseBottom?.kind === 'flag'
+            ? ('bottom' as const)
+            : otherwiseGraveyard?.kind === 'flag'
+              ? ('graveyard' as const)
+              : undefined;
+    const elsewhere =
+      otherwiseTo === undefined
+        ? {}
+        : { otherwiseTo, ...(offered ? { otherwiseOptional: true as const } : {}) };
     if (what?.kind !== 'noun' || draw?.kind !== 'flag') return failure(clause);
     const filter = lowerFilter(what);
     if (!filter.ok) return filter;
@@ -37,6 +53,7 @@ const REVEAL_TOP_THEN: Lowering<IrClause, Effects> = {
           player: you,
           ifMatches: filter.value,
           onMatch: { kind: 'draw', player: you, count: 1 },
+          ...elsewhere,
         }
       : {
           kind: 'revealTop',
@@ -44,22 +61,7 @@ const REVEAL_TOP_THEN: Lowering<IrClause, Effects> = {
           ifMatches: filter.value,
           to: hand?.kind === 'flag' && hand.value ? 'hand' : 'battlefield',
           ...(tapped?.kind === 'flag' && tapped.value ? { tapped: true as const } : {}),
-          // "Otherwise, put that card into your hand" (issue 310, CR 608.2c).
-          ...(otherwise?.kind === 'flag' && otherwise.value
-            ? { otherwiseTo: 'hand' as const }
-            : {}),
-          // "Otherwise, draw a card" (Thrasios, Triton Hero, CR 121.1).
-          ...(otherwiseDraw?.kind === 'flag' && otherwiseDraw.value
-            ? { otherwiseTo: 'draw' as const }
-            : {}),
-          // "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 608.2d, 401.4).
-          ...(otherwiseBottom?.kind === 'flag' && otherwiseBottom.value
-            ? { otherwiseTo: 'bottom' as const, otherwiseOptional: true as const }
-            : {}),
-          // "Otherwise, you may put it into your graveyard" (Kellan, Daring Traveler, CR 608.2d).
-          ...(otherwiseGraveyard?.kind === 'flag' && otherwiseGraveyard.value
-            ? { otherwiseTo: 'graveyard' as const, otherwiseOptional: true as const }
-            : {}),
+          ...elsewhere,
         };
     return {
       ok: true,

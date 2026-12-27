@@ -399,11 +399,17 @@ describe('Turn to Frog: "loses all abilities and becomes a blue Frog" (CR 613.1d
     ).toEqual({ kind: 'setPt', objects: T1, power: 4, toughness: 4, duration: END });
   });
 
-  // "... loses all abilities and has base power and toughness 0/1 until end of turn" is one phrase since the Ahoy Mateys deck (Warkite Marauder); with no duration it is still not read.
-  test('loses all abilities and has base power and toughness, with no duration, is not read', () => {
+  // "... loses all abilities and has base power and toughness 0/1 until end of turn" is one phrase since the Ahoy Mateys deck (Warkite Marauder); with no duration it lasts for good (CR 611.2a).
+  test('loses all abilities and has base power and toughness, with no duration, lasts for good', () => {
     expect(
-      dropped('Target creature loses all abilities and has base power and toughness 1/1.'),
-    ).toMatchObject({ reason: 'unrecognised' });
+      spellEffect('Target creature loses all abilities and has base power and toughness 1/1.'),
+    ).toMatchObject({
+      kind: 'sequence',
+      effects: [
+        { kind: 'loseAllAbilities', duration: 'permanent' },
+        { kind: 'setPt', duration: 'permanent' },
+      ],
+    });
   });
 
   test('in an activated ability on the source: "~ becomes a blue Frog"', () => {
@@ -425,13 +431,11 @@ describe('Turn to Frog: "loses all abilities and becomes a blue Frog" (CR 613.1d
   test.each([
     // The additive forms are read since stage P6 (parser-p6-copies.test.ts); what stays unread is
     // an artifact type alone, which would replace the card types (CR 205.1a).
-    ['Target creature becomes an artifact until end of turn.', 'artifact until'],
+    ['Target creature becomes an artifact until end of turn.', 'until end of turn'],
     [
       'Target land becomes a 3/3 blue Elemental creature until end of turn. It is still a land.',
-      'blue Elemental creature until',
+      'is still a land',
     ],
-    ['Target creature becomes a Dragon until your next turn.', 'until your next turn'],
-    ['Target creature becomes a Frog.', '.'],
     ['Target creature becomes a blue and black Frog until end of turn.', 'and black'],
     ['Target creature becomes a Frogs until end of turn.', 'Frogs'],
     ['Target creature becomes a Island until end of turn.', 'Island'],

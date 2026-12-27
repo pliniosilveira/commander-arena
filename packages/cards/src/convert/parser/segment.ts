@@ -2082,7 +2082,7 @@ const FOR_EACH_REVEALED_THIS_WAY = /^for each [^.]*? card revealed this way, [^.
  * hand, or may go to the bottom of the library (Lurking Predators) or into the graveyard (Kellan, Daring Traveler).
  */
 const OTHERWISE_PUT_INTO_HAND =
-  /^otherwise, (?:put (?:that card|it) into your hand|you may put (?:that card|it) (?:on the bottom of your library|into your graveyard))\.$/i;
+  /^otherwise, (?:you may )?put (?:that card|it) (?:into your hand|into your graveyard|on the bottom of your library)\.$/i;
 /** "Otherwise, draw a card." (Thrasios, Triton Hero, CR 121.1): the third sentence of the same instruction. */
 const OTHERWISE_DRAW_A_CARD = /^otherwise, draw a card\.$/i;
 /**

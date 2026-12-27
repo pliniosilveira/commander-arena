@@ -672,7 +672,6 @@ describe('a different wording is not read (a card is supported or unsupported, n
 
   test.each([
     ['Instant', 'Distribute X +1/+1 counters among target creatures you control.'],
-    ['Instant', 'Distribute X +1/+1 counters among up to three target creatures you control.'],
     [
       'Creature — Wizard',
       '{T}: Distribute X +1/+1 counters among any number of target creatures you control.',

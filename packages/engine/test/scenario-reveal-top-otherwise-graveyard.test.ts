@@ -91,7 +91,7 @@ describe('reveal the top card; a small creature goes to the hand, another card m
     g.expect.zone('Serra Angel', 'graveyard', { seat: 0 });
   });
 
-  test('a validator refuses the graveyard without `to`', () => {
+  test('a validator refuses the graveyard with neither `to` nor `onMatch`', () => {
     const ability = TRAVELER.faces[0]?.abilities[0];
     if (ability?.kind !== 'triggered' || ability.effect.kind !== 'revealTop')
       throw new Error('shape');
@@ -104,7 +104,7 @@ describe('reveal the top card; a small creature goes to the hand, another card m
           abilities: [
             {
               ...ability,
-              effect: { ...rest, onMatch: { kind: 'draw', player: { kind: 'you' }, count: 1 } },
+              effect: rest,
             },
           ],
         },

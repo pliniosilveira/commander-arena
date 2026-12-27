@@ -8,46 +8,6 @@ import { defineRule, family } from '../registry';
 import { type Clauses, makeClause, single } from './operands';
 
 /**
- * `effect.becomes-artifact-creature-for-good`: "target noncreature artifact you control becomes a 0/0 artifact creature" (CR 611.2a: no duration, so for as long as it stays on
- * the battlefield; 613.1d, 613.4b). Not read: another size, another card type, a duration, more than one target, "gains".
- */
-export const EFFECT_BECOMES_ARTIFACT_CREATURE_FOR_GOOD = defineRule<Clauses>({
-  id: 'effect.becomes-artifact-creature-for-good',
-  family: 'effect',
-  leading: ['target'],
-  cites: [
-    'CR 611.2a (Continuous Effects)',
-    'CR 613.1d (Interaction of Continuous Effects)',
-    'CR 613.4b (Interaction of Continuous Effects)',
-  ],
-  examples: ['target noncreature artifact you control becomes a 0/0 artifact creature'],
-  rejects: [
-    'target noncreature artifact you control becomes a 0/0 artifact creature until end of turn',
-    'target noncreature artifact you control becomes a 4/4 artifact creature',
-    'target noncreature artifact you control becomes a 0/0 creature',
-    'target creature you control becomes a 0/0 artifact creature',
-    'up to one target noncreature artifact you control becomes a 0/0 artifact creature',
-  ],
-  parse: single(
-    'effect.becomes-artifact-creature-for-good',
-    sequence(
-      satisfy(
-        family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
-        (n) =>
-          n.det === 'target' &&
-          !n.upTo &&
-          !n.plural &&
-          n.count === undefined &&
-          n.filter.types?.join() === 'artifact' &&
-          n.filter.notTypes?.includes('creature') === true,
-      ),
-      literal(' becomes a 0/0 artifact creature'),
-    ),
-    ([objects]) => ({ verb: 'becomeArtifactCreature', args: { objects } }),
-  ),
-});
-
-/**
  * `effect.not-a-creature-becomes-robot`: "if it's not a creature, it becomes a 0/0 Robot artifact creature" (the emblem of Tezzeret, Cruel Captain; CR 608.2c, 613.1d, 613.4b,
  * 205.1b): said of the target of the sentence before, with no duration. Not read: another condition, size or type.
  */
@@ -252,7 +212,6 @@ export const EFFECT_EXILE_OPPONENT_TOP_TREASURE_CAST = defineRule<Clauses>({
 });
 
 export const TEN_MOM_EFFECT_RULES = [
-  EFFECT_BECOMES_ARTIFACT_CREATURE_FOR_GOOD,
   EFFECT_COUNTERS_ON_BECAME_CREATURE,
   EFFECT_NOT_A_CREATURE_BECOMES_ROBOT,
   EFFECT_RETURN_WITHIN_TOTAL_POWER,
