@@ -219,11 +219,7 @@ describe('what stays unread, with the gap behind each (stoppedAt, closestRule)',
       "Combat damage that would be dealt by creatures you control can't be prevented this turn.",
       "Combat damage that would be dealt by creatures you control can't be prevented this turn.",
     ],
-    // CR 609.7a, 615.8, 615.9: a source chosen as the effect is created.
-    [
-      'The next time a source of your choice would deal damage to you this turn, prevent that damage.',
-      'time a source of your choice would deal damage to you this turn, prevent that damage.',
-    ],
+    // CR 609.7a, 615.9: a source chosen as the effect is created ("the next time a source of your choice would deal damage to you" is read, `effect.prevent-next-source-of-choice-plain`).
     [
       'Prevent all damage that would be dealt to you this turn by a source of your choice.',
       'by a source of your choice.',
