@@ -373,7 +373,7 @@ describe('what is read and what is not (the wordings next to the real ones)', ()
     ).toBe('unsupported');
   });
 
-  test('counters among a group: thirty or more, of every kind, and a kind of counter is not read', () => {
+  test('counters among a group: thirty or more, of every kind or of one kind', () => {
     const text = (when: string) =>
       `At the beginning of your end step, if ${when}, you gain 1 life.`;
     expect(
@@ -387,6 +387,6 @@ describe('what is read and what is not (the wordings next to the real ones)', ()
         'Artifact',
         text('there are thirty or more +1/+1 counters among creatures you control'),
       ),
-    ).toBe('unsupported');
+    ).toBe('supported');
   });
 });

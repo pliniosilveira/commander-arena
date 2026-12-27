@@ -195,6 +195,61 @@ export const REPLACEMENT_DAMAGE_BONUS_NONCOMBAT = defineRule<IrAbility>({
 });
 
 /**
+ * `replacement.damage-bonus-raise-to-power`: "If a red source you control would deal an amount of noncombat damage less than ~'s power to an opponent, that source deals damage
+ * equal to ~'s power instead." (Ojer Axonil, Deepest Might; CR 614.1a, 120.2b, 120.3, 616.1): the engine's `damageBonus` of `atLeastThisPower`. Not read: another color word
+ * order, combat damage, another recipient, "greater than".
+ */
+export const REPLACEMENT_DAMAGE_BONUS_RAISE_TO_POWER = defineRule<IrAbility>({
+  id: 'replacement.damage-bonus-raise-to-power',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 120.2b (Damage)',
+    'CR 120.3 (Damage)',
+    'CR 616.1 (Interaction of Replacement and/or Prevention Effects)',
+  ],
+  examples: [
+    "If a red source you control would deal an amount of noncombat damage less than ~'s power to an opponent, that source deals damage equal to ~'s power instead.",
+  ],
+  rejects: [
+    "If a red source you control would deal an amount of combat damage less than ~'s power to an opponent, that source deals damage equal to ~'s power instead.",
+    "If a red source you control would deal an amount of noncombat damage less than ~'s power to a creature, that source deals damage equal to ~'s power instead.",
+    "If a red source you control would deal an amount of noncombat damage less than ~'s toughness to an opponent, that source deals damage equal to ~'s toughness instead.",
+    "If a red source an opponent controls would deal an amount of noncombat damage less than ~'s power to an opponent, that source deals damage equal to ~'s power instead.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.damage-bonus-raise-to-power';
+    const body = pattern(
+      /if a (white|blue|black|red|green) source you control would deal an amount of noncombat damage less than ~['’]s power to an opponent, that source deals damage equal to ~['’]s power instead\./iu,
+    )(ctx, pos);
+    if (!body.ok) return body;
+    const span = { start: pos, end: body.pos };
+    const color = (body.value[1] ?? '').toLowerCase();
+    const sources: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { raw: 'source', controller: 'you', colors: [color as 'red'] },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    const flag = { kind: 'flag' as const, value: true, span, rule: id };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'damageBonus',
+      args: { sources, atLeastPower: flag, noncombatOnly: flag, opponentPlayersOnly: flag },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: body.pos };
+  },
+});
+
+/**
  * `replacement.damage-bonus-another`: "If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1
  * instead." (Thor, Asgard's Avenger; CR 614.1a, 120.3, 616.1, 102.2): the engine's `damageBonus` of every source the controller controls except the permanent with the
  * ability (the filter's `other`). Not read: "a source" (`replacement.damage-bonus` words), another player's source, other recipients, only combat or noncombat damage, another amount
@@ -630,6 +685,7 @@ function damageSources(
 export const DAMAGE_BONUS_REPLACEMENT_RULES = [
   REPLACEMENT_DAMAGE_BONUS,
   REPLACEMENT_DAMAGE_BONUS_NONCOMBAT,
+  REPLACEMENT_DAMAGE_BONUS_RAISE_TO_POWER,
   REPLACEMENT_DAMAGE_BONUS_ANOTHER,
   REPLACEMENT_DAMAGE_BONUS_POWER,
   REPLACEMENT_DAMAGE_DOUBLE,

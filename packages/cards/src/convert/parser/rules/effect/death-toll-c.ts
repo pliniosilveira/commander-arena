@@ -464,6 +464,7 @@ export const EFFECT_PUT_UP_TO_FROM_HAND = defineRule<Clauses>({
     'put up to two land cards from your hand onto the battlefield',
     'You may put up to three land cards from your hand onto the battlefield tapped',
     'you may put up to two creature cards from your hand onto the battlefield',
+    'put up to seven permanent cards from your hand onto the battlefield',
   ],
   rejects: [
     'you may put up to one land card from your hand onto the battlefield',
@@ -486,13 +487,30 @@ export const EFFECT_PUT_UP_TO_FROM_HAND = defineRule<Clauses>({
       literal('put up to '),
       satisfy(NUMBER, (n) => n.kind === 'number' && n.value >= 2),
       literal(' '),
-      spanned(pattern(new RegExp(`${KIND}(?= cards from your hand onto the battlefield)`, 'u'))),
+      // "permanent cards" (Ugin, the Spirit Dragon; CR 110.4a): every card but an instant or a sorcery.
+      spanned(
+        pattern(
+          new RegExp(`(?:${KIND}|permanent)(?= cards from your hand onto the battlefield)`, 'u'),
+        ),
+      ),
       literal(' cards from your hand onto the battlefield'),
       optional(pattern(/ tapped(?![\p{L}\p{N}])/iu), null),
     )(ctx, pos);
     if (!r.ok) return r;
     const [may, , limit, , kind, , tapped] = r.value;
-    const base = kindOfCards(id, kind.value[1] ?? '', kind.span);
+    const base =
+      kind.value[0] === 'permanent'
+        ? {
+            kind: 'noun' as const,
+            det: 'a' as const,
+            filter: { notTypes: ['instant', 'sorcery'], card: true, raw: 'permanent cards' },
+            upTo: false,
+            plural: true,
+            other: false,
+            span: kind.span,
+            rule: id,
+          }
+        : kindOfCards(id, kind.value[1] ?? '', kind.span);
     const clause: IrClause = {
       kind: 'clause',
       // The offer is the engine's choice of none up to the number: "you may" is not a question of its own (`asksItself`).

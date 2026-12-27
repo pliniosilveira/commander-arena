@@ -221,7 +221,6 @@ describe('"put up to two land cards from among them into your hand" (D-542, CR 6
       'Mill four cards, then put two land cards from among them into your hand.',
       'Mill four cards, then put up to two land cards from among them onto the battlefield.',
       'Mill four cards, then put up to two land cards from your graveyard into your hand.',
-      'Mill four cards, then you may put up to two land cards from among them into your hand.',
       'Mill four cards, then put up to two land cards from among them into your hand and draw a card.',
       'Mill four cards, then put any number of land cards from among them into your hand.',
     ]) {

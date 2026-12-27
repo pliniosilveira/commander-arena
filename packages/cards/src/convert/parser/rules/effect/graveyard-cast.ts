@@ -450,7 +450,212 @@ export const EFFECT_OPPONENTS_CANT_CAST_SPELLS_THIS_TURN = defineRule<Clauses>({
   ),
 });
 
+const TARGET_CANT_CAST = 'effect.target-player-cant-cast-spells-this-turn';
+
+/**
+ * `effect.target-player-cant-cast-spells-this-turn`: "target player can't cast spells this turn" (Orim's Chant; CR 101.2, 115.1, 611.2a): the engine's `playerCantCastSpells` of the
+ * target until end of turn. A spell already on the stack is not affected (CR 601.2). Not read: "target opponent", "each player", "you", a kind of spell, another duration.
+ */
+export const EFFECT_TARGET_PLAYER_CANT_CAST_SPELLS_THIS_TURN = defineRule<Clauses>({
+  id: TARGET_CANT_CAST,
+  family: 'effect',
+  leading: ['target'],
+  cites: ['CR 101.2 (Golden Rules)', 'CR 115.1 (Targets)', 'CR 611.2a (Continuous Effects)'],
+  examples: [
+    "target player can't cast spells this turn",
+    'Target player can’t cast spells this turn',
+  ],
+  rejects: [
+    "target player can't cast spells",
+    "target player can't cast creature spells this turn",
+    "target player can't cast spells until your next turn",
+    "target opponent can't cast noncreature spells this turn",
+    "each player can't cast spells this turn",
+    'target player can cast spells this turn',
+    "target player can't cast spells this turn and you draw a card",
+  ],
+  parse: single(
+    TARGET_CANT_CAST,
+    sequence(
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.player'] }),
+        (n) => n.det === 'target' && n.filter.raw.toLowerCase() === 'target player',
+      ),
+      pattern(new RegExp(` can['’]t cast spells this turn${BOUNDARY}(?! and\\b)`, 'iu')),
+    ),
+    ([player]) => ({ verb: 'targetPlayerCantCastSpellsThisTurn', args: { player } }),
+  ),
+});
+
+const CANT_ATTACK_ALL = 'effect.creatures-cant-attack-this-turn';
+
+/**
+ * `effect.creatures-cant-attack-this-turn`: "creatures can't attack this turn" (Orim's Chant kicked; CR 508.1a, 611.2c): every creature, those that come later in the turn too, can't be
+ * declared as an attacker; one already attacking is not removed from combat. The engine's `restrictGroup`. Not read: "creatures you control ..." (another rule), a kind of creature,
+ * "block", another duration.
+ */
+export const EFFECT_CREATURES_CANT_ATTACK_THIS_TURN = defineRule<Clauses>({
+  id: CANT_ATTACK_ALL,
+  family: 'effect',
+  leading: ['creatures'],
+  cites: ['CR 508.1a (Declare Attackers Step)', 'CR 611.2c (Continuous Effects)'],
+  examples: ["creatures can't attack this turn", 'Creatures can’t attack this turn'],
+  rejects: [
+    "creatures can't attack",
+    "creatures can't attack this combat",
+    "creatures can't block this turn",
+    "creatures you control can't attack this turn",
+    "creatures can't attack this turn and you draw a card",
+  ],
+  parse: single(
+    CANT_ATTACK_ALL,
+    spanned(pattern(new RegExp(`creatures can['’]t attack this turn${BOUNDARY}(?! and\\b)`, 'iu'))),
+    () => ({ verb: 'creaturesCantAttackThisTurn', args: {} }),
+  ),
+});
+
+const CANT_LOSE_NOR_WIN = 'effect.you-cant-lose-and-opponents-cant-win-this-turn';
+
+/**
+ * `effect.you-cant-lose-and-opponents-cant-win-this-turn`: "you can't lose the game this turn and your opponents can't win the game this turn" (Angel's Grace; CR 101.2, 104.2b,
+ * 104.3): the engine's `playerCantLose` of the controller and of each opponent. Not read: one half alone, another duration, "players".
+ */
+export const EFFECT_CANT_LOSE_AND_OPPONENTS_CANT_WIN = defineRule<Clauses>({
+  id: CANT_LOSE_NOR_WIN,
+  family: 'effect',
+  leading: ['you'],
+  cites: ['CR 101.2 (Golden Rules)', 'CR 104.2b', 'CR 104.3', 'CR 611.2a (Continuous Effects)'],
+  examples: [
+    "you can't lose the game this turn and your opponents can't win the game this turn",
+    'You can’t lose the game this turn and your opponents can’t win the game this turn',
+  ],
+  rejects: [
+    "you can't lose the game this turn",
+    "you can't lose the game and your opponents can't win the game",
+    "you can't lose the game this turn and your opponents can't lose the game this turn",
+    "players can't lose the game this turn and your opponents can't win the game this turn",
+  ],
+  parse: single(
+    CANT_LOSE_NOR_WIN,
+    spanned(
+      pattern(
+        new RegExp(
+          `you can['’]t lose the game this turn and your opponents can['’]t win the game this turn${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    () => ({ verb: 'youCantLoseOpponentsCantWin', args: {} }),
+  ),
+});
+
+const DAMAGE_FLOOR = 'effect.damage-life-floor-until-end-of-turn';
+
+/**
+ * `effect.damage-life-floor-until-end-of-turn`: "until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead" (Angel's Grace; CR 614.1a,
+ * 120.3a): the engine's `playerDamageLifeFloor` of the controller. Not read: another floor, another player, life lost other than to damage.
+ */
+export const EFFECT_DAMAGE_LIFE_FLOOR = defineRule<Clauses>({
+  id: DAMAGE_FLOOR,
+  family: 'effect',
+  leading: ['until'],
+  cites: ['CR 614.1a (Replacement Effects)', 'CR 120.3a (Damage)'],
+  examples: [
+    'until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead',
+  ],
+  rejects: [
+    'damage that would reduce your life total to less than 1 reduces it to 1 instead',
+    'until end of turn, damage that would reduce your life total to less than 2 reduces it to 2 instead',
+    "until end of turn, damage that would reduce a player's life total to less than 1 reduces it to 1 instead",
+    'until end of turn, damage that would reduce your life total to less than 1 is prevented instead',
+  ],
+  parse: single(
+    DAMAGE_FLOOR,
+    spanned(
+      pattern(
+        new RegExp(
+          `until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    () => ({ verb: 'damageLifeFloorThisTurn', args: {} }),
+  ),
+});
+
+const EXCESS_MANA = 'effect.excess-damage-add-that-much-red';
+
+/**
+ * `effect.excess-damage-add-that-much-red`: "if the creature the opponent controls is dealt excess damage this way, add that much {R}" (The Last Agni Kai; CR 120.10, 608.2c, 106.4):
+ * after a fight, one {R} for each point of excess damage dealt to the creature it was against. Not read: another creature, color or amount.
+ */
+export const EFFECT_EXCESS_DAMAGE_ADD_RED = defineRule<Clauses>({
+  id: EXCESS_MANA,
+  family: 'effect',
+  leading: ['if'],
+  cites: ['CR 120.10 (Damage)', 'CR 608.2c (Resolving Spells and Abilities)', 'CR 106.4 (Mana)'],
+  examples: [
+    'if the creature the opponent controls is dealt excess damage this way, add that much {R}',
+  ],
+  rejects: [
+    'if the creature you control is dealt excess damage this way, add that much {R}',
+    'if the creature the opponent controls is dealt damage this way, add that much {R}',
+    'if the creature the opponent controls is dealt excess damage this way, add that much {G}',
+    'if the creature the opponent controls is dealt excess damage this way, draw that many cards',
+  ],
+  parse: single(
+    EXCESS_MANA,
+    spanned(
+      pattern(
+        /if the creature the opponent controls is dealt excess damage this way, add that much \{R\}(?![\p{L}\p{N}])/iu,
+      ),
+    ),
+    () => ({ verb: 'addRedPerExcess', args: {} }),
+  ),
+});
+
+const KEEP_RED = 'effect.keep-unspent-red-mana-this-turn';
+
+/**
+ * `effect.keep-unspent-red-mana-this-turn`: "until end of turn, you don't lose unspent red mana as steps and phases end" (CR 500.5, 106.4, 611.2a): the engine's
+ * `playerKeepsUnspentMana`. Not read: another color, another duration, "this mana", another player.
+ */
+export const EFFECT_KEEP_UNSPENT_RED_THIS_TURN = defineRule<Clauses>({
+  id: KEEP_RED,
+  family: 'effect',
+  leading: ['until'],
+  cites: ['CR 500.5 (Turn Structure)', 'CR 106.4 (Mana)', 'CR 611.2a (Continuous Effects)'],
+  examples: [
+    "until end of turn, you don't lose unspent red mana as steps and phases end",
+    'until end of turn, you don’t lose unspent red mana as steps and phases end',
+  ],
+  rejects: [
+    "you don't lose unspent red mana as steps and phases end",
+    "until end of turn, you don't lose unspent green mana as steps and phases end",
+    "until end of turn, you don't lose this mana as steps and phases end",
+    "until end of turn, players don't lose unspent red mana as steps and phases end",
+  ],
+  parse: single(
+    KEEP_RED,
+    spanned(
+      pattern(
+        new RegExp(
+          `until end of turn, you don['’]t lose unspent red mana as steps and phases end${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    () => ({ verb: 'keepUnspentRed', args: {} }),
+  ),
+});
+
 export const GRAVEYARD_CAST_EFFECT_RULES = [
+  EFFECT_EXCESS_DAMAGE_ADD_RED,
+  EFFECT_KEEP_UNSPENT_RED_THIS_TURN,
+  EFFECT_CANT_LOSE_AND_OPPONENTS_CANT_WIN,
+  EFFECT_DAMAGE_LIFE_FLOOR,
+  EFFECT_TARGET_PLAYER_CANT_CAST_SPELLS_THIS_TURN,
+  EFFECT_CREATURES_CANT_ATTACK_THIS_TURN,
   EFFECT_OPPONENTS_CANT_CAST_SPELLS_THIS_TURN,
   EFFECT_CANT_CAST_UNTIL_YOUR_NEXT_TURN,
   EFFECT_MAY_CAST_THAT_CARD,

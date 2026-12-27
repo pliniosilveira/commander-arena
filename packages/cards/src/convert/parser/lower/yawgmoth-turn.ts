@@ -31,3 +31,75 @@ export const EXILE_YOUR_CARDS_THIS_TURN: Lowering<IrClause, Effects> = {
     };
   },
 };
+
+export const CAST_SPELLS_FROM_GRAVEYARD_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'castSpellsFromGraveyardThisTurn',
+  id: 'lower.cast-spells-from-graveyard-this-turn',
+  // The permission is optional anyway: nobody has to cast.
+  acceptsOptional: true,
+  needs: ['effect:mayCastSpells', 'duration:untilEndOfTurn'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [{ kind: 'mayCastSpells', spells: {}, duration: 'untilEndOfTurn' }],
+      rule: clause.rule,
+    };
+  },
+};
+
+export const CAST_FROM_ANY_GRAVEYARD_AND_EXILE: Lowering<IrClause, Effects> = {
+  head: 'castFromAnyGraveyardAndExile',
+  id: 'lower.cast-from-any-graveyard-and-exile',
+  needs: ['effect:mayCastSpells', 'duration:untilEndOfTurn'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'mayCastSpells',
+          spells: { anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }] },
+          duration: 'untilEndOfTurn',
+          anyGraveyard: true,
+          exileInstead: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+export const EXILE_SELF_THEN_RETURN: Lowering<IrClause, Effects> = {
+  head: 'exileSelfThenReturn',
+  id: 'lower.exile-self-then-return',
+  needs: ['effect:exile', 'effect:moveToZone', 'selector:moved'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        { kind: 'exile', objects: { kind: 'this' } },
+        { kind: 'moveToZone', objects: { kind: 'moved' }, to: 'battlefield', controller: 'you' },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+export const DESTROY_ALL_OF_CHOSEN_KIND: Lowering<IrClause, Effects> = {
+  head: 'destroyAllOfChosenKind',
+  id: 'lower.destroy-all-of-chosen-kind',
+  needs: ['effect:chooseOne', 'effect:destroy'],
+  lower(clause) {
+    const destroy = (type: 'artifact' | 'enchantment') => ({
+      label: type === 'artifact' ? 'Artifact' : 'Enchantment',
+      effect: {
+        kind: 'destroy' as const,
+        objects: { kind: 'each' as const, filter: { types: [type] } },
+      },
+    });
+    return {
+      ok: true,
+      value: [{ kind: 'chooseOne', options: [destroy('artifact'), destroy('enchantment')] }],
+      rule: clause.rule,
+    };
+  },
+};

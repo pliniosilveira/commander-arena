@@ -1196,7 +1196,7 @@ function groupBecoming(rule: string): Parser<Becoming> {
       sequence(
         pattern(
           new RegExp(
-            `(?:(\\d+)\\/(\\d+) )?(?:(white|blue|black|red|green|colorless) )?(?:([A-Z][a-z]+) )?(artifact )?creatures${BOUNDARY}`,
+            `(?:(\\d+)\\/(\\d+) )?(?:(white|blue|black|red|green|colorless) )?(?:([A-Z][a-z]+) )?(artifact )?creatures(?: with base power and toughness (\\d+)\\/(\\d+))?${BOUNDARY}`,
             'u',
           ),
         ),
@@ -1207,7 +1207,11 @@ function groupBecoming(rule: string): Parser<Becoming> {
       ),
     ),
     ({ value: [words, addition], span }): Becoming => {
-      const [, power, toughness, colorWord, subtype, artifact] = words;
+      // Tezzeret the Seeker (CR 613.4b): "artifact creatures with base power and toughness 5/5".
+      const [, before, beforeToughness, colorWord, subtype, artifact, after, afterToughness] =
+        words;
+      const power = before ?? after;
+      const toughness = beforeToughness ?? afterToughness;
       const additive = addition !== null || artifact !== undefined;
       return {
         colors:
@@ -1272,6 +1276,7 @@ export const EFFECT_GROUP_BECOME_CREATURES = defineRule<Clauses>({
     'artifacts you control become 4/4 Golem creatures in addition to their other types until end of turn',
     'creatures you control become blue until end of turn',
     'artifacts you control become artifact creatures until your next turn',
+    'Artifacts you control become artifact creatures with base power and toughness 5/5 until end of turn',
     'until end of turn, creatures you control become black',
   ],
   rejects: [

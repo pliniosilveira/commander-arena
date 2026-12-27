@@ -236,6 +236,14 @@ function subjectOf(noun: IrNoun, ctx: LowerContext, keywords = false): LowerResu
   return failure(noun);
 }
 
+/** Lands told by card types and supertypes only, which is what the engine's static that sets basic land types takes. */
+function isLandGroup(filter: ObjectFilter): boolean {
+  return (
+    filter.types?.includes('land') === true &&
+    Object.keys(filter).every((k) => ['types', 'supertypes', 'notSupertypes'].includes(k))
+  );
+}
+
 /**
  * The host of an Aura or Equipment as the layers of D-145 name it: the permanent it is attached to, with no host type (the Aura's own
  * Enchant ability limits what it can be attached to, CR 303.4m), which the engine's `loseAllAbilities`, `setColors` and `setTypes` take.
@@ -594,6 +602,7 @@ function effectOf(
         ...(effect.oncePerTurnEach === true ? { oncePerTurnEach: true as const } : {}),
         ...(effect.onBattlefield === true ? { onBattlefield: true as const } : {}),
         ...(effect.differentName === true ? { differentName: true as const } : {}),
+        ...(effect.spendAnyColor === true ? { spendAnyColor: true as const } : {}),
         ...(effect.triggered === true ? { triggered: true as const } : {}),
       });
     }
@@ -672,7 +681,13 @@ function effectOf(
       // D-100, CR 205.1b, 613.1d: the permanent itself has the type it chose, in addition to its own
       // (layer 4). Only `~` and only the chosen creature type run; the card must ask the question.
       return subject.kind === 'this'
-        ? ok({ kind: 'setTypes', subject, chosenType: true, additive: true })
+        ? ok({
+            kind: 'setTypes',
+            subject,
+            chosenType: true,
+            additive: true,
+            ...(effect.ofLandType === true ? { ofLandType: true as const } : {}),
+          })
         : failure(at);
     case 'cantBeBlockedBy': {
       // "Juggernauts you control can't be blocked by Walls" (stage P31, D-140, CR 509.1b): the blockers as they are now.
@@ -785,6 +800,15 @@ function effectOf(
         power: effect.power ? { kind: 'colorsOfAffected' } : 0,
         toughness: effect.toughness ? { kind: 'colorsOfAffected' } : 0,
       });
+    case 'ptSameNameAsAffected':
+      // CR 201.2, 613.4c (Mirror Box): +1/+1 for each other creature of the controller with the affected creature's name; only a group has "that creature" for each member.
+      if (subject.kind !== 'filter') return failure(at);
+      return ok({
+        kind: 'modifyPt',
+        subject,
+        power: { kind: 'sameNameAsAffected' },
+        toughness: { kind: 'sameNameAsAffected' },
+      });
     case 'ptCountersOnAffected': {
       // CR 122.1, 613.4c (Clamavus): +1 for each counter of the kind on the creature each effect affects, worked out as the characteristics are; only a group has "it" for each member.
       if (subject.kind !== 'filter') return failure(at);
@@ -876,6 +900,18 @@ function effectOf(
       // CR 205.1a, 205.3d, 613.1d (stage P32, D-147): the card types and the creature types listed replace those the object has.
       let types = effect.cardTypes;
       if (!types.every((t) => (CARD_TYPES as readonly string[]).includes(t))) return failure(at);
+      // "Nonbasic lands are Mountains." (CR 305.7): the basic land type alone, for a group of lands told by card types and supertypes.
+      if (
+        types.length === 0 &&
+        effect.name === undefined &&
+        subject.kind === 'filter' &&
+        effect.subtypes.length > 0 &&
+        effect.subtypes.every((t) => Object.hasOwn(BASIC_LAND_TYPES, t))
+      ) {
+        return isLandGroup(subject.filter) && subject.other !== true && subject.andThis !== true
+          ? ok({ kind: 'setTypes', subject, subtypes: effect.subtypes })
+          : failure(at);
+      }
       // "~ is a Dragon" (stage P34, D-152, CR 205.1a, 205.3m): a creature type says the permanent is a creature, which the engine wants said as
       // the card type of the replacement; the permanent keeps its card types, so it is read only for a face that is a creature and nothing else.
       // Eye of Nidhogg (CR 205.3d): for the permanent an Aura is attached to, a creature type alone replaces its creature types and its card types stay.
@@ -969,7 +1005,9 @@ function effectOf(
       // CR 113.6g: "can't be countered" is the spell's own ability, so its subject is `~`; `~` says
       // nothing else but restrictions (the grammar reads only those of it).
       if (
-        (effect.restriction === 'cantBeCountered' || effect.restriction === 'cantBeCopied') &&
+        (effect.restriction === 'cantBeCountered' ||
+          effect.restriction === 'cantBeCopied' ||
+          effect.restriction === 'cantBeAttacked') &&
         subject.kind !== 'this'
       ) {
         return failure(at);
@@ -1072,6 +1110,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:noMaximumHandSize'];
     case 'maxHandSize':
       return ['static:maximumHandSize'];
+    case 'opponentsMaxHandSizeReduced':
+      return ['static:opponentsMaximumHandSizeReduced'];
     case 'devotionBonus':
       return ['static:devotionBonus'];
     case 'beginGameOnBattlefield':
@@ -1174,6 +1214,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:modifyPt', 'amount:sharedCreatureTypes'];
     case 'ptColorsOfAffected':
       return ['static:modifyPt', 'amount:colorsOfAffected'];
+    case 'ptSameNameAsAffected':
+      return ['static:modifyPt', 'amount:sameNameAsAffected'];
     case 'ptUnspentMana':
       return ['static:modifyPt', 'amount:unspentMana'];
     case 'ptCountersOnSource':
@@ -1681,6 +1723,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'ptTimesAttacked':
     case 'ptSharedCreatureTypes':
     case 'ptColorsOfAffected':
+    case 'ptSameNameAsAffected':
     case 'ptCountersOnSource':
     case 'grantKeyword':
     case 'grantEquip':
@@ -2749,6 +2792,17 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
                 ...(first.causeEntersTypes === undefined
                   ? {}
                   : { entering: first.causeEntersTypes as CardType[] }),
+                ...(first.causeEntersLandOr === undefined
+                  ? {}
+                  : {
+                      matching: {
+                        controller: 'you' as const,
+                        anyOf: [
+                          { types: ['land' as const] },
+                          { subtypes: [first.causeEntersLandOr] },
+                        ],
+                      },
+                    }),
               },
             },
             ...linked,
@@ -3438,6 +3492,21 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (first.kind === 'maxHandSize') {
     if (more.length > 0 || statement.subject.det !== 'you') return failure(ability);
     return lowerMaximumHandSize(ability, first.size);
+  }
+  if (first.kind === 'opponentsMaxHandSizeReduced') {
+    if (more.length > 0 || statement.condition !== undefined) return failure(ability);
+    const missing = missingFeatures(['ability:static', ...needsOf(first)]);
+    if (missing.length > 0) return failure(ability, missing);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'opponentsMaximumHandSizeReduced', amount: first.amount },
+        },
+      ],
+      rule: ability.rule,
+    };
   }
   // "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon, CR 700.5): the controller's own devotion.
   if (first.kind === 'devotionBonus') {

@@ -2,7 +2,7 @@
  * Effect rules of the Exit from Exile deck (Delayed Blast Fireball): "deals 2 damage to each opponent and each creature they control" (CR 120.2, 109.4). "They" are the opponents
  * just named, so the creatures are those every opponent controls, the same ones "each creature your opponents control" names.
  */
-import { literal, sequence } from '../../combinators';
+import { fail, literal, type Parser, pattern, sequence } from '../../combinators';
 import type { IrAmount, IrNoun, IrNounList } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { DAMAGE_AMOUNT } from './bite';
@@ -121,7 +121,96 @@ export const EFFECT_DAMAGE_IT_OPPONENTS_AND_THEIR_CREATURES = defineRule<Clauses
   ),
 });
 
+const TARGET_ID = 'effect.damage-target-player-and-their-creatures';
+
+/** "target opponent and each creature they control": "they" is the targeted player, read as the words "that player controls" are. */
+const TARGET_AND_THEIR_CREATURES = (rule: string): Parser<IrNounList> => {
+  const player = family<IrNoun>('noun', { only: ['noun.player'] });
+  const creature = family<IrNoun>('noun', {
+    only: ['noun.each-type-union', 'noun.each-permanent'],
+  });
+  return (ctx, pos) => {
+    const r = sequence(
+      spanned(player),
+      literal(' and '),
+      spanned(creature),
+      spanned(pattern(/ they control(?![\p{L}\p{N}])/iu)),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [first, , second, they] = r.value;
+    const creatures = second.value;
+    const types = creatures.filter.types ?? creatures.filter.anyOf ?? [];
+    if (
+      first.value.det !== 'target' ||
+      first.value.filter.player === undefined ||
+      first.value.plural ||
+      creatures.det !== 'each' ||
+      creatures.filter.controller !== undefined ||
+      types.length === 0
+    ) {
+      return fail(ctx, pos);
+    }
+    const start = they.span.start + 1;
+    const anaphor: IrNoun = {
+      kind: 'noun',
+      det: 'anaphor',
+      filter: { raw: 'that player' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start, end: start + 'they'.length },
+      rule,
+    };
+    const item: IrNoun = {
+      ...creatures,
+      filter: { ...creatures.filter, controller: { noun: anaphor } },
+    };
+    const list: IrNounList = {
+      kind: 'nounList',
+      items: [first.value, item],
+      span: { start: pos, end: r.pos },
+      rule,
+    };
+    return { ok: true, value: list, pos: r.pos };
+  };
+};
+
+/**
+ * `effect.damage-target-player-and-their-creatures`: "~ deals 3 damage to target opponent and each creature they control" (CR 120.2 (Damage), 115.1 (Targets), 109.4): the player
+ * targeted and the creatures that player controls as the damage is dealt. Not read: "each opponent" (`effect.damage-opponents-and-their-creatures`), a second kind of recipient.
+ */
+export const EFFECT_DAMAGE_TARGET_PLAYER_AND_THEIR_CREATURES = defineRule<Clauses>({
+  id: TARGET_ID,
+  family: 'effect',
+  leading: ['~'],
+  cites: ['CR 120.2 (Damage)', 'CR 115.1 (Targets)', 'CR 109.4 (Objects and Players)'],
+  examples: [
+    '~ deals 3 damage to target opponent and each creature they control',
+    '~ deals 2 damage to target player and each creature and planeswalker they control',
+  ],
+  rejects: [
+    '~ deals 2 damage to each opponent and each creature they control',
+    '~ deals 2 damage to target opponent and each creature they control or',
+    '~ deals 2 damage to target creature and each creature they control',
+    '~ deals 2 damage to target opponent and each creature',
+  ],
+  parse: single(
+    TARGET_ID,
+    sequence(
+      literal('~ deals '),
+      DAMAGE_AMOUNT,
+      literal(' to '),
+      TARGET_AND_THEIR_CREATURES(TARGET_ID),
+    ),
+    ([, amount, , to]: [string, IrAmount, string, IrNounList]) => ({
+      verb: 'dealDamage',
+      args: { amount, to },
+    }),
+  ),
+});
+
 export const DAMAGE_THEIR_CREATURES_EFFECT_RULES = [
+  EFFECT_DAMAGE_TARGET_PLAYER_AND_THEIR_CREATURES,
   EFFECT_DAMAGE_OPPONENTS_AND_THEIR_CREATURES,
   EFFECT_DAMAGE_IT_OPPONENTS_AND_THEIR_CREATURES,
 ];

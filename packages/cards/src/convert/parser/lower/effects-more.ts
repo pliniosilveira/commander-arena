@@ -259,7 +259,12 @@ export const SEARCH: Lowering<IrClause, Effects> = {
         return { ok: false, needs: missing, at: cards.span, rule: cards.rule };
       limit = { kind: 'enteredX' };
     } else if (atMostX === true) {
-      if (ctx.owner !== 'spell' || ctx.xIs !== null || totalMV !== undefined) {
+      // Tezzeret the Seeker (CR 107.3a, 606.2): an activated ability announces its X too ("-X"), and the lowering of the ability refuses an X its cost does not announce.
+      if (
+        (ctx.owner !== 'spell' && !ctx.activatedBody) ||
+        ctx.xIs !== null ||
+        totalMV !== undefined
+      ) {
         return failure(clause);
       }
       const missing = missingFeatures(['selector:manaValueAtMost']);
@@ -365,7 +370,7 @@ export const SEARCH: Lowering<IrClause, Effects> = {
           place.zone === 'exile' &&
           player.kind === 'you' &&
           // "exile it face down" (CR 406.3) is remembered for the sentence after it, not linked.
-          (place.faceDown === true || ctx.owner === 'ability')
+          (place.faceDown === true || ctx.owner === 'ability' || anyOf)
         )
       ) {
         const needs = missingFeatures([`searchDestination:${place.zone}`]);
@@ -393,7 +398,10 @@ export const SEARCH: Lowering<IrClause, Effects> = {
           ? {}
           : place.faceDown === true
             ? { unrevealed: true as const }
-            : { linked: true as const }),
+            : // Ugin, Eye of the Storms: any number of cards, which only the sentence after it names ("those cards"), so none is linked to the permanent.
+              anyOf
+              ? {}
+              : { linked: true as const }),
         ...(place.tapped === true ? { tapped: true } : {}),
         count:
           place.rest === true || (rest && !oneAndRest)
@@ -437,6 +445,8 @@ export const SEARCH: Lowering<IrClause, Effects> = {
         ? { ref: cards.ref, subtypes: filter.value.subtypes ?? [] }
         : null;
     ctx.didSearch = true;
+    // "Until end of turn, you may cast those cards": every card the search found was exiled.
+    if (anyOf && destinations.every((d) => d.zone === 'exile')) ctx.exiled = 'cards';
     if (destinations.some((d) => d.unrevealed === true)) ctx.searchedFaceDown = true;
     const total = destinations.reduce((sum, d) => sum + (d.count === 'rest' ? 0 : d.count), 0);
     // Nissa's Pilgrimage: "put one onto the battlefield tapped and the rest into your hand" in a search for up to two or three cards: the cards that are left go to the last place.

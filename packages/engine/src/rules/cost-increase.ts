@@ -5,6 +5,7 @@
  * by none: the question "may this be cast at all?" asks the cheapest cost, and `rules/target-discount.ts` looks at the cost with each of its legal targets.
  */
 import type { ObjectFilter } from '../ast/types';
+import type { SeatId } from '../ids';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
@@ -21,6 +22,8 @@ export interface CostIncreaseSource {
   readonly life?: true;
   /** "During your turn, spells your opponents cast cost {1} more" (Tithe Taker): only while it is the turn of the controller of the permanent. */
   readonly duringYourTurn?: true;
+  /** "Except during its controller's turn" (Defense Grid): not on the turn of the player who casts the spell. */
+  readonly exceptOnCastersTurn?: true;
 }
 
 /** The `costIncrease` abilities of the permanents on the battlefield, one entry for each instance. */
@@ -43,6 +46,7 @@ export function costIncreaseSources(state: GameState): readonly CostIncreaseSour
           amount: a.static.amount,
           ...(a.static.life === true ? { life: true as const } : {}),
           ...(a.static.duringYourTurn === true ? { duringYourTurn: true as const } : {}),
+          ...(a.static.exceptOnCastersTurn === true ? { exceptOnCastersTurn: true as const } : {}),
         });
       }
     }
@@ -50,11 +54,12 @@ export function costIncreaseSources(state: GameState): readonly CostIncreaseSour
   return out;
 }
 
-/** The generic mana and the life added to the cost of `spell` by the permanents on the battlefield. `excluded` is a card that has not left its zone yet. */
+/** The generic mana and the life added to the cost of `spell`, as `caster` casts it, by the permanents on the battlefield. `excluded` is a card that has not left its zone yet. */
 export function costIncreaseFor(
   state: GameState,
   spell: GameObject,
   base: Partial<SelectContext>,
+  caster: SeatId,
 ): { readonly mana: number; readonly life: number } {
   let mana = 0;
   let life = 0;
@@ -66,6 +71,8 @@ export function costIncreaseFor(
     ) {
       continue;
     }
+    // CR 601.2f (Defense Grid): "except during its controller's turn": the controller of a spell is the player casting it (CR 601.2a).
+    if (source.exceptOnCastersTurn === true && state.turn.activeSeat === caster) continue;
     const ctx: SelectContext = {
       controller: controllerOf(state, source.object),
       source: source.object.id,

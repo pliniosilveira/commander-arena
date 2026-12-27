@@ -21,10 +21,10 @@ describe('End the Festivities: "each opponent and each creature and planeswalker
     expect(JSON.stringify(parsed.spell)).toContain('"planeswalker"');
   });
 
-  test.each([
-    '~ deals 1 damage to each player and each creature and planeswalker they control.',
-    '~ deals 1 damage to target player and each creature and planeswalker they control.',
-  ])('near miss (SYNTHETIC): %s', NOT_READ);
+  test.each(['~ deals 1 damage to each player and each creature and planeswalker they control.'])(
+    'near miss (SYNTHETIC): %s',
+    NOT_READ,
+  );
 });
 
 describe('Fear, Fire, Foes!: "each other creature with the same controller"', () => {

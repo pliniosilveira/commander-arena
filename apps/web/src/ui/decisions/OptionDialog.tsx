@@ -24,7 +24,9 @@ export function OptionDialog({
       ? 'Choose a color'
       : d.purpose === 'planeswalkerType'
         ? 'Choose a planeswalker type'
-        : 'Choose a creature type';
+        : d.purpose === 'basicLandType'
+          ? 'Choose a basic land type'
+          : 'Choose a creature type';
   return (
     <Dialog label={label} className="dec-option">
       <h2 className="dec-title">{d.sourceName}</h2>
@@ -32,10 +34,41 @@ export function OptionDialog({
       <p className="dec-sub">{optionPrompt(d)}</p>
       {d.purpose === 'color' || d.purpose === 'commanderColor' ? (
         <ColorPicker options={d.options} choose={choose} />
+      ) : d.purpose === 'basicLandType' ? (
+        <NamePicker options={d.options} choose={choose} />
       ) : (
         <TypePicker decision={d} view={view} choose={choose} />
       )}
     </Dialog>
+  );
+}
+
+/** A button for each of the five basic land types (CR 305.6). */
+function NamePicker({
+  options,
+  choose,
+}: {
+  options: readonly string[];
+  choose: (option: string) => void;
+}) {
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => first.current?.focus(), []);
+  return (
+    <fieldset className="dec-color-row">
+      <legend className="dec-sr">Basic land types</legend>
+      {options.map((option, i) => (
+        <button
+          key={option}
+          ref={i === 0 ? first : undefined}
+          type="button"
+          className="dec-btn dec-btn-secondary dec-color-btn"
+          data-option={option}
+          onClick={() => choose(option)}
+        >
+          <span>{option}</span>
+        </button>
+      ))}
+    </fieldset>
   );
 }
 

@@ -16,7 +16,7 @@ import { type Clauses, makeClause, single } from './operands';
 export const EFFECT_MAY_PLAY_WHILE_EXILED = defineRule<Clauses>({
   id: 'effect.may-play-while-exiled',
   family: 'effect',
-  leading: ['you', 'play'],
+  leading: ['you', 'play', 'for'],
   cites: [
     'CR 406.3 (Exile)',
     'CR 601.2 (Casting Spells)',
@@ -32,8 +32,12 @@ export const EFFECT_MAY_PLAY_WHILE_EXILED = defineRule<Clauses>({
     'you may play the exiled cards for as long as they remain exiled',
     // The "you may" of a triggered ability's sentence is read before the clauses.
     'play that card for as long as it remains exiled',
+    // Hoarding Broodlord: the length first.
+    'for as long as that card remains exiled, you may play it',
   ],
   rejects: [
+    'for as long as those cards remain exiled, you may play it',
+    'for as long as that card remains exiled, you may cast it',
     'you may play that card',
     'you may play that card this turn',
     'you may play that card for as long as it remains exiled.',
@@ -52,7 +56,7 @@ export const EFFECT_MAY_PLAY_WHILE_EXILED = defineRule<Clauses>({
     const r = spanned(
       pattern(
         new RegExp(
-          `(?:you may )?play (?:(?:that card|it) for as long as it remains|(?:those|the exiled) cards for as long as they remain) exiled${BOUNDARY}(?!,| and\\b| then\\b)`,
+          `(?:(?:you may )?play (?:(?:that card|it) for as long as it remains|(?:those|the exiled) cards for as long as they remain) exiled|for as long as that card remains exiled, you may play it)${BOUNDARY}(?!,| and\\b| then\\b)`,
           'iu',
         ),
       ),

@@ -24,6 +24,7 @@ import { chooseBouncedColor, chooseDiscardColor } from './casual-draconic';
 import { chooseNamedOption } from './casual-dragons';
 import { chooseDungeon, chooseDungeonRoom } from './casual-dungeon';
 import { chooseRiot, chooseUnleash } from './casual-keywords';
+import { chooseBasicLandType } from './casual-land-type';
 import { chooseLifePaid } from './casual-life-paid';
 import { choosePile } from './casual-piles';
 import { chooseProtectionCardType, chooseProtectionColor } from './casual-protection';
@@ -154,6 +155,8 @@ function chooseLifeTotal(view: GameView, d: ChooseOptionDecision): Action {
 
 export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Action {
   if (d.purpose === 'replacement') return chooseFirstReplacement(d);
+  // Talion (CR 607.2d, 614.12a): a number for "mana value, power, or toughness equal to the chosen number": 2, the most common of them.
+  if (d.options.join() === '1,2,3,4,5,6,7,8,9,10') return { kind: 'chooseOption', option: '2' };
   // CR 712.21a, 712.21b (D-279): the order of the two cards a melded permanent became. Nothing in the game reads it for the agent's plans, so the first
   // option, deterministic and always legal.
   if (d.purpose === 'meldOrder') return chooseFirstReplacement(d);
@@ -278,6 +281,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'cardType') return chooseCardType(view, d);
   // CR 110.4, 608.2d: "Choose a permanent type" as a spell resolves, the type its own graveyard holds most of (casual-resolving-type.ts).
   if (d.purpose === 'resolvingCardType') return chooseResolvingCardType(view, d);
+  // CR 614.12a, 305.6: "choose a basic land type", the mana its own cards ask for (casual-land-type.ts).
+  if (d.purpose === 'basicLandType') return chooseBasicLandType(view, d);
   // CR 614.12a, 205.3j: "choose a planeswalker type", the type of the planeswalkers it controls (casual-walker-type.ts).
   if (d.purpose === 'planeswalkerType') return chooseWalkerType(view, d);
   // CR 614.12a, 607.2d: "choose a player" and "choose a nonland card name" as it enters (casual-chosen-subject.ts).
@@ -294,6 +299,12 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   // D-514 (CR 702.16a, 608.2d): "gains protection from the card type of your choice", the card type that threatens the protected permanents (casual-protection.ts).
   if (d.purpose === 'protectionCardType') return chooseProtectionCardType(view, d);
   const spelled = new Map(d.options.map((o) => [o.replaceAll('’', "'"), o] as const));
+  // Patriarch's Bidding and the like (CR 101.4): the chosen type comes back from each graveyard, so the type its own graveyard holds most of.
+  if (d.purpose === 'creatureType' && /from (?:their|your) graveyard/i.test(d.sourceOracleText)) {
+    const buried = view.seats.find((s) => s.id === d.seat)?.graveyard ?? [];
+    const type = mostCommon(d, buried, spelled);
+    if (type !== null) return { kind: 'chooseOption', option: type };
+  }
   const mine = view.battlefield.filter((o) => o.controller === view.viewer);
   const commanders = [...ownCommandZone(view), ...mine].filter((o) => o.isCommander);
   const option =

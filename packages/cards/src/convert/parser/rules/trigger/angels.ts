@@ -534,7 +534,7 @@ function attackersPhrase(rule: string) {
 export const TRIGGER_ATTACK_BATCH = defineRule<IrTrigger>({
   id: 'trigger.attack-batch',
   family: 'trigger',
-  leading: ['you', 'another', 'an'],
+  leading: ['you', 'another', 'an', 'a'],
   cites: [
     'CR 508.1 (Declare Attackers Step)',
     'CR 603.2 (Handling Triggered Abilities)',
@@ -549,6 +549,8 @@ export const TRIGGER_ATTACK_BATCH = defineRule<IrTrigger>({
     'you attack with two or more artifact creatures',
     'you attack with one or more creatures',
     'another player attacks with one or more creatures',
+    'a player attacks with three or more creatures',
+    'a player attacks with five or more creatures',
   ],
   rejects: [
     'you attack with a creature',
@@ -561,7 +563,7 @@ export const TRIGGER_ATTACK_BATCH = defineRule<IrTrigger>({
     'you attack with two or more creature',
     'you attack with two or more creatures and',
     'you attack with two or more creatures or planeswalkers',
-    'a player attacks with two or more creatures',
+    'a player attacks with a creature',
     'each opponent attacks with two or more creatures',
     'another player attacks you with two or more creatures',
     'you attacks with two or more creatures',
@@ -573,6 +575,8 @@ export const TRIGGER_ATTACK_BATCH = defineRule<IrTrigger>({
       choice(
         map(pattern(/you attack with /iu), () => 'you' as const),
         map(pattern(/(?:another player|an opponent) attacks with /iu), () => 'opponent' as const),
+        // "Whenever a player attacks with three or more creatures" (Aurelia, the Law Above): whoever declares them, the controller too.
+        map(pattern(/a player attacks with /iu), () => 'any' as const),
       ),
     )(ctx, pos);
     if (!who.ok) return who;
@@ -592,11 +596,17 @@ export const TRIGGER_ATTACK_BATCH = defineRule<IrTrigger>({
     const actor =
       kind === 'you'
         ? youNoun(id)(ctx, pos)
-        : {
-            ok: true as const,
-            value: makeNoun(id, who.value.span, 'eachOpponent', { raw: 'another player' }),
-            pos,
-          };
+        : kind === 'any'
+          ? {
+              ok: true as const,
+              value: makeNoun(id, who.value.span, 'eachPlayer', { raw: 'a player' }),
+              pos,
+            }
+          : {
+              ok: true as const,
+              value: makeNoun(id, who.value.span, 'eachOpponent', { raw: 'another player' }),
+              pos,
+            };
     if (!actor.ok) return actor;
     // All the creatures declared count when the text says "creatures" alone.
     const plain =

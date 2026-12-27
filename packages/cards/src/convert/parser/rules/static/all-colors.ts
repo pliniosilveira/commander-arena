@@ -126,6 +126,56 @@ export const STATIC_PT_FOR_EACH_OF_ITS_COLORS = defineRule<IrStatic>({
   },
 });
 
-export const ALL_COLORS_STATIC_RULES = [STATIC_IS_ALL_COLORS, STATIC_PT_FOR_EACH_OF_ITS_COLORS].map(
-  quietly,
-);
+/**
+ * `static.each-is-all-colors`: "Each nonland permanent you control is all colors." (Leyline of the Guildpact; CR 105.1, 611.3a, 613.1e): the permanents of the group have the five colors while the
+ * source is on the battlefield, replacing the ones they had (CR 105.3), in layer 5. Said of a group with "each"; lowered to the engine's static `setColors`. Not read: a group that does not say
+ * "each", "in addition to their other colors", a condition or a duration.
+ */
+export const STATIC_EACH_IS_ALL_COLORS = defineRule<IrStatic>({
+  id: 'static.each-is-all-colors',
+  family: 'static',
+  leading: ['each'],
+  cites: [
+    'CR 105.1 (Colors)',
+    'CR 105.3 (Colors)',
+    'CR 611.3a (Continuous Effects)',
+    'CR 613.1e (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'Each nonland permanent you control is all colors.',
+    'Each creature you control is all colors.',
+  ],
+  rejects: [
+    'Each nonland permanent you control is all colors',
+    'Each nonland permanent you control is all colors until end of turn.',
+    'Each nonland permanent you control is all colors in addition to its other colors.',
+    'Each nonland permanent you control is every color.',
+    'Each nonland permanent you control is all colors and has flying.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      quiet(family<IrNoun>('noun', { only: ['noun.each-permanent'] })),
+      pattern(/ is all colors(?![\p{L}\p{N}])/iu),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [subject] = r.value;
+    return {
+      ok: true,
+      value: staticOf(
+        'static.each-is-all-colors',
+        subject,
+        [{ kind: 'setColors', colors: ['white', 'blue', 'black', 'red', 'green'] }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+export const ALL_COLORS_STATIC_RULES = [
+  STATIC_IS_ALL_COLORS,
+  STATIC_EACH_IS_ALL_COLORS,
+  STATIC_PT_FOR_EACH_OF_ITS_COLORS,
+].map(quietly);

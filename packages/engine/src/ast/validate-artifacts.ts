@@ -6,6 +6,7 @@
 
 import type { CardFace } from '../cards/definition';
 import { BASIC_LAND_TYPES, CARD_TYPES, COLORS, SUPERTYPES } from '../characteristics';
+import { areBasicLandTypes, isLandGroupFilter } from '../rules/land-types';
 import { GRANTABLE_KEYWORDS } from './features';
 import type { ObjectFilter, StaticEffect } from './types';
 import { checkStaticSubject } from './validate-attach';
@@ -182,6 +183,9 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
       // Chrome Mox (CR 607.2a): a mana ability that makes mana of the colors of the cards the permanent exiled reads them.
       (a?.kind === 'mana' &&
         JSON.stringify(a.production ?? null).includes('"exiledWithSource":true')) ||
+      // Extraplanar Lens (CR 607.2a, 201.2): a trigger about lands with the name of the exiled card.
+      (a?.kind === 'triggered' &&
+        JSON.stringify(a.trigger ?? null).includes('"sameNameAsLinkedExile":true')) ||
       // Shelob, Dread Weaver (CR 607.2a): "Put a creature card exiled with ~ into its owner's graveyard" as a cost reads the cards the permanent exiled.
       (a?.kind === 'activated' &&
         JSON.stringify(a.cost ?? null).includes('"putLinkedExileInGraveyard"')) ||
@@ -277,6 +281,8 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
     case 'setPt':
       checkStaticSubject(s.subject, `${path}.subject`, out);
       for (const key of ['power', 'toughness'] as const) {
+        // "have base toughness 1" (CR 613.4b) sets the toughness alone.
+        if (key === 'power' && s.power === null) continue;
         if (!Number.isSafeInteger(s[key]))
           issue(out, `${path}.${key}`, `${key} must be a whole number`);
       }
@@ -366,6 +372,14 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           out,
           `${path}.allGraveyards`,
           'allGraveyards names the cards of every graveyard, not those of yourGraveyard or withCounter',
+        );
+      }
+      // Drana and Linvala (CR 609.4b): the permission is for the copies of abilities read from the battlefield.
+      if (s.spendAnyColor !== undefined && (s.spendAnyColor !== true || s.onBattlefield !== true)) {
+        issue(
+          out,
+          `${path}.spendAnyColor`,
+          'spendAnyColor is true, for the abilities onBattlefield gives',
         );
       }
       // Marvin (CR 201.2): another name, among the permanents on the battlefield.
@@ -651,6 +665,22 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         issue(out, `${path}.additive`, 'additive must be true when present (CR 205.1b)');
       }
       // CR 205.3d (Eye of Nidhogg): for the permanent an Aura or Equipment is attached to, creature subtypes alone replace its creature types and its card types stay, whatever they are.
+      // CR 305.7 ("Nonbasic lands are Mountains."): basic land types set for a group of lands the engine can tell before layer 6.
+      if (
+        s.additive !== true &&
+        s.types === undefined &&
+        areBasicLandTypes(s.subtypes) &&
+        s.subject?.kind === 'filter'
+      ) {
+        if (!isLandGroupFilter(s.subject.filter)) {
+          issue(
+            out,
+            `${path}.subject`,
+            'basic land types are set for lands by card types and supertypes',
+          );
+        }
+        return true;
+      }
       if (
         s.additive !== true &&
         (s.subject as { kind?: unknown } | undefined)?.kind !== 'attached' &&

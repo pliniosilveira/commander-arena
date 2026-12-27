@@ -300,9 +300,10 @@ function tailFor(
         };
       }
       // Strata Scythe (CR 701.23, 607.2a): "search your library for a land card, exile it, then shuffle.": one card of yours, exiled and remembered for the ability that reads "the exiled card".
+      // Ugin, Eye of the Storms: "search your library for any number of colorless nonland cards, exile them, then shuffle.": every card found goes to exile.
       const andExile =
-        yours && !their && !plural && !reveal.ok
-          ? spanned(sequence(literal(', exile '), referTo(false)))(ctx, afterReveal)
+        yours && !their && (!plural || cards.filter.anyNumber === true) && !reveal.ok
+          ? spanned(sequence(literal(', exile '), referTo(plural)))(ctx, afterReveal)
           : fail(ctx, afterReveal);
       if (andExile.ok) {
         const span = andExile.value.span;

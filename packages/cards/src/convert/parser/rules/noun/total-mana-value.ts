@@ -71,4 +71,53 @@ export const NOUN_ANY_NUMBER_TARGETS_TOTAL_MANA_VALUE = defineRule<IrNoun>({
   },
 });
 
-export const TOTAL_MANA_VALUE_NOUN_RULES = [NOUN_ANY_NUMBER_TARGETS_TOTAL_MANA_VALUE];
+/**
+ * `noun.any-number-target-graveyard-cards-total-mana-value`: "any number of target creature cards with total mana value X or less from graveyards" (Ancient Brass Dragon, CR 115.1,
+ * 202.3, 404.1): a slot of cards of any graveyards whose mana values add up to at most the X the sentence defines. Not read: a number for X, another zone or owner, another card type.
+ */
+export const NOUN_ANY_NUMBER_TARGET_GRAVEYARD_CARDS_TOTAL_MANA_VALUE = defineRule<IrNoun>({
+  id: 'noun.any-number-target-graveyard-cards-total-mana-value',
+  family: 'noun',
+  leading: ['any'],
+  cites: ['CR 115.1 (Targets)', 'CR 202.3 (Mana Value)', 'CR 404.1 (Graveyard)'],
+  examples: ['any number of target creature cards with total mana value X or less from graveyards'],
+  rejects: [
+    'any number of target creature cards from graveyards',
+    'any number of target creature cards with total mana value 8 or less from graveyards',
+    'any number of target creature cards with total mana value X or more from graveyards',
+    'any number of creature cards with total mana value X or less from graveyards',
+    'target creature card with total mana value X or less from graveyards',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `any number of target creature cards with total mana value X or less from graveyards${BOUNDARY}`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: {
+        types: ['creature'],
+        zone: 'graveyard',
+        card: true,
+        raw: ctx.text.slice(pos, r.pos),
+      },
+      upTo: false,
+      plural: true,
+      other: false,
+      anyNumber: true,
+      totalManaValueAtMost: 'x',
+      span: { start: pos, end: r.pos },
+      rule: 'noun.any-number-target-graveyard-cards-total-mana-value',
+    };
+    return { ok: true, value: noun, pos: r.pos };
+  },
+});
+
+export const TOTAL_MANA_VALUE_NOUN_RULES = [
+  NOUN_ANY_NUMBER_TARGETS_TOTAL_MANA_VALUE,
+  NOUN_ANY_NUMBER_TARGET_GRAVEYARD_CARDS_TOTAL_MANA_VALUE,
+];

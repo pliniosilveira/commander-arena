@@ -26,7 +26,7 @@ const PERMANENT_WORD = choice(
 export const EFFECT_ADD_MANA_OF_PRODUCED_TYPE = defineRule<Clauses>({
   id: ID,
   family: 'effect',
-  leading: ['add'],
+  leading: ['add', 'its'],
   cites: [
     'CR 106.12a (Mana)',
     'CR 605.1b (Mana Abilities)',
@@ -40,6 +40,8 @@ export const EFFECT_ADD_MANA_OF_PRODUCED_TYPE = defineRule<Clauses>({
     'add one mana of any type that artifact produced',
     // Kinnan, Bonder Prodigy (CR 106.12a): "one additional mana", the trigger's mana in addition to the ability's own.
     'add one additional mana of any type that permanent produced',
+    // Extraplanar Lens (CR 106.12a): for whoever tapped the land.
+    'its controller adds one mana of any type that land produced',
   ],
   rejects: [
     'add one mana of any color that land produced',
@@ -58,11 +60,11 @@ export const EFFECT_ADD_MANA_OF_PRODUCED_TYPE = defineRule<Clauses>({
   parse: single(
     ID,
     sequence(
-      pattern(/add one (?:additional )?mana of any type that /iu),
+      pattern(/(add|its controller adds) one (?:additional )?mana of any type that /iu),
       spanned(PERMANENT_WORD),
       pattern(/ produced(?![\p{L}\p{N}'’])/iu),
     ),
-    ([, word]) => ({
+    ([head, word]) => ({
       verb: 'addMana',
       args: {
         mana: {
@@ -72,6 +74,16 @@ export const EFFECT_ADD_MANA_OF_PRODUCED_TYPE = defineRule<Clauses>({
           rule: ID,
         },
         additional: { kind: 'flag' as const, value: true as const, span: word.span, rule: ID },
+        ...(/^its/iu.test(head[1] ?? '')
+          ? {
+              controller: {
+                kind: 'flag' as const,
+                value: true as const,
+                span: word.span,
+                rule: ID,
+              },
+            }
+          : {}),
       },
     }),
   ),

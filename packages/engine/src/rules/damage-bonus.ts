@@ -132,6 +132,14 @@ export function bonusesFor(
         return;
       if (effect.kind === 'damageBonus') {
         if (effect.opponentPlayersOnly === true && event.to.kind !== 'player') return;
+        // Ojer Axonil: only an amount less than the power of the permanent, as the damage is now (CR 614.1a, 616.1f).
+        if (
+          typeof effect.amount === 'object' &&
+          effect.amount.kind === 'atLeastThisPower' &&
+          event.amount >= thisPowerOf(state, owner)
+        ) {
+          return;
+        }
       }
       // CR 102.2: "to an opponent" (`opponentPlayers`) is a player who is not the controller, at any number of seats; "or a permanent an opponent controls" adds theirs.
       if (effect.kind === 'damageDouble' && effect.recipients === 'opponentPlayers') {
@@ -193,9 +201,12 @@ export function bonusApplied(state: GameState, bonus: DamageBonus, amount: numbe
   if (a?.kind !== 'replacement') return amount;
   // CR 701.10g: double is twice the damage; "triple" (Fiery Emancipation) is three times.
   if (a.replacement.kind === 'damageDouble') return amount * (a.replacement.factor ?? 2);
-  return a.replacement.kind === 'damageBonus'
-    ? amount + bonusAmount(state, owner, a.replacement.amount)
-    : amount;
+  if (a.replacement.kind !== 'damageBonus') return amount;
+  const extra = a.replacement.amount;
+  if (typeof extra === 'object' && extra.kind === 'atLeastThisPower') {
+    return Math.max(amount, thisPowerOf(state, owner));
+  }
+  return amount + bonusAmount(state, owner, extra);
 }
 
 /** The extra damage of a `damageBonus`: its number, or the power of the permanent with the ability as it is now (Hawkeye, Young Avenger; CR 614.1a). */
@@ -205,6 +216,11 @@ function bonusAmount(
   amount: number | { readonly kind: 'thisPower' },
 ): number {
   if (typeof amount === 'number') return amount;
+  return thisPowerOf(state, owner);
+}
+
+/** The power of the permanent with the ability as it is now, never less than 0. */
+function thisPowerOf(state: GameState, owner: GameObject): number {
   return Math.max(0, derive(state, owner).power ?? 0);
 }
 
@@ -223,7 +239,11 @@ export function bonusWords(state: GameState, bonus: DamageBonus): string {
   if (a?.kind === 'replacement' && a.replacement.kind === 'damageDouble')
     return a.replacement.factor === 3 ? 'Deal triple damage' : 'Deal double damage';
   if (owner !== undefined && a?.kind === 'replacement' && a.replacement.kind === 'damageBonus') {
-    return `Deal ${bonusAmount(state, owner, a.replacement.amount)} more damage`;
+    const { amount } = a.replacement;
+    if (typeof amount === 'object' && amount.kind === 'atLeastThisPower') {
+      return `Deal ${thisPowerOf(state, owner)} damage instead`;
+    }
+    return `Deal ${bonusAmount(state, owner, amount)} more damage`;
   }
   return 'Deal 0 more damage';
 }

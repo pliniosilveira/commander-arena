@@ -18,6 +18,7 @@
 import type { Ability, DefinedPtAmount, Keyword, ObjectFilter, StaticPtAmount } from '../ast/types';
 import { type CardType, type Color, isPermanentType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
+import type { SeatId } from '../ids';
 import { manaValue } from '../mana';
 import { definitionOf, getSeat, objectsInZone, opponentsOf } from '../state/ops';
 import type { ContinuousEffect, GameObject, GameState } from '../state/types';
@@ -591,6 +592,25 @@ function sharedCreatureTypesCount(state: GameState, recipient: GameObject): numb
   return n;
 }
 
+/**
+ * CR 201.2, 201.2a (Mirror Box): how many creatures `seat` controls, other than `recipient`, have the name it has, as their names are after layers 1 and 3 (`textValuesOf`) and their
+ * types after layers 1, 4 and 5. An object with no name shares a name with nothing.
+ */
+function sameNameCount(state: GameState, seat: SeatId, recipient: GameObject): number {
+  const name = textValuesOf(state, recipient).characteristics.name;
+  if (name === '') return 0;
+  return objectsInZone(state, 'battlefield').filter((id) => {
+    const obj = state.objects[id];
+    return (
+      id !== recipient.id &&
+      obj !== undefined &&
+      controllerOf(state, obj) === seat &&
+      textValuesOf(state, obj).characteristics.name === name &&
+      typeViewOf(state, obj).types.includes('creature')
+    );
+  }).length;
+}
+
 /** The greatest number `obj` noted this turn (`notesExiledManaValue`, `rules/exile-notes.ts`): 0 when it noted none (CR 604.3: a characteristic-defining ability works in every zone, and off the battlefield nothing is noted). */
 export function greatestNoted(state: GameState, obj: GameObject): number {
   return obj.exileNotes?.turn === state.turn.number ? obj.exileNotes.greatest : 0;
@@ -618,6 +638,10 @@ export function staticAmountOf(
   if (amount.kind === 'sharedCreatureTypes') return sharedCreatureTypesCount(state, recipient);
   // CR 105.2, 613.4c (Knight of New Alara): the colors the permanent affected has after layers 1, 4 and 5.
   if (amount.kind === 'colorsOfAffected') return typeViewOf(state, recipient).colors.length;
+  // CR 201.2, 201.2a (Mirror Box): the other creatures of the controller with the name of the permanent affected.
+  if (amount.kind === 'sameNameAsAffected') {
+    return sameNameCount(state, controllerOf(state, source), recipient);
+  }
   // CR 121.1, 613.4c (issue 128, Knowledge Is Power): the cards the controller has drawn so far this turn.
   if (amount.kind === 'cardsDrawnThisTurn')
     return getSeat(state, controllerOf(state, source)).cardsDrawnThisTurn;

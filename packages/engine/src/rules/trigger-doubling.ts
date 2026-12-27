@@ -236,6 +236,26 @@ function causedBy(
   if (cause.kind === 'permanentEnters') {
     // CR 603.2d, 603.6a: the event is a permanent entering, whoever controls it (a token too).
     const kind = trigger.ability.kind === 'triggered' ? trigger.ability.trigger.kind : null;
+    if (cause.matching !== undefined) {
+      // The permanents whose entering the trigger is about: its subject, or all those a batch trigger names.
+      if (kind !== 'entersBattlefield' && kind !== 'landfall' && kind !== 'entersBatch') {
+        return false;
+      }
+      const matching = cause.matching;
+      const entered = kind === 'entersBatch' ? (trigger.cards ?? []) : [trigger.subject];
+      return entered.some((id) => {
+        const obj = id === null ? null : objectOrLki(state, id);
+        return (
+          obj !== null &&
+          matchesFilter(
+            state,
+            obj,
+            { ...matching, zone: 'battlefield' },
+            { controller: doubler.controller, source: doubler.id },
+          )
+        );
+      });
+    }
     if (cause.entering === undefined) {
       return kind === 'entersBattlefield' || kind === 'entersBatch' || kind === 'landfall';
     }

@@ -242,6 +242,15 @@ export function altExileOf(
   return alt !== undefined && 'exileFromHand' in alt ? alt.exileFromHand : undefined;
 }
 
+/** How many cards of the hand the alternative cost of that kind exiles (CR 118.9, Commandeer: two); one where it names no number. */
+export function altExileCountOf(
+  face: CardFace | null,
+  kind: 'evoke' | 'payLife' | 'payMana',
+): number {
+  const alt = face?.alternativeCosts?.find((a) => a.kind === kind);
+  return alt !== undefined && 'exileFromHandCount' in alt ? (alt.exileFromHandCount ?? 1) : 1;
+}
+
 /** CR 702.37b (Megamorph): whether the face's morph cost is a megamorph cost, one that puts a +1/+1 counter on the permanent as it is turned face up. */
 export function megamorphCostOf(face: CardFace | null): boolean {
   const morph = face?.alternativeCosts?.find((a) => a.kind === 'morph');

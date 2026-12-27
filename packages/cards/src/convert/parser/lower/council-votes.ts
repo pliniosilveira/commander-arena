@@ -41,27 +41,24 @@ export const EACH_PLAYER_RETURNS_UP_TO: Lowering<IrClause, Effects> = {
 
 /**
  * "Each player returns each creature card from their graveyard to the battlefield" (Magister of Worth, CR 101.4, 400.3, 110.2a): every player in turn order, as themselves, puts every card of
- * the kind from their own graveyard onto the battlefield under their own control. The engine's `forEachPlayer` with `runsAs: 'each'` of a `moveToZone` of each such card.
+ * the kind from their own graveyard onto the battlefield under their own control. The engine's one `moveToZone` of each such card of every graveyard, under its owner, so they all enter together.
  */
 export const EACH_PLAYER_RETURNS_ALL: Lowering<IrClause, Effects> = {
   head: 'eachPlayerReturnsAll',
   id: 'lower.each-player-returns-all',
-  needs: ['effect:forEachPlayer', 'effect:moveToZone'],
+  needs: ['effect:moveToZone'],
   lower(clause) {
     const objects = arg(clause, 'objects');
     if (objects?.kind !== 'noun') return failure(clause);
     const filter = lowerFilter(objects);
     if (!filter.ok) return filter;
+    // Every graveyard's cards at once (CR 101.4: they are all put onto the battlefield at the same time), each under its owner.
+    const { controller: _own, ...anyOwner } = filter.value;
     const effect: Effect = {
-      kind: 'forEachPlayer',
-      players: { kind: 'eachPlayer' },
-      runsAs: 'each',
-      effect: {
-        kind: 'moveToZone',
-        objects: { kind: 'each', filter: filter.value },
-        to: 'battlefield',
-        controller: 'you',
-      },
+      kind: 'moveToZone',
+      objects: { kind: 'each', filter: anyOwner },
+      to: 'battlefield',
+      controller: 'owner',
     };
     return { ok: true, value: [effect], rule: clause.rule };
   },

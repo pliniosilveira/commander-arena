@@ -120,6 +120,7 @@ import { RADIATION_STATIC_RULES } from './radiation';
 import { RESTRICTION_STATIC_RULES } from './restrictions';
 import { ROOM_ABILITIES_STATIC_RULES } from './room-abilities';
 import { SAME_NAME_GOADED_STATIC_RULES } from './same-name-goaded';
+import { SET_LAND_TYPES_STATIC_RULES } from './set-land-types';
 import { SHALAI_STATIC_RULES } from './shalai';
 import { SKIP_EXTRA_TURNS_STATIC_RULES } from './skip-extra-turns';
 import { SKYBONDER_STATIC_RULES } from './skybonder';
@@ -330,6 +331,7 @@ export const STATIC_RULES = [
   ...CANT_BE_SACRIFICED_STATIC_RULES,
   // Painbow deck, group 1 (Transguild Courier): "~ is all colors."
   ...ALL_COLORS_STATIC_RULES,
+  ...SET_LAND_TYPES_STATIC_RULES,
   ...COMMANDER_COLOR_STATIC_RULES,
   // Bell Borca, Spectral Sergeant: "Note the mana value of each card as it's put into exile."
   ...NOTES_EXILE_STATIC_RULES,

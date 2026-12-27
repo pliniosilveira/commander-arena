@@ -1004,8 +1004,8 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
 });
 
 /**
- * `amount.for-each-token`: "for each creature token you control", "for each Spawn token you control" (Magnus the Red, CR 111.1, 608.2c, 601.2f): the tokens of a type that a controller
- * controls, counted one by one. A token is no card, and a permanent of the type that is not a token counts nothing. Not read: no "token" (`amount.for-each`), no controller, the plural
+ * `amount.for-each-token`: "for each creature token you control", "for each Spawn token you control" (Magnus the Red, CR 111.1, 608.2c, 601.2f), "for each token you control" (For the
+ * Common Good): the tokens a controller controls, of a type when one is named, counted one by one. A token is no card, and a permanent that is not a token counts nothing. Not read: no "token" (`amount.for-each`), no controller, the plural
  * ("tokens"), a count that needs another word after the phrase.
  */
 export const AMOUNT_FOR_EACH_TOKEN = defineRule<IrAmount>({
@@ -1017,13 +1017,14 @@ export const AMOUNT_FOR_EACH_TOKEN = defineRule<IrAmount>({
     'for each creature token you control',
     'for each Spawn token you control',
     'for each artifact token you control',
+    // For the Common Good (CR 111.1): every token, whatever its types.
+    'for each token you control',
   ],
   rejects: [
     'for each creature you control',
     'for each creature token',
     'for each creature tokens you control',
     'for each token',
-    'for each token you control',
     'for each creature token on the battlefield',
   ],
   parse: (ctx, pos) => {
@@ -1034,7 +1035,7 @@ export const AMOUNT_FOR_EACH_TOKEN = defineRule<IrAmount>({
     const filter = phrase.value;
     // The words must have said "token" after a type or a subtype, and a controller.
     if (filter.token !== true || filter.controller === undefined) return fail(ctx, pos);
-    if (!/ token(?= you control)/iu.test(ctx.text.slice(head.pos, phrase.pos)))
+    if (!/(?<![\p{L}\p{N}])token(?= you control)/iu.test(ctx.text.slice(head.pos, phrase.pos)))
       return fail(ctx, pos);
     const span = { start: pos, end: phrase.pos };
     const noun: IrNoun = {

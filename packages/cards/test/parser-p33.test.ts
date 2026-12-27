@@ -808,7 +808,6 @@ describe('attacking with several creatures (CR 508.1, 603.2)', () => {
     'Whenever you attack with one or more creatures you control, draw a card.',
     'Whenever you attack with two or more creatures you control, draw a card.',
     'Whenever you attack with two or more creatures or planeswalkers, draw a card.',
-    'Whenever a player attacks with two or more creatures, draw a card.',
     'Whenever each opponent attacks with two or more creatures, draw a card.',
     'Whenever another player attacks with two or more creatures, you draw a card if none of those creatures attacked you or a planeswalker you control.',
   ])('is not read: %s', (text) => {

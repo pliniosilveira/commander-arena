@@ -61,4 +61,63 @@ export const STATIC_MAXIMUM_HAND_SIZE = defineRule<IrStatic>({
   },
 });
 
-export const HAND_SIZE_STATIC_RULES = [STATIC_MAXIMUM_HAND_SIZE];
+/**
+ * `static.opponents-maximum-hand-size-reduced`: "Each opponent's maximum hand size is reduced by seven." (Jin-Gitaxias, Core Augur; CR 402.2, 514.1, 613.11). Each opponent of the
+ * controller, a whole number of cards. Not read: a reduction of the controller's own or of every player, an increase, "one less for each", a condition and a missing period.
+ */
+export const STATIC_OPPONENTS_MAXIMUM_HAND_SIZE_REDUCED = defineRule<IrStatic>({
+  id: 'static.opponents-maximum-hand-size-reduced',
+  family: 'static',
+  leading: ['each'],
+  cites: [
+    'CR 402.2 (Hand)',
+    'CR 514.1 (Cleanup Step)',
+    'CR 613.11 (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    "Each opponent's maximum hand size is reduced by seven.",
+    'Each opponent’s maximum hand size is reduced by 2.',
+  ],
+  rejects: [
+    "Each opponent's maximum hand size is reduced by seven",
+    "Each player's maximum hand size is reduced by seven.",
+    'Your maximum hand size is reduced by seven.',
+    "Each opponent's maximum hand size is increased by two.",
+    "Each opponent's maximum hand size is reduced by X.",
+    "Each opponent's maximum hand size is reduced by one for each card you own.",
+  ],
+  parse: (ctx, pos) => {
+    const head = pattern(/each opponent['’]s maximum hand size is reduced by /iu)(ctx, pos);
+    if (!head.ok) return head;
+    const amount = quantity(ctx, head.pos);
+    if (!amount.ok) return amount;
+    const end = pattern(/\./u)(ctx, amount.pos);
+    if (!end.ok) return end;
+    const subject = {
+      kind: 'noun' as const,
+      det: 'you' as const,
+      filter: { raw: 'Each' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 4 },
+      rule: 'static.opponents-maximum-hand-size-reduced',
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'opponentsMaxHandSizeReduced', amount: amount.value }],
+        span: { start: pos, end: end.pos },
+        rule: 'static.opponents-maximum-hand-size-reduced',
+      },
+      pos: end.pos,
+    };
+  },
+});
+
+export const HAND_SIZE_STATIC_RULES = [
+  STATIC_MAXIMUM_HAND_SIZE,
+  STATIC_OPPONENTS_MAXIMUM_HAND_SIZE_REDUCED,
+];

@@ -579,6 +579,8 @@ export interface ChosenValues {
   readonly cardType?: CardType;
   /** A planeswalker type of CR 205.3j, spelled as `PLANESWALKER_TYPES` lists it: "choose a planeswalker type" (Deification). */
   readonly planeswalkerType?: Subtype;
+  /** A basic land type of CR 305.6 "As this enters, choose a basic land type" chose. */
+  readonly basicLandType?: Subtype;
   /** The player "As this enters, choose a player" chose (CR 614.12a, 607.2d), a seat of the game. */
   readonly player?: SeatId;
   /** The two players "As this enters, choose two players" chose (Bitter Feud, CR 614.12a, 607.2d), two different seats, the lower first. */
@@ -637,6 +639,8 @@ export interface ManaSpent {
   readonly fromTypes: Readonly<Record<string, number>>;
   /** The same for the subtypes of the sources ("for each mana from a Desert", CR 205.3i); left out when no source had one. */
   readonly fromSubtypes?: Readonly<Record<string, number>>;
+  /** The sources whose mana was spent that have an ability asking about it ("mana produced by ~"); left out when there is none. */
+  readonly fromSources?: readonly ObjectId[];
   /** How many of them came from a snow source (CR 107.4h, 106.3: "for each {S} spent to cast this spell"); left out when none did. */
   readonly snow?: number;
   /** Issue 310 (Converge, CR 105.1): the colors of the mana spent, of the five (colorless mana is no color), in the order W, U, B, R, G. */
@@ -1644,6 +1648,14 @@ export interface PendingTrigger {
  * changed zones is a new object it no longer names) and `controller` who controlled the spell that
  * created it (CR 603.7d).
  */
+/** What one waiting extra turn does at its end step (CR 603.7): the effect, and the source and controller of the spell or ability that created the turn. */
+export interface ExtraTurnRider {
+  readonly index: number;
+  readonly source: ObjectId;
+  readonly controller: SeatId;
+  readonly effect: Effect;
+}
+
 export interface DelayedTrigger {
   readonly source: ObjectId;
   readonly controller: SeatId;
@@ -2595,7 +2607,10 @@ export type Instruction =
       /** `attachChosen` (Cass, Hand of Vengeance, CR 701.3, 608.2d): the controller chooses which of the permanents `filter` matches are attached to `host`. */
       readonly kind: 'chooseAttach';
       readonly filter: ObjectFilter;
-      readonly host: ObjectId;
+      /** The permanent they become attached to; absent when the host is a player (`player`). */
+      readonly host?: ObjectId;
+      /** CR 303.4c (Ardenn): the player they become attached to; only Auras that enchant players can. */
+      readonly player?: SeatId;
       readonly chosen: readonly ObjectId[] | null;
     }
   | {
@@ -3148,6 +3163,8 @@ export type Instruction =
       readonly kind: 'discard';
       readonly seat: SeatId;
       readonly count: number;
+      /** `discard.remember`: the cards discarded become `lastMoved`. */
+      readonly remember?: true;
       /** "... unless you discard an artifact card" (`discard.unless`, D-139): one card this filter matches is an answer too. */
       readonly unless?: ObjectFilter;
       /** "Discard any number of cards" (`discard.anyNumber`, D-151): the player chooses none, some or all of the hand. */
@@ -4102,6 +4119,8 @@ export interface ThisWayCounts {
   readonly searched?: number;
   /** The total power of the creatures each player controlled that `exile` effects exiled, by seat (Oversimplify: "the total power of creatures they controlled that were exiled this way"). */
   readonly exiledPowerBy?: Readonly<Record<number, number>>;
+  /** The creatures each player controlled, by seat, that `exile` effects moved off the battlefield, wherever they went (Winds of Abandon: "for each creature exiled this way, its controller searches"). */
+  readonly exiledCreaturesBy?: Readonly<Record<number, number>>;
   /** The creatures each player controlled, by seat, that `destroy` effects destroyed, as they were just before they died (Deadly Tempest: "the number of creatures they controlled that were destroyed this way"). */
   readonly destroyedCreaturesBy?: Readonly<Record<number, number>>;
   /** The lands each player controlled, by seat, that `destroy` effects destroyed, as they were just before they were destroyed (From the Ashes: "for each land destroyed this way, its controller"). */
@@ -4484,6 +4503,10 @@ export type ContinuousChange =
   | { readonly kind: 'playerCantGainLife' }
   /** The players of the effect can't lose life, lose the game or win it, as `what` says, until the effect ends (`playerCantLose`): read by `hasCantLose`. */
   | { readonly kind: 'playerCantLose'; readonly what: readonly ('life' | 'game' | 'win')[] }
+  /** Damage takes the life totals of the effect's players to 1 at the lowest (`playerDamageLifeFloor`): read by `lifeLostToDamage`. */
+  | { readonly kind: 'playerDamageLifeFloor' }
+  /** Mana of these colors in the pools of the effect's players does not empty as steps and phases end (`playerKeepsUnspentMana`): read by `emptyManaPools`. */
+  | { readonly kind: 'playerKeepsUnspentMana'; readonly colors: readonly ManaColor[] }
   /** The players of the effect have no maximum hand size until the effect ends (`noMaxHandSizeUntilYourNextTurn`, CR 402.2, 514.1): read by `maximumHandSizeOf`, ordered by the effect's timestamp (CR 613.11). */
   | { readonly kind: 'playerNoMaxHandSize' }
   /**
@@ -5086,6 +5109,11 @@ export interface TurnLog {
    */
   readonly damageBySource?: Readonly<Record<ObjectId, number>>;
   /**
+   * The noncombat damage dealt this turn (CR 120.2b, after prevention) by the sources a player controlled as they dealt it, by their colors then: keyed `seat:color`
+   * ("red sources you controlled dealt 4 or more noncombat damage this turn"). Absent until some colored source dealt noncombat damage.
+   */
+  readonly noncombatDamage?: Readonly<Record<string, number>>;
+  /**
    * The damage each source has dealt each permanent or player this turn (CR 120.3, after prevention, combat or not), added up over every damage event, keyed by the source's id as it
    * dealt the damage, `>`, then `p` and the seat for a player or the permanent's id as it was dealt the damage (CR 400.7), for "the greatest amount of damage dealt by a source to a
    * permanent or player this turn" (`Amount` `greatestDamageThisTurn`, Impact Resonance). Absent until some damage was dealt, so the state of a game without any hashes as before.
@@ -5428,8 +5456,18 @@ export interface GameState {
    * current turn and the most recently created one is taken first, so the next turn is the last of the list. Absent when there are none.
    */
   readonly extraTurns?: readonly SeatId[];
+  /**
+   * What the extra turns do at their end step (`extraTurn.atEndStep`): `index` is the place of the turn in `extraTurns`, which does not move while the turn waits, as turns are only added
+   * and taken at the end of the list. Absent when there is none.
+   */
+  readonly extraTurnRiders?: readonly ExtraTurnRider[];
   /** CR 723.1: players whose next turn another player controls (`by`), at most one per `seat` (CR 723.1a). Absent with none (rules/turn-control.ts). */
-  readonly turnControls?: readonly { readonly seat: SeatId; readonly by: SeatId }[];
+  readonly turnControls?: readonly {
+    readonly seat: SeatId;
+    readonly by: SeatId;
+    /** How many extra turns the player takes after the controlled one (Emrakul, CR 500.7); absent, none. */
+    readonly extraTurns?: number;
+  }[];
   /**
    * Present, and `true`, while the game's turn order is the reverse of the default one (CR 103.1: the default begins with the starting player and proceeds clockwise; Aeon
    * Engine, rulings of 2019-08-23). Read only through the turn-order helpers of `state/ops.ts` (`turnOrderStep`). Absent in the default order: reversing again removes the key
