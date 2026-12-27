@@ -2969,6 +2969,8 @@ export type Instruction =
       readonly tapped?: true;
       /** The counters the cards taken enter the battlefield with (`take.withCounters`, CR 122.6). */
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
+      /** Only a card with at most this mana value enters with `withCounters` (`take.countersIfManaValueAtMost`, CR 202.3). */
+      readonly countersIfManaValueAtMost?: number;
       /** Only cards with this mana value or less may be taken (`take.manaValueAtMost`, D-145), worked out when the effect started. */
       readonly manaValueAtMost?: number;
       /** The most the mana values of the cards taken may add up to (`take.totalManaValue`, D-230). */

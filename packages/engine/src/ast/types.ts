@@ -9928,6 +9928,8 @@ export type Effect =
          * these counters on them, put on as they enter (a creature with toughness 0 does not die first). Only with `to: 'battlefield'`.
          */
         readonly withCounters?: EnteringCounters;
+        /** "If that card has mana value 3 or less, it enters with three additional +1/+1 counters on it" (Turntimber Symbiosis, CR 202.3, 614.1c): with `withCounters`, only a card with at most this mana value enters with them. */
+        readonly countersIfManaValueAtMost?: number;
         /**
          * "You may put a land card from among them onto the battlefield tapped. If you don't, put a card from among them into your hand" (Planar Genesis, CR 608.2c, 608.2d): when
          * no card was taken above (the player declined, or no card matched), the player must put one card of any kind from among the cards looked at into their hand,

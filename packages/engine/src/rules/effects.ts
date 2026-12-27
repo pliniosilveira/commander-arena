@@ -7746,6 +7746,9 @@ function runEffect(
             ...(effect.take.withCounters === undefined
               ? {}
               : { withCounters: effect.take.withCounters }),
+            ...(effect.take.countersIfManaValueAtMost === undefined
+              ? {}
+              : { countersIfManaValueAtMost: effect.take.countersIfManaValueAtMost }),
             // CR 202.3 (D-145): "with mana value less than or equal to the number of lands you control", worked out as the effect runs.
             ...(effect.take.manaValueAtMost === undefined
               ? {}

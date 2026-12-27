@@ -15904,6 +15904,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(out, `${path}.take.withCounters.also`, 'one kind of counter is put on');
         }
       }
+      if (
+        e.take?.countersIfManaValueAtMost !== undefined &&
+        (!isCount(e.take.countersIfManaValueAtMost) || e.take.withCounters === undefined)
+      ) {
+        issue(
+          out,
+          `${path}.take.countersIfManaValueAtMost`,
+          'a mana value limit on the counters is a count, with withCounters',
+        );
+      }
       // CR 701.20, 608.2c: "any number of permanent cards from among them onto the battlefield": the cards revealed, a number the player chooses up to all of them.
       if (
         e.take?.any !== undefined &&

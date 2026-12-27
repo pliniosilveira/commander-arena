@@ -796,6 +796,8 @@ export const EFFECT_LOOK_PUT_ONTO = defineRule<Clauses>({
   examples: [
     'look at the top eight cards of your library. You may put a Dragon creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may put a creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
+    // Turntimber Symbiosis (CR 202.3, 614.1c).
+    'look at the top seven cards of your library. You may put a creature card from among them onto the battlefield. If that card has mana value 3 or less, it enters with three additional +1/+1 counters on it. Put the rest on the bottom of your library in a random order',
     // CR 205.3d: a creature card that does not have the subtype.
     'look at the top five cards of your library. You may put a non-Human creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
     'look at the top five cards of your library. You may put a Klingon or Warrior creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
@@ -838,6 +840,21 @@ export const EFFECT_LOOK_PUT_ONTO = defineRule<Clauses>({
         map(literal(' tapped'), () => true as const),
         false as boolean,
       ),
+      // Turntimber Symbiosis (CR 202.3, 614.1c): the card enters with counters only when its mana value is small enough.
+      optional(
+        map(
+          pattern(
+            /\. if that card has mana value (\d+) or less, it enters with (two|three|four) additional \+1\/\+1 counters on it/iu,
+          ),
+          (m) => ({
+            atMost: Number(m[1]),
+            count: ({ two: 2, three: 3, four: 4 } as Record<string, number>)[
+              (m[2] ?? '').toLowerCase()
+            ] ?? 0,
+          }),
+        ),
+        null as { atMost: number; count: number } | null,
+      ),
       literal('. put the rest on the bottom of your library in '),
       // Mayael the Anima (CR 401.4): "in any order", the order the player chooses (the engine's `bottomChosen`).
       choice(
@@ -845,11 +862,21 @@ export const EFFECT_LOOK_PUT_ONTO = defineRule<Clauses>({
         map(literal('any order'), () => true as boolean),
       ),
     ),
-    ([, count, , take, , tapped, , chosenOrder]) => ({
+    ([, count, , take, , tapped, counters, , chosenOrder]) => ({
       verb: 'lookTake',
       args: {
         count,
         take,
+        ...(counters === null
+          ? {}
+          : {
+              countersAtMost: {
+                kind: 'number' as const,
+                value: counters.atMost,
+                span: take.span,
+              },
+              counterCount: { kind: 'number' as const, value: counters.count, span: take.span },
+            }),
         ...(chosenOrder
           ? {
               chosenOrder: {

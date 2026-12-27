@@ -56,7 +56,10 @@ import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
 import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
 import { KEYWORD_COUNTERS_TRIPLE_JOINS } from './segment-keyword-counters';
 import { KEYWORD_GAIN_PAIR_JOINS } from './segment-keyword-gain';
-import { LOOK_PAY_LIFE_TRIPLE_JOINS } from './segment-look-pay-life';
+import {
+  LOOK_PAY_LIFE_TRIPLE_JOINS,
+  LOOK_PUT_COUNTERS_QUAD_JOINS,
+} from './segment-look-pay-life';
 import { REVEAL_OPPONENTS_CHOOSE_TRIPLE_JOINS } from './segment-opponents-choose';
 import { PAY_IF_ATTACHED_TRIPLE_JOINS } from './segment-pay-if-attached';
 import {
@@ -3197,7 +3200,12 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       d !== undefined &&
-      [...PEACE_OFFERING_QUAD_JOINS, ...SUSPEND_GRANT_QUAD_JOINS, ...REVEAL_UNTIL_QUAD_JOINS].some(
+      [
+        ...PEACE_OFFERING_QUAD_JOINS,
+        ...SUSPEND_GRANT_QUAD_JOINS,
+        ...REVEAL_UNTIL_QUAD_JOINS,
+        ...LOOK_PUT_COUNTERS_QUAD_JOINS,
+      ].some(
         ([first, second, third, fourth]) =>
           said(a, first) && said(b, second) && said(c, third) && said(d, fourth),
       )

@@ -20,3 +20,17 @@ export const LOOK_PAY_LIFE_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, Reg
     /^then shuffle and put the last cards you looked at this way on top in any order\.$/i,
   ],
 ];
+
+/**
+ * Turntimber Symbiosis (CR 202.3, 614.1c): "Look at the top seven cards of your library. You may put a creature card from among them onto the battlefield. If that card has mana value 3 or
+ * less, it enters with three additional +1/+1 counters on it. Put the rest on the bottom of your library in a random order." (`effect.look-put-onto`): the third sentence is about the
+ * card the second takes.
+ */
+export const LOOK_PUT_COUNTERS_QUAD_JOINS: readonly (readonly [RegExp, RegExp, RegExp, RegExp])[] = [
+  [
+    /(?:^|, )look at the top [^.]* cards of your library\.$/i,
+    /^you may put [^.]* from among them onto the battlefield(?: tapped)?\.$/i,
+    /^if that card has mana value \d+ or less, it enters with [^.]* counters on it\.$/i,
+    /^put the rest [^.]*\.$/i,
+  ],
+];

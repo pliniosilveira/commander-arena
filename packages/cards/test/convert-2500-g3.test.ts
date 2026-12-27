@@ -136,3 +136,40 @@ describe('Winds of Change', () => {
     g.expect.invariants();
   });
 });
+
+describe('Turntimber Symbiosis', () => {
+  const TURNTIMBER = real('Turntimber Symbiosis // Turntimber, Serpentine Wood');
+  const big = creature('SYNTHETIC Big', '{4}{G}');
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(TURNTIMBER)
+      .define(three)
+      .define(big)
+      .seat(0)
+      .library(three.name, big.name, 'Forest', 'Forest')
+      .battlefield('Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest')
+      .hand(TURNTIMBER.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('a creature with mana value 3 or less enters with three +1/+1 counters (CR 202.3)', () => {
+    const g = board();
+    g.act(0).cast(TURNTIMBER.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseCards(three.name);
+    g.expect.pt(three.name, 4, 4);
+    expect(g.state.seats[0]?.library).toHaveLength(3);
+    g.expect.invariants();
+  });
+
+  test('a bigger creature enters with none', () => {
+    const g = board();
+    g.act(0).cast(TURNTIMBER.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseCards(big.name);
+    g.expect.pt(big.name, 1, 1);
+    g.expect.invariants();
+  });
+});
