@@ -122,7 +122,8 @@ export function runReflexive(
   });
   // CR 603.12, 707.9b (Aurora Shifter): "When you do, ~ becomes a copy of ..., except it has this ability": "this ability" is the ability whose resolution creates this one.
   const creator = state.objects[res.object]?.stack?.ability;
-  const rolled = effect.afterRoll === true ? withRoll(effect.effect, res.dieResult ?? 0) : effect.effect;
+  const rolled =
+    effect.afterRoll === true ? withRoll(effect.effect, res.dieResult ?? 0) : effect.effect;
   const ability: TriggeredAbility = {
     kind: 'triggered',
     trigger: REFLEXIVE_TRIGGER,

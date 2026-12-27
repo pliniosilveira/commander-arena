@@ -167,10 +167,10 @@ export const CONDITION_DISCARDED_THIS_WAY = defineRule<IrCondition>({
             r.value[2] !== undefined
               ? 'artifact'
               : r.value[1] === 'noncreature'
-              ? 'noncreature'
-              : r.value[1] === 'land'
-                ? 'land'
-                : 'creature',
+                ? 'noncreature'
+                : r.value[1] === 'land'
+                  ? 'land'
+                  : 'creature',
         },
         span: { start: pos, end: r.pos },
         rule: 'condition.discarded-this-way',

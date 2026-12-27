@@ -2100,10 +2100,10 @@ export function lowerCondition(
           test.card === 'artifact'
             ? 'discardedArtifact'
             : test.card === 'land'
-            ? 'discardedLand'
-            : test.card === 'creature'
-              ? 'discardedCreature'
-              : 'discardedNoncreature',
+              ? 'discardedLand'
+              : test.card === 'creature'
+                ? 'discardedCreature'
+                : 'discardedNoncreature',
         count: 1,
       });
     }

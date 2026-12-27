@@ -6,6 +6,7 @@
  * targets for the copy" is `newTargets: 'may'`, its absence `'no'`. Which spells can be copied from where is
  * `validateCard`'s refusal (a trigger that is not about a cast, a target slot the ability does not declare).
  */
+
 import type {
   Ability,
   Amount,
@@ -22,6 +23,7 @@ import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { missingFeatures } from './features';
 import { lowerFilter, objectRefOf, playerSelectorOf } from './nouns';
+import { chosenStack } from './retarget-roll';
 import { lowerTokenAbility } from './tokens';
 import type { Lowering } from './types';
 
@@ -163,15 +165,19 @@ export const COPY_SPELL: Lowering<IrClause, Effects> = {
     const flag = arg(clause, 'newTargets');
     if (noun?.kind !== 'noun' || flag?.kind !== 'flag') return failure(clause);
     let spell: ObjectRef;
+    // Wyll's Reversal: after "choose target spell or ability ...", "copy it" is that target.
+    const chosen = /^it$/iu.test(noun.filter.raw.trim()) ? chosenStack(ctx) : undefined;
     // "copy it" is the spell of a cast trigger only; anywhere else "it" is a card or a permanent, which is no spell to copy (CR 707.10).
-    if (/^it$/iu.test(noun.filter.raw.trim()) && noun.det !== 'triggerSubject') {
+    if (/^it$/iu.test(noun.filter.raw.trim()) && noun.det !== 'triggerSubject' && !chosen) {
       return failure(clause);
     }
     // "copy that spell or ability" (Unbound Flourishing, CR 707.10): the trigger is about the activation of an ability as well, whose copy the engine makes as it does a spell's.
     if (/^that spell or ability$/iu.test(noun.filter.raw.trim()) && !ctx.activateTrigger) {
       return failure(clause);
     }
-    if (noun.det === 'triggerSubject') {
+    if (chosen !== undefined) {
+      spell = { kind: 'target', id: chosen.id };
+    } else if (noun.det === 'triggerSubject') {
       const missing = missingFeatures(['selector:triggerSubject']);
       if (missing.length > 0) return failure(clause, missing);
       spell = { kind: 'triggerSubject' };

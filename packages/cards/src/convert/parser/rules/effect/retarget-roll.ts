@@ -4,9 +4,10 @@
  * rows name it as "that spell or ability". Lowered in lower/retarget-roll.ts.
  */
 import { fail, pattern } from '../../combinators';
+import type { IrNoun } from '../../ir/types';
 import { VALUE } from '../amount/value';
 import { BOUNDARY } from '../noun/phrases';
-import { defineRule } from '../registry';
+import { defineRule, family } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
 /** A rule that reads one fixed instruction into a clause of `verb`. */
@@ -37,15 +38,38 @@ const fixed = (
     },
   });
 
-export const EFFECT_CHOOSE_TARGET_WITH_TARGETS = fixed(
-  'effect.choose-target-spell-with-targets',
-  'chooseStackWithTargets',
-  'choose',
-  /choose target spell or ability with one or more targets(?![\p{L}\p{N}])/iu,
-  ['CR 115.1 (Targets)', 'CR 601.2c (Casting Spells)'],
-  ['choose target spell or ability with one or more targets'],
-  ['choose target spell or ability', 'choose target spell with one or more targets'],
-);
+/**
+ * `effect.choose-target-spell-with-targets`: "choose target spell or ability with one or more targets" (CR 115.1, 601.2c): the target is chosen as the spell is cast and the sentences after it
+ * say "that spell or ability" and "it". The noun "target spell" carries the reference.
+ */
+export const EFFECT_CHOOSE_TARGET_WITH_TARGETS = defineRule<Clauses>({
+  id: 'effect.choose-target-spell-with-targets',
+  family: 'effect',
+  leading: ['choose'],
+  cites: ['CR 115.1 (Targets)', 'CR 601.2c (Casting Spells)'],
+  examples: ['choose target spell or ability with one or more targets'],
+  rejects: ['choose target spell or ability', 'choose target spell with one or more targets'],
+  parse: (ctx, pos) => {
+    const head = pattern(/choose (?=target spell or ability with one or more targets)/iu)(ctx, pos);
+    if (!head.ok) return head;
+    const noun = family<IrNoun>('noun', { only: ['noun.target-spell'] })(ctx, head.pos);
+    if (!noun.ok) return fail(ctx, pos);
+    const tail = pattern(/ or ability with one or more targets(?![\p{L}\p{N}])/iu)(ctx, noun.pos);
+    if (!tail.ok) return tail;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.choose-target-spell-with-targets',
+          'chooseStackWithTargets',
+          { objects: noun.value },
+          { start: pos, end: tail.pos },
+        ),
+      ],
+      pos: tail.pos,
+    };
+  },
+});
 
 export const EFFECT_NEW_TARGETS_FOR_THAT = fixed(
   'effect.new-targets-for-that-spell',
@@ -58,16 +82,6 @@ export const EFFECT_NEW_TARGETS_FOR_THAT = fixed(
     'you may choose new targets for that spell',
     'you may change the target of that spell or ability',
   ],
-);
-
-export const EFFECT_COPY_THAT_STACK = fixed(
-  'effect.copy-that-spell-or-ability',
-  'copyThatStack',
-  'copy',
-  /copy it\. you may choose new targets for the copy(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu,
-  ['CR 707.10 (Copying Spells and Abilities)', 'CR 707.10c (Copying Spells and Abilities)'],
-  ['copy it. You may choose new targets for the copy'],
-  ['copy it', 'copy it twice. You may choose new targets for the copies'],
 );
 
 /** `effect.roll-die-add-greatest-power`: "roll a d20 and add the greatest power among creatures you control" (CR 706.1, 706.2): the result is the natural result plus the power, read as the die is rolled. */
@@ -107,6 +121,5 @@ export const EFFECT_ROLL_DIE_ADD_GREATEST_POWER = defineRule<Clauses>({
 export const RETARGET_ROLL_EFFECT_RULES = [
   EFFECT_CHOOSE_TARGET_WITH_TARGETS,
   EFFECT_NEW_TARGETS_FOR_THAT,
-  EFFECT_COPY_THAT_STACK,
   EFFECT_ROLL_DIE_ADD_GREATEST_POWER,
 ];
