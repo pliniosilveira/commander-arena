@@ -1684,12 +1684,21 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
   if (event.verb === 'millPlus') {
     // CR 701.17a, 614.1a (The Water Crystal): every mill of an opponent of the controller is more by this number.
     const amount = event.args.amount;
-    if (amount?.kind !== 'number' || amount.value < 1 || event.condition !== undefined) {
+    const twice = event.args.twice?.kind === 'flag';
+    if (
+      event.condition !== undefined ||
+      (!twice && (amount?.kind !== 'number' || amount.value < 1))
+    ) {
       return failure(ability);
     }
     const blocked = gate(ability, ['ability:replacement', 'replacement:millPlus']);
     if (blocked !== null) return blocked;
-    return built({ kind: 'millPlus', players: 'opponents', extra: amount.value });
+    return built({
+      kind: 'millPlus',
+      players: 'opponents',
+      extra: amount?.kind === 'number' ? amount.value : 0,
+      ...(twice ? { twice: true as const } : {}),
+    });
   }
   if (event.verb === 'planechaseReplacement') {
     // CR 614.1a, 701.31a, 901.3 (Susan Foreman, Ichor Elixir): a replacement of a Planechase event, which never happens in a game with no planar deck.

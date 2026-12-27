@@ -18,11 +18,12 @@ import { moveObject } from './zones';
 /**
  * "If an opponent would mill one or more cards, they mill that many cards plus four instead." (The Water Crystal; CR 701.17a, 614.1a, 614.5): the extra cards the `millPlus` effects
  * of the permanents on the battlefield add to a mill by `seat`, each effect whose controller is an opponent of `seat` once (CR 102.2: every other player is an opponent in a
- * free-for-all game). They only add, so their order never changes the result (CR 616.1) and nobody is asked. Read from the abilities the permanents have now, so "loses all
- * abilities" turns one off (CR 613.1f).
+ * free-for-all game), and the doublings of `twice` (Bruvac the Grandiloquent). The affected player orders them (CR 616.1); the engine doubles before it adds, which mills the
+ * fewest, and does not ask. Read from the abilities the permanents have now, so "loses all abilities" turns one off (CR 613.1f).
  */
-function millBonus(state: GameState, seat: SeatId): number {
+function millReplaced(state: GameState, seat: SeatId, requested: number): number {
   let extra = 0;
+  let count = requested;
   for (const id of state.battlefield) {
     const obj = state.objects[id];
     if (obj === undefined) continue;
@@ -34,10 +35,12 @@ function millBonus(state: GameState, seat: SeatId): number {
     for (const ability of derive(state, obj).abilities) {
       if (ability.kind === 'replacement' && ability.replacement.kind === 'millPlus') {
         extra += ability.replacement.extra;
+        // A library can't give more than it has: the cap keeps many doublings from overflowing.
+        if (ability.replacement.twice === true) count = Math.min(count * 2, Number.MAX_SAFE_INTEGER);
       }
     }
   }
-  return extra;
+  return count + extra;
 }
 
 export function millCards(
@@ -49,7 +52,7 @@ export function millCards(
   const events: GameEvent[] = [];
   const objects: GameState['battlefield'][number][] = [];
   // CR 614.1a: a mill of one or more cards is the event the replacement effects change; a mill of none is no event.
-  const count = requested > 0 ? requested + millBonus(state, seat) : requested;
+  const count = requested > 0 ? millReplaced(state, seat, requested) : requested;
   for (let i = 0; i < count; i += 1) {
     const top = getSeat(state, seat).library[0];
     if (top === undefined) break;

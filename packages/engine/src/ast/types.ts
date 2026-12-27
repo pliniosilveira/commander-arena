@@ -15735,7 +15735,14 @@ export type Replacement =
    * as they only add their order never changes the result (CR 616.1). A mill of no cards is no event and is not replaced. It is the ability of the permanent (lost with "loses all
    * abilities"). `extra` is a positive whole number; `players` is `opponents` only.
    */
-  | { readonly kind: 'millPlus'; readonly players: 'opponents'; readonly extra: number }
+  | {
+      readonly kind: 'millPlus';
+      readonly players: 'opponents';
+      /** The cards added; 0 with `twice`. */
+      readonly extra: number;
+      /** "they mill twice that many cards instead" (Bruvac the Grandiloquent). */
+      readonly twice?: true;
+    }
   /**
    * "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll." (Barbarian Class; CR 614.1a, 706.1, 706.6): a replacement effect of a
    * permanent on the battlefield for every roll of one or more dice by its controller, whatever rolls it (an effect, a cost, a roll-off). The player rolls one die more than asked

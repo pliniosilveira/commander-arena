@@ -663,7 +663,11 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   }
   // CR 701.17a, 614.1a (The Water Crystal): every mill of an opponent of its controller.
   if (replacement.kind === 'millPlus') {
-    return `If an opponent would mill one or more cards, they mill that many cards plus ${replacement.extra} instead`;
+    const how =
+      replacement.twice === true
+        ? 'twice that many cards'
+        : `that many cards plus ${replacement.extra}`;
+    return `If an opponent would mill one or more cards, they mill ${how} instead`;
   }
   if (replacement.kind === 'othersEnterWithCounters') {
     return othersEnterWithCountersWording(replacement);

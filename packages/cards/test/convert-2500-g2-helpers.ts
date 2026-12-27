@@ -54,7 +54,7 @@ export function table(
 ): ScenarioGame {
   let s = scenario({ seats });
   for (const card of cards) s = s.define(card);
-  for (let i = 0; i < seats; i += 1) s = s.seat(i).library('Plains', 'Plains', 'Plains', 'Plains');
+  for (let i = 0; i < seats; i += 1) s = s.seat(i).library(...Array.from({ length: 10 }, () => 'Plains'));
   return configure(s).at('precombatMain', { active, turn: 3 }).build();
 }
 
