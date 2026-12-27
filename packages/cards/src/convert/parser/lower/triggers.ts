@@ -712,8 +712,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       ) {
         return failure(t);
       }
+      if (t.duringTurn === 'opponent') return failure(t);
       return what.ok
-        ? ok({ kind: 'dealsCombatDamage', what: what.value, to: t.damaged ?? 'any' })
+        ? ok({
+            kind: 'dealsCombatDamage',
+            what: what.value,
+            to: t.damaged ?? 'any',
+            ...(t.duringTurn === 'you' ? { duringTurn: 'you' as const } : {}),
+          })
         : what;
     }
     case 'dealsDamage': {

@@ -569,6 +569,30 @@ function readReplacement(sk: AbilitySkeleton, rules: RuleLookup): ParseOutcome {
   const seen: string[] = [];
   for (const span of sentences) {
     const one = runDetailed(family<IrAbility>('replacement'), sk.text, span.start, span.end, rules);
+    if (!one.ok) return readFirstAndRest(sk, rules, sentences, failure);
+    abilities.push(one.value);
+    seen.push(...one.recognised);
+  }
+  return { ok: true, abilities, recognised: unique(seen) };
+}
+
+/** Two replacement effects where the second takes several sentences ("As ~ enters, choose a basic land type. Then you may pay 2 life. If you don't, it enters tapped."). */
+function readFirstAndRest(
+  sk: AbilitySkeleton,
+  rules: RuleLookup,
+  sentences: readonly Span[],
+  failure: ParseFailure,
+): ParseOutcome {
+  const head = sentences[0];
+  const second = sentences[1];
+  if (head === undefined || second === undefined || sentences.length < 3) {
+    return { ok: false, failure };
+  }
+  const spans = [head, { start: second.start, end: sk.text.length }];
+  const abilities: IrAbility[] = [];
+  const seen: string[] = [];
+  for (const span of spans) {
+    const one = runDetailed(family<IrAbility>('replacement'), sk.text, span.start, span.end, rules);
     if (!one.ok) return { ok: false, failure };
     abilities.push(one.value);
     seen.push(...one.recognised);

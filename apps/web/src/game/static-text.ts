@@ -596,6 +596,8 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
     return what === null ? null : `If ${what} would enter and it wasn't cast, exile it instead`;
   }
   if (replacement.kind === 'asEntersChoose') {
+    if (replacement.what === 'basicLandType')
+      return `As this ${noun} enters, choose a basic land type`;
     // CR 119.4, 614.12: "As this artifact enters, pay any amount of life".
     if (replacement.what === 'lifePaid') return `As this ${noun} enters, pay any amount of life`;
     // Corrupted Shapeshifter (CR 614.12a, 613.2a): each option is a form the permanent becomes.

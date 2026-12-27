@@ -579,6 +579,8 @@ export interface ChosenValues {
   readonly cardType?: CardType;
   /** A planeswalker type of CR 205.3j, spelled as `PLANESWALKER_TYPES` lists it: "choose a planeswalker type" (Deification). */
   readonly planeswalkerType?: Subtype;
+  /** A basic land type of CR 305.6 "As this enters, choose a basic land type" chose. */
+  readonly basicLandType?: Subtype;
   /** The player "As this enters, choose a player" chose (CR 614.12a, 607.2d), a seat of the game. */
   readonly player?: SeatId;
   /** The two players "As this enters, choose two players" chose (Bitter Feud, CR 614.12a, 607.2d), two different seats, the lower first. */

@@ -2560,6 +2560,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
   'static.is-all-colors': asIs,
+  'static.each-is-all-colors': asIs,
+  'static.nonbasic-lands-are': asIs,
   'static.chosen-commander-color': asIs,
   'static.pt-for-each-of-its-colors': asIs,
   'static.notes-exiled-mana-value': asIs,
@@ -3761,6 +3763,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.change-text-creature-type': spell((e) => `Gain control of target creature. ${cap(e)}.`),
   // Avengers Assemble deck, group "triggers" (issue 82): attack, tap and combat triggers.
   'trigger.becomes-tapped-during-your-turn': whenever,
+  'trigger.combat-damage-during-your-turn': whenever,
   'trigger.attack-with-your-commander': whenever,
   'trigger.attack-with-exactly': whenever,
   'condition.first-time-became-tapped': permanent(

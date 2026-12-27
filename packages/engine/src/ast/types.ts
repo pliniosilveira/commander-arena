@@ -11472,6 +11472,8 @@ export type Trigger =
         /** "deals combat damage to its owner" (The Beast, Deathless Prince; CR 108.3): the player damaged owns the source. */
         | 'owner';
       readonly filter?: ObjectFilter;
+      /** "... deals combat damage during your turn" (The Aetherspark, CR 603.2, 500.1): only when the active player is the controller of this ability. */
+      readonly duringTurn?: 'you';
     }
   /**
    * "Whenever [enchanted creature | this creature] deals damage to an opponent" (CR 120.2, 603.2, 603.2c, 603.2g): damage of any kind (combat or not,
@@ -15067,6 +15069,8 @@ export type Replacement =
         | 'option'
         | 'cardType'
         | 'planeswalkerType'
+        /** "As this land enters, choose a basic land type" (Multiversal Passage, CR 205.3i, 305.6, 614.12a): one of the five, kept as `GameObject.chosen.basicLandType`. */
+        | 'basicLandType'
         | 'lifePaid'
         | 'player'
         | 'cardName'
@@ -16941,6 +16945,11 @@ export type StaticEffect =
       readonly subject: StaticSubject;
       readonly chosenType: true;
       readonly additive: true;
+      /**
+       * "This land is the chosen type." (Multiversal Passage, CR 305.6, 305.7): the type is the basic land type an `asEntersChoose` of `basicLandType` on the same face chose. The land
+       * has no basic land type of its own, so adding it gives the same as setting it.
+       */
+      readonly ofLandType?: true;
     }
   /**
    * "Other creatures you control are Juggernauts in addition to their other creature types" (D-139, CR 613.1d, 205.1b): the subject has

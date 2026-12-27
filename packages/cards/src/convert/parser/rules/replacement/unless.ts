@@ -74,7 +74,8 @@ export const REPLACEMENT_ENTERS_TAPPED_UNLESS = defineRule<IrAbility>({
 export const REPLACEMENT_ENTERS_TAPPED_UNLESS_PAYS = defineRule<IrAbility>({
   id: 'replacement.enters-tapped-unless-pays',
   family: 'replacement',
-  leading: ['as'],
+  // "Then you may pay ..." is the second effect of Multiversal Passage's line, after "choose a basic land type": no line of its own starts so.
+  leading: ['as', 'then'],
   cites: ['CR 614.1c (Replacement Effects)', 'CR 614.12 (Replacement Effects)', 'CR 119.4 (Life)'],
   examples: [
     "As ~ enters, you may pay 2 life. If you don't, it enters tapped.",
@@ -91,7 +92,7 @@ export const REPLACEMENT_ENTERS_TAPPED_UNLESS_PAYS = defineRule<IrAbility>({
   ],
   parse: (ctx, pos) => {
     const r = sequence(
-      pattern(/as ~ enters(?: the battlefield)?, you may pay /i),
+      pattern(/(?:as ~ enters(?: the battlefield)?, |then )you may pay /i),
       spanned(satisfy(quantity, (n) => n >= 1)),
       pattern(/ life\. if you don['’]t, it enters tapped\./i),
     )(ctx, pos);

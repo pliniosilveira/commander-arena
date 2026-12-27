@@ -4,7 +4,7 @@
  * each question, the check of an answer, and where the answer is found afterwards. The answer lives on
  * the permanent (`GameObject.chosen`) and is gone when it leaves the battlefield (CR 400.7).
  */
-import { CARD_TYPES, COLORS } from '../characteristics';
+import { BASIC_LAND_TYPES, CARD_TYPES, COLORS } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import { PLANESWALKER_TYPES } from '../data/planeswalker-types';
 import type { ObjectId, SeatId } from '../ids';
@@ -18,6 +18,7 @@ export type ChoiceKind =
   | 'option'
   | 'cardType'
   | 'planeswalkerType'
+  | 'basicLandType'
   | 'lifePaid'
   | 'player'
   | 'cardName'
@@ -132,6 +133,8 @@ export function optionsFor(
   if (what === 'cardType') return named.length > 0 ? named : CARD_TYPES;
   // CR 205.3j: "choose a planeswalker type" is one of the planeswalker types the rules list.
   if (what === 'planeswalkerType') return PLANESWALKER_TYPES;
+  // CR 205.3i, 305.6: "choose a basic land type" is one of the five.
+  if (what === 'basicLandType') return Object.keys(BASIC_LAND_TYPES);
   // Issue 184: "choose a color other than blue" leaves that color out.
   if (what === 'color') return COLORS.filter((c) => c !== except);
   if (what === 'eachPlayerOption') return named;
@@ -208,6 +211,9 @@ export function chosenFromOption(
     return CREATURE_TYPES.includes(option) ? { creatureType: option } : null;
   if (what === 'planeswalkerType')
     return PLANESWALKER_TYPES.includes(option) ? { planeswalkerType: option } : null;
+  if (what === 'basicLandType') {
+    return Object.hasOwn(BASIC_LAND_TYPES, option) ? { basicLandType: option } : null;
+  }
   // D-376 (CR 205.2a): "choose a card type" is one of the card types the engine models (`CARD_TYPES`).
   if (what === 'cardType') {
     const cardType = CARD_TYPES.find((t) => t === option);

@@ -182,6 +182,7 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
   examples: [
     'As ~ enters, choose a creature type.',
     'As ~ enters, choose a color.',
+    'As ~ enters, choose a basic land type.',
     'As ~ enters the battlefield, choose a creature type.',
     'as ~ enters, choose a color.',
     // Stage P34 (D-152): a choice among names the card gives.
@@ -234,7 +235,6 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
     'As ~ enters, choose a color other than blue or red.',
     'As ~ enters, choose two colors',
     'As ~ enters, choose three colors.',
-    'As ~ enters, choose a basic land type.',
     'As ~ enters, choose a card name.',
     'As ~ enters, choose a land card name.',
     'As ~ enters, choose a number.',
@@ -276,7 +276,7 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
       choice(
         // Hashaton deck group 6 (D-376, CR 205.2a): "choose a card type".
         pattern(
-          /, choose a (creature type|color|card type|planeswalker type|player|nonland card name)\./i,
+          /, choose a (creature type|color|card type|planeswalker type|player|nonland card name|basic land type)\./i,
         ),
         // Issue 184 (Thriving Isle, CR 614.12): "choose a color other than blue".
         pattern(/, choose a (color) other than (white|blue|black|red|green)\./i),
@@ -310,6 +310,7 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
       kind === 'creature type' ||
       kind === 'card type' ||
       kind === 'planeswalker type' ||
+      kind === 'basic land type' ||
       kind === 'player' ||
       kind === 'opponent' ||
       kind === 'left or right' ||
@@ -335,21 +336,23 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
                     ? 'color'
                     : kind === 'card type'
                       ? 'cardType'
-                      : kind === 'planeswalker type'
-                        ? 'planeswalkerType'
-                        : kind === 'opponent'
-                          ? 'secretOpponent'
-                          : kind === 'player'
-                            ? 'player'
-                            : kind === 'nonland card name'
-                              ? 'cardName'
-                              : kind === 'left or right'
-                                ? 'direction'
-                                : kind === 'two players'
-                                  ? 'twoPlayers'
-                                  : kind === 'two colors'
-                                    ? 'twoColors'
-                                    : 'creatureType',
+                      : kind === 'basic land type'
+                        ? 'basicLandType'
+                        : kind === 'planeswalker type'
+                          ? 'planeswalkerType'
+                          : kind === 'opponent'
+                            ? 'secretOpponent'
+                            : kind === 'player'
+                              ? 'player'
+                              : kind === 'nonland card name'
+                                ? 'cardName'
+                                : kind === 'left or right'
+                                  ? 'direction'
+                                  : kind === 'two players'
+                                    ? 'twoPlayers'
+                                    : kind === 'two colors'
+                                      ? 'twoColors'
+                                      : 'creatureType',
                 ...(excluded === undefined ? {} : { except: excluded }),
                 span,
                 rule: id,

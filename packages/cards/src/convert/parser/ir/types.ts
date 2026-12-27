@@ -2489,6 +2489,7 @@ export interface IrChoiceArg extends IrNode {
     | 'eachPlayerOption'
     | 'cardType'
     | 'planeswalkerType'
+    | 'basicLandType'
     // "choose a creature card name and a creature type" as an Equipment becomes attached (Psychic Paper).
     | 'cardNameAndType'
     | 'lifePaid'
@@ -3309,7 +3310,7 @@ export type IrStaticEffect =
       readonly subtypes: readonly string[];
     }
   /** "~ is the chosen type in addition to its other types." (stage P15, D-100, CR 205.1b, 613.1d). */
-  | { readonly kind: 'chosenType' }
+  | { readonly kind: 'chosenType'; readonly ofLandType?: true }
   /**
    * "~ costs {1} less to cast for each creature on the battlefield", "Artifact spells you cast cost
    * {1} less to cast" (stage P13, CR 118.7, 601.2f): `amount` generic mana less. The statement's

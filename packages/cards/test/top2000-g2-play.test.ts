@@ -1,6 +1,6 @@
 // The last cards of the top 2,000, group 2: their REAL Oracle texts (the golden corpus) go through the grammar with no override and are played through applyAction.
 import { readFileSync } from 'node:fs';
-import type { CardDefinition, Seat } from '@commander-arena/engine';
+import type { CardDefinition, SeatId } from '@commander-arena/engine';
 import { checkInvariants, validateCard } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
@@ -54,7 +54,7 @@ function settle(g: ScenarioGame): void {
   }
 }
 
-const seatOf = (g: ScenarioGame, n: Seat) => {
+const seatOf = (g: ScenarioGame, n: SeatId) => {
   const s = g.state.seats[n];
   if (s === undefined) throw new Error(`no seat ${n}`);
   return s;
@@ -493,5 +493,67 @@ describe('Ugin, Eye of the Storms', () => {
     settle(g);
     g.expect.zone(WALL.name, 'exile');
     g.expect.zone(EYE.name, 'battlefield');
+  });
+});
+
+describe('Multiversal Passage', () => {
+  const PASSAGE = real('Multiversal Passage');
+
+  test('chooses a basic land type and taps for it; paying 2 life keeps it untapped', () => {
+    const g = table([PASSAGE], (b) => b.seat(0).hand(PASSAGE.name));
+    g.act(0).playLand(PASSAGE.name);
+    g.act(0).accept();
+    g.act(0).chooseOption('Island');
+    expect(seatOf(g, 0).life).toBe(38);
+    g.expect.tapped(PASSAGE.name, false);
+    g.expect.derived(PASSAGE.name, { types: ['land'], subtypes: ['Island'] });
+    g.act(0).tapForMana(PASSAGE.name);
+    expect(seatOf(g, 0).manaPool.length).toBe(1);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('declining the payment has it enter tapped', () => {
+    const g = table([PASSAGE], (b) => b.seat(0).hand(PASSAGE.name));
+    g.act(0).playLand(PASSAGE.name);
+    g.act(0).decline();
+    g.act(0).chooseOption('Mountain');
+    expect(seatOf(g, 0).life).toBe(40);
+    g.expect.tapped(PASSAGE.name, true);
+    g.expect.derived(PASSAGE.name, { subtypes: ['Mountain'] });
+  });
+
+  test('put onto the battlefield by a search, it asks too', () => {
+    const FETCH = synthetic({
+      name: 'SYNTHETIC Cultivate',
+      manaCost: '{G}',
+      typeLine: 'Sorcery',
+      oracleText: 'Search your library for a land card, put it onto the battlefield, then shuffle.',
+    });
+    const g = table([PASSAGE, FETCH], (b) =>
+      b.seat(0).battlefield('Forest').hand(FETCH.name).library(PASSAGE.name),
+    );
+    g.act(0).cast(FETCH.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseCards(PASSAGE.name);
+    g.act(0).accept();
+    g.act(0).chooseOption('Swamp');
+    settle(g);
+    g.expect.tapped(PASSAGE.name, false);
+    g.expect.derived(PASSAGE.name, { subtypes: ['Swamp'] });
+    expect(seatOf(g, 0).life).toBe(38);
+  });
+});
+
+describe('Multiversal Passage under Blood Moon', () => {
+  test('it has lost its abilities as it enters: it asks nothing and is a Mountain', () => {
+    const PASSAGE = real('Multiversal Passage');
+    const MOON = real('Blood Moon');
+    const g = table([PASSAGE, MOON], (b) => b.seat(0).hand(PASSAGE.name).battlefield(MOON.name));
+    g.act(0).playLand(PASSAGE.name);
+    g.expect.tapped(PASSAGE.name, false);
+    g.expect.derived(PASSAGE.name, { subtypes: ['Mountain'] });
+    expect(seatOf(g, 0).life).toBe(40);
+    expect(g.state.pending?.kind).toBe('priority');
+    expect(checkInvariants(g.state)).toEqual([]);
   });
 });

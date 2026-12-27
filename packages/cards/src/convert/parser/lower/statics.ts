@@ -680,7 +680,13 @@ function effectOf(
       // D-100, CR 205.1b, 613.1d: the permanent itself has the type it chose, in addition to its own
       // (layer 4). Only `~` and only the chosen creature type run; the card must ask the question.
       return subject.kind === 'this'
-        ? ok({ kind: 'setTypes', subject, chosenType: true, additive: true })
+        ? ok({
+            kind: 'setTypes',
+            subject,
+            chosenType: true,
+            additive: true,
+            ...(effect.ofLandType === true ? { ofLandType: true as const } : {}),
+          })
         : failure(at);
     case 'cantBeBlockedBy': {
       // "Juggernauts you control can't be blocked by Walls" (stage P31, D-140, CR 509.1b): the blockers as they are now.
