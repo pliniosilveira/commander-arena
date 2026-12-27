@@ -2,9 +2,10 @@
  * Lowerings of the prevention that also does something (the Blame Game deck; CR 615.5, 615.8, 609.7, 614.9): the engine's `preventDamage` with `reflect` and `once`, a `chooseObjects`
  * of a source of damage, and `redirectDamageTo`. Same contract as effects.ts: each declares the engine features it needs and is checked before it runs.
  */
-import type { Effect } from '@commander-arena/engine';
+import type { Color, Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
-import { type Effects, failure } from './clauses';
+import { arg, type Effects, failure } from './clauses';
+import { colorLetter } from './nouns';
 import { PREVENT_DAMAGE } from './prevent';
 import type { Lowering } from './types';
 
@@ -67,6 +68,60 @@ const PREVENT_DAMAGE_SOURCE_CHOICE: Lowering<IrClause, Effects> = {
           by: { kind: 'chosen', id: 'source' },
           once: true,
           reflect: 'sourceController',
+          duration: 'untilEndOfTurn',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "The next time a [white] source of your choice would deal damage to you this turn, prevent that damage. [You gain life equal to the damage prevented this way.]" (Invulnerability, Circle
+ * of Protection: White, Reverse Damage; CR 609.7a, 615.8, 615.5, 119.9, 105.1): the choice of a source (of the color, when one is said) and a shield for the next damage it would deal to the
+ * controller, with the life gained as the damage is prevented.
+ */
+const PREVENT_NEXT_FROM_SOURCE_OF_CHOICE: Lowering<IrClause, Effects> = {
+  head: 'preventNextFromSourceOfChoice',
+  id: 'lower.prevent-next-from-source-of-choice',
+  needs: [
+    'effect:chooseObjects',
+    'effect:preventDamage',
+    'duration:untilEndOfTurn',
+    'selector:damageSourceChoice',
+  ],
+  takesDuration: true,
+  lower(clause) {
+    if (clause.duration?.scope !== 'thisTurn') return failure(clause);
+    const colors = arg(clause, 'colors');
+    const letters: Color[] = [];
+    if (colors !== undefined) {
+      if (colors.kind !== 'colorSpec') return failure(clause);
+      for (const word of colors.colors) {
+        const letter = colorLetter(word);
+        if (letter === undefined) return failure(clause);
+        letters.push(letter);
+      }
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseObjects',
+          id: 'source',
+          filter: letters.length === 0 ? {} : { colors: letters },
+          count: 1,
+          exactly: true,
+          damageSource: true,
+        },
+        {
+          kind: 'preventDamage',
+          scope: 'all',
+          amount: 'all',
+          to: { kind: 'you' },
+          by: { kind: 'chosen', id: 'source' },
+          once: true,
+          ...(arg(clause, 'gainLife') === undefined ? {} : { gainPrevented: true as const }),
           duration: 'untilEndOfTurn',
         },
       ],
@@ -197,5 +252,6 @@ export const PREVENT_REFLECT_LOWERINGS = [
   PREVENT_DAMAGE_REFLECT_CREATURE,
   PREVENT_DAMAGE_SOURCE_CHOICE,
   PREVENT_DAMAGE_SOURCE_CHOICE_TRIGGER,
+  PREVENT_NEXT_FROM_SOURCE_OF_CHOICE,
   CHOOSE_REDIRECT_DAMAGE,
 ];

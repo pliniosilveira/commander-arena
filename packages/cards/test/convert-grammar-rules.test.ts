@@ -591,7 +591,8 @@ describe('out of scope stays unparsed', () => {
     // Lorehold group 3 reads "Target player discards their hand." (D-623); two hands are not one.
     'Target player discards their hands.',
     'Target creature gets +3/+3 until your next end step.',
-    'The next time a source of your choice would deal damage to you this turn, prevent that damage.',
+    // The shield of a source of your choice reads only for "you" (`effect.prevent-next-source-of-choice-plain`); another recipient is still not read.
+    'The next time a source of your choice would deal damage to any target this turn, prevent that damage.',
     '~ deals damage to target creature equal to its power.',
     'Destroy target creature. It can’t be regenerated this turn.',
     'Return target creature card from your graveyard to your hand. Draw a card unless you control a land.',
