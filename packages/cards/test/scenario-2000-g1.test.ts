@@ -156,3 +156,59 @@ describe('Maelstrom of the Spirit Dragon', () => {
     g.expect.illegal(0, { cast: 'Divination' });
   });
 });
+
+// CR 115.1, 400.3, 701.6 and 702.34a (Flashback): Venser, Shaper Savant.
+describe('Venser, Shaper Savant', () => {
+  const VENSER = real('Venser, Shaper Savant');
+  const DREAMS = real('Dreams of Laguna');
+
+  function withSpell(spell: 'Divination' | 'Dreams of Laguna', zone: 'hand' | 'graveyard') {
+    const b = withLibraries().define(VENSER).define(DREAMS);
+    b.seat(0).hand(VENSER.name).battlefield('Island', { count: 4 });
+    b.seat(1).battlefield('Island', { count: 4 });
+    if (zone === 'hand') b.seat(1).hand(spell);
+    else b.seat(1).graveyard(spell);
+    const g = b.at('precombatMain', { active: 1, turn: 4 }).build();
+    g.act(1).cast(spell, {
+      pay: true,
+      ...(zone === 'graveyard' ? { alternative: 'flashback' as const } : {}),
+    });
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).cast(VENSER.name, { pay: true });
+    g.act(0).pass();
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).chooseTargets(spell);
+    g.passAll();
+    return g;
+  }
+
+  test('returns a spell to its owner’s hand instead of letting it resolve', () => {
+    const g = withSpell('Divination', 'hand');
+    g.expect.zone('Divination', 'hand', { seat: 1 });
+    g.expect.invariants();
+  });
+
+  test('a spell cast with flashback is exiled instead', () => {
+    const g = withSpell('Dreams of Laguna', 'graveyard');
+    g.expect.zone('Dreams of Laguna', 'exile');
+    g.expect.invariants();
+  });
+
+  test('returns a permanent of another player', () => {
+    const b = withLibraries(4).define(VENSER);
+    b.seat(0).hand(VENSER.name).battlefield('Island', { count: 4 });
+    b.seat(3).battlefield('Serra Angel');
+    const g = b.at('precombatMain', { active: 0, turn: 4 }).build();
+    g.act(0).cast(VENSER.name, { pay: true });
+    g.act(0).pass();
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(3).pass();
+    g.act(0).chooseTargets('Serra Angel');
+    g.passAll();
+    g.expect.zone('Serra Angel', 'hand', { seat: 3 });
+    g.expect.invariants();
+  });
+});
