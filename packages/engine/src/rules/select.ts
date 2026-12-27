@@ -1847,7 +1847,14 @@ export function resolveObjects(
       // CR 400.7, 603.10a: the card the source became when it left, if it is still in that zone. A
       // source that has not left has no such card.
       // CR 712.21c (D-277): for a melded permanent that left, both cards.
-      return ctx.source === null ? [] : successorsOf(state, ctx.source, () => true);
+      // Kogla and Yidaro ("from your graveyard"): a card that went elsewhere (exiled instead, or moved again) is not found.
+      return ctx.source === null
+        ? []
+        : successorsOf(
+            state,
+            ctx.source,
+            (o) => selector.zone === undefined || o.zone === selector.zone,
+          );
     }
     case 'each': {
       const zone = selector.filter.zone ?? (selector.filter.stackKind ? 'stack' : 'battlefield');

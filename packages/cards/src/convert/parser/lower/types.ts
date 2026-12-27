@@ -235,6 +235,8 @@ export interface LowerContext {
    * ordinary activated ability sets it, and "Return this card from your graveyard to the battlefield" is lowered only then.
    */
   graveyardSource: boolean;
+  /** Whether the activated ability being lowered discards the card itself as a cost (`discardThis`): only then does it reach the card in the graveyard it became (Kogla and Yidaro). */
+  discardsSelf: boolean;
   /**
    * Whether the ability being lowered works from exile (CR 113.6b, Cosima: its intervening "if" is "if ~ is exiled"): "return ~ to the battlefield with X counters on it" is then the engine's
    * `moveToZone` of the card itself (`this`), which is in exile as the ability resolves.
@@ -985,6 +987,7 @@ export function newContext(
     selfMoved: false,
     exiledThisCard: false,
     graveyardSource: false,
+    discardsSelf: false,
     exileSource: false,
     graveyardIt: false,
     suspendedIt: false,

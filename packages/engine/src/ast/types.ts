@@ -2572,7 +2572,8 @@ export type ObjectRef =
    * in the graveyard that the permanent became. Resolves to nothing when the source is still where it was
    * or when the card has left that zone since (it would be a new object again, CR 400.7).
    */
-  | { readonly kind: 'thisCard' }
+  /** With `zone` `graveyard` ("shuffle this card into your library from your graveyard", Kogla and Yidaro): only while the card it became is in a graveyard. */
+  | { readonly kind: 'thisCard'; readonly zone?: 'graveyard' }
   /**
    * "That card" in the body of a trigger about a permanent that went to a graveyard ("Whenever a nontoken creature you control dies, return that card to the battlefield", D-230,
    * CR 400.7, 603.10a): the card the `triggerSubject` permanent became, if it is still in the graveyard (`zone` `graveyard`). Resolves to nothing when the card has left that zone
