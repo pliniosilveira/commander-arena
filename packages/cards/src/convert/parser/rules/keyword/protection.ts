@@ -110,8 +110,13 @@ export const PROTECTION_CARD_TYPES_AND_COLORS: Parser<{ cardTypes: string[]; col
 export const PROTECTION_CREATURE_TYPES: Parser<string[]> = (ctx, pos) => {
   const head = pattern(/protection from /iu)(ctx, pos);
   if (!head.ok) return head;
+  return CREATURE_TYPE_QUALITIES(ctx, head.pos);
+};
+
+/** What follows "protection from " in a protection from creature types: "Dogs", "Dogs and from Wolves". */
+const CREATURE_TYPE_QUALITIES: Parser<string[]> = (ctx, pos) => {
   const types: string[] = [];
-  let at = head.pos;
+  let at = pos;
   let end = at;
   for (;;) {
     const word = SUBTYPE_WORD_NUMBERED(ctx, at);
@@ -128,6 +133,27 @@ export const PROTECTION_CREATURE_TYPES: Parser<string[]> = (ctx, pos) => {
     if (!more.ok) return { ok: true, value: types, pos: end };
     at = more.pos;
   }
+};
+
+/**
+ * "protection from planeswalkers and from Wizards" (Greensleeves, Maro-Sorcerer; CR 702.16a, 702.16g, 205.2a, 205.3m): two protections, from card types in the plural then
+ * from creature types in the plural. Not read: the creature types first, the singular.
+ */
+export const PROTECTION_CARD_TYPES_AND_CREATURE_TYPES: Parser<{
+  cardTypes: string[];
+  subtypes: string[];
+}> = (ctx, pos) => {
+  const types = PROTECTION_CARD_TYPES(ctx, pos);
+  if (!types.ok) return types;
+  const and = pattern(/ and from /iu)(ctx, types.pos);
+  if (!and.ok) return fail(ctx, pos);
+  const subtypes = CREATURE_TYPE_QUALITIES(ctx, and.pos);
+  if (!subtypes.ok) return fail(ctx, pos);
+  return {
+    ok: true,
+    value: { cardTypes: types.value, subtypes: subtypes.value },
+    pos: subtypes.pos,
+  };
 };
 
 /** "protection from each color that's not in your commander's color identity" (stage P70, D-259, CR 702.16h, 903.4, 903.4f). */
@@ -173,6 +199,18 @@ export function protectionKeyword(rule: string): Parser<IrKeyword> {
       params: [],
       colors,
     })),
+    // Greensleeves: card types then creature types, before the card types alone, whose phrase is a prefix of it.
+    node<{ cardTypes: string[]; subtypes: string[] }, IrKeyword>(
+      rule,
+      PROTECTION_CARD_TYPES_AND_CREATURE_TYPES,
+      ({ cardTypes, subtypes }) => ({
+        kind: 'keyword',
+        name: 'protection',
+        params: [],
+        cardTypes,
+        subtypes,
+      }),
+    ),
     // Teysa, Envoy of Ghosts (CR 702.16a, 205.2a): "protection from creatures", a card type said in the plural.
     node<string[], IrKeyword>(rule, PROTECTION_CARD_TYPES, (cardTypes) => ({
       kind: 'keyword',

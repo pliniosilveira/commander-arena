@@ -871,6 +871,15 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
           by: 'tapper',
         });
       }
+      // Gauntlet of Power (CR 106.12, 605.1b, 607.2d): any player's basic land that makes the chosen color; the mana is the tapper's.
+      if (t.anyTapper === true) {
+        if (t.subject === undefined || t.chosenColor !== true) return failure(t);
+        const land = lowerFilter(t.subject);
+        if (!land.ok) return land;
+        const missing = missingFeatures(['trigger:tappedForMana']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({ kind: 'tappedForMana', what: land.value, by: 'tapper', chosenColor: true });
+      }
       if (t.enchantedTapped === true) {
         if (t.subject === undefined) return failure(t);
         const host = lowerFilter(t.subject);

@@ -451,6 +451,7 @@ export function lowerAngelStatic(
           static: {
             kind: 'cantSearchLibraries',
             ...(effect.opponents === true ? { opponents: true as const } : {}),
+            ...(effect.ownEffects === true ? { ownEffects: true as const } : {}),
             ...(effect.ignore === undefined
               ? {}
               : { ignore: [{ kind: 'mana', symbols: effect.ignore }] }),
@@ -477,7 +478,20 @@ export function lowerAngelStatic(
           kind: 'static',
           static:
             effect.kind === 'damageCantBePrevented' && combatOnly
-              ? { kind: effect.kind, combatOnly: true }
+              ? {
+                  kind: effect.kind,
+                  combatOnly: true,
+                  // CR 109.2, 615.12: "creatures you control" are permanents.
+                  ...(effect.ofYourCreatures === true
+                    ? {
+                        sources: {
+                          types: ['creature'] as const,
+                          controller: 'you' as const,
+                          zone: 'battlefield' as const,
+                        },
+                      }
+                    : {}),
+                }
               : { kind: effect.kind },
         });
         break;
@@ -916,6 +930,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'replacement:othersEnterWithCounters',
   'replacement:lifeGainBonus',
   'replacement:lifeGainDouble',
+  'replacement:lifeGainNone',
   'replacement:lifeGainToLoss',
   'replacement:energyGainDouble',
   'replacement:energyGainBonus',

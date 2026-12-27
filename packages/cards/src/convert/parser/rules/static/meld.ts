@@ -179,8 +179,12 @@ export const STATIC_PLAYERS_CANT_CAST_MORE_THAN_ONE_NONCREATURE_SPELL = defineRu
     "Each player can't cast more than one noncreature spell each turn.",
     'Each player can’t cast more than one noncreature spell each turn.',
     "Each player can't cast more than one spell each turn.",
+    "Each player who has cast a nonartifact spell this turn can't cast additional nonartifact spells.",
   ],
   rejects: [
+    "Each player who has cast a nonartifact spell this turn can't cast additional noncreature spells.",
+    "Each player who has cast a nonartifact spell this turn can't cast additional spells.",
+    "Each player who has cast an artifact spell this turn can't cast additional artifact spells.",
     "Each player can't cast more than one noncreature spell each turn",
     "Each player can't cast more than two noncreature spells each turn.",
     "Each player can't cast more than one creature spell each turn.",
@@ -193,12 +197,14 @@ export const STATIC_PLAYERS_CANT_CAST_MORE_THAN_ONE_NONCREATURE_SPELL = defineRu
     "Each player can't cast more than one noncreature spell each turn and you draw a card.",
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/each player can['’]t cast more than one (noncreature )?spell each turn\./iu)(
-      ctx,
-      pos,
-    );
+    const r = pattern(
+      /each player (?:can['’]t cast more than one (noncreature )?spell each turn|who has cast a (nonartifact|noncreature) spell this turn can['’]t cast additional \2 spells)\./iu,
+    )(ctx, pos);
     if (!r.ok) return r;
-    const noncreature = (r.value[1] ?? '') !== '';
+    // Ethersworn Canonist (CR 101.2, 601.2): the second wording is the same limit of one spell of that description each turn.
+    const excluded = r.value[2] ?? ((r.value[1] ?? '') !== '' ? 'noncreature' : '');
+    const not =
+      excluded === '' ? null : excluded.toLowerCase() === 'nonartifact' ? 'artifact' : 'creature';
     const id = 'static.players-cant-cast-more-than-one-noncreature-spell';
     const span = { start: pos, end: r.pos };
     const subject: IrNoun = {
@@ -217,9 +223,9 @@ export const STATIC_PLAYERS_CANT_CAST_MORE_THAN_ONE_NONCREATURE_SPELL = defineRu
         kind: 'static',
         subject,
         effects: [
-          noncreature
-            ? { kind: 'castLimitPerTurn', notOfTypes: ['creature'], max: 1 }
-            : { kind: 'castLimitPerTurn', max: 1 },
+          not === null
+            ? { kind: 'castLimitPerTurn', max: 1 }
+            : { kind: 'castLimitPerTurn', notOfTypes: [not], max: 1 },
         ],
         span,
         rule: id,

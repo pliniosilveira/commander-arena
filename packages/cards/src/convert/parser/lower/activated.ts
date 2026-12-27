@@ -300,7 +300,13 @@ function spentRiderOf(clause: IrClause): ManaAbility['spentRider'] | null {
   // mana's own restriction names) can't be countered.
   const uncounterable = clause.args.uncounterable;
   if (uncounterable?.kind === 'flag' && uncounterable.value) {
-    return plainClause(clause) ? { spells: {}, grants: 'uncounterable' } : null;
+    if (!plainClause(clause)) return null;
+    // Boseiju: "If that mana is spent on an instant or sorcery spell, ..." names the spells itself, with no restriction of what the mana pays for.
+    const named = clause.args.spells;
+    if (named === undefined) return { spells: {}, grants: 'uncounterable' };
+    if (named.kind !== 'noun') return null;
+    const of = spellKindsOf(named.filter);
+    return of === null ? null : { spells: of, grants: 'uncounterable' };
   }
   // "When you spend this mana to cast your commander, scry X, where X is the number of times it's been cast from the command zone this game" (stage P68,
   // D-229, CR 903.8): the spells are the caster's commanders and the scry is as many as the times that commander was cast from the command zone.

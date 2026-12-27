@@ -12288,8 +12288,8 @@ export type Trigger =
       readonly mana?: ManaColor;
       /**
        * "Whenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color" (Caged Sun; CR 106.12, 605.1b, 607.2d): only when the mana
-       * the tapped permanent made includes the color the permanent with this ability chose as it entered (`GameObject.chosen.color`); with no choice it never triggers. Only with `by: 'you'`,
-       * without `mana`.
+       * the tapped permanent made includes the color the permanent with this ability chose as it entered (`GameObject.chosen.color`); with no choice it never triggers. With `by: 'tapper'`
+       * ("whenever a basic land is tapped for mana of the chosen color", Gauntlet of Power) it is anyone's permanent. Without `mana`.
        */
       readonly chosenColor?: true;
       /**
@@ -15765,6 +15765,11 @@ export type Replacement =
    */
   | { readonly kind: 'lifeGainToLoss'; readonly players: 'opponents' }
   /**
+   * "If a player would gain life, that player gains no life instead." (Sulfuric Vortex; CR 614.1a, 119.10): a replacement effect of a permanent on the battlefield for every gain of life
+   * of every player, its controller included. It is not "can't gain life" (CR 119.7): the player who would gain orders it with their other replacement effects (CR 616.1).
+   */
+  | { readonly kind: 'lifeGainNone'; readonly players: 'all' }
+  /**
    * "If an opponent would lose life during your turn, they lose twice that much life instead." (Bloodletter of Aclazotz; CR 614.1a, 614.5, 119.3, 120.3a): a replacement effect of a permanent
    * on the battlefield for every loss of life of each opponent of its controller during the turn of that controller: damage to the player (which causes the loss, CR 120.3a), the effect
    * `loseLife` and a life total set lower alike (CR 119.5). Each such effect applies once to one event (CR 614.5), so two make four times as much. Life a player pays (CR 119.4) is not
@@ -16045,7 +16050,12 @@ export type Replacement =
        * `atLeastThisPower` (Ojer Axonil): "If a red source you control would deal an amount of noncombat damage less than ~'s power to an opponent, that source deals damage
        * equal to ~'s power instead": it applies only while the event's amount is less than that power, and makes it that power (no amount is added).
        */
-      readonly amount: number | { readonly kind: 'thisPower' } | { readonly kind: 'atLeastThisPower' };
+      readonly amount:
+        | number
+        | { readonly kind: 'thisPower' }
+        | { readonly kind: 'atLeastThisPower' }
+        /** "Plus an amount of damage equal to the number of fire counters on ~" (Fated Firepower): read as the replacement applies; none of them, no bonus. */
+        | { readonly kind: 'thisCounters'; readonly counter: string };
       /** "If a source you control would deal noncombat damage to an opponent, it deals that much damage plus 2 instead" (Spiked Corridor, CR 120.2b): only damage that is not combat damage. */
       readonly noncombatOnly?: true;
       /** The same card: only damage dealt to an opponent of the controller, not to a permanent an opponent controls (CR 102.2). */
@@ -17384,6 +17394,11 @@ export type StaticEffect =
       /** `null` (Maha, "have base toughness 1", CR 613.4b): the base power is left as it is; at least one of the two is a number. */
       readonly power: number | null;
       readonly toughness: number;
+      /**
+       * "have base power and toughness each equal to the number of creatures you control", "X/X, where X is your life total": both are this amount, worked out as the
+       * characteristics are (CR 611.3a), for the controller of the permanent; `power` and `toughness` are then 0 and not read.
+       */
+      readonly equalTo?: DefinedPtAmount;
     }
   /**
    * "Juggernauts you control can't be blocked by Walls" (D-139, CR 509.1b): each object the subject names can't be blocked by a creature
@@ -17672,8 +17687,14 @@ export type StaticEffect =
    * whoever or whatever it is dealt to. The prevention effects still apply to the damage event, once each (CR 615.12a), and prevent nothing, but their additional
    * effects take place (a counter a static prevention removes); a shield is not reduced and none is reported as `damagePrevented`. Read from the abilities of the
    * permanents on the battlefield after the layers (`rules/global-statics.ts`); a permanent that lost its abilities does nothing. No condition.
+   * With `sources` only the damage of the sources it matches ("Combat damage that would be dealt by creatures you control can't be prevented", Questing Beast;
+   * `controller: 'you'` is the controller of the permanent).
    */
-  | { readonly kind: 'damageCantBePrevented'; readonly combatOnly?: true }
+  | {
+      readonly kind: 'damageCantBePrevented';
+      readonly combatOnly?: true;
+      readonly sources?: ObjectFilter;
+    }
   /** "Creature cards in graveyards and libraries can't enter the battlefield" (CR 101.2, 614.1d): nothing moves them there (`rules/zones.ts`). */
   | { readonly kind: 'noCreatureEntryFromGraveyardOrLibrary' }
   /** "Players can't cast spells from graveyards or libraries" (CR 101.2, 601.3). */
@@ -17711,6 +17732,11 @@ export type StaticEffect =
       readonly ignore?: readonly Cost[];
       /** "Your opponents can't search libraries." (Stranglehold, CR 102.2): only the opponents of the controller are locked; left out, every player is. */
       readonly opponents?: true;
+      /**
+       * "Spells and abilities your opponents control can't cause their controller to search their library." (Ashiok, Dream Render, CR 701.23, 101.2): with `opponents`, only a search of
+       * an opponent's own library by a spell or ability that opponent controls is stopped; a search someone else's effect has them make is not. Left out, any search is stopped.
+       */
+      readonly ownEffects?: true;
     }
   /**
    * "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5, 604.1): while an opponent of the permanent's controller searches their
@@ -18979,7 +19005,8 @@ export interface ManaAbility {
       | 'haste'
       /**
        * `'uncounterable'` (Delighted Halfling, Cavern of Souls; CR 101.2, 106.6, 701.6a): "Spend this mana only to cast a legendary spell, and that spell can't be countered": the spell
-       * the mana is spent on is not countered (`StackInfo.uncounterable`). `spells` is empty here: the mana's `spendOnly` already names the spells it can pay for.
+       * the mana is spent on is not countered (`StackInfo.uncounterable`). `spells` is empty when the mana's `spendOnly` already names the spells it can pay for, and otherwise
+       * names them ("If that mana is spent on an instant or sorcery spell, that spell can't be countered", Boseiju, Who Shelters All).
        */
       | 'uncounterable'
       | { readonly scry: number }

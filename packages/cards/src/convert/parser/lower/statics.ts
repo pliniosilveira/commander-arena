@@ -732,6 +732,18 @@ function effectOf(
         power: effect.power,
         toughness: effect.toughness,
       });
+    case 'basePtEqualTo': {
+      // CR 613.4b (Aettir and Priwen, Porcelain Gallery): layer 7b, both numbers the same amount.
+      const equal = lowerDefinedPt(effect.count, ctx, at.rule);
+      if (!equal.ok) return equal;
+      return ok({
+        kind: 'setPt',
+        subject: plainAttached(subject),
+        power: 0,
+        toughness: 0,
+        equalTo: equal.value,
+      });
+    }
     case 'addTypes':
       // "... are Juggernauts in addition to their other creature types" (stage P31, D-140, CR 205.1b, 613.1d): layer 4; and, stage P33
       // (D-150), "Enchanted creature ... is an Angel in addition to its other types".
@@ -1151,6 +1163,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'mustBeBlockedBy':
       return ['static:mustBeBlockedBy'];
     case 'basePt':
+    case 'basePtEqualTo':
       return ['static:setPt'];
     case 'addTypes':
       return ['static:setTypes'];

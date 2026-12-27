@@ -2060,8 +2060,14 @@ export function staticEffectsOn(
     } else if (mod.kind === 'setPt') {
       // CR 613.4b (D-139): "base power and toughness 5/3", layer 7b, with the permanent's timestamp.
       // CR 613.4b, 202.3 (Starfield of Nyx): "base power and base toughness each equal to its mana value": the mana value of the permanent it applies to.
+      // CR 613.4b, 611.3a (Porcelain Gallery): or the one amount both are equal to, as the board is now.
+      const equalTo = mod.kind === 'setPt' && 'equalTo' in mod ? mod.equalTo : undefined;
       const value =
-        mod.animate?.baseFromManaValue === true ? (typeViewOf(state, target).manaValue ?? 0) : null;
+        mod.animate?.baseFromManaValue === true
+          ? (typeViewOf(state, target).manaValue ?? 0)
+          : equalTo === undefined
+            ? null
+            : staticAmountOf(state, equalTo, source.object, target, base.keywordsOf);
       sets.push({
         timestamp: source.object.timestamp,
         power: value ?? mod.power,

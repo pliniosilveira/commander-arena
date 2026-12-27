@@ -19,14 +19,16 @@ function checkDamageBonus(
     !(
       typeof r.amount === 'object' &&
       r.amount !== null &&
-      (r.amount.kind === 'thisPower' || r.amount.kind === 'atLeastThisPower')
+      (r.amount.kind === 'thisPower' ||
+        r.amount.kind === 'atLeastThisPower' ||
+        (r.amount.kind === 'thisCounters' && r.amount.counter !== ''))
     ) &&
     (!isCount(r.amount) || r.amount < 1)
   ) {
     issue(
       out,
       `${path}.amount`,
-      'the extra damage is a positive whole number, { kind: "thisPower" } or { kind: "atLeastThisPower" }',
+      'the extra damage is a positive whole number, { kind: "thisPower" }, { kind: "atLeastThisPower" } or { kind: "thisCounters", counter }',
     );
   }
   if (r.sources === null || typeof r.sources !== 'object') {

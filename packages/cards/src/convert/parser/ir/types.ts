@@ -2997,6 +2997,8 @@ export interface IrTrigger extends IrNode {
   readonly enchantedTapped?: true;
   /** "a land with the same name as the exiled card is tapped for mana" (Extraplanar Lens, CR 607.2a): whoever taps it, for the lands named like the card the permanent exiled. */
   readonly linkedNameTapped?: true;
+  /** "A basic land is tapped for mana of the chosen color" (Gauntlet of Power): whoever taps it gets the mana. */
+  readonly anyTapper?: true;
   /**
    * 'tapsForMana' "Whenever fortified land is tapped for mana" (C.A.M.P., CR 106.12, 603.2): the permanent the Fortification is attached to (the `subject` says its kind) is tapped for mana by
    * whoever controls it: the engine's `tapsForMana` of any player with `hostOfSource`.
@@ -3660,6 +3662,8 @@ export type IrStaticEffect =
   | { readonly kind: 'mustBeBlockedBy'; readonly blockers: IrFilter }
   /** "have base power and toughness 5/3" (stage P31, CR 613.4b): the subject's power and toughness are set in layer 7b. */
   | { readonly kind: 'basePt'; readonly power: number | null; readonly toughness: number }
+  /** "have base power and toughness each equal to <amount>" (CR 613.4b): both set to the amount as the characteristics are worked out. */
+  | { readonly kind: 'basePtEqualTo'; readonly count: IrAmount }
   /**
    * "are Juggernauts in addition to their other creature types" (stage P31, CR 205.1b, 613.1d): creature types added in layer 4. `types`
    * (Galadriel deck, group 2, D-541, "Nontoken creatures you control are Forest lands in addition to their other types"): card types added with them.
@@ -4051,7 +4055,12 @@ export type IrStaticEffect =
   /** "Your opponents can't gain life." (Hashaton deck group 2, D-363, CR 119.7). The subject is `you`, the controller of the permanent; "Players can't gain life." is said of `players`. */
   | { readonly kind: 'cantGainLife'; readonly who: 'opponents' | 'players' }
   /** "Damage can't be prevented." (CR 615.12): the permanent changes a rule of the game. `combatOnly`: "Combat damage can't be prevented." */
-  | { readonly kind: 'damageCantBePrevented'; readonly combatOnly?: true }
+  /** `ofYourCreatures`: "... that would be dealt by creatures you control ...". */
+  | {
+      readonly kind: 'damageCantBePrevented';
+      readonly combatOnly?: true;
+      readonly ofYourCreatures?: true;
+    }
   | { readonly kind: 'everythingIsColorless' }
   | { readonly kind: 'noCreatureEntryFromGraveyardOrLibrary' }
   | { readonly kind: 'noCastFromGraveyardOrLibrary' }
@@ -4092,6 +4101,8 @@ export type IrStaticEffect =
       readonly ignore?: readonly string[];
       /** "Your opponents can't search libraries." (Stranglehold): only the opponents of the controller. */
       readonly opponents?: true;
+      /** "... can't cause their controller to search their library." (Ashiok, Dream Render): only searches of their own library by their own spells and abilities. */
+      readonly ownEffects?: true;
     }
   /** "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5). */
   | { readonly kind: 'controlOpponentsSearching' }

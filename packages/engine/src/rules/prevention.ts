@@ -24,11 +24,12 @@ import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import { allocateTimestamp, objectsInZone } from '../state/ops';
 import type { ChosenTarget, ContinuousEffect, GameState } from '../state/types';
+import { chosenOf } from './chosen';
 import { controllerOf } from './control';
 import { endOf } from './control-effects';
 import { derive } from './derive';
 import { emblemsOf } from './emblem';
-import { damageCantBePrevented } from './global-statics';
+import { damageCantBePrevented, someDamageCantBePreventedTo } from './global-statics';
 import { mayHaveStatic, permanentsThatMayHaveStatic } from './printed-statics';
 import {
   isPlayerSelector,
@@ -358,7 +359,7 @@ export function staticPreventions(
  * some sources only does not count, nor a prevention shield of a resolved spell; with "damage can't be prevented" (CR 615.12) none does.
  */
 export function allCombatDamagePrevented(state: GameState, id: ObjectId): boolean {
-  if (damageCantBePrevented(state, true)) return false;
+  if (damageCantBePrevented(state, true) || someDamageCantBePreventedTo(state, id)) return false;
   return staticPreventions(state, { kind: 'object', id }, true).some(
     (p) => p.half !== true && p.keep === undefined && p.prevent === undefined,
   );
@@ -496,7 +497,13 @@ export function damageSourceMatches(
   if (obj === null) return false;
   const read = filter.zone !== undefined ? filter : { ...filter, zone: obj.zone };
   // `self` is the permanent whose ability the filter belongs to, which "another source" (`other`) leaves out (Thor, Asgard's Avenger).
-  return matchesFilter(state, obj, read, { controller, source: self });
+  // CR 607.2d (Collective Inferno): "of the chosen type" is what that permanent chose as it entered.
+  const chosen = chosenOf(state, self);
+  return matchesFilter(state, obj, read, {
+    controller,
+    source: self,
+    ...(chosen === undefined ? {} : { sourceChosen: chosen }),
+  });
 }
 
 /** Whether the shield applies to this damage event (scope, source and recipient). */

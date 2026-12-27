@@ -132,6 +132,8 @@ export function orderForShields<T extends SimultaneousDamage>(
     const shields = new Map<string, number>();
     const pool: { readonly source: ObjectId; readonly amount: number }[] = [];
     for (const [source, amount] of bySource) {
+      // CR 615.12: damage that can't be prevented takes nothing from a shield.
+      if (damageCantBePrevented(state, combat, source)) continue;
       const met = numericShields(state, source, to, amount, combat);
       if (met === null || met.size === 0) continue;
       for (const [id, size] of met) shields.set(id, size);
