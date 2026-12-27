@@ -3660,6 +3660,8 @@ export type IrStaticEffect =
   | { readonly kind: 'mustBeBlockedBy'; readonly blockers: IrFilter }
   /** "have base power and toughness 5/3" (stage P31, CR 613.4b): the subject's power and toughness are set in layer 7b. */
   | { readonly kind: 'basePt'; readonly power: number | null; readonly toughness: number }
+  /** "have base power and toughness each equal to <amount>" (CR 613.4b): both set to the amount as the characteristics are worked out. */
+  | { readonly kind: 'basePtEqualTo'; readonly count: IrAmount }
   /**
    * "are Juggernauts in addition to their other creature types" (stage P31, CR 205.1b, 613.1d): creature types added in layer 4. `types`
    * (Galadriel deck, group 2, D-541, "Nontoken creatures you control are Forest lands in addition to their other types"): card types added with them.

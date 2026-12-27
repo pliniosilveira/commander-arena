@@ -17394,6 +17394,11 @@ export type StaticEffect =
       /** `null` (Maha, "have base toughness 1", CR 613.4b): the base power is left as it is; at least one of the two is a number. */
       readonly power: number | null;
       readonly toughness: number;
+      /**
+       * "have base power and toughness each equal to the number of creatures you control", "X/X, where X is your life total": both are this amount, worked out as the
+       * characteristics are (CR 611.3a), for the controller of the permanent; `power` and `toughness` are then 0 and not read.
+       */
+      readonly equalTo?: DefinedPtAmount;
     }
   /**
    * "Juggernauts you control can't be blocked by Walls" (D-139, CR 509.1b): each object the subject names can't be blocked by a creature

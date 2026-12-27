@@ -336,3 +336,65 @@ describe("Questing Beast: combat damage of your creatures can't be prevented", (
     g.expect.zone(ward.name, 'graveyard', { seat: 1 });
   });
 });
+
+describe('Aettir and Priwen: the equipped creature has base power and toughness equal to your life total (CR 613.4b)', () => {
+  const sword = real('Aettir and Priwen');
+  test('it follows the life total and counters still add', () => {
+    const g = scenario({ seats: 3 })
+      .define(sword)
+      .define(GOBLIN)
+      .define(BOLT)
+      .seat(0)
+      .hand(BOLT.name)
+      .battlefield(sword.name, { label: 'sword' })
+      .battlefield(GOBLIN.name, { label: 'goblin', counters: { '+1/+1': 1 } })
+      .battlefield('Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain')
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).activate('sword', { targets: ['goblin'], pay: true });
+    g.passAll();
+    g.expect.pt('goblin', 41, 41);
+    g.act(0).cast(BOLT.name, { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.expect.pt('goblin', 40, 40);
+    g.expect.invariants();
+  });
+});
+
+describe('Porcelain Gallery: creatures you control have base power and toughness equal to their number', () => {
+  const room = real("Dollmaker's Shop // Porcelain Gallery");
+  test('the unlocked Gallery sets them, only yours, and the count moves', () => {
+    const g = scenario({ seats: 3 })
+      .define(room)
+      .define(GOBLIN)
+      .define(WOLF)
+      .seat(0)
+      .hand(room.name)
+      .hand(GOBLIN.name)
+      .battlefield(GOBLIN.name, { label: 'first' })
+      .battlefield(WOLF.name, { label: 'wolf' })
+      .battlefield('Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Mountain')
+      .library(...FILLER)
+      .seat(1)
+      .battlefield(WOLF.name, { label: 'theirs' })
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(room.name, { face: 1, pay: true });
+    g.passAll();
+    g.expect.pt('first', 2, 2);
+    g.expect.pt('theirs', 2, 2);
+    g.act(0).cast(GOBLIN.name, { pay: true });
+    g.passAll();
+    g.expect.pt('first', 3, 3);
+    g.expect.pt('wolf', 3, 3);
+    g.expect.invariants();
+  });
+});
