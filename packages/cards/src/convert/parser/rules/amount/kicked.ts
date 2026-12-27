@@ -130,6 +130,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-opponent-you-attacked',
   // Arterial Alchemy (CR 102.2): "for each opponent you have", the opponents still in the game.
   'amount.for-each-opponent-you-have',
+  // Aclazotz, Deepest Betrayal (CR 101.3): the opponents an instruction before it could not be followed by.
+  'amount.for-each-opponent-who-cant',
   // Counter Blitz deck, group C: the opponents who control a permanent of a kind.
   'amount.for-each-opponent-who-controls',
   // Sudden Salvation: the opponents who control one of the permanents an earlier return put onto the battlefield.

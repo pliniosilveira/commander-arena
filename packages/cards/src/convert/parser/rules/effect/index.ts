@@ -187,6 +187,7 @@ import { DICE_TABLE_EFFECT_RULES } from './dice-table';
 import { DIFFERENT_POWERS_EFFECT_RULES } from './different-powers';
 import { DINOSAUR_EFFECT_RULES } from './dinosaurs';
 import { DISCARD_UNLESS_SACRIFICE_EFFECT_RULES } from './discard-unless-sacrifice';
+import { FOR_EACH_CANT_EFFECT_RULES } from './for-each-cant';
 import { DISTRIBUTE_AMONG_EFFECT_RULES } from './distribute-among';
 import { DISTRIBUTE_AMONG_COMMANDERS_EFFECT_RULES } from './distribute-among-commanders';
 import { DIVIDED_INSTEAD_EFFECT_RULES } from './divided-instead';
@@ -2716,6 +2717,7 @@ export const EFFECT_RULES = [
   ...DRAW_GAP_TO_MOST_EFFECT_RULES,
   ...REMOVE_ALL_OF_THEM_EFFECT_RULES,
   ...DISCARD_UNLESS_SACRIFICE_EFFECT_RULES,
+  ...FOR_EACH_CANT_EFFECT_RULES,
   ...DAMAGE_IT_COUNT_EFFECT_RULES,
   // Mercurial Chemister (CR 602.2b): "~ deals damage to target creature equal to the discarded card's mana value", before the plain damage rules it starts like.
   ...DAMAGE_DISCARDED_VALUE_EFFECT_RULES,

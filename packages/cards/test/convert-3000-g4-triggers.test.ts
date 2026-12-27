@@ -110,3 +110,44 @@ describe('Kefka, Ruler of Ruin', () => {
     expect(hand(g, 0)).toBe(2);
   });
 });
+
+// Aclazotz: "Whenever Aclazotz attacks, each opponent discards a card. For each opponent who can't, you draw a card. Whenever an opponent discards a land card, create a 1/1 black Bat ..."
+// CR 101.3, 609.3 (an instruction that cannot be followed), 101.4 (the discards in turn order).
+describe('Aclazotz, Deepest Betrayal', () => {
+  const ACLAZOTZ = real('Aclazotz, Deepest Betrayal // Temple of the Dead');
+
+  test('draws one card for each opponent with an empty hand, and makes a Bat for a discarded land', () => {
+    const g = table(
+      [ACLAZOTZ],
+      (s) => s.seat(0).battlefield(ACLAZOTZ.name).seat(1).hand('Island'),
+      4,
+    );
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(ACLAZOTZ.name, { player: 1 });
+    settle(g);
+    const d = g.state.pending;
+    if (d?.kind === 'chooseCards') g.act(d.seat).chooseCards('Island');
+    settle(g);
+    expect(hand(g, 0)).toBe(2);
+    expect(hand(g, 1)).toBe(0);
+    expect(getView(g.state, 0).battlefield.filter((o) => o.name === 'Bat')).toHaveLength(1);
+    g.expect.invariants();
+  });
+
+  test('the written order "For each opponent who can\'t" reads the discards, not the hands afterwards', () => {
+    const g = table(
+      [ACLAZOTZ],
+      (s) => s.seat(0).battlefield(ACLAZOTZ.name).seat(1).hand('Island').seat(2).hand('Island'),
+      3,
+    );
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(ACLAZOTZ.name, { player: 1 });
+    settle(g);
+    for (let i = 0; i < 2; i += 1) {
+      const d = g.state.pending;
+      if (d?.kind === 'chooseCards') g.act(d.seat).chooseCards(`Island[0]`);
+      settle(g);
+    }
+    expect(hand(g, 0)).toBe(0);
+  });
+});

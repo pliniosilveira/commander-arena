@@ -3691,6 +3691,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponent-you-have': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
+  // Aclazotz, Deepest Betrayal.
+  'amount.for-each-opponent-who-cant': permanent(
+    (e) => `Whenever ~ attacks, each opponent discards a card. You draw a card ${e}.`,
+  ),
   // Sudden Salvation: the opponents who control one of the permanents the instruction before put onto the battlefield.
   'amount.for-each-opponent-who-controls-those': spell(
     (e) =>
@@ -3888,6 +3892,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
   ), // Read the Runes: the count of the cards the draw before it drew.
   'effect.for-each-discard-unless-sacrifice': spell((e) => `Draw two cards. ${cap(e)}.`),
+  'effect.for-each-cant-draw': permanent(
+    (e) => `Whenever ~ attacks, each opponent discards a card. ${cap(e)}.`,
+  ),
 };
 
 function embedding(rule: PhraseRule<unknown>): Embed {

@@ -179,7 +179,46 @@ export const AMOUNT_FOR_EACH_OPPONENT_YOU_HAVE = defineRule<IrAmount>({
   },
 });
 
+/**
+ * `amount.for-each-opponent-who-cant`: "For each opponent who can't, you draw a card." after an instruction to each opponent (Aclazotz, Deepest Betrayal; CR 101.3, 609.3): as many as the
+ * opponents the instruction before it could not be followed by. The `playerCount` of the players of "each opponent who can't"; the lowering reads which instruction came before. Not read:
+ * "for each player who can't", "for each opponent who can't block" (another word after it).
+ */
+export const AMOUNT_FOR_EACH_OPPONENT_WHO_CANT = defineRule<IrAmount>({
+  id: 'amount.for-each-opponent-who-cant',
+  family: 'amount',
+  leading: ['for'],
+  cites: ['CR 101.3 (The Magic Golden Rules)', 'CR 609.3 (Effects)'],
+  examples: ["for each opponent who can't"],
+  rejects: ["for each player who can't", "for each opponent who can't block", 'for each opponent who can'],
+  parse: (ctx, pos) => {
+    const r = pattern(/for each opponent who can(?:'|’)t(?![\p{L}\p{N}])(?=[,.]|$)/iu)(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'playerCount',
+        of: {
+          kind: 'noun',
+          det: 'couldntSacrificeThisWay',
+          whoGroup: 'eachOpponent',
+          filter: { raw: "each opponent who can't" },
+          upTo: false,
+          plural: true,
+          other: false,
+          span,
+          rule: 'amount.for-each-opponent-who-cant',
+        },
+        span,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const PLAYERS_WHO_AMOUNT_RULES = [
+  AMOUNT_FOR_EACH_OPPONENT_WHO_CANT,
   AMOUNT_FOR_EACH_PLAYER_WHO,
   AMOUNT_FOR_EACH_OPPONENT_YOU_HAVE,
 ];
