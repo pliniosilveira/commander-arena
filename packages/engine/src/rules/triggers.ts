@@ -1026,6 +1026,11 @@ function occurrences(
       return event.kind === 'abilityTriggered' && event.entered !== undefined
         ? [{ subject: event.stackObject, seat: event.seat, entered: event.entered }]
         : [];
+    case 'attacksCausesTrigger':
+      // CR 508.1m, 603.2 (Firebender Ascension): the triggered ability on the stack is the subject, its controller the player.
+      return event.kind === 'abilityTriggered' && event.attacking !== undefined
+        ? [{ subject: event.stackObject, seat: event.seat }]
+        : [];
     case 'activatesAbility':
       // CR 602.2, 605.1a: an activated ability of a permanent that uses the stack (a mana ability is no such event); the ability on the stack is the subject.
       // `anySource` (Unbound Flourishing, "activate an ability"): an ability of a card in a hand or a graveyard counts as well.

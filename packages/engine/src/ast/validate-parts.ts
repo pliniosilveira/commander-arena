@@ -10070,6 +10070,8 @@ export const MAY_EFFECT_KINDS = [
   'draw',
   'mill',
   // Generous Plunderer (CR 603.12, 111.2): "you may create a Treasure token. When you do, ...": the tokens made are something done (`performed`).
+  // Firebender Ascension (CR 707.10): a copy of a triggered ability is made or not.
+  'copySpell',
   'createToken',
   'tap',
   // CR 701.26a, 608.2c (issue 128, Innocuous Researcher): "you may untap all lands you control. If you do, ...".

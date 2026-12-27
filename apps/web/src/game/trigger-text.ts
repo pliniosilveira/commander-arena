@@ -1019,6 +1019,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'activatesAbility':
       // CR 602.2, 605.1a: an activated ability of a permanent that is not a mana ability.
       return `Whenever ${trigger.who === 'you' ? 'you activate' : `${BY_WORDS[trigger.who]} activates`} an ability${trigger.anySource === true ? '' : " of a permanent that isn't a mana ability"}${trigger.xCost === true ? ', if its activation cost contains {X}' : ''}`;
+    case 'attacksCausesTrigger':
+      // CR 508.1m (Firebender Ascension).
+      return `Whenever a creature ${trigger.who === 'you' ? 'you control' : trigger.who === 'opponent' ? 'an opponent controls' : 'a player controls'} attacking causes a triggered ability of that creature to trigger`;
     case 'entersCausesTrigger': {
       // CR 603.2, 603.6a (Aboleth Spawn): the creature's own enters ability, as it triggers.
       const what = filterPhrase(trigger.what);

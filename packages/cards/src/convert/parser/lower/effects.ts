@@ -4969,6 +4969,17 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
       });
       continue;
     }
+    const firebending = /^firebending ([1-9]\d*)$/.exec(word);
+    if (firebending !== null) {
+      const unsupported = missingFeatures(['ability:keyword', 'keyword:firebending']);
+      if (unsupported.length > 0) return { ok: false, needs: unsupported, ...at };
+      // CR 702.189a (Firebender Ascension): an instance of its own, the trigger the engine derives.
+      abilities.push({
+        kind: 'keyword',
+        keyword: { kind: 'firebending', count: Number(firebending[1]) },
+      });
+      continue;
+    }
     const toxic = /^toxic ([1-9]\d*)$/.exec(word);
     if (toxic !== null) {
       const unsupportedToxic = missingFeatures(['ability:keyword', 'keyword:toxic']);

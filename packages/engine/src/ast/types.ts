@@ -11428,6 +11428,15 @@ export type Trigger =
       readonly what: ObjectFilter;
     }
   /**
+   * "Whenever a creature you control attacking causes a triggered ability of that creature to trigger" (Firebender Ascension, CR 603.2, 508.1m): a triggered ability of a creature
+   * that triggered because that creature was declared an attacker ("Whenever this creature attacks", firebending, an attack batch it is in), under the control of the player `who`
+   * names. The ability on the stack is the `triggerSubject`, as for `entersCausesTrigger`, and it goes on the stack before the ability it causes.
+   */
+  | {
+      readonly kind: 'attacksCausesTrigger';
+      readonly who: 'you' | 'opponent' | 'any';
+    }
+  /**
    * "Whenever an opponent activates an ability of a permanent that isn't a mana ability" (CR 602.2, 603.2, 605.1a, D-NEW): once each time the player `who`
    * names (relative to the controller of this ability) activates an activated ability, loyalty abilities included, of a permanent (its source was on the
    * battlefield as it was activated), as the ability goes on the stack. A mana ability (CR 605.1a) is never put on the stack and never triggers it; neither

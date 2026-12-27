@@ -436,7 +436,8 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       }
       if (
         ability.trigger?.kind === 'activatesAbility' ||
-        ability.trigger?.kind === 'entersCausesTrigger'
+        ability.trigger?.kind === 'entersCausesTrigger' ||
+        ability.trigger?.kind === 'attacksCausesTrigger'
       ) {
         return 'that ability';
       }

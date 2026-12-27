@@ -1425,6 +1425,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbility',
     // Aboleth Spawn: "Whenever a creature entering under an opponent's control causes a triggered ability of that creature to trigger" (CR 603.2, 603.6a).
     'entersCausesTrigger',
+    // Firebender Ascension.
+    'attacksCausesTrigger',
     // D-513: "Whenever you scry" (CR 701.22).
     'scries',
     // Widespread Panic (CR 701.24): a spell or ability making its controller shuffle.
@@ -7217,6 +7219,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   playsCard: true,
   activatesAbility: true,
   entersCausesTrigger: true,
+  attacksCausesTrigger: true,
   scries: true,
   ownShuffle: true,
   surveils: true,
