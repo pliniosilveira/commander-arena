@@ -1,9 +1,9 @@
 // The last cards of the top 2,500, group 1: their REAL Oracle texts (the golden corpus) through the grammar with no override, on tables of synthetic cards.
 import { readFileSync } from 'node:fs';
 import type { CardDefinition, SeatId } from '@commander-arena/engine';
-import { checkInvariants, getLegalActions, validateCard } from '@commander-arena/engine';
+import { validateCard } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
-import { describe, expect, test } from 'vitest';
+import { expect } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
 import { NO_OVERRIDES } from './convert-grammar-helpers';
 import { syntheticCard } from './convert-helpers';

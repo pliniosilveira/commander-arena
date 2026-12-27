@@ -43,7 +43,7 @@ describe('Crystal Skull, Isu Spyglass', () => {
     );
 
   test.each([RELIC, HERO, RELIC_LAND])('a historic card on top may be used: $faces.0.name', (card) => {
-    const g = onTop(card.faces[0].name);
+    const g = onTop(card.faces[0]?.name ?? '');
     const top = g.state.seats[0]?.library[0];
     expect(castable(g, 0).some((a) => a.object === top)).toBe(true);
     // Only its controller.
@@ -51,17 +51,17 @@ describe('Crystal Skull, Isu Spyglass', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 
-  test.each([PLAIN.faces[0].name, 'Forest'])('a card that is not historic may not: %s', (name) => {
+  test.each([PLAIN.faces[0]?.name ?? '', 'Forest'])('a card that is not historic may not: %s', (name) => {
     const g = onTop(name);
     const top = g.state.seats[0]?.library[0];
     expect(castable(g, 0).some((a) => a.object === top)).toBe(false);
   });
 
   test('a historic spell is cast from the top for its cost', () => {
-    const g = onTop(RELIC.faces[0].name);
-    g.act(0).cast(RELIC.faces[0].name, { pay: true });
+    const g = onTop(RELIC.faces[0]?.name ?? '');
+    g.act(0).cast(RELIC.name, { pay: true });
     settle(g);
-    g.expect.zone(RELIC.faces[0].name, 'battlefield');
+    g.expect.zone(RELIC.name, 'battlefield');
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
