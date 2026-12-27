@@ -57,7 +57,39 @@ export const HAVE_BECOME_ARTIFACT_CREATURE_PERMANENTLY: Lowering<IrClause, Effec
   },
 };
 
+/**
+ * "It becomes a 4/4 Ape creature." (Hidden Gibbons; CR 205.1a, 611.2a, 613.1d, 613.4b): the engine's `setTypes` of the creature type, with the creature types, the base power and toughness
+ * (`basePt`) and the duration `permanent`; the card types it had are replaced, not added to.
+ */
+export const BECOMES_CREATURE_PERMANENTLY: Lowering<IrClause, Effects> = {
+  head: 'becomesCreaturePermanently',
+  id: 'lower.becomes-creature-permanently',
+  needs: ['effect:setTypes'],
+  lower(clause, ctx) {
+    const types = arg(clause, 'types');
+    const base = arg(clause, 'basePt');
+    if (types?.kind !== 'typeList' || types.subtypes.length === 0 || base?.kind !== 'basePt') {
+      return failure(clause);
+    }
+    const made = eachObject(
+      clause,
+      ctx,
+      (objects) => ({
+        kind: 'setTypes',
+        objects,
+        types: ['creature'],
+        subtypes: types.subtypes as Subtype[],
+        basePt: { power: base.power, toughness: base.toughness },
+        duration: 'permanent',
+      }),
+      'objects',
+    );
+    return made.ok && made.value.length === 1 ? made : failure(clause);
+  },
+};
+
 export const BECOMES_PERMANENTLY_LOWERINGS = [
+  BECOMES_CREATURE_PERMANENTLY,
   HAVE_BECOME_ARTIFACT_CREATURE_PERMANENTLY,
   BECOMES_CREATURE_TYPE_PERMANENTLY,
 ];

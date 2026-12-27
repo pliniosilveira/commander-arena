@@ -77,6 +77,8 @@ export interface LowerContext {
    * source's kicks). A spell sets nothing: in spell text "it" may be a target.
    */
   itIsSelf: boolean;
+  /** "if ~ is an enchantment, it becomes ..." (CR 603.4): the "it" of the effects after the intervening "if" of the permanent's own type is that permanent. */
+  itIsConditionSubject: boolean;
   /**
    * Set only while the trailing condition of a sentence whose instructions name no object (players aside) is lowered (Tribute to the World Tree: "draw a card if its power is 3 or
    * greater"): "its" there can only be the permanent the trigger is about.
@@ -845,6 +847,7 @@ export function newContext(
     staticSubjectIsSelf: false,
     staticSubjectIsAttached: false,
     itIsSelf: false,
+    itIsConditionSubject: false,
     sentenceNamesNoObject: false,
     selfCast: false,
     castTrigger: false,

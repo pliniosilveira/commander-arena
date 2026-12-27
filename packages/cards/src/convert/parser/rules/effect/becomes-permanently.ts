@@ -2,7 +2,7 @@
  * Effect rules of changes of type with no duration that `effect.becomes` does not read (CR 611.2a, 205.1b): "you may have ... become a 0/0 artifact creature" (the causative) and
  * "becomes an Angel in addition to its other types and gains flying" (keywords given for good with the types).
  */
-import { literal, pattern, satisfy, sequence } from '../../combinators';
+import { literal, optional, pattern, satisfy, sequence } from '../../combinators';
 import type { IrBasePt, IrClause, IrNoun, IrTypeList } from '../../ir/types';
 import { KEYWORD_WORDS } from '../keyword/list';
 import { BOUNDARY } from '../noun/phrases';
@@ -153,7 +153,103 @@ export const EFFECT_BECOMES_CREATURE_TYPE_AND_GAINS_PERMANENTLY = defineRule<Cla
   },
 });
 
+const CREATURE_ID = 'effect.becomes-creature-permanently';
+
+/**
+ * `effect.becomes-creature-permanently`: "it becomes a 4/4 Ape creature" and "it becomes a 1/1 Bird creature with flying" (Hidden Gibbons, Veil of Birds; CR 205.1a, 611.2a, 613.1d, 613.1f,
+ * 613.4b: with no duration the permanent is a creature of those creature types, with those base power and toughness, and has the keywords, until it leaves the battlefield; the card types
+ * it had (an enchantment) are replaced). The engine's `setTypes` with the card type creature, the creature types, `basePt` and the duration `permanent`, then a grant of each keyword
+ * for good. Not read: a duration, a color, "in addition to", a type before "creature", an ability in quotes, "protection from", a subject other than "it", a trailing clause.
+ */
+export const EFFECT_BECOMES_CREATURE_PERMANENTLY = defineRule<Clauses>({
+  id: CREATURE_ID,
+  family: 'effect',
+  leading: ['it'],
+  cites: [
+    'CR 205.1a (Type Line)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'it becomes a 4/4 Ape creature',
+    'it becomes a 1/1 Bird creature with flying',
+    'it becomes a 5/5 Angel creature with flying and vigilance',
+    'it becomes a 3/5 Spider creature with reach',
+  ],
+  rejects: [
+    'it becomes a 4/4 Ape creature until end of turn',
+    'it becomes a 4/4 Ape creature in addition to its other types',
+    'it becomes a 4/4 white Ape creature',
+    'it becomes a 4/4 artifact Ape creature',
+    'it becomes an Ape creature',
+    'it becomes a 4/4 creature',
+    'it becomes a 4/4 Ape creature with',
+    'it becomes a 4/4 Ape creature with flying and draw a card',
+    'it becomes a 4/4 Ape creature with protection from red',
+    'it becomes a 4/4 Ape creature with "It can\'t attack."',
+    'target creature becomes a 4/4 Ape creature',
+    'it becomes a +1/+1 Ape creature',
+    'it becomes a 4/4 Ape creature for as long as you control ~',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<IrNoun>('noun', { only: ['noun.it'] }),
+      pattern(/ becomes an? (\d+)\/(\d+) /iu),
+      spanned(CREATURE_TYPE_LIST),
+      literal(' creature'),
+      optional(sequence(literal(' with '), spanned(KEYWORD_WORDS)), null),
+      pattern(new RegExp(`${BOUNDARY}(?! (?:until|and|for|as|in|this))`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [objects, pt, named, , withKeywords] = r.value;
+    const types: IrTypeList = {
+      kind: 'typeList',
+      subtypes: named.value,
+      additive: false,
+      span: named.span,
+      rule: CREATURE_ID,
+    };
+    const basePt: IrBasePt = {
+      kind: 'basePt',
+      power: Number(pt[1]),
+      toughness: Number(pt[2]),
+      span: named.span,
+      rule: CREATURE_ID,
+    };
+    const keywords = withKeywords === null ? null : withKeywords[1];
+    const clauses: IrClause[] = [
+      {
+        ...makeClause(
+          CREATURE_ID,
+          'becomesCreaturePermanently',
+          { objects, types, basePt },
+          named.span,
+        ),
+        ...(keywords === null ? {} : { connector: 'and' as const }),
+      },
+    ];
+    keywords?.value.forEach((name, i, all) => {
+      const grant = makeClause(
+        CREATURE_ID,
+        'grantKeyword',
+        {
+          objects,
+          keyword: { kind: 'keywordName', name, span: keywords.span, rule: CREATURE_ID },
+          // CR 611.2a: no duration, so the keyword lasts as long as the permanent stays on the battlefield.
+          forGood: { kind: 'flag', value: true, span: keywords.span, rule: CREATURE_ID },
+        },
+        keywords.span,
+      );
+      clauses.push({ ...grant, ...(i < all.length - 1 ? { connector: 'and' as const } : {}) });
+    });
+    return { ok: true, value: clauses, pos: r.pos };
+  },
+});
+
 export const BECOMES_PERMANENTLY_EFFECT_RULES = [
   EFFECT_HAVE_BECOME_ARTIFACT_CREATURE_PERMANENTLY,
   EFFECT_BECOMES_CREATURE_TYPE_AND_GAINS_PERMANENTLY,
+  EFFECT_BECOMES_CREATURE_PERMANENTLY,
 ];
