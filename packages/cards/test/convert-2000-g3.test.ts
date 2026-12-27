@@ -422,3 +422,44 @@ describe('Winds of Abandon', () => {
     g.expect.invariants();
   });
 });
+
+// Parting Gust: "Gift a tapped Fish. Exile target nontoken creature. If the gift wasn't promised, return that card to the battlefield under its
+// owner's control with a +1/+1 counter on it at the beginning of the next end step." Pins: CR 702.174 (Gift), CR 603.7 (delayed triggers), CR 122.6.
+describe('Parting Gust', () => {
+  const GUST = real('Parting Gust');
+  const board = () =>
+    scenario()
+      .define(GUST)
+      .seat(0)
+      .battlefield('Plains', 'Plains', 'Plains', 'Plains', 'Plains')
+      .hand(GUST.name)
+      .seat(1)
+      .battlefield('Grizzly Bears')
+      .at('precombatMain', { active: 0 })
+      .build();
+  const bears = (g: ReturnType<typeof board>) =>
+    getView(g.state, 0).battlefield.filter((o) => o.name === 'Grizzly Bears');
+
+  test('without the gift the creature returns at the next end step with a counter', () => {
+    const g = board();
+    g.act(0).cast(GUST.name, { gift: false, pay: true, targets: ['Grizzly Bears'] });
+    g.passAll();
+    expect(bears(g)).toEqual([]);
+    g.advanceTo('end');
+    g.passAll();
+    expect(bears(g).map((o) => [o.controller, o.power, o.toughness])).toEqual([[1, 3, 3]]);
+    g.expect.invariants();
+  });
+
+  test('with the gift promised the opponent gets a tapped Fish and the creature stays exiled', () => {
+    const g = board();
+    g.act(0).cast(GUST.name, { gift: true, pay: true, targets: ['Grizzly Bears'] });
+    g.passAll();
+    const fish = getView(g.state, 0).battlefield.filter((o) => o.controller === 1);
+    expect(fish.map((o) => [o.name, o.tapped, o.power])).toEqual([['Fish', true, 1]]);
+    g.advanceTo('end');
+    g.passAll();
+    expect(bears(g)).toEqual([]);
+    g.expect.invariants();
+  });
+});

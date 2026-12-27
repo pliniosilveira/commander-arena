@@ -3700,7 +3700,9 @@ function returnOfExiled(
     to.zone !== 'battlefield' ||
     to.whose === undefined ||
     // Any other word of the destination (counters, face down, attacking) is not dropped: left to the general path, which refuses it.
-    Object.keys(to).some((k) => !['kind', 'zone', 'whose', 'tapped', 'span', 'rule'].includes(k))
+    Object.keys(to).some(
+      (k) => !['kind', 'zone', 'whose', 'tapped', 'counters', 'span', 'rule'].includes(k),
+    )
   ) {
     return null;
   }

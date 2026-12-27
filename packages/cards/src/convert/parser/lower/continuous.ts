@@ -935,6 +935,16 @@ export const DELAYED_RETURN: Lowering<IrClause, Effects> = {
     const to = arg(clause, 'to');
     if (what?.kind !== 'noun' || to?.kind !== 'zoneSpec') return failure(clause);
     if (to.zone !== 'battlefield' || to.whose === undefined) return failure(clause);
+    // The counter (Parting Gust) is put only on the card an exile of the same text moved; the other branches do not carry it.
+    if (
+      to.counters !== undefined &&
+      (what.det === 'triggerSubject' ||
+        what.det === 'sacrificed' ||
+        what.det === 'equipped' ||
+        what.det === 'enchanted')
+    ) {
+      return failure(clause);
+    }
     // Liliana, Defiant Necromancer (CR 603.7, 603.7c, 603.10a, 400.7, 110.2; rules text unchecked): "Whenever a creature dies, return it to the battlefield under your control at the
     // beginning of the next end step": "it" is the card the creature of the trigger became, the first and only instruction of a dies trigger (as `delayedReturnToBattlefield` says it of "that card").
     // Resurrection Orb (CR 603.7, 603.10a, 303.4): "Whenever equipped creature dies, return that card ...": "that card" is the card the host became, the object the trigger is about, said with the
@@ -1005,6 +1015,7 @@ export const DELAYED_RETURN: Lowering<IrClause, Effects> = {
       objects: { kind: 'moved' },
       to: 'battlefield',
       ...(to.tapped === true ? { tapped: true } : {}),
+      ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
       controller: to.whose,
     };
     return {
