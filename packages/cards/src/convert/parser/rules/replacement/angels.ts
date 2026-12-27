@@ -152,7 +152,52 @@ export const REPLACEMENT_LIFE_GAIN_TO_LOSS = defineRule<IrAbility>({
   },
 });
 
+/**
+ * `replacement.life-gain-none`: "If a player would gain life, that player gains no life instead." (Sulfuric Vortex; CR 614.1a, 119.3, 119.10: every gain of life of every player,
+ * by an effect or by lifelink, is replaced by nothing). Not "can't gain life": the affected player still orders it with their other replacement effects (CR 616.1).
+ */
+export const REPLACEMENT_LIFE_GAIN_NONE = defineRule<IrAbility>({
+  id: 'replacement.life-gain-none',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 119.10 (Life)',
+    'CR 616.1 (Interaction of Replacement and/or Prevention Effects)',
+  ],
+  examples: ['If a player would gain life, that player gains no life instead.'],
+  rejects: [
+    'If a player would gain life, that player gains no life instead',
+    'If a player would gain life, that player gains no life.',
+    'If an opponent would gain life, that player gains no life instead.',
+    'If you would gain life, you gain no life instead.',
+    'If a player would gain life, that player draws a card instead.',
+  ],
+  parse: (ctx, pos) => {
+    const text = literal('if a player would gain life, that player gains no life instead.')(
+      ctx,
+      pos,
+    );
+    if (!text.ok) return text;
+    const span = { start: pos, end: text.pos };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'lifeGainNone',
+      args: {},
+      optional: false,
+      span,
+      rule: 'replacement.life-gain-none',
+    };
+    return {
+      ok: true,
+      value: replacement('replacement.life-gain-none', span, event),
+      pos: text.pos,
+    };
+  },
+});
+
 export const ANGEL_REPLACEMENT_RULES = [
+  REPLACEMENT_LIFE_GAIN_NONE,
   REPLACEMENT_LIFE_GAIN_TO_LOSS,
   REPLACEMENT_LIFE_GAIN_BONUS,
   REPLACEMENT_LIFE_GAIN_DOUBLE,

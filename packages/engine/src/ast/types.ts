@@ -15765,6 +15765,11 @@ export type Replacement =
    */
   | { readonly kind: 'lifeGainToLoss'; readonly players: 'opponents' }
   /**
+   * "If a player would gain life, that player gains no life instead." (Sulfuric Vortex; CR 614.1a, 119.10): a replacement effect of a permanent on the battlefield for every gain of life
+   * of every player, its controller included. It is not "can't gain life" (CR 119.7): the player who would gain orders it with their other replacement effects (CR 616.1).
+   */
+  | { readonly kind: 'lifeGainNone'; readonly players: 'all' }
+  /**
    * "If an opponent would lose life during your turn, they lose twice that much life instead." (Bloodletter of Aclazotz; CR 614.1a, 614.5, 119.3, 120.3a): a replacement effect of a permanent
    * on the battlefield for every loss of life of each opponent of its controller during the turn of that controller: damage to the player (which causes the loss, CR 120.3a), the effect
    * `loseLife` and a life total set lower alike (CR 119.5). Each such effect applies once to one event (CR 614.5), so two make four times as much. Life a player pays (CR 119.4) is not

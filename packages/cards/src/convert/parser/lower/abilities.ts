@@ -1678,6 +1678,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'lifeGainDouble' });
   }
+  if (event.verb === 'lifeGainNone') {
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:lifeGainNone']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'lifeGainNone', players: 'all' });
+  }
   if (event.verb === 'lifeGainToLoss') {
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
       return failure(ability);

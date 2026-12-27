@@ -1871,6 +1871,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lifeGainDouble',
     // Plague Drone: "If an opponent would gain life, that player loses that much life instead".
     'lifeGainToLoss',
+    // Sulfuric Vortex: "If a player would gain life, that player gains no life instead".
+    'lifeGainNone',
     // Bloodletter of Aclazotz: "If an opponent would lose life during your turn, they lose twice that much life instead".
     'lifeLossDouble',
     // "If you would get one or more {E}, you get twice that many {E} instead" (Aether Refinery), "... that many plus one {E} instead" (Izzet Generatorium).
@@ -7503,6 +7505,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   lifeGainBonus: true,
   lifeGainDouble: true,
   lifeGainToLoss: true,
+  lifeGainNone: true,
   lifeLossDouble: true,
   energyGainDouble: true,
   energyGainBonus: true,

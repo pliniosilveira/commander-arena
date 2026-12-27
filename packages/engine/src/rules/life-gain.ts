@@ -25,7 +25,7 @@ import { sourceInfo } from './source-info';
 
 type LifeGainReplacement = Extract<
   Replacement,
-  { kind: 'lifeGainBonus' | 'lifeGainDouble' | 'lifeGainToLoss' }
+  { kind: 'lifeGainBonus' | 'lifeGainDouble' | 'lifeGainToLoss' | 'lifeGainNone' }
 >;
 
 interface Candidate {
@@ -55,13 +55,13 @@ function replacementsFor(state: GameState, seat: SeatId): Candidate[] {
     const ownGain = controller === seat;
     // "If an opponent would gain life, ..." (Plague Drone): the permanent's controller is not the one who gains.
     const opponentGain = opponentsOf(state, controller).includes(seat);
-    if (!ownGain && !opponentGain) continue;
     derive(state, obj).abilities.forEach((ability, index) => {
       if (
         ability.kind === 'replacement' &&
-        ((ownGain &&
-          (ability.replacement.kind === 'lifeGainBonus' ||
-            ability.replacement.kind === 'lifeGainDouble')) ||
+        (ability.replacement.kind === 'lifeGainNone' ||
+          (ownGain &&
+            (ability.replacement.kind === 'lifeGainBonus' ||
+              ability.replacement.kind === 'lifeGainDouble')) ||
           (opponentGain && ability.replacement.kind === 'lifeGainToLoss'))
       ) {
         candidates.push({
@@ -77,11 +77,13 @@ function replacementsFor(state: GameState, seat: SeatId): Candidate[] {
 
 function applyReplacement(amount: number, effect: LifeGainReplacement): number {
   if (effect.kind === 'lifeGainToLoss') return amount;
+  if (effect.kind === 'lifeGainNone') return 0;
   return effect.kind === 'lifeGainBonus' ? amount + effect.amount : amount * 2;
 }
 
 function effectText(effect: LifeGainReplacement): string {
   if (effect.kind === 'lifeGainToLoss') return 'Lose that much life instead';
+  if (effect.kind === 'lifeGainNone') return 'Gain no life instead';
   return effect.kind === 'lifeGainBonus'
     ? `Gain ${effect.amount} more life`
     : 'Gain twice that much life';
@@ -107,13 +109,21 @@ export function gainLife(
   let loses = false;
   while (remaining.length > 0) {
     const kinds = new Set(remaining.map(({ effect }) => effect.kind));
+    // CR 616.1: with "gains no life instead" and no effect that makes the gain a loss, every order ends with no life gained, so nothing is asked.
+    const none = remaining.find(({ effect }) => effect.kind === 'lifeGainNone');
+    if (none !== undefined && !kinds.has('lifeGainToLoss'))
+      return { kind: 'gained', state, events: [] };
     const orderMatters = !free && kinds.size > 1;
     let selected = remaining[0] as Candidate;
     if (orderMatters && flow.ask) {
       const choices = remaining.map((candidate) => {
         let outcome = applyReplacement(gained, candidate.effect);
-        for (const next of remaining) {
-          if (next.key !== candidate.key) outcome = applyReplacement(outcome, next.effect);
+        // A loss ends the event at once (shown as negative life); so does a replacement by nothing.
+        if (candidate.effect.kind === 'lifeGainToLoss') outcome = -gained;
+        else if (candidate.effect.kind !== 'lifeGainNone') {
+          for (const next of remaining) {
+            if (next.key !== candidate.key) outcome = applyReplacement(outcome, next.effect);
+          }
         }
         return {
           option: candidate.key,
@@ -151,6 +161,7 @@ export function gainLife(
       loses = true;
       break;
     }
+    if (selected.effect.kind === 'lifeGainNone') return { kind: 'gained', state, events: [] };
     gained = applyReplacement(gained, selected.effect);
     remaining = remaining.filter(({ key }) => key !== selected.key);
   }
