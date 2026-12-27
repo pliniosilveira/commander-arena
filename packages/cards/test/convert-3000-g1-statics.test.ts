@@ -73,3 +73,47 @@ describe('Nowhere to Run', () => {
     expect(g.object('their ward').damage).toBe(1);
   });
 });
+
+describe('Charred Foyer // Warped Space', () => {
+  const FOYER = real('Charred Foyer // Warped Space');
+  const IMPULSE = made({
+    name: 'SYNTHETIC Impulse',
+    manaCost: '{0}',
+    typeLine: 'Sorcery',
+    oracleText: 'Exile the top twelve cards of your library. You may play them this turn.',
+  });
+  const BIG = made({
+    name: 'SYNTHETIC Windfall',
+    manaCost: '{6}{R}',
+    typeLine: 'Sorcery',
+    oracleText: 'You gain 1 life.',
+  });
+  const BEAST = creature('Beast', '', 6, 6, '{7}');
+
+  const board = (unlocked: number[]) =>
+    table([FOYER, IMPULSE, BIG, BEAST], (b) =>
+      b
+        .seat(0)
+        .hand(IMPULSE.name)
+        .battlefield(FOYER.name, { unlocked })
+        .library(BIG.name, BEAST.name),
+    );
+
+  test('Warped Space: one spell a turn cast from exile for {0}, a sorcery as well as a creature', () => {
+    const g = board([0, 1]);
+    g.act(0).cast(IMPULSE.name, { pay: true });
+    settle(g);
+    g.act(0).cast(BIG.name, { alternative: 'energyGrant' });
+    settle(g);
+    g.expect.life(0, 41);
+    expect(() => g.act(0).cast(BEAST.name, { alternative: 'energyGrant' })).toThrow();
+    g.expect.invariants();
+  });
+
+  test('not while the door of Warped Space is locked', () => {
+    const g = board([0]);
+    g.act(0).cast(IMPULSE.name, { pay: true });
+    settle(g);
+    expect(() => g.act(0).cast(BIG.name, { alternative: 'energyGrant' })).toThrow();
+  });
+});

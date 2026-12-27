@@ -2656,7 +2656,9 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
                   }),
             },
             energy: first.count,
-            ...(first.colorless === true || first.manaValueAtMostCounters !== undefined
+            ...(first.colorless === true ||
+            first.manaValueAtMostCounters !== undefined ||
+            first.anySpell === true
               ? { anySpell: true as const }
               : {}),
             // "from your hand" is only read for the colorless rule (Darksteel Monolith); a grant that names no zone is for any zone the spell is cast from.

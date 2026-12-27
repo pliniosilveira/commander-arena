@@ -3978,6 +3978,8 @@ export type IrStaticEffect =
       readonly subtypes?: readonly string[];
       /** Darksteel Monolith (CR 118.9, 601.2b): "... for a colorless spell you cast from your hand": the spells are colorless ones of any kind, not only permanent spells. */
       readonly colorless?: true;
+      /** "... for a spell you cast from exile" (Warped Space): spells of any kind, not only permanent spells. */
+      readonly anySpell?: true;
       /**
        * As Foretold (CR 118.9, 202.3, 122.1): "... for a spell you cast with mana value X or less, where X is the number of time counters on ~": a spell of any kind whose mana value is at
        * most the counters of this kind on the permanent. Only with `oncePerTurn` and a count of 0.
