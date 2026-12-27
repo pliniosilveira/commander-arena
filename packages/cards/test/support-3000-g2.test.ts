@@ -508,3 +508,57 @@ describe('Gauntlet of Power: the basic lands of the chosen color make one more, 
     g.expect.invariants();
   });
 });
+
+describe("Boseiju, Who Shelters All: an instant or sorcery paid with its mana can't be countered (CR 106.6, 701.6a)", () => {
+  const boseiju = real('Boseiju, Who Shelters All');
+  const deny = parsed('SYNTHETIC Deny', 'Instant', 'Counter target spell.', {
+    manaCost: '{U}',
+    colors: ['U'],
+  });
+  const draw = parsed('SYNTHETIC Study', 'Sorcery', 'You gain 3 life.', { manaCost: '{1}' });
+  const beast = parsed('SYNTHETIC Golem', 'Artifact Creature — Golem', '', {
+    manaCost: '{1}',
+    power: '1',
+    toughness: '1',
+  });
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(boseiju)
+      .define(deny)
+      .define(draw)
+      .define(beast)
+      .seat(0)
+      .hand(draw.name)
+      .hand(beast.name)
+      .battlefield(boseiju.name, { label: 'bose' })
+      .library(...FILLER)
+      .seat(1)
+      .hand(deny.name)
+      .battlefield('Island')
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+  const counterIt = (g: ReturnType<typeof board>, spellName: string) => {
+    g.act(0).pass();
+    g.act(1).cast(deny.name, { targets: [spellName], pay: true });
+    g.passAll();
+  };
+
+  test('the sorcery resolves through the counter, and 2 life is paid', () => {
+    const g = board();
+    g.act(0).cast(draw.name).payManual(['bose']);
+    counterIt(g, draw.name);
+    g.expect.life(0, 41);
+    g.expect.invariants();
+  });
+
+  test('a creature spell paid with it is still countered', () => {
+    const g = board();
+    g.act(0).cast(beast.name).payManual(['bose']);
+    counterIt(g, beast.name);
+    g.expect.zone(beast.name, 'graveyard', { seat: 0 });
+    g.expect.life(0, 38);
+  });
+});

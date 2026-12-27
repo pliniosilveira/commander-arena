@@ -19000,7 +19000,8 @@ export interface ManaAbility {
       | 'haste'
       /**
        * `'uncounterable'` (Delighted Halfling, Cavern of Souls; CR 101.2, 106.6, 701.6a): "Spend this mana only to cast a legendary spell, and that spell can't be countered": the spell
-       * the mana is spent on is not countered (`StackInfo.uncounterable`). `spells` is empty here: the mana's `spendOnly` already names the spells it can pay for.
+       * the mana is spent on is not countered (`StackInfo.uncounterable`). `spells` is empty when the mana's `spendOnly` already names the spells it can pay for, and otherwise
+       * names them ("If that mana is spent on an instant or sorcery spell, that spell can't be countered", Boseiju, Who Shelters All).
        */
       | 'uncounterable'
       | { readonly scry: number }

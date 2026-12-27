@@ -383,6 +383,69 @@ export const EFFECT_MANA_RIDER = defineRule<Clauses>({
 });
 
 /**
+ * `effect.mana-rider-uncounterable`: "If that mana is spent on an instant or sorcery spell, that spell can't be countered." (Boseiju, Who Shelters All; CR 106.6, 101.2,
+ * 701.6a): a rider of the mana ability before it, with no restriction of what the mana may pay for. The lowering of that ability reads it.
+ */
+export const EFFECT_MANA_RIDER_UNCOUNTERABLE = defineRule<Clauses>({
+  id: 'effect.mana-rider-uncounterable',
+  family: 'effect',
+  leading: ['if'],
+  cites: [
+    'CR 106.6 (Mana)',
+    'CR 101.2 (The Magic Golden Rules)',
+    'CR 701.6a (Counter)',
+    'CR 605.1a (Mana Abilities)',
+  ],
+  examples: [
+    "if that mana is spent on an instant or sorcery spell, that spell can't be countered",
+    "if that mana is spent on a creature spell, that spell can't be countered",
+  ],
+  rejects: [
+    "if that mana is spent on a spell, that spell can't be countered",
+    "if that mana is spent on an instant or sorcery spell, it can't be countered",
+    "if that mana is spent on an instant or sorcery spell, that spell can't be countered and you draw a card",
+    "if that mana is spent on an ability, that ability can't be countered",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.mana-rider-uncounterable';
+    const r = sequence(
+      pattern(/if that mana is spent on an? /iu),
+      spanned(spellPhrase(false)),
+      pattern(new RegExp(`, that spell can['’]t be countered${BOUNDARY}`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, spell] = r.value;
+    const filter = spell.value;
+    if (filter.types === undefined && filter.subtypes === undefined && filter.anyOf === undefined) {
+      return fail(ctx, pos);
+    }
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter,
+      upTo: false,
+      plural: true,
+      other: false,
+      span: spell.span,
+      rule: id,
+    };
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          id,
+          'spentRider',
+          { spells: noun, uncounterable: { kind: 'flag', value: true, span, rule: id } },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.damage-other-targets`: "3 damage to each of up to two other targets", the second instruction of "~ deals 4 damage to any target and 3
  * damage to each of up to two other targets" (CR 120.3, 115.3: the same source deals the damage, to targets that are none of the targets of the
  * slot before). It has no subject of its own: the lowering reads it only after a damage instruction of the same sentence that names none either.
@@ -755,6 +818,7 @@ export const DRAGON_LIBRARY_EFFECT_RULES = [
   EFFECT_BEHOLD,
   EFFECT_PAY_ANY_AMOUNT,
   EFFECT_MANA_RIDER,
+  EFFECT_MANA_RIDER_UNCOUNTERABLE,
   EFFECT_MANA_RIDER_SCRY,
   EFFECT_MANA_RIDER_SCRY_COMMANDER,
   EFFECT_MANA_RIDER_COUNTERS_COMMANDER,
