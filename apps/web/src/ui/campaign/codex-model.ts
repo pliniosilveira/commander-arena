@@ -11,11 +11,10 @@ import type { ATTITUDES, CampaignState } from '../../campaign/schema';
 export type Attitude = (typeof ATTITUDES)[number];
 
 export const SECTIONS = [
-  { id: 'people', title: 'People' },
+  { id: 'people', title: 'People and creatures' },
   { id: 'places', title: 'Places' },
   { id: 'spells', title: 'Spells' },
   { id: 'items', title: 'Items' },
-  { id: 'creatures', title: 'Creatures' },
   { id: 'other', title: 'Powers and events' },
 ] as const;
 export type SectionId = (typeof SECTIONS)[number]['id'];
@@ -61,8 +60,8 @@ export function sectionOf(card: StoredCard, phrase: string = card.name): Section
   const types = (faceNamed(card, phrase)?.typeLine ?? '').split('—')[0] ?? '';
   const is = (type: string) => types.includes(type);
   if (is('Land')) return 'places';
-  if (is('Planeswalker') || (is('Legendary') && is('Creature'))) return 'people';
-  if (is('Creature')) return 'creatures';
+  // One section for both: a type line does not say who is a person (a Human Peasant and a Boar are both just creatures).
+  if (is('Planeswalker') || is('Creature')) return 'people';
   if (is('Instant') || is('Sorcery')) return 'spells';
   if (is('Artifact')) return 'items';
   return 'other';
@@ -108,14 +107,14 @@ export function codexView(
     places: [],
     spells: [],
     items: [],
-    creatures: [],
     other: [],
   };
   const met = state.characters.filter((c) => c.seen !== null);
+  const characters: CodexItem[] = [];
   for (const c of met) {
     const card = c.card === null ? undefined : cards.get(c.card);
     const item = sideItem(c, card === undefined ? null : artOf(card), latest);
-    if (item !== null) sections.people.push(item);
+    if (item !== null) characters.push(item);
   }
   for (const entry of state.codex ?? []) {
     const card = cards.get(entry.card);
@@ -133,6 +132,8 @@ export function codexView(
     });
   }
   for (const { id } of SECTIONS) sections[id].reverse();
+  // The story's characters, with their attitudes, stand before the cards it only named.
+  sections.people.unshift(...characters.reverse());
   const factions = state.factions.flatMap((f) => sideItem(f, null, latest) ?? []).reverse();
   const count = SECTIONS.reduce((n, { id }) => n + sections[id].length, factions.length);
   return { sections, factions, count };
