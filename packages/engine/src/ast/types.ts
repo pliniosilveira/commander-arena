@@ -17117,7 +17117,8 @@ export type StaticEffect =
   | {
       readonly kind: 'setPt';
       readonly subject: StaticSubject;
-      readonly power: number;
+      /** `null` (Maha, "have base toughness 1", CR 613.4b): the base power is left as it is; at least one of the two is a number. */
+      readonly power: number | null;
       readonly toughness: number;
     }
   /**

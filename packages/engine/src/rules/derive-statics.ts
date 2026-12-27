@@ -1574,7 +1574,7 @@ export function flashPermissionSources(state: GameState): readonly FlashPermissi
 /** A static "has base power and toughness N/N" (layer 7b, D-139) with the timestamp of the permanent that has it. */
 export interface StaticSet {
   readonly timestamp: number;
-  readonly power: number;
+  readonly power: number | null;
   readonly toughness: number;
 }
 

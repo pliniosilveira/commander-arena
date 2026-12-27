@@ -277,6 +277,8 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
     case 'setPt':
       checkStaticSubject(s.subject, `${path}.subject`, out);
       for (const key of ['power', 'toughness'] as const) {
+        // "have base toughness 1" (CR 613.4b) sets the toughness alone.
+        if (key === 'power' && s.power === null) continue;
         if (!Number.isSafeInteger(s[key]))
           issue(out, `${path}.${key}`, `${key} must be a whole number`);
       }
