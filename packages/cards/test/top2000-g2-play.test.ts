@@ -309,3 +309,67 @@ describe('Tezzeret the Seeker', () => {
     g.expect.derived(`${TRINKET.name}[0]`, { types: ['artifact'] });
   });
 });
+
+describe('Ugin, the Spirit Dragon', () => {
+  const UGIN = real('Ugin, the Spirit Dragon');
+  const GOBLIN = synthetic({
+    name: 'SYNTHETIC Goblin',
+    manaCost: '{R}',
+    typeLine: 'Creature — Goblin',
+    power: '1',
+    toughness: '1',
+  });
+  const GIANT = creature('SYNTHETIC Giant', 'Creature — Giant', '3', '3', '');
+  const GOLEM = synthetic({
+    name: 'SYNTHETIC Golem',
+    manaCost: '{2}',
+    typeLine: 'Artifact Creature — Golem',
+    power: '2',
+    toughness: '2',
+  });
+  const BOMB = synthetic({
+    name: 'SYNTHETIC Bomb',
+    manaCost: '{1}',
+    typeLine: 'Sorcery',
+    oracleText: 'You gain 1 life.',
+  });
+
+  test('-X exiles the coloured permanents of mana value X or less of every seat', () => {
+    const g = table([UGIN, GOBLIN, GIANT, GOLEM], (b) =>
+      b
+        .seat(0)
+        .battlefield(UGIN.name, GOBLIN.name)
+        .seat(1)
+        .battlefield(GOLEM.name, GIANT.name)
+        .seat(2)
+        .battlefield(GOBLIN.name, 'Plains'),
+    );
+    g.act(0).activate(UGIN.name, { ability: 1, x: 1 });
+    settle(g);
+    const left = [...g.state.battlefield].length;
+    // Ugin, the Golem (colorless), the Giant (mana value 2) and the Plains stay.
+    expect(left).toBe(4);
+    g.expect.zone(GOLEM.name, 'battlefield');
+    g.expect.zone(GIANT.name, 'battlefield');
+    g.expect.counters(UGIN.name, { loyalty: 6 });
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('-10 gains 7, draws seven, then puts up to seven permanent cards from hand', () => {
+    const g = table([UGIN, GOBLIN, BOMB], (b) =>
+      b
+        .seat(0)
+        .battlefield(UGIN.name, { counters: { loyalty: 10 } })
+        .hand(GOBLIN.name, BOMB.name),
+    );
+    g.act(0).activate(UGIN.name, { ability: 2 });
+    g.passAll();
+    expect(seatOf(g, 0).life).toBe(47);
+    expect(() => g.act(0).chooseCards(BOMB.name)).toThrow();
+    g.act(0).chooseCards(GOBLIN.name, 'Plains[0]', 'Plains[1]');
+    settle(g);
+    g.expect.zone(GOBLIN.name, 'battlefield');
+    expect(g.state.battlefield.length).toBe(3);
+    expect(seatOf(g, 0).hand.length).toBe(1 + 5);
+  });
+});
