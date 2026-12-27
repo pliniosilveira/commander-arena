@@ -572,6 +572,7 @@ describe('Dance of the Dead', () => {
     expect(view()?.tapped).toBe(true);
     g.passAll();
     g.act(0).accept();
+    if (g.state.pending?.kind === 'payMana') g.act(0).payAuto();
     g.passAll();
     expect(view()?.tapped).toBe(false);
     g.expect.invariants();
