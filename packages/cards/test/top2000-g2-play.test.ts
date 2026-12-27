@@ -249,3 +249,26 @@ describe('Blood Moon with other land type effects (CR 305.7, 613.7, 613.8)', () 
     expect(seatOf(g, 0).life).toBe(41);
   });
 });
+
+describe('Inkmoth Nexus', () => {
+  const NEXUS = real('Inkmoth Nexus');
+
+  test('becomes a 1/1 flying infect artifact creature that is still a land, until end of turn', () => {
+    const g = table([NEXUS], (b) => b.seat(0).battlefield(NEXUS.name, 'Forest'));
+    g.act(0).tapForMana('Forest').activate(NEXUS.name, { pay: true });
+    settle(g);
+    g.expect.pt(NEXUS.name, 1, 1);
+    g.expect.derived(NEXUS.name, {
+      types: ['land', 'artifact', 'creature'],
+      subtypes: ['Phyrexian', 'Blinkmoth'],
+      colors: [],
+      keywords: ['flying', 'infect'],
+    });
+    g.playCombat({ attack: [{ attacker: NEXUS.name, target: { player: 2 } }] });
+    expect(seatOf(g, 2).poison).toBe(1);
+    expect(seatOf(g, 2).life).toBe(40);
+    g.advanceTo('upkeep');
+    g.expect.derived(NEXUS.name, { types: ['land'], keywords: [] });
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});

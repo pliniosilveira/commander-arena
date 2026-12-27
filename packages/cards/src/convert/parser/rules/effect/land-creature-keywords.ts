@@ -480,7 +480,7 @@ const SELF_KEYWORDS_ID = 'effect.becomes-land-creature-keywords-trailing';
 /**
  * `effect.becomes-land-creature-keywords-trailing`: "~ becomes a 3/3 Citizen creature with vigilance until end of turn. It's still a land." (Mobilized District; CR 613.1d, 613.1f, 613.4b,
  * 205.1b, 611.2a): the land itself is also a creature until the end of the turn, with the base power and toughness, the creature types and the keywords the text says, its colors
- * unchanged (a land is colorless). "It's still a land" says its types are added to, not replaced. Only `~`, with no colors and the duration after the keywords. Not read: another
+ * unchanged (a land is colorless). "artifact creature" (Inkmoth Nexus) adds the artifact card type too. "It's still a land" says its types are added to, not replaced. Only `~`, with no colors and the duration after the keywords. Not read: another
  * duration, another subject, a color (`effect.becomes-land-creature-trailing` and the lead rule read colors), no creature type, no keyword, "that's still a land", the second sentence
  * left out. "~ becomes a 3/3 Monk creature with haste in addition to its other types until end of turn." (Reverberating Summons, CR 205.1b) says the same of a permanent of any type, the
  * words of the addition before the duration and no second sentence.
@@ -501,6 +501,8 @@ export const EFFECT_BECOMES_LAND_CREATURE_KEYWORDS_TRAILING = defineRule<Clauses
     '~ becomes a 3/3 Citizen creature with vigilance until end of turn. It’s still a land',
     "~ becomes a 4/4 Elemental creature with trample and haste until end of turn. It's still a land",
     '~ becomes a 3/3 Monk creature with haste in addition to its other types until end of turn',
+    // Inkmoth Nexus: an artifact creature.
+    "~ becomes a 1/1 Phyrexian Blinkmoth artifact creature with flying and infect until end of turn. It's still a land",
   ],
   rejects: [
     '~ becomes a 3/3 Citizen creature with vigilance until end of turn.',
@@ -521,7 +523,7 @@ export const EFFECT_BECOMES_LAND_CREATURE_KEYWORDS_TRAILING = defineRule<Clauses
       pattern(/ becomes an? /iu),
       spanned(pattern(/(\d+)\/(\d+) /)),
       spanned(CREATURE_TYPE_LIST),
-      literal(' creature with '),
+      pattern(/ (artifact )?creature with /u),
       spanned(KEYWORD_WORDS),
       choice<IrDuration>(
         map(
@@ -540,7 +542,7 @@ export const EFFECT_BECOMES_LAND_CREATURE_KEYWORDS_TRAILING = defineRule<Clauses
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [subject, , pt, types, , keywords, duration] = r.value;
+    const [subject, , pt, types, kind, keywords, duration] = r.value;
     const basePt: IrBasePt = {
       kind: 'basePt',
       power: Number(pt.value[1]),
@@ -551,7 +553,8 @@ export const EFFECT_BECOMES_LAND_CREATURE_KEYWORDS_TRAILING = defineRule<Clauses
     const typeList: IrTypeList = {
       kind: 'typeList',
       subtypes: types.value,
-      cardTypes: ['creature'],
+      // Inkmoth Nexus (CR 205.1b): an artifact creature, both card types added.
+      cardTypes: kind[1] === undefined ? ['creature'] : ['artifact', 'creature'],
       additive: true,
       span: types.span,
       rule: SELF_KEYWORDS_ID,
