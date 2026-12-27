@@ -527,6 +527,7 @@ import { EFFECT_REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
 import { REVEAL_LIBRARY_TOP_EFFECT_RULES } from './reveal-library-top';
 import { REVEAL_NUMBER_SACRIFICED_EFFECT_RULES } from './reveal-number-sacrificed';
 import { REVEAL_PAY_LIFE_EFFECT_RULES } from './reveal-pay-life';
+import { REVEAL_PUT_FROM_AMONG_EFFECT_RULES } from './reveal-put-from-among';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
 import { REVEAL_TOP_DUEL_EFFECT_RULES } from './reveal-top-duel';
@@ -2727,6 +2728,7 @@ export const EFFECT_RULES = [
   ...DRAW_COMMANDER_CASTS_EFFECT_RULES,
   // Quandrix Unlimited deck, group D2: "reveal the top X cards ... put all land cards from among them onto the battlefield tapped", "reveal cards until you reveal X land cards".
   ...REVEAL_X_CARDS_EFFECT_RULES,
+  ...REVEAL_PUT_FROM_AMONG_EFFECT_RULES,
   // Subjective Reality deck (issue 209): Treasure Hunt, Djinn of Wishes, Aethermage's Touch.
   ...REVEAL_LIBRARY_TOP_EFFECT_RULES,
   ...REVEAL_THAT_MANY_EFFECT_RULES,

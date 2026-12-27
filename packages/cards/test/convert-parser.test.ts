@@ -1583,6 +1583,7 @@ describe('unmatched abilities', () => {
       'effect.reveal-put-all',
       'effect.untap-those-lands',
       'effect.reveal-top-card',
+      'effect.reveal-put-from-among-bottom',
       'effect.exile-top-until-taken',
       'effect.reveal-until-all-hand',
       'effect.reveal-top-play-free',
