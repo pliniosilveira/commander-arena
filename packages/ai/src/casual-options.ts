@@ -294,6 +294,12 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   // D-514 (CR 702.16a, 608.2d): "gains protection from the card type of your choice", the card type that threatens the protected permanents (casual-protection.ts).
   if (d.purpose === 'protectionCardType') return chooseProtectionCardType(view, d);
   const spelled = new Map(d.options.map((o) => [o.replaceAll('’', "'"), o] as const));
+  // Patriarch's Bidding and the like (CR 101.4): the chosen type comes back from each graveyard, so the type its own graveyard holds most of.
+  if (d.purpose === 'creatureType' && /from (?:their|your) graveyard/i.test(d.sourceOracleText)) {
+    const buried = view.seats.find((s) => s.id === d.seat)?.graveyard ?? [];
+    const type = mostCommon(d, buried, spelled);
+    if (type !== null) return { kind: 'chooseOption', option: type };
+  }
   const mine = view.battlefield.filter((o) => o.controller === view.viewer);
   const commanders = [...ownCommandZone(view), ...mine].filter((o) => o.isCommander);
   const option =

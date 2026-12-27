@@ -102,6 +102,35 @@ const EACH_DESTROYED_LAND_CONTROLLER_SEARCHES: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "For each creature exiled this way, its controller searches their library for a basic land card. Those players put those cards onto the battlefield tapped, then shuffle." (Winds of
+ * Abandon; CR 701.23, 608.2c): the engine's `search` of every player with `perExiledCreature`, after the `exile` of the sentence before it.
+ */
+const EACH_EXILED_CREATURE_CONTROLLER_SEARCHES: Lowering<IrClause, Effects> = {
+  head: 'eachExiledCreatureControllerSearches',
+  id: 'lower.each-exiled-creature-controller-searches',
+  needs: ['effect:search'],
+  lower(clause, ctx) {
+    if (ctx.lastEffectKind !== 'exile') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'search',
+          player: { kind: 'eachPlayer' },
+          filter: { types: ['land'], supertypes: ['basic'] },
+          max: 1,
+          perExiledCreature: true,
+          destinations: [{ zone: 'battlefield', tapped: true, count: 'rest' }],
+          reveal: false,
+          shuffle: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Tap target creature you control and target creature of an opponent's choice they control. Those creatures fight each other." (Magus of the Arena; CR 701.26a, 701.14a, 601.2c): two
  * slots, the second `chosenByOpponentControlling`, the engine's `tap` of each and their `fight`. Only an activated ability.
  */
@@ -293,6 +322,7 @@ export const NATURE_BEAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   DEAL_DAMAGE_EVENLY,
   REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE,
   EACH_DESTROYED_LAND_CONTROLLER_SEARCHES,
+  EACH_EXILED_CREATURE_CONTROLLER_SEARCHES,
   TAP_FIGHT_OPPONENT_CHOICE,
   SWAP_ARTIFACT_WITH_GRAVEYARD_CARD,
   OFFERING_OPPONENT_CHOICE_PAIR,

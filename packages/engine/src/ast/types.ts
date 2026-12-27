@@ -8249,7 +8249,8 @@ export type Effect =
    * process." (Death Toll deck, group C, Grist, the Hunger Tide; CR 608.2c): `effects` are done, then, when `condition` holds (read as a `conditional` reads it, after them: `moved` is
    * what the last of them moved), `beforeAgain` is done and the whole is done again, as often as the condition holds. The last of `effects` is a `mill`, so each pass takes cards out of a
    * library (the repeat ends when none of the cards milled matches, or the library is empty: nothing is milled and the condition is false). Not with targets or an X (the process
-   * would ask again). `beforeAgain` may be left out.
+   * would ask again). `beforeAgain` may be left out. Also one "you may put a land card from your hand onto the battlefield" repeated while it is done (Cultivator Colossus):
+   * each pass takes a land card out of the hand, so the repeat ends.
    */
   | {
       readonly kind: 'repeatWhile';
@@ -10603,6 +10604,11 @@ export type Effect =
       readonly perDestroyedLand?: true;
       /** As `perDestroyedLand`, for the lands a `sacrifice` effect of this resolution made their controllers sacrifice: "For each land sacrificed this way, its controller may search ..." (CR 701.21a). Not with `perDestroyedLand`. */
       readonly perSacrificedLand?: true;
+      /**
+       * "For each creature exiled this way, its controller searches their library for a basic land card" (Winds of Abandon; CR 701.23, 608.2c, 101.4): the players whose creatures an `exile`
+       * effect of this resolution moved off the battlefield search, each for up to that many cards. Not a "may". Only with `player` `eachPlayer`.
+       */
+      readonly perExiledCreature?: true;
       /**
        * "Exile up to one target creature you own, then search your library for a basic land card. Put both cards onto the battlefield under your control, then shuffle" (CR 701.23, 603.6a,
        * 110.2a): the cards the effect before this one exiled (`moved`) enter the battlefield together with the card found, under the control of the controller of the effect. They enter

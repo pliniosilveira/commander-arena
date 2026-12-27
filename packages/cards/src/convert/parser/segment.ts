@@ -82,6 +82,7 @@ import { SEARCH_OPPONENT_PAIR_JOINS } from './segment-search-opponent';
 import { SEARCH_PUT_BOTH_PAIR_JOINS } from './segment-search-put-both';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SEARCH_SET_PT_PAIR_JOINS } from './segment-search-set-pt';
+import { SEARCH_TOP_PAIR_JOINS } from './segment-search-top';
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
 import { SEIZE_CONTROL_PAIR_JOINS } from './segment-seize-control';
 import {
@@ -3715,6 +3716,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...SEARCH_OPPONENT_PAIR_JOINS,
           ...SEARCH_PUT_BOTH_PAIR_JOINS,
+          ...SEARCH_TOP_PAIR_JOINS,
           ...BARGAIN_CAST_PAIR_JOINS,
           ...SEARCH_SET_PT_PAIR_JOINS,
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,

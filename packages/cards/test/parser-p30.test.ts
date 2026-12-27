@@ -1006,6 +1006,16 @@ describe('Gift a card (CR 702.174)', () => {
     expect(trigger).not.toHaveProperty('targets.0.ifGiftPromised');
   });
 
+  test('"if the gift wasn\'t promised" is the denial of the same test', () => {
+    const [, trigger] = abilities(
+      "Gift a card\nWhen ~ enters, if the gift wasn't promised, draw a card.",
+      'creature',
+    );
+    expect(trigger).toMatchObject({
+      interveningIf: { kind: 'not', term: { kind: 'giftPromised' } },
+    });
+  });
+
   test.each(['Gift a Foods', 'Gift a Treasure', 'Gift two extra turns', 'Gift two cards'])(
     '%s is another gift, which the engine does not run: not read',
     (line) => {
@@ -1014,7 +1024,6 @@ describe('Gift a card (CR 702.174)', () => {
   );
 
   test.each([
-    "When ~ enters, if the gift wasn't promised, draw a card.",
     'When ~ enters, if the gift was not promised, draw a card.',
     'When ~ enters, if its gift cost was paid, draw a card.',
   ])('%s is not read', (text) => {

@@ -157,6 +157,16 @@ const NON_SUBTYPE: Parser<Modifier> = (ctx, pos) => {
   };
 };
 
+/**
+ * CR 700.6: an object is historic if it is legendary, an artifact or a Saga, so "not historic" is all three denials at once.
+ */
+const withoutHistoric = (p: FilterParts): FilterParts => ({
+  ...p,
+  notTypes: [...p.notTypes, 'artifact'],
+  notSupertypes: [...p.notSupertypes, 'legendary'],
+  notSubtypes: [...p.notSubtypes, 'Saga'],
+});
+
 export const MODIFIER: Parser<Modifier> = choice(
   ...NON_TYPES.map((t) => word(`non${t}`, (p) => ({ ...p, notTypes: [...p.notTypes, t] }))),
   // Stage P70 (D-231): "nonland, nontoken permanent": the comma between two modifiers.
@@ -175,6 +185,7 @@ export const MODIFIER: Parser<Modifier> = choice(
   word('nonlegendary', (p) => ({ ...p, notSupertypes: [...p.notSupertypes, 'legendary'] })),
   // Stage P31 (D-140): "attacking creature" (CR 508.1k), "monocolored" and "multicolored" (CR 105.2a, 105.2b: one color, two or more).
   // Stage P68 (D-229): "attacking or blocking creature" (CR 506.4, 509.1g), before "attacking", of which it is the start.
+  word('nonhistoric', withoutHistoric),
   word('historic', (p) => ({ ...p, historic: true })),
   // D-416 (Danitha deck, CR 700.9): "modified creature".
   word('modified', (p) => ({ ...p, modified: true })),
@@ -394,8 +405,14 @@ const TYPE_CHOICE: Parser<string[]> = typeChoice(PERMANENT_TYPES);
  * (D-566): the filter reads the answer carried by the resolution or by the source permanent.
  */
 export const CHOSEN_SUFFIX: Parser<'type' | 'color'> = map(
-  pattern(new RegExp(` of (?:the chosen (type|color)|that type)${BOUNDARY}`, 'iu')),
+  pattern(
+    new RegExp(` of (?:the chosen (type|color)|that type|a type chosen this way)${BOUNDARY}`, 'iu'),
+  ),
   (m) => (m[1] ?? 'type').toLowerCase() as 'type' | 'color',
+);
+
+const NOT_HISTORIC_SUFFIX = pattern(
+  new RegExp(`(?: that(?:'s| is| are) not| that (?:isn't|aren't)) historic${BOUNDARY}`, 'iu'),
 );
 
 /**
@@ -887,6 +904,7 @@ export function permanentPhrase(
       | undefined;
     chosen: 'type' | 'color' | undefined;
     notChosenType: boolean;
+    notHistoric: boolean;
     compared: Comparison | undefined;
     keyword: KeywordSuffix | undefined;
     noAbilities: boolean;
@@ -909,10 +927,13 @@ export function permanentPhrase(
       undefined,
     )(ctx, control.pos);
     if (!notChosen.ok) return notChosen;
-    const chosen = optional(quiet(CHOSEN_SUFFIX), undefined)(
+    // "each nonland permanent that's not historic" (Desynchronization, CR 700.6).
+    const notHistoric = optional(quiet(NOT_HISTORIC_SUFFIX), undefined)(
       ctx,
       notChosen.value === undefined ? control.pos : notChosen.pos,
     );
+    if (!notHistoric.ok) return notHistoric;
+    const chosen = optional(quiet(CHOSEN_SUFFIX), undefined)(ctx, notHistoric.pos);
     if (!chosen.ok) return chosen;
     const compared = optional(
       quiet(comparisonSuffix([...ALL_COMPARABLE, 'powerOrToughness'])),
@@ -989,6 +1010,7 @@ export function permanentPhrase(
         controller,
         chosen: chosen.value,
         notChosenType: notChosen.value !== undefined,
+        notHistoric: notHistoric.value !== undefined,
         compared: compared.value,
         keyword: keyword.value,
         noAbilities: noAbilities.value,
@@ -1059,6 +1081,7 @@ export function permanentPhrase(
         controller,
         chosen,
         notChosenType,
+        notHistoric,
         compared,
         keyword,
         noAbilities,
@@ -1073,7 +1096,7 @@ export function permanentPhrase(
         lesser,
       },
     ] = r.value;
-    const parts = modifiers.reduce<FilterParts>((acc, m) => m(acc), {
+    const modified = modifiers.reduce<FilterParts>((acc, m) => m(acc), {
       ...NO_PARTS,
       types: noun.types,
       controller,
@@ -1089,6 +1112,7 @@ export function permanentPhrase(
               ...(keyword.notLandwalks === undefined ? {} : { notLandwalks: keyword.notLandwalks }),
             }),
     });
+    const parts = notHistoric ? withoutHistoric(modified) : modified;
     const filter = toFilter('battlefield', parts, ctx.text.slice(pos, r.pos));
     return {
       ok: true,
