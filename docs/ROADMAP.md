@@ -173,17 +173,17 @@ Unbuilt designs: decision log D-117.
 - **Loyalty cost increases and the AI**: the AI agents judge a loyalty ability by its printed loyalty symbol, not by the total cost a `loyaltyCostIncrease` (Carth the Lion) makes it.
 - **Torment of Hailfire with several opponents**: each opponent chooses and acts in turn, one after another; the ruling has every opponent choose first, then all the actions happen at once.
 - **Goblin Welder's swap**: the sacrifice and the return are two events of one resolution, not one simultaneous event; a trigger that cares about the order could see them apart.
-- A card name chosen while an effect resolves (`chosenName`: Predict, Conundrum Sphinx) is compared with the object's one name: a split card's half or a double-faced card's back face (CR 709.4a, 712.19) is not matched.
+- A card name chosen while an effect resolves (`chosenName`: Predict, Conundrum Sphinx) misses split halves and back faces (CR 709.4a, 712.19).
 - **A changed target of `chosenByOpponentControlling`** (Magus of the Arena): an effect that changes the target can pick any opponent's creature, not only one the chosen opponent controls (CR 115.7, ruling 2007-02-01).
 - **"Can't attack unless defending player ..."**: "is poisoned" and "enchanted permanent" are unread.
 - **Beam me up** (CR 702.196, text unchecked) is built as flashback with a return cost: a spell cast that way says "Cast with flashback" in its preview.
-- **A free "next spell" cast** (World War Hulk): "can be cast without paying its mana cost" is offered for a spell cast from the hand or the command zone only, not from a graveyard or exile.
-- **Counters removed as a spell is cast** (Dawnhand Dissident, Frenzied Metabolism): they come off as the spell is announced, before its targets and mana, not at CR 601.2h; nothing can act in between.
+- **A free "next spell" cast** (World War Hulk): "can be cast without paying its mana cost" is offered only from the hand or command zone.
+- **Counters removed as a spell is cast** (Dawnhand Dissident, Frenzied Metabolism): they come off at announcement, not at CR 601.2h.
 - **"Sacrifice two creatures" in an additional-cost choice** ("... or pay {2}"): a count is read only as a spell's one fixed sacrifice cost; in a choice the line is unread.
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
 - **Psychic Paper**: any typed card name is accepted, creature or not; another permanent's effect on a group by name doesn't see a name set by an effect.
-- **Keywords of graveyard cards.** Cairn Wanderer, Soulflayer and Rayami (`grantKeywordsOfCards`) read the keyword abilities the cards print: a keyword another effect gave a card in a graveyard or in exile is not counted.
+- **Keywords of graveyard cards.** Cairn Wanderer, Soulflayer and Rayami (`grantKeywordsOfCards`) read the keyword abilities the cards print: granted keywords of such cards are not counted.
 - **Hexproof variants.** Hexproof from [quality] is no keyword here: it gives Kathril no counter (the ruling of 2020-06-23 for each variant is not built) and Selective Adaptation's hexproof choice never takes it.
 - **Exiler record.** `exiledBy` is set by an effect's exile only (not by a cost, a rule, an Adventure or foretell), so `playFromExiledByYou` (Haldan) does not cover cards exiled those ways.
 - **Lose-control trigger.** "When you lose control of ~" fires on a control change on the battlefield only (unverified: no CR text). The AI picks the first opponent for the hand-over.
@@ -196,7 +196,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Craig Boone, Novac Guard: doubled quest counters trigger the damage once, not per two counters.
 - "Those permanents" after a group keyword grant (Mutational Advantage) selects the group again at the next instruction; "total mana value" limits read only a number or X.
 - "For each other opponent, create a token that's a copy of ~ tapped and attacking that player" (Shredder): makes no tokens if ~ left combat before it resolves; a token attacks the player, never a planeswalker or battle.
-- Tomik, Orzhov Lawmage: the planeswalker attack limit is read as one static ability of the creature, not an ability given to each planeswalker, so a planeswalker that loses its abilities is still limited.
+- Tomik, Orzhov Lawmage: the attack limit is the creature's static, so a planeswalker that loses its abilities is still limited.
 - `forEachCounterKind` (Skyship Plunderer, Exotic Pets): player counters are only poison, energy, experience and rad; "either of those tokens" reads the objects the previous instruction moved.
 - "Choose a kind of counter on a creature you control" (Contractual Safeguard): the creature is chosen first, then a kind it has.
 - Fuse: only halves that are instants or sorceries with plain spell text (no modes, X, additional or alternative costs, or other keywords) are cast fused.
@@ -242,7 +242,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "With no abilities" in a static ability's group does not see abilities that a static ability of another permanent gave (Dancer's Chakrams); only a "+N/+N" and the as-though-unblocked rule may name it.
 - Planar Nexus "is every nonbasic land type" adds its land types to those an older effect gave, where it may replace them (CR 205.1a, unverified here); setting a nonbasic land type keeps the old ones likewise.
 - A token copy of "the exiled card" (Phantom Steed) is made only while the card is still exiled with the permanent (last-known information unchecked against the CR).
-- Maximum hand size (CR 613.11): a "no maximum hand size" or "maximum hand size is N" static ability granted by another effect is ordered by its permanent's timestamp, not the later timestamp of the granting effect (CR 613.7a).
+- Maximum hand size (CR 613.11): a granted "no maximum" or "is N" static takes its permanent's timestamp, not the granting effect's (CR 613.7a).
 - Offspring given to spells (Zinnia, Valley's Voice): the permanent keeps the token trigger after the giver leaves, and a spell with printed offspring is asked about its own cost only. Rulings and CR 702.156 (Ravenous) numbering unverified.
 - "Put onto the battlefield with this ability" (Kodama of the East Tree) is remembered per source object, not per ability: a permanent with two such abilities would not tell them apart. No card has both.
 - Hellish Rebuke: "the player who cast" a spell that gives a triggered ability is the spell's controller as it resolves, so a spell whose control changed on the stack names the wrong player. A copy gives no trigger.
@@ -329,6 +329,9 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - An Aura token an effect creates attached to a target is read only as one "white Aura enchantment token" with enchant creature, land or permanent; other restrictions, several tokens and a replacement-made extra Aura are not.
 - An Aura attached to a card in a graveyard (Animate Dead, until its enters ability resolves) shows as unattached in the view and the web: the card is no permanent.
 - "That many plus one counters" (`countersPlus`) gives one bonus to counters entering from two sources; add, double, halve apply unasked in that order (CR 616.1).
+- Malcolm, Alluring Scoundrel: a discard sent to exile isn't offered to cast. Ulamog's annihilator X is a plain attack trigger, not the keyword.
+- Final Fortune and Commandeer are rarely used well by the computer players. Extraplanar Lens mana counts as made by the tapped land.
+- Group land types (Blood Moon) ignore types other statics added; Multiversal Passage asks for life first; "can't be attacked" reads only itself.
 - All Will Be One: simultaneous toxic attackers each get a "plus one" counter bonus; older counters-added triggers ignore simultaneity.
 - Forge Anew always takes {0} for the first equip.
 - Bloatfly Swarm's `removeThatMany` uses the damage left when it applies, in the default order; the order is not asked about.
