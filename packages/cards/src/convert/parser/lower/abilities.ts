@@ -2518,14 +2518,18 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
   }
   // Hades, Sorcerer of Eld (CR 614.1a, 400.3, 111.1): "If a card or token would be put into your graveyard from anywhere, exile it instead."
   if (event.verb === 'wouldExileInsteadOfYourGraveyard') {
-    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+    const every = event.args.everyGraveyard?.kind === 'flag';
+    if (event.condition !== undefined || Object.keys(event.args).length > (every ? 1 : 0))
       return failure(ability);
     const blocked = gate(ability, [
       'ability:replacement',
       'replacement:exileInsteadOfYourGraveyard',
     ]);
     if (blocked !== null) return blocked;
-    return built({ kind: 'exileInsteadOfYourGraveyard' });
+    return built({
+      kind: 'exileInsteadOfYourGraveyard',
+      ...(every ? { everyGraveyard: true as const } : {}),
+    });
   }
   // Issue 839 (Luminous Phantom, CR 614.1a, 614.6): "If ~ would be put into a graveyard from anywhere, exile it instead."
   if (event.verb === 'wouldExileSelfInsteadOfGraveyard') {

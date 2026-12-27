@@ -15351,7 +15351,8 @@ export type Replacement =
    * exiled instead, so a creature of theirs never dies and a spell of theirs that resolves is exiled. It applies to the permanent itself, and to the permanents that leave together with it
    * (CR 614.12: read as the event begins; the ruling of Hades). It is the ability of a permanent on the battlefield, lost with "loses all abilities". No parameters.
    */
-  | { readonly kind: 'exileInsteadOfYourGraveyard' }
+  /** `everyGraveyard`: "a graveyard" (Rest in Peace): the cards and tokens of every player, not only the controller's. */
+  | { readonly kind: 'exileInsteadOfYourGraveyard'; readonly everyGraveyard?: true }
   /**
    * "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead." (Abandoned Sarcophagus; CR 614.1a, 702.29a, 702.29c, 400.3):
    * a replacement effect of a permanent on the battlefield for every card its controller owns that has a cycling or typecycling ability (printed, read in any zone) and would be put into that
