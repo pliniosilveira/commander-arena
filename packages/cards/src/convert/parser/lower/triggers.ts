@@ -998,6 +998,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'exerted' });
     }
     case 'crimeCommitted':
+    case 'proliferates':
     case 'givesGift':
     case 'activatesAbility':
     case 'tokenCreated': {
@@ -1044,7 +1045,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const ofSource = sourceNoun === undefined ? undefined : lowerFilter(sourceNoun);
       if (ofSource !== undefined && !ofSource.ok) return ofSource;
       return ok({
-        kind: t.event as 'crimeCommitted' | 'givesGift' | 'tokenCreated' | 'activatesAbility',
+        kind: t.event as
+          | 'crimeCommitted'
+          | 'proliferates'
+          | 'givesGift'
+          | 'tokenCreated'
+          | 'activatesAbility',
         who,
         ...(firstTime ? { firstTimeEachTurn: true as const } : {}),
         ...(xCost ? { xCost: true as const } : {}),
@@ -1893,6 +1899,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'choosesTargets',
       'dealtDamage',
       'crimeCommitted',
+      'proliferates',
       // CR 702.174c: the player who gave the gift.
       'givesGift',
       'activatesAbility',
@@ -4020,6 +4027,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:castNth',
   'trigger:castFirstOfKind',
   'trigger:crimeCommitted',
+  'trigger:proliferates',
   'trigger:givesGift',
   'trigger:tokenCreated',
   'trigger:activatesAbility',

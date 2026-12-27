@@ -2536,6 +2536,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       // Widespread Panic: no parameter.
       break;
     case 'crimeCommitted':
+    case 'proliferates':
     case 'givesGift':
     case 'tokenCreated':
     case 'activatesAbility':
@@ -3489,6 +3490,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'choosesTargets':
     case 'countersSpell':
     case 'crimeCommitted':
+    case 'proliferates':
     // CR 702.174c: the spell or gift ability that gave the gift.
     case 'givesGift':
     case 'activatesAbility':

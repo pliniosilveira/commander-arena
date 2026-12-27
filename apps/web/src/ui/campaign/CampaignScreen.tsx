@@ -6,7 +6,7 @@
  * A battle leaves this screen for an ordinary game (`startBattle`); the game-over screen comes back here with the result
  * (`finishBattle`), which is saved and told as the next scene.
  */
-import type { ScryfallClient } from '@commander-arena/cards';
+import type { PrintingArtMap, ScryfallClient } from '@commander-arena/cards';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createBuilderApi } from '../../builder/claude';
 import { type CampaignApi, type CampaignSummary, createCampaignApi } from '../../campaign/api';
@@ -26,9 +26,11 @@ import {
 import { awaitsBossChoice, questsToPlace } from '../../campaign/world';
 import { gameCostEstimate } from '../../game/claude/session';
 import { readKey, readMode } from '../../game/claude/settings';
+import type { DeckStoreApi } from '../../import/types';
 import { startBattleOptions } from '../../precons/start';
 import type { BattleOver } from '../../store';
 import { useAccount } from '../account-context';
+import { DeckScreen } from '../import/DeckScreen';
 import { useOptionalImportEnv } from '../import/import-context';
 import { usePrecons } from '../precons-context';
 import { randomSeed } from '../screens/menu-model';
@@ -40,9 +42,27 @@ import { CardClientContext } from './Paragraphs';
 import { PlanView } from './PlanView';
 import { JournalView, StoryView } from './StoryView';
 import '../screens/screens.css';
+import '../import/import.css';
 import './campaign.css';
 
 const NO_SUBSCRIBE = () => () => undefined;
+
+/**
+ * The picture links kept with the player's decks and the precons, by printing. The campaign's copy of a deck is only its list, so
+ * these are what lets the deck screen draw its printings without asking Scryfall for each.
+ */
+async function keptArt(
+  precons: readonly { readonly printingArt?: PrintingArtMap }[],
+  decks: DeckStoreApi | undefined,
+): Promise<PrintingArtMap> {
+  try {
+    const saved = decks === undefined ? [] : [await decks.overrides(), await decks.list()].flat();
+    return Object.assign({}, ...[...precons, ...saved].map((deck) => deck.printingArt));
+  } catch {
+    // No device storage: the deck screen looks the pictures up.
+    return Object.assign({}, ...precons.map((deck) => deck.printingArt));
+  }
+}
 
 /** A battle waits for every quest card to be in the deck. */
 function questBlock(state: CampaignState): string | null {
@@ -99,53 +119,91 @@ export function CampaignScreen({ deps }: { deps?: CampaignDeps }) {
           }),
     };
   }, [deps, key, env]);
+  /** The campaign's deck, open on the deck screen (read-only: it changes only by swaps); the campaign waits behind it. */
+  const [viewing, setViewing] = useState<{
+    name: string;
+    text: string;
+    printingArt: PrintingArtMap;
+  } | null>(null);
+  const precons = usePrecons();
+  const service = env?.service;
   return (
-    <main className="cmp-screen">
-      <header className="cmp-head">
-        <button type="button" className="scr-link" onClick={() => actions.backToMenu()}>
-          ← Menu
-        </button>
-        <h1>Story campaigns</h1>
-      </header>
-      {ready ? (
-        <Campaigns deps={live} />
-      ) : (
-        <div className="cmp-needs">
-          <p>
-            Claude tells the story as your Dungeon Master, and the battles are real games. Your
-            campaigns are saved on your account.
-          </p>
-          {status?.user == null && (
-            <p role="note">
-              {status?.available ? (
-                <>
-                  Sign in to play a campaign.{' '}
-                  <button type="button" className="scr-link" onClick={() => actions.openSettings()}>
-                    Open Settings
-                  </button>
-                </>
-              ) : (
-                'Campaigns need an account, and sign-in is not available on this site.'
-              )}
-            </p>
-          )}
-          {key === null && (
-            <p role="note">
-              Campaigns use your own Anthropic API key, and you see what they cost as you play.{' '}
-              <button type="button" className="scr-link" onClick={() => actions.openClaude()}>
-                Add your API key
-              </button>
-            </p>
-          )}
-        </div>
+    <>
+      {viewing !== null && service !== undefined && (
+        <DeckScreen
+          {...viewing}
+          service={service}
+          backLabel="Back to the campaign"
+          onBack={() => setViewing(null)}
+        />
       )}
-    </main>
+      <main className="cmp-screen" hidden={viewing !== null}>
+        <header className="cmp-head">
+          <button type="button" className="scr-btn" onClick={() => actions.backToMenu()}>
+            ← Menu
+          </button>
+          <h1>Story campaigns</h1>
+        </header>
+        {ready ? (
+          <Campaigns
+            deps={live}
+            {...(service === undefined
+              ? {}
+              : {
+                  onViewDeck: (name: string, text: string) =>
+                    void keptArt(precons.list, env?.decks).then((printingArt) =>
+                      setViewing({ name, text, printingArt }),
+                    ),
+                })}
+          />
+        ) : (
+          <div className="cmp-needs">
+            <p>
+              Claude tells the story as your Dungeon Master, and the battles are real games. Your
+              campaigns are saved on your account.
+            </p>
+            {status?.user == null && (
+              <p role="note">
+                {status?.available ? (
+                  <>
+                    Sign in to play a campaign.{' '}
+                    <button
+                      type="button"
+                      className="scr-btn"
+                      onClick={() => actions.openSettings()}
+                    >
+                      Open Settings
+                    </button>
+                  </>
+                ) : (
+                  'Campaigns need an account, and sign-in is not available on this site.'
+                )}
+              </p>
+            )}
+            {key === null && (
+              <p role="note">
+                Campaigns use your own Anthropic API key, and you see what they cost as you play.{' '}
+                <button type="button" className="scr-btn" onClick={() => actions.openClaude()}>
+                  Add your API key
+                </button>
+              </p>
+            )}
+          </div>
+        )}
+      </main>
+    </>
   );
 }
 
 type View = 'list' | 'new' | 'story' | 'journal';
 
-function Campaigns({ deps }: { deps: CampaignDeps }) {
+function Campaigns({
+  deps,
+  onViewDeck,
+}: {
+  deps: CampaignDeps;
+  onViewDeck?: (name: string, text: string) => void;
+}) {
   const actions = useActions();
   const precons = usePrecons();
   const { choices } = useDeckChoices();
@@ -391,7 +449,7 @@ function Campaigns({ deps }: { deps: CampaignDeps }) {
       <CardClientContext.Provider value={deps.client}>
         <div className="cmp-open">
           <div className="cmp-open-head">
-            <button type="button" className="scr-link" disabled={busy} onClick={backToList}>
+            <button type="button" className="scr-btn" disabled={busy} onClick={backToList}>
               ← Your campaigns
             </button>
             <h2>{session.title}</h2>
@@ -455,6 +513,9 @@ function Campaigns({ deps }: { deps: CampaignDeps }) {
                 })
               }
               onJournal={() => void readJournal(session)}
+              {...(onViewDeck === undefined
+                ? {}
+                : { onViewDeck: () => onViewDeck(session.commander, session.deck) })}
               battle={{
                 canPrepare: deps.enemyDecks !== undefined,
                 claudeBoss: true,

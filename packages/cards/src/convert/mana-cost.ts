@@ -10,7 +10,7 @@ export interface ConvertedManaCost {
 /**
  * Converts Scryfall's mana cost string ("{2}{W}{U/B}") into the engine's symbol array. An empty
  * string is "no mana cost" (CR 202.1), which is null, not an empty cost. Symbols the engine does
- * not accept, and hybrid Phyrexian symbols that its cost parser cannot represent yet, are
+ * not accept are
  * reported as problems so the card is marked unsupported instead of failing at cast time.
  */
 export function convertManaCost(manaCost: string): ConvertedManaCost {

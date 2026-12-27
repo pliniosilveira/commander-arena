@@ -3184,6 +3184,8 @@ export type IrRestrictionKind =
   | 'canAttackAsThoughNoDefenderVsLastTurnAttackers'
   // "Each creature you control assigns combat damage equal to its toughness rather than its power" (CR 510.1a, 609.4), and the same until end of turn for a target.
   | 'assignsDamageByToughness'
+  // "~ assigns no combat damage this turn" (Ophidian, CR 510.1a): until end of turn, of `~` itself.
+  | 'assignsNoCombatDamage'
   // "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked" (Ruxa, Patient Professor, CR 510.1b, 510.1c): a static ability of a group.
   | 'mayAssignDamageAsUnblocked'
   // "Each creature you control can block an additional creature each combat" (Brave the Sands, CR 509.1a): a static ability of `~` or a group; "two additional creatures" is two of them.
@@ -4040,7 +4042,7 @@ export type IrStaticEffect =
    * "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant." (Teferi, Temporal Archmage's emblem, CR 606.3): the
    * planeswalkers of the controller of the object, of the planeswalker type `subtype` when the line names one.
    */
-  | { readonly kind: 'instantSpeedLoyalty'; readonly subtype?: string }
+  | { readonly kind: 'instantSpeedLoyalty'; readonly subtype?: string; readonly self?: true }
   /** "You may activate equip abilities any time you could cast an instant." (Leonin Shikari, CR 702.6a, 602.5d). */
   // `yourTurn` (Forge Anew): "During your turn, you may activate ...".
   | { readonly kind: 'instantSpeedEquip'; readonly yourTurn?: true }

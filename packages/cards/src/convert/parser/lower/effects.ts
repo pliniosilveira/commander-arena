@@ -404,6 +404,7 @@ import { REVEAL_COMPARE_LOWERINGS } from './reveal-compare';
 import { REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
 import { REVEAL_LIBRARY_TOP_LOWERINGS } from './reveal-library-top';
 import { REVEAL_PAY_LIFE_LOWERINGS } from './reveal-pay-life';
+import { REVEAL_PUT_FROM_AMONG_LOWERINGS } from './reveal-put-from-among';
 import { REVEAL_TAKE_LOWERINGS } from './reveal-take';
 import { REVEAL_TOP_CARD_LOWERINGS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_LOWERINGS } from './reveal-top-duel';
@@ -3252,7 +3253,19 @@ const EXTRA_TURN: Lowering<IrClause, Effects> = {
     if (who?.kind !== 'noun') return failure(clause);
     const player = playerSelectorOf(who, ctx);
     if (!player.ok) return player;
-    return { ok: true, value: [{ kind: 'extraTurn', player: player.value }], rule: clause.rule };
+    const count = arg(clause, 'count');
+    if (count !== undefined && count.kind !== 'number') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'extraTurn',
+          player: player.value,
+          ...(count === undefined ? {} : { count: count.value }),
+        },
+      ],
+      rule: clause.rule,
+    };
   },
 };
 
@@ -5718,6 +5731,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...SELF_GAINS_KEYWORDS_LOWERINGS,
   ...KEYWORD_COUNTERS_GRAVEYARD_LOWERINGS,
   ...REVEAL_CHOOSE_KEYWORD_CARDS_LOWERINGS,
+  ...REVEAL_PUT_FROM_AMONG_LOWERINGS,
   ...ASSIMILATE_LOWERINGS,
   ...COUNTER_KINDS_LOWERINGS,
   ...COUNTER_KIND_CHOICE_LOWERINGS,

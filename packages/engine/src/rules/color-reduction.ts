@@ -93,8 +93,10 @@ export function offersAnyMana(
 /** The colors a hybrid symbol may be paid with ("W/U": W and U; "2/W" and "C/W": W), or none for any other symbol. */
 function hybridColors(symbol: string): Color[] {
   const parts = symbol.split('/');
-  if (parts.length !== 2 || parts.includes('P')) return [];
-  return parts.filter((p): p is Color => ['W', 'U', 'B', 'R', 'G'].includes(p));
+  // CR 118.7e, 118.7f: a hybrid symbol, a hybrid Phyrexian one ({G/W/P}) included, has both of its colors.
+  const halves = parts.length === 3 && parts[2] === 'P' ? parts.slice(0, 2) : parts;
+  if (halves.length !== 2 || halves.includes('P')) return [];
+  return halves.filter((p): p is Color => ['W', 'U', 'B', 'R', 'G'].includes(p));
 }
 
 /**

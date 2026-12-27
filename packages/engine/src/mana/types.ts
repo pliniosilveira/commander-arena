@@ -165,7 +165,11 @@ export interface ManaCost {
   readonly snow: number;
   /** Hybrid symbols, each a set of alternatives. "2/W" is { generic: 2 } or "W". */
   readonly hybrid: readonly (readonly HybridOption[])[];
-  readonly phyrexian: readonly Color[];
+  /**
+   * One entry for each Phyrexian symbol: the color of a {W/P}, or the two colors of a hybrid one ({W/U/P}), which is paid with either
+   * color or with 2 life (CR 107.4f).
+   */
+  readonly phyrexian: readonly (Color | readonly [Color, Color])[];
 }
 
 export type HybridOption = { readonly color: ManaColor } | { readonly generic: number };

@@ -23,7 +23,7 @@ type ParsedSymbol =
   | { kind: 'colored'; color: ManaColor }
   | { kind: 'snow' }
   | { kind: 'hybrid'; options: readonly HybridOption[] }
-  | { kind: 'phyrexian'; color: Color };
+  | { kind: 'phyrexian'; color: Color | readonly [Color, Color] };
 
 function parseSymbol(symbol: string): ParsedSymbol {
   if (NUMBER.test(symbol)) return { kind: 'generic', n: Number(symbol) };
@@ -43,11 +43,9 @@ function parseSymbol(symbol: string): ParsedSymbol {
     // Monocolored hybrid, CR 107.4e: {2/W} is one W or two generic
     if (a === '2' && isColor(b)) return { kind: 'hybrid', options: [{ generic: 2 }, { color: b }] };
   }
-  if (parts.length === 3 && a !== undefined && b !== undefined && c === 'P') {
-    throw unknownSymbol(
-      symbol,
-      'hybrid Phyrexian symbols (CR 107.4f) are not representable in ManaCost yet',
-    );
+  // Hybrid Phyrexian, CR 107.4f: {G/W/P}
+  if (parts.length === 3 && isColor(a) && isColor(b) && a !== b && c === 'P') {
+    return { kind: 'phyrexian', color: [a, b] };
   }
   throw unknownSymbol(symbol);
 }
@@ -59,7 +57,7 @@ export function parseManaCost(symbols: readonly string[]): ManaCost {
   let snow = 0;
   const colored: Record<ManaColor, number> = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
   const hybrid: (readonly HybridOption[])[] = [];
-  const phyrexian: Color[] = [];
+  const phyrexian: (Color | readonly [Color, Color])[] = [];
   for (const symbol of symbols) {
     const parsed = parseSymbol(symbol);
     switch (parsed.kind) {

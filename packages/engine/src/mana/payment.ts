@@ -246,9 +246,14 @@ function buildProfiles(
     if (group) group.count += 1;
     else hybridGroups.set(key, { options, count: 1 });
   }
-  const phyrexianGroups = new Map<Color, number>();
-  for (const color of cost.phyrexian)
-    phyrexianGroups.set(color, (phyrexianGroups.get(color) ?? 0) + 1);
+  const phyrexianGroups = new Map<string, { colors: readonly Color[]; count: number }>();
+  for (const symbol of cost.phyrexian) {
+    const colors: readonly Color[] = typeof symbol === 'string' ? [symbol] : symbol;
+    const key = colors.join('/');
+    const group = phyrexianGroups.get(key);
+    if (group) group.count += 1;
+    else phyrexianGroups.set(key, { colors, count: 1 });
+  }
 
   let partial: Profile[] = [{ demand: base, life: 0, viaPermission: 0 }];
   for (const { options, count } of hybridGroups.values()) {
@@ -284,14 +289,18 @@ function buildProfiles(
     }
     partial = next;
   }
-  for (const [color, count] of phyrexianGroups) {
+  for (const { colors, count } of phyrexianGroups.values()) {
     const next: Profile[] = [];
     for (const profile of partial) {
-      for (let byLife = 0; byLife <= count; byLife++) {
-        const life = profile.life + 2 * byLife; // CR 107.4f: 2 life per Phyrexian symbol
+      // CR 107.4f: each symbol is one mana of its color (either of two for a hybrid one) or 2 life; the last share is the life.
+      for (const split of compositions(count, colors.length + 1)) {
+        const byLife = split[colors.length] ?? 0;
+        const life = profile.life + 2 * byLife;
         if (life > lifeAvailable) continue;
         const demand = profile.demand.slice();
-        demand[colorDim(color)] = (demand[colorDim(color)] ?? 0) + (count - byLife);
+        colors.forEach((color, i) => {
+          demand[colorDim(color)] = (demand[colorDim(color)] ?? 0) + (split[i] ?? 0);
+        });
         next.push({ demand, life, viaPermission: profile.viaPermission });
       }
     }

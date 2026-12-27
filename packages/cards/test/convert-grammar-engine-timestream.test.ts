@@ -80,8 +80,8 @@ describe('Timestream Navigator', () => {
 
   test.each([
     [
-      'two extra turns',
-      "{2}{U}{U}, {T}, Put ~ on the bottom of its owner's library: Take two extra turns after this one.",
+      'four extra turns',
+      "{2}{U}{U}, {T}, Put ~ on the bottom of its owner's library: Take four extra turns after this one.",
     ],
     [
       'the top of the library',

@@ -94,6 +94,8 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put it into your hand",
     // Lurking Predators (CR 608.2d, 401.4): the card that is not of the kind may go to the bottom.
     "reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, you may put that card on the bottom of your library",
+    // Ajani, Sleeper Agent (CR 608.2d): the card that is not of the kind may go to the bottom.
+    "reveal the top card of your library. If it's a creature or planeswalker card, put it into your hand. Otherwise, you may put it on the bottom of your library",
     // Kellan, Daring Traveler (CR 608.2d, 202.3): a small creature card goes into the hand; another card may go into the graveyard.
     "reveal the top card of your library. If it's a creature card with mana value 3 or less, put it into your hand. Otherwise, you may put it into your graveyard",
     'reveal the top card of your library. If a land card is revealed this way, put it onto the battlefield tapped',
@@ -171,7 +173,8 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     // "... put it onto the battlefield. Otherwise, put that card into your hand." (CR 608.2c): the card that is not of the kind goes into the hand. Only after a card put onto the battlefield.
     const onBattlefield = then.value === 'battlefield' || then.value === 'battlefieldTapped';
     const otherwise = onBattlefield ? pattern(OTHERWISE_INTO_HAND)(ctx, then.pos) : null;
-    const mayBottom = onBattlefield ? pattern(OTHERWISE_MAY_BOTTOM)(ctx, then.pos) : null;
+    // Ajani, Sleeper Agent: the same after a card put into the hand.
+    const mayBottom = then.value === 'draw' ? null : pattern(OTHERWISE_MAY_BOTTOM)(ctx, then.pos);
     // "... put it into your hand. Otherwise, you may put it into your graveyard." (Kellan, Daring Traveler): after a card put somewhere, not after a draw (that card stays on top).
     const mayGraveyard =
       then.value === 'draw' ? null : pattern(OTHERWISE_MAY_GRAVEYARD)(ctx, then.pos);

@@ -1834,6 +1834,12 @@ const SACRIFICE_CHOSEN_PILE = /^each opponent sacrifices the creatures in their 
  */
 const PUT_UP_TO_TOTAL_SACRIFICED =
   /^put up to \w+ noncreature artifact cards with total mana value less than or equal to the sacrificed artifact['’]s mana value from among them onto the battlefield and the rest on the bottom of your library in a random order\.$/i;
+/**
+ * "Reveal the top seven cards of your library. Put all enchantment cards from among them into your hand and the rest on the bottom of your library in a random order." (Marina Vendrell,
+ * Muxus, Torsten, CR 701.20a): the second sentence says what is done with the cards the first reveals, so the two are one instruction (`effect.reveal-put-from-among-bottom`).
+ */
+const PUT_ALL_OR_ANY_FROM_AMONG_BOTTOM =
+  /^put (?:all|any number of) [^.]* cards(?: with mana value \d+ or less)? from among them (?:into your hand|onto the battlefield) and the rest on the bottom of your library in a random order\.$/i;
 const PUT_ALL_FROM_AMONG =
   /^put all [^.]* cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order\.$/i;
 /**
@@ -3831,6 +3837,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, SEPARATES_INTO_PILES) && said(b, PUT_ALL_FROM_CHOSEN_PILE)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_FROM_AMONG)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_UP_TO_TOTAL_SACRIFICED)) ||
+        (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_OR_ANY_FROM_AMONG_BOTTOM)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ANY_NUMBER_HAND_REST_GRAVEYARD)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_UP_TO_HAND_REST_REVEALED_GRAVEYARD)) ||

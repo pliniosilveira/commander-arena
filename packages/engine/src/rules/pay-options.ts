@@ -100,14 +100,19 @@ export function slotsOf(symbols: readonly string[]): Slots {
   for (const symbol of symbols) {
     const two = /^([WUBRG])\/([WUBRG])$/.exec(symbol);
     const half = /^(?:2|C)\/([WUBRG])$/.exec(symbol);
-    const phyrexian = /^([WUBRG])\/P$/.exec(symbol);
+    const phyrexian = /^([WUBRG])(?:\/([WUBRG]))?\/P$/.exec(symbol);
     if (/^[0-9]+$/.test(symbol)) generic += Number(symbol);
     else if (symbol.length === 1 && COLOR_LETTERS.includes(symbol)) {
       colored.push({ symbol, colors: [symbol as Color] });
     } else if (two !== null) colored.push({ symbol, colors: [two[1] as Color, two[2] as Color] });
     else if (half !== null) colored.push({ symbol, colors: [half[1] as Color] });
-    else if (phyrexian !== null) colored.push({ symbol, colors: [phyrexian[1] as Color] });
-    else fixed.push(symbol);
+    else if (phyrexian !== null) {
+      // CR 107.4f: a hybrid Phyrexian symbol takes either of its two colors.
+      colored.push({
+        symbol,
+        colors: phyrexian.slice(1).filter((c) => c !== undefined) as Color[],
+      });
+    } else fixed.push(symbol);
   }
   return { generic, colored, fixed };
 }

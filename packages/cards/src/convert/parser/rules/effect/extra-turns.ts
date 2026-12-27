@@ -9,17 +9,22 @@ import { impliedYou } from './player';
 
 /**
  * `effect.take-extra-turn`: "Take an extra turn after this one." (CR 500.7: the turn is added directly after the current one). The engine's `extraTurn` for the controller.
- * Not read: a number of turns ("take two extra turns after this one"), a turn after another turn ("after your next turn"), a rider ("skip the untap step of that turn").
+ * "Take two extra turns after this one." (Teferi, Master of Time) says how many. Not read: a turn after another turn ("after your next turn"), a rider ("skip the untap step of that turn").
  */
 export const EFFECT_TAKE_EXTRA_TURN = defineRule<Clauses>({
   id: 'effect.take-extra-turn',
   family: 'effect',
   leading: ['take'],
   cites: ['CR 500.7 (Turn Structure)'],
-  examples: ['take an extra turn after this one', 'Take an extra turn after this one'],
+  examples: [
+    'take an extra turn after this one',
+    'Take an extra turn after this one',
+    'take two extra turns after this one',
+  ],
   rejects: [
     'take an extra turn',
-    'take two extra turns after this one',
+    'take two extra turn after this one',
+    'take an extra turns after this one',
     'take an extra turn after this one and draw a card',
     'take an extra turn after your next turn',
     'takes an extra turn after this one',
@@ -28,13 +33,33 @@ export const EFFECT_TAKE_EXTRA_TURN = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     const id = 'effect.take-extra-turn';
-    const r = spanned(pattern(/take an extra turn after this one(?![\p{L}\p{N}])/iu))(ctx, pos);
+    const r = spanned(
+      pattern(/take (?:an extra turn|(two|three) extra turns) after this one(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
     if (!r.ok) return r;
     // The sentence ends here: a rider about the turn is another effect the engine does not have.
     if (!/^(?:\.?\s*$|\.(?!\s*skip)|\s*$)/iu.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
     return {
       ok: true,
-      value: [makeClause(id, 'extraTurn', { player: impliedYou(id, pos) }, r.value.span)],
+      value: [
+        makeClause(
+          id,
+          'extraTurn',
+          {
+            player: impliedYou(id, pos),
+            ...(r.value.value[1] === undefined
+              ? {}
+              : {
+                  count: {
+                    kind: 'number' as const,
+                    value: r.value.value[1].toLowerCase() === 'two' ? 2 : 3,
+                    span: r.value.span,
+                  },
+                }),
+          },
+          r.value.span,
+        ),
+      ],
       pos: r.pos,
     };
   },

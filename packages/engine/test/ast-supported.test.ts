@@ -576,6 +576,7 @@ describe('supported feature gate', () => {
         'transforms',
         'turnedFaceUp',
         'playsCard',
+        'proliferates',
         'unblockedAttackBatch',
         'upkeep',
         'votingFinished',

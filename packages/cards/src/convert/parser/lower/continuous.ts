@@ -258,7 +258,9 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
       restriction !== 'mustBlock' &&
       // CR 609.4, 702.3b, 510.1a: "can attack this turn as though it didn't have defender", "assigns combat damage equal to its toughness rather than its power".
       restriction !== 'canAttackAsThoughNoDefender' &&
-      restriction !== 'assignsDamageByToughness'
+      restriction !== 'assignsDamageByToughness' &&
+      // CR 510.1a: "~ assigns no combat damage this turn" (Ophidian).
+      restriction !== 'assignsNoCombatDamage'
     ) {
       return failure(clause);
     }
@@ -358,7 +360,11 @@ export const LOSE_ALL_ABILITIES: Lowering<IrClause, Effects> = {
     const nextTurn = endsWithYourNextTurn(clause);
     // "For as long as ~ remains tapped, another target permanent loses all abilities" (Immovable Rod, CR 611.2b).
     const whileTapped = clause.duration?.scope === 'whileSelfTapped';
-    if (!endsWithTurn(clause) && !whileRemains && !nextTurn && !whileTapped) return failure(clause);
+    // Oko (CR 611.2a): the rule said there is no duration on purpose (`lasting`).
+    const lasting = clause.duration === undefined && arg(clause, 'lasting')?.kind === 'flag';
+    if (!lasting && !endsWithTurn(clause) && !whileRemains && !nextTurn && !whileTapped) {
+      return failure(clause);
+    }
     if (whileTapped) {
       const blocked = missingFeatures(['duration:forAsLongAsThisRemainsTapped']);
       if (blocked.length > 0)
@@ -377,13 +383,15 @@ export const LOSE_ALL_ABILITIES: Lowering<IrClause, Effects> = {
       (objects) => ({
         kind: 'loseAllAbilities',
         objects,
-        duration: whileRemains
-          ? ('forAsLongAsThisRemains' as const)
-          : whileTapped
-            ? ('forAsLongAsThisRemainsTapped' as const)
-            : nextTurn
-              ? ('untilYourNextTurn' as const)
-              : END,
+        duration: lasting
+          ? ('permanent' as const)
+          : whileRemains
+            ? ('forAsLongAsThisRemains' as const)
+            : whileTapped
+              ? ('forAsLongAsThisRemainsTapped' as const)
+              : nextTurn
+                ? ('untilYourNextTurn' as const)
+                : END,
       }),
       'objects',
       TRIGGER_SUBJECT,
@@ -817,7 +825,7 @@ function becoming(
       kind: 'setColors',
       objects,
       colors,
-      duration: END,
+      duration: duration === 'permanent' ? duration : END,
       ...(additiveColors ? { additive: true as const } : {}),
     });
   }

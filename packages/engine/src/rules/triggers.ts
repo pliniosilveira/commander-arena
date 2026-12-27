@@ -1010,6 +1010,11 @@ function occurrences(
       return event.kind === 'crimeCommitted'
         ? [{ subject: event.object, seat: event.seat, player: event.seat }]
         : [];
+    case 'proliferates':
+      // CR 701.34a: the player who proliferated; there is no subject.
+      return event.kind === 'proliferated'
+        ? [{ subject: null, seat: event.seat, player: event.seat }]
+        : [];
     case 'givesGift':
       // CR 702.174c: the spell or gift ability that gave the gift is the subject, the player who gave it the player.
       return event.kind === 'giftGiven'
@@ -1837,6 +1842,10 @@ function matches(
           );
         })
       );
+    case 'proliferates':
+      if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
+      if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      return true;
     case 'givesGift':
       // CR 702.174c: the player who gave the gift, relative to the controller of this ability.
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
@@ -2596,6 +2605,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'turnedFaceUp': // CR 701.40b, 708.8
     case 'countered': // CR 701.6a: "counters a spell"
     case 'ringTempted':
+    case 'proliferated': // CR 701.34a
     case 'dungeonCompleted': // CR 309.7, 701.49c
     case 'classLevelReached':
     case 'votesRevealed': // CR 701.38a: "whenever players finish voting"
