@@ -2619,6 +2619,37 @@ export function withColorPrefix(phrase: Parser<IrFilter>): Parser<IrFilter> {
 }
 
 /**
+ * "each permanent with mana value X or less that's one or more colors" (Ugin, the Spirit Dragon; CR 105.2, 105.2c): a permanent with at least one color, the engine's `colorCount`.
+ * The clause alone: "that's green or blue" is `withColorList`'s. Not read after a color the phrase already names.
+ */
+export function withColoredClause(phrase: Parser<IrFilter>): Parser<IrFilter> {
+  return (ctx, pos) => {
+    const base = phrase(ctx, pos);
+    if (!base.ok) return base;
+    const clause = quiet(pattern(ONE_OR_MORE_COLORS))(ctx, base.pos);
+    const filter = base.value;
+    if (
+      !clause.ok ||
+      (filter.colors?.length ?? 0) > 0 ||
+      filter.colorless === true ||
+      filter.colorCount !== undefined ||
+      (filter.notColors?.length ?? 0) > 0
+    ) {
+      return base;
+    }
+    return {
+      ok: true,
+      value: {
+        ...filter,
+        colorCount: { cmp: 'atLeast', value: 1 },
+        raw: ctx.text.slice(pos, clause.pos),
+      },
+      pos: clause.pos,
+    };
+  };
+}
+
+/**
  * " that's green or blue", " that's white, blue, or black" (stage P48, D-205, CR 105.1, 105.2): the object has at least one of the colors named, which is
  * not what the engine's `colors` says (every one of them). The filter becomes a choice (`anyOf`) of the object with one of the colors: a choice of types
  * ("creature or planeswalker that's green or blue") gets one member for each type and color, a filter of one kind gets one member for each color. A filter that

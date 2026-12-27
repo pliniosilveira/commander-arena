@@ -3028,6 +3028,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisDiscardedThisTurn',
     // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn".
     'thisDealtDamageThisTurn',
+    'yourNoncombatDamageThisTurn',
     // Wave of Rats: "if it dealt combat damage to a player this turn".
     'thisDealtCombatDamageToPlayerThisTurn',
     // Kytheon: "if ~ and at least two other creatures attacked this combat".
@@ -3889,6 +3890,7 @@ export const RESTRICTIONS: readonly Restriction[] = [
   // CR 510.1b, 510.1c: "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked."
   'mayAssignDamageAsUnblocked',
   'cantBeBlockedByMoreThanOne',
+  'cantBeAttacked',
   // CR 509.1a (Brave the Sands): "Each creature you control can block an additional creature each combat."
   'canBlockAdditionalCreature',
   // CR 509.1a: "can block any number of creatures."
@@ -5555,6 +5557,7 @@ export const CONDITION_KINDS = [
   'thisDiscardedThisTurn',
   /** "If ~ has dealt 3 or more damage this turn" (Chandra, Fire of Kaladesh, CR 120.3): the engine's `thisDealtDamageThisTurn`. */
   'thisDealtDamageThisTurn',
+  'yourNoncombatDamageThisTurn',
   /** "If it dealt combat damage to a player this turn" (Wave of Rats, CR 510.2, 603.10a): the engine's `thisDealtCombatDamageToPlayerThisTurn`. */
   'thisDealtCombatDamageToPlayerThisTurn',
   /** "If ~ and at least two other creatures attacked this combat" (Kytheon, CR 508.1, 603.4): the engine's `thisAndOthersAttackedThisCombat`. */

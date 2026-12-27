@@ -1514,6 +1514,12 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thisAndOthersAttackedThisCombat'; readonly others: number }
     // Chandra, Fire of Kaladesh (CR 120.3): "~ has dealt 3 or more damage this turn"
     | { readonly kind: 'thisDealtDamageThisTurn'; readonly atLeast: number }
+    // Temple of Power (CR 120.2b): "red sources you controlled dealt 4 or more noncombat damage this turn".
+    | {
+        readonly kind: 'yourNoncombatDamageThisTurn';
+        readonly color: 'W' | 'U' | 'B' | 'R' | 'G';
+        readonly atLeast: number;
+      }
     // Wave of Rats (CR 510.2, 603.10a): "it dealt combat damage to a player this turn": the permanent the ability belongs to
     | { readonly kind: 'thisDealtCombatDamageToPlayerThisTurn'; readonly itWritten?: true }
     // Agent Frank Horrigan (CR 508.1): "it attacked this turn", the permanent itself was declared as an attacker this turn
@@ -2489,6 +2495,7 @@ export interface IrChoiceArg extends IrNode {
     | 'eachPlayerOption'
     | 'cardType'
     | 'planeswalkerType'
+    | 'basicLandType'
     // "choose a creature card name and a creature type" as an Equipment becomes attached (Psychic Paper).
     | 'cardNameAndType'
     | 'lifePaid'
@@ -3134,6 +3141,8 @@ export type IrRestrictionKind =
   | 'cantBeCopied'
   // "can't be blocked by more than one creature" (stage P29, D-133, CR 509.1b)
   | 'cantBeBlockedByMoreThanOne'
+  // "~ can't be attacked" (The Aetherspark): only of `~` itself.
+  | 'cantBeAttacked'
   // "~ can't be blocked except by three or more creatures" (Hosts of Mordor deck, CR 509.1b): like menace, with three blockers.
   | 'cantBeBlockedExceptByThreeOrMore'
   // "~ can't be blocked except by six or more creatures" (Hexmark Destroyer, CR 509.1b).
@@ -3309,7 +3318,7 @@ export type IrStaticEffect =
       readonly subtypes: readonly string[];
     }
   /** "~ is the chosen type in addition to its other types." (stage P15, D-100, CR 205.1b, 613.1d). */
-  | { readonly kind: 'chosenType' }
+  | { readonly kind: 'chosenType'; readonly ofLandType?: true }
   /**
    * "~ costs {1} less to cast for each creature on the battlefield", "Artifact spells you cast cost
    * {1} less to cast" (stage P13, CR 118.7, 601.2f): `amount` generic mana less. The statement's
@@ -3594,7 +3603,7 @@ export type IrStaticEffect =
   /** "must be blocked by a Dalek if able" (Ace's Baseball Bat, CR 509.1c): a creature of the kind must block the subject when one can. */
   | { readonly kind: 'mustBeBlockedBy'; readonly blockers: IrFilter }
   /** "have base power and toughness 5/3" (stage P31, CR 613.4b): the subject's power and toughness are set in layer 7b. */
-  | { readonly kind: 'basePt'; readonly power: number; readonly toughness: number }
+  | { readonly kind: 'basePt'; readonly power: number | null; readonly toughness: number }
   /**
    * "are Juggernauts in addition to their other creature types" (stage P31, CR 205.1b, 613.1d): creature types added in layer 4. `types`
    * (Galadriel deck, group 2, D-541, "Nontoken creatures you control are Forest lands in addition to their other types"): card types added with them.
@@ -3702,6 +3711,8 @@ export type IrStaticEffect =
       readonly onBattlefield?: true;
       /** Marvin: "... that don't have the same name as ~" (CR 201.2). */
       readonly differentName?: true;
+      /** Drana and Linvala: "You may spend mana as though it were mana of any color to activate those abilities" (CR 609.4b). */
+      readonly spendAnyColor?: true;
     }
   /**
    * "As long as a creature card with flying is in a graveyard, ~ has flying. The same is true for fear, ..." (Cairn Wanderer) and "If a creature card with flying was exiled with ~'s delve

@@ -388,6 +388,7 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
     'UnblOwn',
     "Can't be blocked unless it's attacking its owner or a permanent its owner controls",
   ],
+  cantBeAttacked: ['No Atk', "Can't be attacked"],
   cantBeBlockedByMoreThanOne: ['Blk≤1', "Can't be blocked by more than one creature"],
   attacksEachCombat: ['Atk!', 'Attacks each combat'],
   attacksOpponentWithMostLife: ['Atk!', 'Attacks the opponent with the most life'],

@@ -2349,6 +2349,9 @@ function matches(
       if (trigger.firstInDrawStep === true && occ.firstInDrawStep !== true) return false;
       return trigger.nth === undefined || occ.nth === trigger.nth;
     case 'dealsCombatDamage': {
+      if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller) {
+        return false;
+      }
       if (!matchesWhat(state, trigger.what, subject, candidate)) return false;
       const to = occ.damaged;
       if (to === undefined) return false;

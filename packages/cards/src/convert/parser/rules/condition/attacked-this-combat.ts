@@ -3,7 +3,7 @@
  * permanent itself and a number of other creatures were declared as attackers in the combat that is happening. The engine's `thisAndOthersAttackedThisCombat`, read as the event happens
  * and again as the ability resolves (an intervening "if"). Not read: "this turn" (any combat of the turn), another subject than ~, "or fewer", a variable or a zero count, a kind of creature.
  */
-import { pattern, satisfy, sequence } from '../../combinators';
+import { fail, pattern, satisfy, sequence } from '../../combinators';
 import type { IrCondition } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { BOUNDARY } from '../noun/phrases';
@@ -192,7 +192,61 @@ export const CONDITION_SELF_DEALT_COMBAT_DAMAGE_TO_PLAYER_THIS_TURN = defineRule
   },
 });
 
+const COLOR_LETTERS: Readonly<Record<string, 'W' | 'U' | 'B' | 'R' | 'G'>> = {
+  white: 'W',
+  blue: 'U',
+  black: 'B',
+  red: 'R',
+  green: 'G',
+};
+
+/**
+ * `condition.your-noncombat-damage-this-turn`: "red sources you controlled dealt 4 or more noncombat damage this turn" (Temple of Power; CR 120.2b, 120.3): the engine's
+ * `yourNoncombatDamageThisTurn`. Not read: another player's sources, combat damage, a source of no color, "or less", a zero or variable count.
+ */
+export const CONDITION_YOUR_NONCOMBAT_DAMAGE_THIS_TURN = defineRule<IrCondition>({
+  id: 'condition.your-noncombat-damage-this-turn',
+  family: 'condition',
+  leading: ['white', 'blue', 'black', 'red', 'green'],
+  cites: ['CR 120.2b (Damage)', 'CR 120.3 (Damage)'],
+  examples: [
+    'red sources you controlled dealt 4 or more noncombat damage this turn',
+    'black sources you controlled dealt 2 or more noncombat damage this turn',
+  ],
+  rejects: [
+    'red sources you control dealt 4 or more noncombat damage this turn',
+    'red sources you controlled dealt 4 or more damage this turn',
+    'red sources you controlled dealt 0 or more noncombat damage this turn',
+    'red sources you controlled dealt 4 noncombat damage this turn',
+    'sources you controlled dealt 4 or more noncombat damage this turn',
+    'red sources an opponent controlled dealt 4 or more noncombat damage this turn',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'condition.your-noncombat-damage-this-turn';
+    const r = sequence(
+      pattern(/(white|blue|black|red|green) sources you controlled dealt /iu),
+      spanned(satisfy(quantity, (n) => n >= 1)),
+      pattern(new RegExp(` or more noncombat damage this turn${BOUNDARY}`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [color, count] = r.value;
+    const letter = COLOR_LETTERS[(color[1] ?? '').toLowerCase()];
+    if (letter === undefined) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'yourNoncombatDamageThisTurn', color: letter, atLeast: count.value },
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ATTACKED_THIS_COMBAT_CONDITION_RULES = [
+  CONDITION_YOUR_NONCOMBAT_DAMAGE_THIS_TURN,
   CONDITION_SELF_ATTACKED_THIS_TURN,
   CONDITION_SELF_AND_OTHERS_ATTACKED_THIS_COMBAT,
   CONDITION_SELF_HAS_DEALT_DAMAGE_THIS_TURN,

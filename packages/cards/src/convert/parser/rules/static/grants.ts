@@ -151,6 +151,12 @@ const BASE_PT: Parser<Effects> = map(
   (m): Effects => [{ kind: 'basePt', power: Number(m[1]), toughness: Number(m[2]) }],
 );
 
+/** "base toughness 1" (CR 613.4b): the base toughness alone; the base power stays. */
+const BASE_TOUGHNESS: Parser<Effects> = map(
+  pattern(/base toughness (\d+)(?![\p{L}\p{N}/])/iu),
+  (m): Effects => [{ kind: 'basePt', power: null, toughness: Number(m[1]) }],
+);
+
 /**
  * "base power and toughness 5/5 and vigilance", "base power and toughness 10/10, vigilance, and trample" (Timber Paladin, CR 613.4b, 613.1f): the numbers and then the keywords
  * the same statement gives, the list's own "A and B" or "A, B, and C" shape with the numbers as its first member. Fails when no keyword follows, so the plain `BASE_PT` reads it.
@@ -325,6 +331,7 @@ export const HAS_WHAT: Parser<Effects> = choice(
   QUOTED,
   BASE_PT_AND_KEYWORDS,
   BASE_PT,
+  BASE_TOUGHNESS,
   PROTECTION,
   KEYWORD_LIST,
 );
@@ -820,6 +827,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
   ],
   examples: [
     'Creatures you control get +1/+1.',
+    // Maha (CR 613.4b): the base toughness alone.
+    'Creatures your opponents control have base toughness 1.',
     'Other creatures you control get +1/+1.',
     'Creatures you control have vigilance.',
     // Archetype of Imagination (CR 613.1f, 613.7): lose a keyword and can't have or gain it.

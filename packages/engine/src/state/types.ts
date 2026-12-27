@@ -579,6 +579,8 @@ export interface ChosenValues {
   readonly cardType?: CardType;
   /** A planeswalker type of CR 205.3j, spelled as `PLANESWALKER_TYPES` lists it: "choose a planeswalker type" (Deification). */
   readonly planeswalkerType?: Subtype;
+  /** A basic land type of CR 305.6 "As this enters, choose a basic land type" chose. */
+  readonly basicLandType?: Subtype;
   /** The player "As this enters, choose a player" chose (CR 614.12a, 607.2d), a seat of the game. */
   readonly player?: SeatId;
   /** The two players "As this enters, choose two players" chose (Bitter Feud, CR 614.12a, 607.2d), two different seats, the lower first. */
@@ -5087,6 +5089,11 @@ export interface TurnLog {
    * damage event, for "if ~ has dealt 3 or more damage this turn" (`thisDealtDamageThisTurn`). Absent until some source dealt damage, so the state of a game without any hashes as before.
    */
   readonly damageBySource?: Readonly<Record<ObjectId, number>>;
+  /**
+   * The noncombat damage dealt this turn (CR 120.2b, after prevention) by the sources a player controlled as they dealt it, by their colors then: keyed `seat:color`
+   * ("red sources you controlled dealt 4 or more noncombat damage this turn"). Absent until some colored source dealt noncombat damage.
+   */
+  readonly noncombatDamage?: Readonly<Record<string, number>>;
   /**
    * The damage each source has dealt each permanent or player this turn (CR 120.3, after prevention, combat or not), added up over every damage event, keyed by the source's id as it
    * dealt the damage, `>`, then `p` and the seat for a player or the permanent's id as it was dealt the damage (CR 400.7), for "the greatest amount of damage dealt by a source to a

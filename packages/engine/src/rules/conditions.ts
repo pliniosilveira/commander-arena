@@ -1151,6 +1151,12 @@ export function evaluateCondition(
         ctx.source !== null &&
         (state.turnLog.damageBySource?.[ctx.source] ?? 0) >= condition.atLeast
       );
+    case 'yourNoncombatDamageThisTurn':
+      // CR 120.2b, 608.2h (Temple of Power): from the turn log, by the seat that controlled the source and its color then.
+      return (
+        (state.turnLog.noncombatDamage?.[`${ctx.controller}:${condition.color}`] ?? 0) >=
+        condition.atLeast
+      );
     case 'thisDealtCombatDamageToPlayerThisTurn':
       // CR 510.2, 603.4, 603.10a (Wave of Rats): the source dealt combat damage to a player this turn, by the id it had as it dealt it; a "dies" ability's source is that id (last-known information).
       return (

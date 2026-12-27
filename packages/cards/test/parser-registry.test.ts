@@ -534,6 +534,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.self-has-dealt-damage-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
+  // Temple of Power (CR 120.2b): the noncombat damage of your red sources, as an activation restriction.
+  'condition.your-noncombat-damage-this-turn': permanent(
+    (e) => `{T}: Draw a card. Activate only if ${e}.`,
+  ),
   // Wave of Rats (CR 510.2, 603.10a): "it" is the creature of its own dies ability.
   'condition.self-dealt-combat-damage-to-player-this-turn': permanent(
     (e) => `When ~ dies, if ${e}, you gain 1 life.`,
@@ -1679,6 +1683,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Saving Grace (CR 614.9): the effect of an Aura's enters trigger.
   'effect.redirect-damage-to-enchanted': permanent((e) => `When ~ enters, ${e}.`),
   'replacement.damage-bonus-noncombat': asIs,
+  'replacement.damage-bonus-raise-to-power': asIs,
   'replacement.damage-bonus-another': asIs,
   'replacement.damage-bonus-power': asIs,
   'replacement.damage-double': asIs,
@@ -2065,6 +2070,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spend-mana-as-any-color': asIs,
   'static.first-equip-free': asIs,
   'static.self-differently-named-creature-abilities': asIs,
+  'static.self-opponents-creature-abilities': asIs,
   'static.opponents-cant-cast-spells': asIs,
   'static.opponents-parity-cant-block': asIs,
   'static.players-cant-cast-more-than-one-noncreature-spell': asIs,
@@ -2560,6 +2566,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
   'static.is-all-colors': asIs,
+  'static.each-is-all-colors': asIs,
+  'static.nonbasic-lands-are': asIs,
   'static.chosen-commander-color': asIs,
   'static.pt-for-each-of-its-colors': asIs,
   'static.notes-exiled-mana-value': asIs,
@@ -3761,6 +3769,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.change-text-creature-type': spell((e) => `Gain control of target creature. ${cap(e)}.`),
   // Avengers Assemble deck, group "triggers" (issue 82): attack, tap and combat triggers.
   'trigger.becomes-tapped-during-your-turn': whenever,
+  'trigger.combat-damage-during-your-turn': whenever,
   'trigger.attack-with-your-commander': whenever,
   'trigger.attack-with-exactly': whenever,
   'condition.first-time-became-tapped': permanent(

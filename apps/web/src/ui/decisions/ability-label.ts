@@ -793,6 +793,7 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
     "can't be blocked unless all creatures defending player controls block it",
   cantBeBlockedUnlessAttackingOwner:
     "can't be blocked unless it's attacking its owner or a permanent its owner controls",
+  cantBeAttacked: "can't be attacked",
   cantBeBlockedByMoreThanOne: "can't be blocked by more than one creature",
   attacksEachCombat: 'attacks if able',
   attacksOpponentWithMostLife: 'attacks the opponent with the most life if able',

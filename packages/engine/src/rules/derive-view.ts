@@ -91,12 +91,15 @@ function withStaticTypes(
       return [own, ...effects];
     }
   }
-  const type = obj.chosen?.creatureType;
-  if (type === undefined || obj.zone !== 'battlefield') return effects;
-  const adds = printed.some(
-    (a) => a.kind === 'static' && a.static.kind === 'setTypes' && a.static.chosenType === true,
+  if (obj.zone !== 'battlefield') return effects;
+  // "~ is the chosen type" (D-100), a creature type or, for a land (`ofLandType`), a basic land type.
+  const adds = printed.flatMap((a) =>
+    a.kind === 'static' && a.static.kind === 'setTypes' && a.static.chosenType === true
+      ? [a.static.ofLandType === true ? obj.chosen?.basicLandType : obj.chosen?.creatureType]
+      : [],
   );
-  if (!adds) return effects;
+  const type = adds[0];
+  if (type === undefined) return effects;
   const own: ContinuousEffect = {
     id: `static:${obj.id}:chosenType`,
     timestamp: obj.timestamp,

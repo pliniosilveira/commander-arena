@@ -24,6 +24,7 @@ import { chooseBouncedColor, chooseDiscardColor } from './casual-draconic';
 import { chooseNamedOption } from './casual-dragons';
 import { chooseDungeon, chooseDungeonRoom } from './casual-dungeon';
 import { chooseRiot, chooseUnleash } from './casual-keywords';
+import { chooseBasicLandType } from './casual-land-type';
 import { chooseLifePaid } from './casual-life-paid';
 import { choosePile } from './casual-piles';
 import { chooseProtectionCardType, chooseProtectionColor } from './casual-protection';
@@ -278,6 +279,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'cardType') return chooseCardType(view, d);
   // CR 110.4, 608.2d: "Choose a permanent type" as a spell resolves, the type its own graveyard holds most of (casual-resolving-type.ts).
   if (d.purpose === 'resolvingCardType') return chooseResolvingCardType(view, d);
+  // CR 614.12a, 305.6: "choose a basic land type", the mana its own cards ask for (casual-land-type.ts).
+  if (d.purpose === 'basicLandType') return chooseBasicLandType(view, d);
   // CR 614.12a, 205.3j: "choose a planeswalker type", the type of the planeswalkers it controls (casual-walker-type.ts).
   if (d.purpose === 'planeswalkerType') return chooseWalkerType(view, d);
   // CR 614.12a, 607.2d: "choose a player" and "choose a nonland card name" as it enters (casual-chosen-subject.ts).

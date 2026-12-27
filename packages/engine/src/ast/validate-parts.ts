@@ -6252,6 +6252,13 @@ export function checkCost(
       if (cost.onlyChosenColor !== undefined && cost.onlyChosenColor !== true) {
         issue(out, `${path}.onlyChosenColor`, 'onlyChosenColor must be true when present');
       }
+      if (cost.asAnyColor !== undefined) {
+        issue(
+          out,
+          `${path}.asAnyColor`,
+          'asAnyColor is given by a static ability to the abilities it grants, a card does not write it',
+        );
+      }
       if (cost.blueAsAnyColor !== undefined) {
         issue(
           out,
@@ -7962,6 +7969,15 @@ export function checkCondition(
       break;
     case 'thisDealtDamageThisTurn':
       // CR 120.3 (Chandra, Fire of Kaladesh): the damage the permanent the ability belongs to has dealt this turn.
+      if (!isCount(c.atLeast) || c.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
+      }
+      break;
+    case 'yourNoncombatDamageThisTurn':
+      // CR 120.3 (Temple of Power): the turn's noncombat damage of your sources of one color.
+      if (!['W', 'U', 'B', 'R', 'G'].includes(c.color)) {
+        issue(out, `${path}.color`, 'color is one of the five');
+      }
       if (!isCount(c.atLeast) || c.atLeast < 1) {
         issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
       }

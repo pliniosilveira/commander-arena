@@ -3,8 +3,8 @@
  * control to it." The three sentences are three instructions: a group becomes artifact creatures, one permanent is chosen as the instruction is carried out (not a target), and
  * Equipment is attached to it.
  */
-import { fail, literal, pattern, sequence } from '../../combinators';
-import type { IrDuration, IrNoun, IrTypeList } from '../../ir/types';
+import { fail, literal, optional, pattern, sequence } from '../../combinators';
+import type { IrBasePt, IrDuration, IrNoun, IrTypeList } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, makeClause, single } from './operands';
@@ -16,7 +16,7 @@ const BECOME_ID = 'effect.group-become-artifact-creatures';
  * `effect.group-become-artifact-creatures`: "Vehicles you control become artifact creatures until end of turn" (CR 205.1b: they keep every card type and subtype they had and are also
  * creatures; CR 613.1d: layer 4; CR 611.2a, 611.2c: the permanents are those the group names as the effect resolves, so a permanent that arrives later is not affected). A group
  * of permanents named by a plural phrase ("Vehicles you control"), the plural verb and a duration. The engine's additive `setTypes` of an `each` selector. Not read: a singular subject
- * (`effect.becomes`), numbers (`effect.each-becomes`), a creature type, a color, "in addition to", no duration, the singular verb, "become" with no plural noun.
+ * (`effect.becomes`), numbers before "artifact" (`effect.each-becomes`), a creature type, a color, "in addition to", no duration, the singular verb, "become" with no plural noun.
  */
 export const EFFECT_GROUP_BECOME_ARTIFACT_CREATURES = defineRule<Clauses>({
   id: BECOME_ID,
@@ -31,6 +31,7 @@ export const EFFECT_GROUP_BECOME_ARTIFACT_CREATURES = defineRule<Clauses>({
   examples: [
     'Vehicles you control become artifact creatures until end of turn',
     'artifacts you control become artifact creatures until end of turn',
+    'Artifacts you control become artifact creatures with base power and toughness 5/5 until end of turn',
   ],
   rejects: [
     'Vehicles you control become artifact creatures',
@@ -47,11 +48,16 @@ export const EFFECT_GROUP_BECOME_ARTIFACT_CREATURES = defineRule<Clauses>({
     const r = sequence(
       family<IrNoun>('noun', { only: ['noun.plain-permanents'] }),
       spanned(pattern(new RegExp(` become artifact creatures${BOUNDARY}`, 'iu'))),
+      // Tezzeret the Seeker (CR 613.4b): "with base power and toughness 5/5".
+      optional(
+        spanned(pattern(/ with base power and toughness (\d+)\/(\d+)(?![\p{L}\p{N}/])/u)),
+        null,
+      ),
       literal(' '),
       family<IrDuration>('duration'),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [subject, verb, , duration] = r.value;
+    const [subject, verb, pt, , duration] = r.value;
     if (!subject.plural) return fail(ctx, pos);
     const types: IrTypeList = {
       kind: 'typeList',
@@ -61,7 +67,22 @@ export const EFFECT_GROUP_BECOME_ARTIFACT_CREATURES = defineRule<Clauses>({
       span: verb.span,
       rule: BECOME_ID,
     };
-    const clause = makeClause(BECOME_ID, 'becomes', { objects: subject, types }, verb.span);
+    const basePt: IrBasePt | undefined =
+      pt === null
+        ? undefined
+        : {
+            kind: 'basePt',
+            power: Number(pt.value[1]),
+            toughness: Number(pt.value[2]),
+            span: pt.span,
+            rule: BECOME_ID,
+          };
+    const clause = makeClause(
+      BECOME_ID,
+      'becomes',
+      { objects: subject, types, ...(basePt === undefined ? {} : { basePt }) },
+      verb.span,
+    );
     return { ok: true, value: [{ ...clause, duration }], pos: r.pos };
   },
 });

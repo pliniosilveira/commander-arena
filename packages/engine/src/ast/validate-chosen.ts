@@ -17,6 +17,7 @@ type Choice =
   | 'option'
   | 'cardType'
   | 'planeswalkerType'
+  | 'basicLandType'
   | 'lifePaid'
   | 'player'
   | 'cardName'
@@ -63,7 +64,7 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
     }
     return;
   }
-  if (o.chosenType === true) found.add('creatureType');
+  if (o.chosenType === true) found.add(o.ofLandType === true ? 'basicLandType' : 'creatureType');
   // CR 607.2d (Psychic Paper): "the last chosen name and creature type".
   if (o.kind === 'nameAndTypeAsChosen') found.add('attachedNameAndType');
   // CR 607.2d: "players who chose war" reads what each player chose as the permanent entered.
@@ -199,6 +200,9 @@ export function chosenIssues(
   // D-208: "you may reveal a Dragon card" and "choose a color" are two questions a land asks one after the other (the reveal first); any other pair is refused.
   let reveals = 0;
   let choices = 0;
+  // "Choose a basic land type. Then you may pay 2 life. If you don't, it enters tapped." (Multiversal Passage): the choice and the payment, one after the other.
+  let landChoices = 0;
+  let payments = 0;
   for (const a of abilities) {
     // CR 702.155b (D-151): a Saga with read ahead chooses its first chapter as it enters: one more question.
     if (a?.kind === 'keyword' && a.keyword?.kind === 'readAhead') questions += 1;
@@ -206,12 +210,14 @@ export function chosenIssues(
     if (a.replacement?.kind === 'asEntersChoose') {
       questions += 1;
       choices += 1;
+      if (a.replacement.what === 'basicLandType') landChoices += 1;
       if (
         a.replacement.what === 'creatureType' ||
         a.replacement.what === 'color' ||
         a.replacement.what === 'option' ||
         a.replacement.what === 'cardType' ||
         a.replacement.what === 'planeswalkerType' ||
+        a.replacement.what === 'basicLandType' ||
         a.replacement.what === 'lifePaid' ||
         a.replacement.what === 'player' ||
         a.replacement.what === 'cardName' ||
@@ -293,10 +299,12 @@ export function chosenIssues(
       a.replacement?.kind === 'asEntersDiscard'
     ) {
       questions += 1;
+      if (a.replacement.kind === 'entersTappedUnlessPays') payments += 1;
     }
   }
   const revealWithChoice = questions === 2 && reveals === 1 && choices === 1;
-  if (questions > 1 && !revealWithChoice) {
+  const typeWithPayment = questions === 2 && landChoices === 1 && payments === 1;
+  if (questions > 1 && !revealWithChoice && !typeWithPayment) {
     out.push({
       path: `${path}.abilities`,
       message:
@@ -390,23 +398,25 @@ export function chosenIssues(
               ? 'it refers to the life paid as it entered but does not pay any as it enters (CR 614.12)'
               : choice === 'cardType'
                 ? 'it refers to the chosen card type but does not choose one as it enters (CR 607.2d)'
-                : choice === 'planeswalkerType'
-                  ? 'it refers to the chosen planeswalker type but does not choose one as it enters (CR 607.2d)'
-                  : choice === 'secretPlayer'
-                    ? 'it refers to the player it chose secretly but does not choose one when it enters'
-                    : choice === 'player'
-                      ? 'it refers to the chosen player but does not choose one as it enters (CR 607.2d)'
-                      : choice === 'twoPlayers'
-                        ? 'it refers to the two chosen players but does not choose them as it enters (CR 607.2d)'
-                        : choice === 'twoColors'
-                          ? 'it refers to the two chosen colors but does not choose them as it enters (CR 607.2d)'
-                          : choice === 'eachPlayerOption'
-                            ? 'it refers to what each player chose but no player chooses as it enters (CR 607.2d)'
-                            : choice === 'cardName'
-                              ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'
-                              : choice === 'option'
-                                ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
-                                : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
+                : choice === 'basicLandType'
+                  ? 'it refers to the chosen basic land type but does not choose one as it enters (CR 607.2d)'
+                  : choice === 'planeswalkerType'
+                    ? 'it refers to the chosen planeswalker type but does not choose one as it enters (CR 607.2d)'
+                    : choice === 'secretPlayer'
+                      ? 'it refers to the player it chose secretly but does not choose one when it enters'
+                      : choice === 'player'
+                        ? 'it refers to the chosen player but does not choose one as it enters (CR 607.2d)'
+                        : choice === 'twoPlayers'
+                          ? 'it refers to the two chosen players but does not choose them as it enters (CR 607.2d)'
+                          : choice === 'twoColors'
+                            ? 'it refers to the two chosen colors but does not choose them as it enters (CR 607.2d)'
+                            : choice === 'eachPlayerOption'
+                              ? 'it refers to what each player chose but no player chooses as it enters (CR 607.2d)'
+                              : choice === 'cardName'
+                                ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'
+                                : choice === 'option'
+                                  ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
+                                  : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
       });
     }
   }

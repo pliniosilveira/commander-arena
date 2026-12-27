@@ -341,6 +341,13 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'thisDealtDamageThisTurn', atLeast: test.atLeast });
     }
+    case 'yourNoncombatDamageThisTurn': {
+      // CR 120.2b (Temple of Power): read from the turn log for the controller of the ability.
+      const blocked = missingFeatures(['condition:yourNoncombatDamageThisTurn']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'yourNoncombatDamageThisTurn', color: test.color, atLeast: test.atLeast });
+    }
     case 'thisDealtCombatDamageToPlayerThisTurn': {
       // CR 510.2, 603.10a (Wave of Rats): the permanent the ability belongs to; "it" is that permanent only when every event of the trigger is about it, as its own "dies".
       const blocked = missingFeatures(['condition:thisDealtCombatDamageToPlayerThisTurn']);
@@ -2280,6 +2287,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackedWithCreaturesThisTurn',
   'condition:thisAndOthersAttackedThisCombat',
   'condition:thisDealtDamageThisTurn',
+  'condition:yourNoncombatDamageThisTurn',
   'condition:thisDealtCombatDamageToPlayerThisTurn',
   'condition:dieResult',
   'condition:dieResultAbove',

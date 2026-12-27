@@ -26,6 +26,7 @@ export function optionText(
     | 'color'
     | 'cardType'
     | 'planeswalkerType'
+    | 'basicLandType'
     | 'lifePaid'
     | 'player'
     | 'cardName'
@@ -122,6 +123,7 @@ export function purposeNoun(
     | 'color'
     | 'cardType'
     | 'planeswalkerType'
+    | 'basicLandType'
     | 'lifePaid'
     | 'player'
     | 'cardName'
@@ -205,6 +207,7 @@ export function purposeNoun(
   if (purpose === 'villainousChoice') return 'option';
   if (purpose === 'cardType') return 'card type';
   if (purpose === 'planeswalkerType') return 'planeswalker type';
+  if (purpose === 'basicLandType') return 'basic land type';
   if (purpose === 'lifePaid') return 'amount of life to pay';
   // CR 101.4 (Pramikon, Sky Rampart): "choose left or right".
   if (purpose === 'direction') return 'direction';
@@ -260,6 +263,14 @@ export function chosenLabel(
       short: chosen.cardType,
       title: `Chosen card type: ${chosen.cardType}`,
       heading: 'Chosen card type',
+    };
+  }
+  // CR 305.6: "choose a basic land type" (Multiversal Passage).
+  if (chosen.basicLandType !== undefined) {
+    return {
+      short: chosen.basicLandType,
+      title: `Chosen land type: ${chosen.basicLandType}`,
+      heading: 'Chosen basic land type',
     };
   }
   // CR 205.3j: "choose a planeswalker type" (Deification).

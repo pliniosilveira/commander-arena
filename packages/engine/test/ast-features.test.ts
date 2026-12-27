@@ -313,6 +313,7 @@ describe('the dimensions', () => {
       'attachedControlledByAnother',
       'thisDiscardedThisTurn',
       'thisDealtDamageThisTurn',
+      'yourNoncombatDamageThisTurn',
       'thisDealtCombatDamageToPlayerThisTurn',
       'thisAndOthersAttackedThisCombat',
       'dieResult',

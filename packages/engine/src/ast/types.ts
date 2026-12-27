@@ -3343,6 +3343,11 @@ export type Cost =
        * any color of this cost. Set on the copies of the abilities a `gainActivatedAbilitiesOf` with `blueAsAnyColor` gives, never written by a card.
        */
       readonly blueAsAnyColor?: true;
+      /**
+       * "You may spend mana as though it were mana of any color to activate those abilities" (Drana and Linvala, CR 609.4b): mana of any color pays any color of this cost.
+       * Set on the copies of the abilities a `grantActivatedAbilitiesOfLinkedExile` with `spendAnyColor` gives, never written by a card.
+       */
+      readonly asAnyColor?: true;
     }
   | { readonly kind: 'tap' }
   | { readonly kind: 'untap' }
@@ -11478,6 +11483,8 @@ export type Trigger =
         /** "deals combat damage to its owner" (The Beast, Deathless Prince; CR 108.3): the player damaged owns the source. */
         | 'owner';
       readonly filter?: ObjectFilter;
+      /** "... deals combat damage during your turn" (The Aetherspark, CR 603.2, 500.1): only when the active player is the controller of this ability. */
+      readonly duringTurn?: 'you';
     }
   /**
    * "Whenever [enchanted creature | this creature] deals damage to an opponent" (CR 120.2, 603.2, 603.2c, 603.2g): damage of any kind (combat or not,
@@ -12513,6 +12520,8 @@ export type Restriction =
   | 'cantBeBlockedUnlessAttackingOwner'
   | 'cantAttackOwner'
   | 'cantAttackPlayersAlreadyAttacked'
+  // "~ can't be attacked" (The Aetherspark, CR 506.3, 508.1a): no creature can be declared as attacking the planeswalker. An attack already made goes on. Only `this`.
+  | 'cantBeAttacked'
   | 'canBlockOnlyFlying'
   | 'canAttackAsThoughNoDefender'
   | 'canAttackAsThoughNoDefenderVsLastTurnAttackers'
@@ -14697,6 +14706,15 @@ export type Condition =
    */
   | { readonly kind: 'thisDealtDamageThisTurn'; readonly atLeast: number }
   /**
+   * "Red sources you controlled dealt 4 or more noncombat damage this turn" (Temple of Power, CR 120.2b, 120.3, 608.2h): the noncombat damage dealt this turn, after
+   * prevention, by sources that were of `color` and that you controlled as they dealt it, to any player or permanent, added up.
+   */
+  | {
+      readonly kind: 'yourNoncombatDamageThisTurn';
+      readonly color: Color;
+      readonly atLeast: number;
+    }
+  /**
    * "If it dealt combat damage to a player this turn" (Wave of Rats; CR 510.2, 603.4, 603.10a, 400.7): the permanent the condition belongs to dealt combat damage to a player in some combat
    * damage step of this turn (`TurnLog.combatDamaged`, by the id it had as it dealt the damage; damage that was entirely prevented is not there). As the intervening "if" of a "when this creature
    * dies" ability it is read through the id the creature had on the battlefield, so it looks back at the creature as it last existed; a permanent that left and came back is a new object and has dealt none.
@@ -15073,6 +15091,8 @@ export type Replacement =
         | 'option'
         | 'cardType'
         | 'planeswalkerType'
+        /** "As this land enters, choose a basic land type" (Multiversal Passage, CR 205.3i, 305.6, 614.12a): one of the five, kept as `GameObject.chosen.basicLandType`. */
+        | 'basicLandType'
         | 'lifePaid'
         | 'player'
         | 'cardName'
@@ -15817,7 +15837,11 @@ export type Replacement =
        * How much more: a number, or `{ kind: 'thisPower' }` for "plus X, where X is Hawkeye's power" (CR 614.1a): the power the permanent with the ability has as the
        * replacement applies (layer 7 as it is then, never less than 0), not the source's.
        */
-      readonly amount: number | { readonly kind: 'thisPower' };
+      /**
+       * `atLeastThisPower` (Ojer Axonil): "If a red source you control would deal an amount of noncombat damage less than ~'s power to an opponent, that source deals damage
+       * equal to ~'s power instead": it applies only while the event's amount is less than that power, and makes it that power (no amount is added).
+       */
+      readonly amount: number | { readonly kind: 'thisPower' } | { readonly kind: 'atLeastThisPower' };
       /** "If a source you control would deal noncombat damage to an opponent, it deals that much damage plus 2 instead" (Spiked Corridor, CR 120.2b): only damage that is not combat damage. */
       readonly noncombatOnly?: true;
       /** The same card: only damage dealt to an opponent of the controller, not to a permanent an opponent controls (CR 102.2). */
@@ -16947,6 +16971,11 @@ export type StaticEffect =
       readonly subject: StaticSubject;
       readonly chosenType: true;
       readonly additive: true;
+      /**
+       * "This land is the chosen type." (Multiversal Passage, CR 305.6, 305.7): the type is the basic land type an `asEntersChoose` of `basicLandType` on the same face chose. The land
+       * has no basic land type of its own, so adding it gives the same as setting it.
+       */
+      readonly ofLandType?: true;
     }
   /**
    * "Other creatures you control are Juggernauts in addition to their other creature types" (D-139, CR 613.1d, 205.1b): the subject has
@@ -17123,7 +17152,8 @@ export type StaticEffect =
   | {
       readonly kind: 'setPt';
       readonly subject: StaticSubject;
-      readonly power: number;
+      /** `null` (Maha, "have base toughness 1", CR 613.4b): the base power is left as it is; at least one of the two is a number. */
+      readonly power: number | null;
       readonly toughness: number;
     }
   /**
@@ -17225,6 +17255,11 @@ export type StaticEffect =
        * its name as both are now are left out; a permanent with no name shares none. Only with `onBattlefield`.
        */
       readonly differentName?: true;
+      /**
+       * "You may spend mana as though it were mana of any color to activate those abilities" (Drana and Linvala, CR 609.4b): the mana costs of the copies given take mana of
+       * any color for any color; the abilities of the permanents copied are not changed. Only with `onBattlefield`.
+       */
+      readonly spendAnyColor?: true;
     }
   /**
    * "As long as a creature card with flying is in a graveyard, this creature has flying. The same is true for fear, first strike, double strike, deathtouch, haste, landwalk, lifelink,
