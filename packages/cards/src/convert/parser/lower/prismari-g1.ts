@@ -110,7 +110,10 @@ function atEndStep(action: 'sacrifice' | 'exile'): Lowering<IrClause, Effects> {
       const onlyTarget =
         arg(clause, 'it') !== undefined &&
         ctx.targets.length === 1 &&
-        ctx.targets[0]?.what.kind === 'object'
+        ctx.targets[0]?.what.kind === 'object' &&
+        // An earlier instruction that sent the target away ("Destroy target creature. Sacrifice it ...") leaves "it" in another zone: not read.
+        !ctx.removed.has(ctx.targets[0].id) &&
+        !ctx.madeAToken
           ? ctx.targets[0]
           : undefined;
       if (action === 'sacrifice' && !aboutMadeTokens(ctx) && !putOnto && onlyTarget !== undefined) {
