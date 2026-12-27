@@ -170,7 +170,74 @@ export const STATIC_OPPONENTS_SPELLS_COST_INCREASE = defineRule<IrStatic>({
   },
 });
 
+const ALL_TAX_ID = 'static.spells-cost-increase';
+
+/**
+ * `static.spells-cost-increase`: "Noncreature spells cost {1} more to cast." (Thalia, Guardian of Thraben, Thorn of Amethyst, Sphere of Resistance; CR 601.2f, 604.2). A static ability of a
+ * permanent: each spell the description names costs generic mana more, whoever casts it (the engine's `costIncrease` with no caster in the filter), "Spells" alone being every spell. Not read:
+ * "you cast" or "your opponents cast" (the rules for those), a cost that is not generic mana, "less", "to activate", "of the chosen type" (the choice is another sentence), a condition and a
+ * missing period.
+ */
+export const STATIC_SPELLS_COST_INCREASE = defineRule<IrStatic>({
+  id: ALL_TAX_ID,
+  family: 'static',
+  leading: [],
+  cites: ['CR 601.2f (Casting Spells)', 'CR 604.2 (Handling Static Abilities)'],
+  examples: [
+    'Noncreature spells cost {1} more to cast.',
+    'Nonartifact spells cost {1} more to cast.',
+    'Spells cost {1} more to cast.',
+    'Creature spells cost {2} more to cast.',
+    'Red spells cost {2} more to cast.',
+    'Artifact and enchantment spells cost {2} more to cast.',
+  ],
+  rejects: [
+    'Noncreature spells cost {1} more to cast',
+    'Noncreature spells you cast cost {1} more to cast.',
+    'Noncreature spells your opponents cast cost {1} more to cast.',
+    'Noncreature spells cost {1} less to cast.',
+    'Noncreature spells cost {W} more to cast.',
+    'Noncreature spells cost {X} more to cast.',
+    'Noncreature spells cost {1} more to activate.',
+    'Noncreature spells cost {1} more to cast as long as you control an artifact.',
+    'Spells of the chosen type cost {1} more to cast.',
+    'Spells that target ~ cost {1} more to cast.',
+  ],
+  parse: (ctx, pos) => {
+    // Quiet: what other statements about spells stop at stays theirs.
+    const r = quiet(sequence(spellSubject(), pattern(/ cost \{([1-9]\d*)\} more to cast\./u)))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const [filter, tail] = r.value;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter,
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: pos + filter.raw.length },
+      rule: ALL_TAX_ID,
+    };
+    const effect: IrStaticEffect = { kind: 'costIncrease', amount: Number(tail[1]) };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [effect],
+        span: { start: pos, end: r.pos },
+        rule: ALL_TAX_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const SKYBONDER_STATIC_RULES = [
   STATIC_SPELLS_COST_INCREASE_TARGETING_SELF,
   STATIC_OPPONENTS_SPELLS_COST_INCREASE,
+  STATIC_SPELLS_COST_INCREASE,
 ];
