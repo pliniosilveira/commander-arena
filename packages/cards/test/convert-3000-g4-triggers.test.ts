@@ -422,3 +422,33 @@ describe("Urabrask's Forge", () => {
     });
   }
 });
+
+// Ratadrabik of Urborg: "Whenever another legendary creature you control dies, create a token that's a copy of that creature, except it's not legendary and it's a 2/2 black Zombie
+// in addition to its other colors and types." CR 707.2, 707.9b, 111.4.
+describe('Ratadrabik of Urborg', () => {
+  const RATADRABIK = real('Ratadrabik of Urborg');
+  const legend = made({
+    name: 'SYNTHETIC Green Legend',
+    manaCost: '{G}',
+    typeLine: 'Legendary Creature — Elf',
+    oracleText: 'Flying',
+    power: '4',
+    toughness: '5',
+  });
+  const murder = spell('SYNTHETIC Murder', 'Destroy target creature.');
+
+  test('the dead legend returns as a 2/2 black and green Elf Zombie that is not legendary', () => {
+    const g = table([RATADRABIK, legend, murder], (s) =>
+      s.seat(0).battlefield(RATADRABIK.name, legend.name).hand(murder.name),
+    );
+    g.act(0).cast(murder.name, { targets: [legend.name] }).pay();
+    settle(g);
+    const copy = getView(g.state, 0).battlefield.find((o) => o.name === legend.name);
+    expect([copy?.power, copy?.toughness]).toEqual([2, 2]);
+    expect(JSON.stringify(copy)).toContain('Zombie');
+    expect(JSON.stringify(copy?.keywords)).toContain('flying');
+    expect([...(copy?.colors ?? [])].sort()).toEqual(['B', 'G']);
+    expect(JSON.stringify(copy)).not.toContain('legendary');
+    g.expect.invariants();
+  });
+});

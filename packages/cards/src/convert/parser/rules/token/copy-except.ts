@@ -267,6 +267,63 @@ export const TOKEN_COPY_EXCEPT_ADDITIVE_COLORED = defineRule<IrToken>({
 });
 
 /**
+ * `token.copy-not-legendary-adds-color`: "a token that's a copy of that creature, except it's not legendary and it's a 2/2 black Zombie in addition to its other colors and types"
+ * (Ratadrabik of Urborg; CR 707.9b, 205.4a, 205.1b). The engine's `createToken` of a `copyOf` with `notLegendary`, `setPt`, `addColors` and `addSubtypes`. Not read: several tokens,
+ * another exception, no color, no "colors and types".
+ */
+export const TOKEN_COPY_NOT_LEGENDARY_ADDS_COLOR = defineRule<IrToken>({
+  id: 'token.copy-not-legendary-adds-color',
+  family: 'token',
+  leading: [],
+  cites: ['CR 707.9b (Copying Objects)', 'CR 707.9d (Copying Objects)', 'CR 205.4a (Supertypes)'],
+  examples: [
+    'a token that’s a copy of that creature, except it’s not legendary and it’s a 2/2 black Zombie in addition to its other colors and types',
+  ],
+  rejects: [
+    'a token that’s a copy of that creature, except it’s a 2/2 black Zombie in addition to its other colors and types',
+    'a token that’s a copy of that creature, except it’s not legendary and it’s a 2/2 black Zombie in addition to its other types',
+    'a token that’s a copy of that creature, except it’s not legendary and it’s a 2/2 Zombie in addition to its other colors and types',
+    'two tokens that are copies of that creature, except they’re not legendary and they’re 2/2 black Zombies in addition to their other colors and types',
+  ],
+  parse: node<Bare, IrToken>(
+    'token.copy-not-legendary-adds-color',
+    map(
+      sequence(
+        map(
+          spanned(pattern(/an? /i)),
+          ({ span }): IrAmount => ({ kind: 'number', value: 1, span }),
+        ),
+        pattern(/token that['’]s a copy of /i),
+        satisfy(
+          family<IrNoun>('noun', { only: ['noun.that-object', 'noun.target-permanent'] }),
+          (noun) => !noun.plural,
+        ),
+        pattern(/, except it(?:['’]s not| isn['’]t) legendary and it['’]s an? (\d+)\/(\d+) /i),
+        COLORS,
+        literal(' '),
+        SUBTYPES,
+        literal(' in addition to its other colors and types'),
+      ),
+      ([count, , copyOf, pt, colors, , subtypes]): Bare => ({
+        kind: 'token',
+        copyOf,
+        count,
+        copyNotLegendary: true,
+        copyExceptAdditive: {
+          power: Number(pt[1]),
+          toughness: Number(pt[2]),
+          subtypes,
+          cardTypes: [],
+          keywords: [],
+          addColors: colors,
+        },
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
+/**
  * `token.copies-except-additive`: "two tokens that are copies of target noncreature permanent, except they're 3/3 Dragon creatures in addition to their other types, and they have flying"
  * (Astral Dragon; CR 707.9b: the final set of values of each characteristic is part of the copiable values of the copies; CR 111.4: the tokens). The plural of
  * `token.copy-except-additive`: the same engine reading (`createToken` of a `copyOf` with `setPt`, `addSubtypes`, `addTypes` and `abilities`), for two or more tokens, the keywords after

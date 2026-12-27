@@ -4289,6 +4289,8 @@ export type TokenSpec =
       readonly setCreatureTypes?: readonly Subtype[];
       /** "..., except it's black" (D-382, CR 707.9b, 707.9d): the copy is exactly these colors; a color-defining ability (devoid) is not copied. */
       readonly setColors?: readonly Color[];
+      /** "..., except it's a 2/2 black Zombie in addition to its other colors and types" (Ratadrabik of Urborg, CR 707.9b): these colors besides the ones copied. Not with `setColors`. */
+      readonly addColors?: readonly Color[];
       /**
        * "..., except their power is half that creature's power and their toughness is half that creature's toughness. Round up each time." (Saw in Half, CR 707.9b, 107.1a, 608.2h): the
        * copy has half the power and half the toughness the copied object had, rounded up, as it was (its last-known information when it has left the battlefield: power and toughness with

@@ -26,6 +26,13 @@ function typesWithArticle(types: readonly string[]): string {
  */
 export function copyExceptionsText(token: CopyToken): string {
   const clauses: string[] = [];
+  // Ratadrabik of Urborg: "it's a 2/2 black Zombie in addition to its other colors and types".
+  if (token.addColors !== undefined && token.setPt !== undefined) {
+    const added = token.addColors.map((c) => COLOR_NAMES[c] ?? c).join(' and ');
+    const types = (token.addSubtypes ?? []).join(' ');
+    const legend = token.notLegendary === true ? "it's not legendary and " : '';
+    return `, except ${legend}it's a ${token.setPt.power}/${token.setPt.toughness} ${added} ${types} in addition to its other colors and types`;
+  }
   if (token.setPt !== undefined && token.setColors !== undefined && token.setCreatureTypes) {
     const colors =
       token.setColors.length === 0

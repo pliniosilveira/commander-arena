@@ -9416,6 +9416,13 @@ function checkCopyExceptions(
       );
     }
   }
+  if (spec.addColors !== undefined) {
+    if (!Array.isArray(spec.addColors) || spec.addColors.length === 0 || spec.setColors) {
+      issue(out, `${path}.addColors`, 'addColors is a non-empty list of colors, without setColors');
+    } else {
+      checkEnumList(out, `${path}.addColors`, spec.addColors, COLORS, 'color');
+    }
+  }
   if (spec.setColors !== undefined) {
     if (!Array.isArray(spec.setColors) || spec.setColors.some((c) => !isOneOf(c, COLORS))) {
       issue(out, `${path}.setColors`, 'setColors is a list of colors');
