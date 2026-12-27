@@ -2820,7 +2820,7 @@ function runEffect(
                           : state.exile.filter((id) => {
                               const o = state.objects[id];
                               // CR 406.3: a card exiled face down has no characteristics, so it is no card of a kind.
-                              return o?.owner === owner && o.faceDown !== true;
+                              return o?.owner === owner && o.exiledFaceDown !== true;
                             }),
                     };
                   })()),

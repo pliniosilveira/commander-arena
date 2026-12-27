@@ -231,6 +231,9 @@ function thisWayPhrase(what: ThisWayKind): string {
   switch (what) {
     case 'discardedByAffected':
       return 'the number of cards that player discarded this way';
+    case 'handPutByAffected':
+      // Winds of Change (CR 608.2c): the cards of that player's hand an earlier instruction shuffled into their library.
+      return 'the number of cards that player shuffled into their library this way';
     case 'exiledTopLandCards':
       return 'the number of land cards exiled this way';
     case 'exiledTopNonlandCards':

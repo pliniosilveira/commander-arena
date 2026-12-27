@@ -2416,8 +2416,7 @@ const REVEAL_OUTSIDE_OR_EXILE =
   /^(?:you may )?reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile\.$/i;
 const PUT_THAT_CARD_INTO_HAND = /^put that card into your hand\.$/i;
 /** Eladamri, Korvecdal: the second sentence reads what the first revealed (`effect.reveal-hand-or-top-put-creature`). */
-const REVEAL_HAND_OR_TOP =
-  /^reveal a card from your hand or the top card of your library\.$/i;
+const REVEAL_HAND_OR_TOP = /^reveal a card from your hand or the top card of your library\.$/i;
 const IF_REVEALED_CREATURE_PUT =
   /^if you reveal a creature card this way, put it onto the battlefield\.$/i;
 const THE_PLAYER_PUTS_ANY_ORDER =

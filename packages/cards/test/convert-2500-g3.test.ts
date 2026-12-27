@@ -365,7 +365,7 @@ describe('Starfall Invocation', () => {
 describe('Wild Magic Surge', () => {
   const SURGE = real('Wild Magic Surge');
   const relic = parsed('SYNTHETIC Relic', 'Artifact', '', {});
-  test("the controller of the destroyed permanent reveals to one that shares a type, and the rest go to the bottom", () => {
+  test('the controller of the destroyed permanent reveals to one that shares a type, and the rest go to the bottom', () => {
     const g = scenario({ seats: 3 })
       .define(SURGE)
       .define(relic)
@@ -442,9 +442,9 @@ describe('Eladamri, Korvecdal', () => {
       .build();
   const run = (g: ReturnType<typeof board>, source: string) => {
     g.act(0).activate(ELADAMRI.name, { ability: 2, pay: true });
-    if (g.state.pending?.kind === 'choosePayOptions') g.act(0).payOptions(one.name, two.name);
     g.passAll();
     g.act(0).chooseOption(source);
+    g.expect.tapped(one.name).tapped(two.name);
   };
 
   test('the top card revealed enters if it is a creature card', () => {
