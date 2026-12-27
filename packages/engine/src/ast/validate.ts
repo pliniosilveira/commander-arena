@@ -3155,6 +3155,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         issue(out, `${path}.self`, 'self names the permanent with the ability: no filter');
       }
       if (t.filter !== undefined) checkFilter(t.filter, `${path}.filter`, out);
+      if (t.batch !== undefined && (t.batch !== true || t.by !== 'you' || t.self !== undefined)) {
+        issue(out, `${path}.batch`, "batch is true, with by 'you' and no self");
+      }
       break;
     case 'upkeep':
     case 'endStep':

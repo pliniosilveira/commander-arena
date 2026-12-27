@@ -241,3 +241,54 @@ describe('Emiel the Blessed', () => {
     expect(run(unicorn, false)).toBe(2);
   });
 });
+
+// Camellia, the Seedmiser: "Menace. Other Squirrels you control have menace. Whenever you sacrifice one or more Foods, create a 1/1 green Squirrel creature token. {2}, Forage: Put a
+// +1/+1 counter on each other Squirrel you control." CR 701.61a (forage: exile three cards from your graveyard or sacrifice a Food), 603.2c.
+describe('Camellia, the Seedmiser', () => {
+  const CAMELLIA = real('Camellia, the Seedmiser');
+  const food = made({
+    name: 'SYNTHETIC Food',
+    manaCost: '{0}',
+    typeLine: 'Artifact — Food',
+    oracleText: '',
+  });
+  const squirrel = made({
+    name: 'SYNTHETIC Squirrel',
+    manaCost: '{0}',
+    typeLine: 'Creature — Squirrel',
+    oracleText: '',
+    power: '1',
+    toughness: '1',
+  });
+  const board = () =>
+    table([CAMELLIA, food, squirrel], (s) =>
+      s
+        .seat(0)
+        .battlefield(CAMELLIA.name, squirrel.name, food.name, 'Forest', 'Forest')
+        .graveyard('Island', { count: 3 }),
+    );
+  const seen = (g: ScenarioGame, name: string) =>
+    getView(g.state, 0).battlefield.filter((o) => o.name === name);
+
+  test('foraging with a Food makes a Squirrel token and counts the other Squirrels', () => {
+    const g = board();
+    g.act(0).activate(CAMELLIA.name, { ability: 4 }).pay();
+    settle(g);
+    expect(seen(g, food.name)).toHaveLength(0);
+    expect(seen(g, 'Squirrel')).toHaveLength(1);
+    expect(seen(g, squirrel.name)[0]?.power).toBe(2);
+    expect(seen(g, CAMELLIA.name)[0]?.counters['+1/+1']).toBeUndefined();
+    g.expect.invariants();
+  });
+
+  test('foraging from the graveyard exiles three cards and keeps the Food', () => {
+    const g = board();
+    g.act(0).activate(CAMELLIA.name, { ability: 3 }).pay();
+    settle(g);
+    expect(seen(g, food.name)).toHaveLength(1);
+    expect(seen(g, 'Squirrel')).toHaveLength(0);
+    expect(g.state.seats[0]?.graveyard).toHaveLength(0);
+    expect(seen(g, squirrel.name)[0]?.power).toBe(2);
+    g.expect.invariants();
+  });
+});

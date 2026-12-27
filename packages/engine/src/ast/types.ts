@@ -11809,6 +11809,11 @@ export type Trigger =
        * battlefield. Not with `filter`.
        */
       readonly self?: true;
+      /**
+       * "Whenever you sacrifice one or more Foods" (Camellia, the Seedmiser; CR 603.2c): one trigger for all the permanents the filter matches that one run of events sacrificed. Only
+       * with `by` "you", not with `self`.
+       */
+      readonly batch?: true;
     }
   /**
    * "Whenever this becomes tapped" (CR 603.2e): not when it enters tapped.

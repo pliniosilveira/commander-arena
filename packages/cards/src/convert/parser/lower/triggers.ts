@@ -1755,6 +1755,15 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         if (blocked.length > 0) return failure(t, blocked);
         return ok({ kind: 'permanentSacrificed', by, self: true });
       }
+      // "Whenever you sacrifice one or more Foods" (CR 603.2c): one trigger for those sacrificed together.
+      if (t.batch === true) {
+        if (by !== 'you' || t.duringTurn !== undefined || t.subject === undefined) return failure(t);
+        const blocked = missingFeatures(['trigger:sacrificedBatch']);
+        if (blocked.length > 0) return failure(t, blocked);
+        const filter = lowerFilter(t.subject);
+        if (!filter.ok) return filter;
+        return ok({ kind: 'permanentSacrificed', by, filter: filter.value, batch: true });
+      }
       // "... during your turn" (Szarel, CR 603.2): the active player is the controller of this ability.
       if (t.duringTurn === 'you') {
         const during = missingFeatures(['trigger:sacrificedDuringYourTurn']);

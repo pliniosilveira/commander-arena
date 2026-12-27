@@ -1942,6 +1942,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'mana'; readonly symbols: readonly string[] }
     | { readonly kind: 'tap' }
     | { readonly kind: 'untap' }
+    // "Forage" (CR 701.61a): exile three cards from your graveyard or sacrifice a Food; only the cost of an activated ability, lowered as one ability for each way.
+    | { readonly kind: 'forage' }
     // `count` is "Sacrifice two artifacts" (stage P29, D-133): 2 or more, a plural noun
     // `also` is "Sacrifice a Swamp and a Forest" (CR 701.21a): the other parts, each a noun of "a ..."
     | {

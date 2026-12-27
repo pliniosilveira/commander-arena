@@ -18,3 +18,8 @@ test('dump', () => {
   const c = cards.find((x) => x.name === 'Zenith Chronicler');
   if (c) console.log(JSON.stringify(importCard(fromGoldenCard(c), undefined, NO_OVERRIDES).definition.faces[0]?.abilities));
 });
+
+test('dumpc', () => {
+  const c = cards.find((x) => x.name === 'Camellia, the Seedmiser');
+  if (c) console.log(JSON.stringify(importCard(fromGoldenCard(c), undefined, NO_OVERRIDES).definition.faces[0]?.abilities));
+});

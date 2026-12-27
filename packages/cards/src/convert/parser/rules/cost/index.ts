@@ -79,6 +79,23 @@ export const COST_UNTAP = defineRule<IrCost>({
   ),
 });
 
+/**
+ * `cost.forage`: "Forage" (CR 701.61a: exile three cards from your graveyard or sacrifice a Food), in the cost of an activated ability. Not read: "forage" as an instruction.
+ */
+export const COST_FORAGE = defineRule<IrCost>({
+  id: 'cost.forage',
+  family: 'cost',
+  leading: ['forage'],
+  cites: ['CR 701.61a (Forage)'],
+  examples: ['Forage', 'forage'],
+  rejects: ['forages', 'you forage', 'Forage a Food'],
+  parse: node<string, IrCost>(
+    'cost.forage',
+    map(pattern(/forage(?![\p{L}\p{N}])(?! a )/iu), (m) => m[0]),
+    () => ({ kind: 'forage' }),
+  ),
+});
+
 /** The symbols of a plain mana cost: a generic number or a single color, as `{1}{G}`. */
 const PLAIN_SYMBOLS = map(pattern(/(?:\{(?:0|[1-9][0-9]*|[WUBRGC])\})+/i), (m): string[] =>
   [...m[0].matchAll(/\{([^}]+)\}/g)].map((s) => (s[1] ?? '').toUpperCase()),
@@ -1079,6 +1096,7 @@ export const COST_RULES = [
   COST_REVEAL_HAND_CARD,
   COST_TAP,
   COST_UNTAP,
+  COST_FORAGE,
   COST_TAP_PERMANENTS,
   // Before the plain mana cost, which would take the plain prefix of "{1}{R/W}" and stop there.
   COST_MANA_HYBRID,

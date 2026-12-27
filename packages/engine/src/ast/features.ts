@@ -1509,6 +1509,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificedDuringYourTurn',
     // CR 701.21a, 603.10a (Ordeal of Nylea): "When you sacrifice this Aura" (`permanentSacrificed` with `self`).
     'sacrificedSelf',
+    // "Whenever you sacrifice one or more Foods" (`permanentSacrificed` with `batch`).
+    'sacrificedBatch',
     // Desert Warfare: "a Desert card is put into your graveyard from your hand or library" (`putIntoGraveyard` with `from` `handOrLibrary`).
     'putIntoGraveyardFromHand',
     // "A permanent is put into an opponent's graveyard" (CR 404.1, 700.4): `dies` with `graveyardOwner: 'opponent'`.
@@ -4578,6 +4580,8 @@ export const TRIGGER_FEATURES = [
   'sacrificedDuringYourTurn',
   /** "When you sacrifice this Aura" (CR 701.21a, 603.10a, Ordeal of Nylea): `permanentSacrificed` with `self`. */
   'sacrificedSelf',
+  /** "Whenever you sacrifice one or more Foods" (CR 603.2c): the engine's `permanentSacrificed` with `batch`. */
+  'sacrificedBatch',
   /** "Whenever a Desert card is put into your graveyard from your hand or library" (CR 603.2, Desert Warfare): `putIntoGraveyard` with `from` `handOrLibrary`. */
   'putIntoGraveyardFromHand',
   /** "A permanent is put into an opponent's graveyard" (CR 404.1, 700.4): `dies` with `graveyardOwner: 'opponent'`. */
@@ -7167,6 +7171,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   cleanupStep: true,
   permanentSacrificed: true,
   sacrificedSelf: true,
+  sacrificedBatch: true,
   becomesAttached: true,
   becomesUnattached: true,
   becomesTapped: true,

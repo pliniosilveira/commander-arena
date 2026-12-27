@@ -3075,6 +3075,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           }
           if (
             (ability.trigger.kind === 'discarded' && ability.trigger.batch === true) ||
+            (ability.trigger.kind === 'permanentSacrificed' && ability.trigger.batch === true) ||
             ability.trigger.kind === 'diesBatch' ||
             ability.trigger.kind === 'leavesBatch' ||
             ability.trigger.kind === 'entersBatch' ||
