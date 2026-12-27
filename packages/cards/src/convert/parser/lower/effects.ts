@@ -3555,6 +3555,16 @@ const LOOK_TAKE: Lowering<IrClause, Effects> = {
     if (anyNumber && (typeof count.value !== 'number' || toBattlefield || castFree)) {
       return failure(clause);
     }
+    // Turntimber Symbiosis (CR 202.3, 614.1c): counters only on a card with a small mana value, put onto the battlefield.
+    let counters: { atMost: number; count: number } | undefined;
+    const atMostCounters = arg(clause, 'countersAtMost');
+    if (atMostCounters !== undefined) {
+      const counterCount = arg(clause, 'counterCount');
+      if (!toBattlefield || atMostCounters.kind !== 'number' || counterCount?.kind !== 'number') {
+        return failure(clause);
+      }
+      counters = { atMost: atMostCounters.value, count: counterCount.value };
+    }
     const look: Effect = {
       kind: 'lookAtTop',
       count: count.value,
@@ -3569,6 +3579,12 @@ const LOOK_TAKE: Lowering<IrClause, Effects> = {
           : {}),
         ...(castFree ? { to: 'castFree' as const } : {}),
         ...(atMost === undefined ? {} : { manaValueAtMost: atMost }),
+        ...(counters === undefined
+          ? {}
+          : {
+              withCounters: { counter: '+1/+1', count: counters.count },
+              countersIfManaValueAtMost: counters.atMost,
+            }),
       },
       // "Look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand."
       // (stage P34, D-152): the card looked at stays on top of the library unless it is taken.

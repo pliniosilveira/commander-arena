@@ -3956,6 +3956,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   discardedInstantOrSorcery: 'a discard effect',
   discardedMost: 'a discard effect',
   discardedByAffected: 'a discard effect',
+  handPutByAffected: 'a moveToZone effect from a hand to a library',
   discardedGreatest: 'a discard effect',
   damageDealt: 'a dealDamage effect',
   objectsDamaged: 'a dealDamage effect',
@@ -3992,6 +3993,15 @@ function isDiscardedByAffected(count: unknown): boolean {
   return c?.kind === 'thisWay' && c.what === 'discardedByAffected';
 }
 
+/** As `isDiscardedByAffected`, for each player's own cards put from their hand into their library (Winds of Change). */
+function isHandPutByAffected(count: unknown): boolean {
+  const c = count as { kind?: unknown; what?: unknown; of?: unknown; by?: unknown };
+  if (c?.kind === 'minus') {
+    return typeof c.by === 'number' && c.by >= 1 && isHandPutByAffected(c.of);
+  }
+  return c?.kind === 'thisWay' && c.what === 'handPutByAffected';
+}
+
 /** The `thisWay` counts an effect always produces (a `conditional` may not run, so it does not count). */
 function thisWayProduced(e: Effect): ThisWayKind[] {
   if (e?.kind === 'sequence')
@@ -4017,6 +4027,17 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'destroyedValue',
       'destroyedCreaturesOfAffected',
     ];
+  // Winds of Change: each player in turn moves their hand into their library.
+  if (e?.kind === 'forEachPlayer')
+    return thisWayProduced(e.effect).filter((k) => k === 'handPutByAffected');
+  if (
+    e?.kind === 'moveToZone' &&
+    e.to === 'library' &&
+    e.objects?.kind === 'each' &&
+    e.objects.filter?.zone === 'hand'
+  ) {
+    return ['handPutByAffected'];
+  }
   if (e?.kind === 'exileOwnGraveyardCard') return ['exiledNonland'];
   if (e?.kind === 'phaseOut') return ['phasedOutCreatures'];
   if (e?.kind === 'eachPlayerMayPutFromHand') return ['playersPut'];
@@ -5426,6 +5447,12 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           out,
           path,
           'destroyedCreaturesOfAffected is the whole amount of a loseLife effect, not part of another amount',
+        );
+      } else if (a.what === 'handPutByAffected') {
+        issue(
+          out,
+          path,
+          'handPutByAffected is the whole count of a draw effect (alone or less a number), not part of another amount',
         );
       } else if (a.what === 'discardedByAffected') {
         // Only as the whole count of a `draw`, alone or less a number (checked with the effect), where it is read for each player who draws.
@@ -9878,6 +9905,24 @@ function checkSearch(
     )
   ) {
     issue(out, `${path}.destinations`, 'unrevealed is true, on an exile destination not linked');
+  }
+  // CR 122.6, 614.1c: entering counters belong to a card put onto the battlefield.
+  if (
+    e.destinations.some(
+      (d) =>
+        d?.withCounters !== undefined &&
+        (d.zone !== 'battlefield' ||
+          typeof d.withCounters.counter !== 'string' ||
+          d.withCounters.counter === '' ||
+          !Number.isInteger(d.withCounters.count) ||
+          d.withCounters.count < 1),
+    )
+  ) {
+    issue(
+      out,
+      `${path}.destinations`,
+      'withCounters is a positive number of a kind, on a battlefield destination',
+    );
   }
   // CR 701.23a (Jace, Architect of Thought): the controller searches the library of each player named and exiles the cards found. CR 110.2a (Inevitable Betrayal): or puts the card
   // found onto the battlefield under their own control.
@@ -15627,8 +15672,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             "the chosen cards are split between the battlefield and the hand with take.to 'battlefield', a min of 1 and the rest in the graveyard",
           );
         }
+        // Ojer Kaslem (CR 608.2d): "a creature card and/or a land card from among them onto the battlefield", of a reveal whose rest goes to the bottom in a random order.
+        const ontoRevealed =
+          e.take.to === 'battlefield' && e.revealAll === true && e.rest === 'bottomRandom';
         if (
-          (e.take.to !== undefined && e.take.to !== 'hand' && !split) ||
+          (e.take.to !== undefined && e.take.to !== 'hand' && !split && !ontoRevealed) ||
           (e.take.min !== undefined && !split) ||
           e.take.hidden !== undefined ||
           e.take.all !== undefined ||
@@ -15641,7 +15689,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(
             out,
             `${path}.take`,
-            'a take of one card for each kind goes into the hand, with an empty filter and no min, hidden, all, tapped, totalManaValue, manaValueAtMost or elseAnyToHand',
+            'a take of one card for each kind goes into the hand (or onto the battlefield from a reveal), with an empty filter and no min, hidden, all, tapped, totalManaValue, manaValueAtMost or elseAnyToHand',
           );
         }
       }
@@ -15867,6 +15915,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (w?.also !== undefined) {
           issue(out, `${path}.take.withCounters.also`, 'one kind of counter is put on');
         }
+      }
+      if (
+        e.take?.countersIfManaValueAtMost !== undefined &&
+        (!isCount(e.take.countersIfManaValueAtMost) || e.take.withCounters === undefined)
+      ) {
+        issue(
+          out,
+          `${path}.take.countersIfManaValueAtMost`,
+          'a mana value limit on the counters is a count, with withCounters',
+        );
       }
       // CR 701.20, 608.2c: "any number of permanent cards from among them onto the battlefield": the cards revealed, a number the player chooses up to all of them.
       if (
@@ -17090,6 +17148,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.kind === 'draw' && isDiscardedByAffected(e.count)) {
         if (!(scope.thisWay ?? []).includes('discardedByAffected')) {
           issue(out, `${path}.count`, 'discardedByAffected needs a discard effect before it');
+        }
+      } else if (e.kind === 'draw' && isHandPutByAffected(e.count)) {
+        if (!(scope.thisWay ?? []).includes('handPutByAffected')) {
+          issue(
+            out,
+            `${path}.count`,
+            'handPutByAffected needs a move from a hand to a library before it',
+          );
         }
       } else {
         checkAmount(e.count, `${path}.count`, scope, out);

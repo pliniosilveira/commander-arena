@@ -56,7 +56,7 @@ import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
 import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
 import { KEYWORD_COUNTERS_TRIPLE_JOINS } from './segment-keyword-counters';
 import { KEYWORD_GAIN_PAIR_JOINS } from './segment-keyword-gain';
-import { LOOK_PAY_LIFE_TRIPLE_JOINS } from './segment-look-pay-life';
+import { LOOK_PAY_LIFE_TRIPLE_JOINS, LOOK_PUT_COUNTERS_QUAD_JOINS } from './segment-look-pay-life';
 import { REVEAL_OPPONENTS_CHOOSE_TRIPLE_JOINS } from './segment-opponents-choose';
 import { PAY_IF_ATTACHED_TRIPLE_JOINS } from './segment-pay-if-attached';
 import {
@@ -615,6 +615,11 @@ const OPPONENT_CHOOSES_OF_THOSE = /^target opponent chooses \w+ of those cards\.
 const PUT_CHOSEN_INTO_GRAVEYARD =
   /^put the chosen cards into your graveyard and the rest into your hand\.$/i;
 const THEN_SHUFFLE = /^then shuffle\.$/i;
+/** Intuition (CR 701.23d): the search, the opponent's pick and the two destinations (`effect.search-opponent-picks-to-hand`). */
+const SEARCH_AND_REVEAL_COUNTED = /^search your library for \w+ cards and reveal them\.$/i;
+const OPPONENT_CHOOSES_ONE = /^target opponent chooses one\.$/i;
+const PUT_THAT_CARD_HAND_REST_GRAVEYARD =
+  /^put that card into your hand and the rest into your graveyard\.$/i;
 
 const SECRET_NUMBERS_SENTENCE =
   /^each player secretly chooses a number 0 or greater, then all players reveal those numbers simultaneously and determine the highest and lowest numbers revealed this way\.$/i;
@@ -1840,6 +1845,9 @@ const PUT_UP_TO_TOTAL_SACRIFICED =
  */
 const PUT_ALL_OR_ANY_FROM_AMONG_BOTTOM =
   /^put (?:all|any number of) [^.]* cards(?: with mana value \d+ or less)? from among them (?:into your hand|onto the battlefield) and the rest on the bottom of your library in a random order\.$/i;
+/** Ojer Kaslem: the middle sentence of a reveal of "that many", one card of each of two kinds (`effect.reveal-that-many-put-one-of-each`). */
+const PUT_ONE_OF_EACH_FROM_AMONG =
+  /^you may put an? [a-z]+ card and\/or an? [a-z]+ card from among them onto the battlefield\.$/i;
 const PUT_ALL_FROM_AMONG =
   /^put all [^.]* cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order\.$/i;
 /**
@@ -2398,6 +2406,19 @@ const THAT_PLAYER_PUTS_REST_RANDOM =
   /^that player puts the rest of the revealed cards on the bottom of their library in a random order\.$/i;
 const CONTROLLER_REVEALS_UNTIL =
   /^that creature['’]s controller reveals cards from the top of their library until they reveal [^.]*\.$/i;
+/** Wild Magic Surge: the same, said of "its controller" with the rest in a random order. */
+const ITS_CONTROLLER_REVEALS_UNTIL =
+  /^its controller reveals cards from the top of their library until they reveal [^.]*\.$/i;
+const THEY_PUT_RANDOM_ORDER =
+  /^they put that card onto the battlefield and the rest on the bottom of their library in a random order\.$/i;
+/** Karn, the Great Creator: the second sentence belongs to the choice (`effect.take-owned-artifact-from-outside-or-exile`). */
+const REVEAL_OUTSIDE_OR_EXILE =
+  /^(?:you may )?reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile\.$/i;
+const PUT_THAT_CARD_INTO_HAND = /^put that card into your hand\.$/i;
+/** Eladamri, Korvecdal: the second sentence reads what the first revealed (`effect.reveal-hand-or-top-put-creature`). */
+const REVEAL_HAND_OR_TOP = /^reveal a card from your hand or the top card of your library\.$/i;
+const IF_REVEALED_CREATURE_PUT =
+  /^if you reveal a creature card this way, put it onto the battlefield\.$/i;
 const THE_PLAYER_PUTS_ANY_ORDER =
   /^the player puts that card onto the battlefield and the rest on the bottom of their library in any order\.$/i;
 /**
@@ -3130,13 +3151,35 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 1;
       continue;
     }
+    // Eladamri, Korvecdal: the reveal and what it puts onto the battlefield are one instruction.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, REVEAL_HAND_OR_TOP) &&
+      said(b, IF_REVEALED_CREATURE_PUT)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // Karn, the Great Creator: the choice and "put that card into your hand" are one instruction.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, REVEAL_OUTSIDE_OR_EXILE) &&
+      said(b, PUT_THAT_CARD_INTO_HAND)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
     // Issue 81 (Proteus Staff): "That creature's controller reveals cards from the top of their library until they reveal a creature card. The player puts that card onto the battlefield and
     // the rest on the bottom of their library in any order." (`effect.controller-reveals-until-puts`).
     if (
       a !== undefined &&
       b !== undefined &&
-      said(a, CONTROLLER_REVEALS_UNTIL) &&
-      said(b, THE_PLAYER_PUTS_ANY_ORDER)
+      ((said(a, CONTROLLER_REVEALS_UNTIL) && said(b, THE_PLAYER_PUTS_ANY_ORDER)) ||
+        (said(a, ITS_CONTROLLER_REVEALS_UNTIL) && said(b, THEY_PUT_RANDOM_ORDER)))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
@@ -3197,7 +3240,12 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       d !== undefined &&
-      [...PEACE_OFFERING_QUAD_JOINS, ...SUSPEND_GRANT_QUAD_JOINS, ...REVEAL_UNTIL_QUAD_JOINS].some(
+      [
+        ...PEACE_OFFERING_QUAD_JOINS,
+        ...SUSPEND_GRANT_QUAD_JOINS,
+        ...REVEAL_UNTIL_QUAD_JOINS,
+        ...LOOK_PUT_COUNTERS_QUAD_JOINS,
+      ].some(
         ([first, second, third, fourth]) =>
           said(a, first) && said(b, second) && said(c, third) && said(d, fourth),
       )
@@ -3618,6 +3666,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       out.push({ start: a.start, end: (spans[i + 3] as Span).end });
       i += 3;
     } else if (
+      // Intuition (CR 608.2c): the search, the opponent's pick, the two destinations and the shuffle are one instruction.
+      a !== undefined &&
+      spans[i + 3] !== undefined &&
+      said(a, SEARCH_AND_REVEAL_COUNTED) &&
+      said(b, OPPONENT_CHOOSES_ONE) &&
+      said(c, PUT_THAT_CARD_HAND_REST_GRAVEYARD) &&
+      said(spans[i + 3], THEN_SHUFFLE)
+    ) {
+      out.push({ start: a.start, end: (spans[i + 3] as Span).end });
+      i += 3;
+    } else if (
       // Scroll Rack (CR 608.2c): the three sentences are one exchange of hand cards with the top of the library.
       a !== undefined &&
       c !== undefined &&
@@ -3836,6 +3895,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, PAY_REFLEXIVE_AND_COPY_THEM) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, SEPARATES_INTO_PILES) && said(b, PUT_ALL_FROM_CHOSEN_PILE)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_FROM_AMONG)) ||
+        (said(a, REVEAL_THAT_MANY) && said(b, PUT_ALL_OR_ANY_FROM_AMONG_BOTTOM)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_UP_TO_TOTAL_SACRIFICED)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_OR_ANY_FROM_AMONG_BOTTOM)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||
@@ -3881,6 +3941,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           said(b, CAST_FROM_AMONG_FREE) ||
           said(b, CAST_FROM_AMONG_WITH_LIMIT_FREE))) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_FROM_AMONG_REVEALED)) ||
+        (said(a, REVEAL_THAT_MANY) && said(b, PUT_ONE_OF_EACH_FROM_AMONG)) ||
         // Hatchery Spider (CR 701.20a, 107.3c): "You may put a green permanent card with mana value X or less from among them onto the battlefield." after the reveal of X cards.
         (said(a, REVEAL_TOP_X_WHERE) &&
           (said(b, CAST_FROM_AMONG_REVEALED) || said(b, PUT_FROM_AMONG_ONTO)))) &&

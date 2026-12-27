@@ -1,7 +1,7 @@
 /**
  * Effect rules of the Multiverse Reforged deck (issue 81): the reveals of another player's library (CR 701.20, 401.4), Jhoira, Weatherlight Corsair and Proteus Staff.
  */
-import { literal, satisfy, sequence } from '../../combinators';
+import { choice, literal, map, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { defineRule, family } from '../registry';
 import { type Clauses, single } from './operands';
@@ -59,23 +59,27 @@ export const EFFECT_PLAYER_REVEALS_UNTIL_YOU_PUT = defineRule<Clauses>({
 /**
  * `effect.controller-reveals-until-puts`: "that creature's controller reveals cards from the top of their library until they reveal a creature card. The player puts that card onto the
  * battlefield and the rest on the bottom of their library in any order" (CR 701.20, 401.4, 110.2a, 608.2h: the controller of the creature an earlier instruction named, as it last was). The
- * engine's `revealUntil` of that player's library, the card put under that player's control and the owner of the library choosing the order of the rest. Not read: another player,
- * another place, the rest in a random order.
+ * engine's `revealUntil` of that player's library, the card put under that player's control and the owner of the library choosing the order of the rest. "Its controller reveals ... a
+ * permanent card that shares a card type with that permanent. They put that card onto the battlefield and the rest ... in a random order" (Wild Magic Surge) is the same with the card types of
+ * the one target and the rest shuffled to the bottom. Not read: another player, another place.
  */
 export const EFFECT_CONTROLLER_REVEALS_UNTIL_PUTS = defineRule<Clauses>({
   id: 'effect.controller-reveals-until-puts',
   family: 'effect',
-  leading: ['that'],
+  leading: ['that', 'its'],
   cites: [
     'CR 701.20 (Reveal)',
+    'CR 205.2a (Card Types)',
     'CR 401.4 (Library)',
     'CR 110.2a (Permanents)',
     'CR 608.2h (Resolving Spells and Abilities)',
   ],
   examples: [
     'that creature’s controller reveals cards from the top of their library until they reveal a creature card. The player puts that card onto the battlefield and the rest on the bottom of their library in any order',
+    'its controller reveals cards from the top of their library until they reveal a permanent card that shares a card type with that permanent. They put that card onto the battlefield and the rest on the bottom of their library in a random order',
   ],
   rejects: [
+    'its controller reveals cards from the top of their library until they reveal a permanent card that shares a card type with that permanent. They put that card into their hand and the rest on the bottom of their library in a random order',
     'that creature’s controller reveals cards from the top of their library until they reveal a creature card',
     'that creature’s controller reveals cards from the top of their library until they reveal a creature card. The player puts that card into their hand and the rest on the bottom of their library in any order',
     'that creature’s controller reveals cards from the top of their library until they reveal a creature card. The player puts that card onto the battlefield and the rest on the bottom of their library in a random order',
@@ -86,14 +90,32 @@ export const EFFECT_CONTROLLER_REVEALS_UNTIL_PUTS = defineRule<Clauses>({
     sequence(
       family<IrNoun>('noun', { only: ['noun.its-controller'] }),
       literal(' reveals cards from the top of their library until they reveal '),
-      family<IrNoun>('noun', { only: ['noun.library-card'] }),
-      literal(
-        '. the player puts that card onto the battlefield and the rest on the bottom of their library in any order',
+      choice(
+        family<IrNoun>('noun', { only: ['noun.library-card-shares-type-with-that-permanent'] }),
+        family<IrNoun>('noun', { only: ['noun.library-card'] }),
+      ),
+      choice(
+        map(
+          literal(
+            '. the player puts that card onto the battlefield and the rest on the bottom of their library in any order',
+          ),
+          () => false,
+        ),
+        map(
+          literal(
+            '. they put that card onto the battlefield and the rest on the bottom of their library in a random order',
+          ),
+          () => true,
+        ),
       ),
     ),
-    ([player, , card]) => ({
+    ([player, , card, random]) => ({
       verb: 'revealUntilPutsOwn',
-      args: { player, card: { ...card, upTo: false, plural: false } },
+      args: {
+        player,
+        card: { ...card, upTo: false, plural: false },
+        ...(random ? { random: { kind: 'number' as const, value: 1, span: player.span } } : {}),
+      },
     }),
   ),
 });
@@ -241,8 +263,36 @@ export const EFFECT_TARGET_OPPONENT_REVEALS_UNTIL_BECOMES_COPY = defineRule<Clau
   ),
 });
 
+/**
+ * `effect.reveal-hand-or-top-put-creature` (Eladamri, Korvecdal; CR 701.20a, 608.2c, 608.2d): "reveal a card from your hand or the top card of your library. If you reveal a creature card
+ * this way, put it onto the battlefield." The controller chooses the source as the ability resolves. Revealing a card of the hand that is no creature card does nothing, so the hand
+ * is offered as the choice of one of its creature cards. Not read: another card kind, another destination.
+ */
+export const EFFECT_REVEAL_HAND_OR_TOP_PUT_CREATURE = defineRule<Clauses>({
+  id: 'effect.reveal-hand-or-top-put-creature',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: ['CR 701.20a (Reveal)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: [
+    'reveal a card from your hand or the top card of your library. If you reveal a creature card this way, put it onto the battlefield',
+  ],
+  rejects: [
+    'reveal a card from your hand. If you reveal a creature card this way, put it onto the battlefield',
+    'reveal a card from your hand or the top card of your library. If you reveal a land card this way, put it onto the battlefield',
+    'reveal a card from your hand or the top card of your library. If you reveal a creature card this way, put it into your hand',
+  ],
+  parse: single(
+    'effect.reveal-hand-or-top-put-creature',
+    literal(
+      'reveal a card from your hand or the top card of your library. if you reveal a creature card this way, put it onto the battlefield',
+    ),
+    () => ({ verb: 'revealHandOrTopPutCreature', args: {} }),
+  ),
+});
+
 export const REVEAL_UNTIL_OTHER_EFFECT_RULES = [
   EFFECT_PLAYER_REVEALS_UNTIL_YOU_PUT,
+  EFFECT_REVEAL_HAND_OR_TOP_PUT_CREATURE,
   EFFECT_CONTROLLER_REVEALS_UNTIL_PUTS,
   EFFECT_THAT_PLAYER_REVEALS_UNTIL_YOU_PUT_REST_GRAVEYARD,
   EFFECT_SELF_OWNER_SHUFFLES_REVEALS_UNTIL_NAMED,

@@ -2847,6 +2847,11 @@ function lowerLoneMay(
       rule: clause.rule,
     };
   }
+  // Karn, the Great Creator (CR 608.2d): "you may reveal ... or choose ... Put that card into your hand": the choice of no card is the declined offer, so no `may` of its own is asked.
+  if (clause?.verb === 'takeOwnedArtifactFromExile' && clause.optional && more.length === 0) {
+    if (sentence.condition !== undefined || sentence.instead === true) return refuse(sentence);
+    return lowerClauses([{ ...clause, optional: false }], ctx);
+  }
   // Issue 100 (CR 608.2g): "..., you may cast a spell ... without paying its mana cost": the free cast asks the controller itself (and may be declined), so the "you may" of the
   // trigger that made the clause optional is already said by the engine's `castFree`, not a `may` of its own (whose answer `didPrevious` could not read).
   if (

@@ -233,7 +233,7 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
           }),
       reveal: to !== 'exileFaceDown' && ins.hidden !== true,
       prompt:
-        ins.kinds !== undefined && ins.otherChosenToHand === true
+        ins.kinds !== undefined && (ins.otherChosenToHand === true || to === 'battlefield')
           ? kindPrompt(ins, looked.length)
           : `${ins.revealAll === true ? 'Reveal' : 'Look at'} the top ${looked.length} card${looked.length === 1 ? '' : 's'} of ${ins.libraryOf === undefined ? 'your' : 'that player’s'} library. ${
               ins.max === 0
@@ -328,13 +328,17 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
           ? // CR 303.4f (D-230): an Aura among the cards chooses what it enchants as it enters (`rules/aura-entry.ts`).
             withAuraEntries(
               state,
-              moveInstructions(
-                chosen,
-                'battlefield',
-                'top',
-                ins.tapped === true,
-                'you',
-                ins.withCounters,
+              limitCounters(
+                state,
+                ins.countersIfManaValueAtMost,
+                moveInstructions(
+                  chosen,
+                  'battlefield',
+                  'top',
+                  ins.tapped === true,
+                  'you',
+                  ins.withCounters,
+                ),
               ),
             )
           : to === 'manifest'
@@ -366,9 +370,36 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
   ]);
 }
 
+/**
+ * "If that card has mana value 3 or less, it enters with ... counters" (CR 202.3, 614.1c): the counters are dropped from the move of a card with a greater mana value, read as it is in the
+ * library (where an {X} counts as 0, CR 202.3e).
+ */
+function limitCounters(
+  state: GameState,
+  atMost: number | undefined,
+  moves: readonly Instruction[],
+): Instruction[] {
+  return moves.map((i) => {
+    if (atMost === undefined || i.kind !== 'move') return i;
+    const card = state.objects[i.object];
+    if (card !== undefined && manaValueOfCost(derive(state, card).manaCost, card) <= atMost)
+      return i;
+    const { withCounters: _counters, ...plain } = i;
+    void _counters;
+    return plain;
+  });
+}
+
 /** The second take of `alsoHand`: one more card, the filter of `alsoHand`, into the hand, out of the cards left in the library. */
 function secondTake(ins: LookTake, looked: readonly ObjectId[]): LookTake {
-  const { alsoHand, tapped: _tapped, withCounters: _counters, ...second } = ins;
+  const {
+    alsoHand,
+    tapped: _tapped,
+    withCounters: _counters,
+    countersIfManaValueAtMost: _countersIf,
+    ...second
+  } = ins;
+  void _countersIf;
   void _tapped;
   void _counters;
   return {

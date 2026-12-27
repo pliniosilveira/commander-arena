@@ -371,7 +371,8 @@ export const EFFECT_BECOMES_COLORED_IN_ADDITION = defineRule<Clauses>({
  * `effect.return-destroyed-card`: "return a creature card put into a graveyard this way to the battlefield under your control" (issue 159, Necromantic Selection; CR 608.2c,
  * 400.7j, 110.2a): the player chooses one of the cards the instruction before it (a destroy) put into graveyards, whoever's they are, and puts it onto the battlefield under
  * their control. The card type is the one word of the text. The engine's `moveToZone` of a `choose` among the moved cards (`fromMoved`, `fromAnyGraveyard`). Not read: a
- * number of cards, "up to", another destination, another controller, another zone ("from your graveyard").
+ * number of cards, "up to", another destination, another controller, another zone ("from your graveyard"). "put into your graveyard this way" (Starfall
+ * Invocation) chooses only among the cards the destroy put into the controller's own graveyard (`yours`).
  */
 export const EFFECT_RETURN_DESTROYED_CARD = defineRule<Clauses>({
   id: 'effect.return-destroyed-card',
@@ -384,6 +385,7 @@ export const EFFECT_RETURN_DESTROYED_CARD = defineRule<Clauses>({
   ],
   examples: [
     'return a creature card put into a graveyard this way to the battlefield under your control',
+    'return a creature card put into your graveyard this way to the battlefield under your control',
   ],
   rejects: [
     'return a creature card put into a graveyard this way to the battlefield',
@@ -397,15 +399,23 @@ export const EFFECT_RETURN_DESTROYED_CARD = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const id = 'effect.return-destroyed-card';
     const r = pattern(
-      /return an? (creature|artifact|enchantment|land|planeswalker) card put into a graveyard this way to the battlefield under your control(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+      /return an? (creature|artifact|enchantment|land|planeswalker) card put into (a|your) graveyard this way to the battlefield under your control(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
     )(ctx, pos);
     if (!r.ok) return r;
     const span = { start: pos, end: r.pos };
     const type = (r.value[1] ?? '').toLowerCase();
     const objects = makeNoun(id, span, 'a', { types: [type], raw: `a ${type} card` });
+    const yours = r.value[2]?.toLowerCase() === 'your';
     return {
       ok: true,
-      value: [makeClause(id, 'returnFromDestroyed', { objects }, span)],
+      value: [
+        makeClause(
+          id,
+          'returnFromDestroyed',
+          { objects, ...(yours ? { yours: { kind: 'number' as const, value: 1, span } } : {}) },
+          span,
+        ),
+      ],
       pos: r.pos,
     };
   },

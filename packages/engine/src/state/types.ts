@@ -2969,6 +2969,8 @@ export type Instruction =
       readonly tapped?: true;
       /** The counters the cards taken enter the battlefield with (`take.withCounters`, CR 122.6). */
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
+      /** Only a card with at most this mana value enters with `withCounters` (`take.countersIfManaValueAtMost`, CR 202.3). */
+      readonly countersIfManaValueAtMost?: number;
       /** Only cards with this mana value or less may be taken (`take.manaValueAtMost`, D-145), worked out when the effect started. */
       readonly manaValueAtMost?: number;
       /** The most the mana values of the cards taken may add up to (`take.totalManaValue`, D-230). */
@@ -4077,6 +4079,8 @@ export interface ThisWayCounts {
   readonly discardedInstantOrSorcery?: number;
   /** The cards each player discarded to `discard` effects of this resolution, by seat (Dark Deal: "draws that many cards minus one", CR 608.2c); left out until a card is discarded. */
   readonly discardedCountBy?: Readonly<Record<number, number>>;
+  /** The cards of their own hand each player's moves put into their library (`handPutByAffected`, CR 608.2c); left out until there is one. */
+  readonly handPutBy?: Readonly<Record<number, number>>;
   /** The most cards one player discarded to a `discard` effect of this resolution (issue 279: "draws cards equal to the greatest number of cards a player discarded this way"). */
   readonly discardedMost?: number;
   /** The greatest mana value of a card discarded by a `discard` effect of this resolution, each read in the hand (Scythe Specter: "the greatest mana value among cards discarded this way", CR 202.3); left out until a card is discarded. */
@@ -4135,6 +4139,8 @@ export interface ThisWayCounts {
   readonly destroyedCreaturesOfAffected?: number;
   /** Never tallied as a number: read per player from `discardedCountBy` (kept so every `ThisWayKind` is a key here). */
   readonly discardedByAffected?: number;
+  /** Never tallied as a number: read per player from `handPutBy`. */
+  readonly handPutByAffected?: number;
   /** The permanents a `controllersMayExile` effect named (Disorienting Choice: "the chosen permanents"), each as the object it was; `chosenStillOnBattlefield` counts those still on the battlefield. */
   readonly chosenPermanents?: readonly ObjectId[];
   /** Never set: counted from `chosenPermanents` as it is read (`thisWayCount`), so the `thisWay` readers can index every `ThisWayKind`. */

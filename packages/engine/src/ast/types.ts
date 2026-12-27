@@ -1081,6 +1081,9 @@ export type ThisWayKind =
   // Dark Deal (CR 608.2c, 701.9a): "each player discards all the cards in their hand, then draws that many cards minus one": the cards each affected player discarded to the
   // `discard` effects of this resolution, read for each player of the `draw` whose whole `count` it is (alone or inside a `minus`).
   | 'discardedByAffected'
+  // Winds of Change (CR 608.2c): "each player shuffles the cards from their hand into their library, then draws that many cards": the cards of each affected player's own hand that
+  // really reached their library by a move of this resolution, read for each player of the `draw` whose whole `count` it is (alone or inside a `minus`).
+  | 'handPutByAffected'
   // Revival Experiment (CR 608.2c): "You lose 3 life for each card returned this way": the cards a `moveToZone` of a `choose` selector put from a graveyard onto the battlefield in this resolution.
   | 'returned'
   // Disorienting Choice (CR 608.2c, 400.7): "the chosen permanents ... still on the battlefield": the permanents a `controllersMayExile` effect of this resolution named that are, as this is read, still on the
@@ -4515,8 +4518,8 @@ export interface ChooseSelector {
   readonly revealHand?: true;
   /**
    * "You may put any number of land cards that player owns from exile onto the battlefield under your control" (Oblivion Sower, CR 608.2d, 108.3, 406.3): the candidates are the matching
-   * cards in exile that the player this selector names owns, whoever exiled them and whenever (not only the cards an earlier effect moved); the chooser still makes the choice. Only for
-   * `moveToZone` onto the battlefield, with `filter.zone` `exile` and no `fromMoved`, `fromHandOf` or `alsoGraveyard`.
+   * cards in exile that the player this selector names owns, whoever exiled them and whenever (not only the cards an earlier effect moved); the chooser still makes the choice. A card exiled face down is never a candidate (CR 406.3). Only for
+   * `moveToZone` onto the battlefield or into the hand (Karn, the Great Creator), with `filter.zone` `exile` and no `fromMoved`, `fromHandOf` or `alsoGraveyard`.
    */
   readonly fromExileOf?: PlayerSelector;
   /**
@@ -4608,6 +4611,8 @@ export interface SearchDestination {
    * the top: 2 or more (without it the card goes on top). Only with `zone` `library`.
    */
   readonly position?: number;
+  /** "put that card onto the battlefield with an additional +1/+1 counter on it" (CR 122.6, 614.1c): the card enters with these counters. Only with `zone` `battlefield`. */
+  readonly withCounters?: EnteringCounters;
 }
 
 /**
@@ -9925,6 +9930,8 @@ export type Effect =
          * these counters on them, put on as they enter (a creature with toughness 0 does not die first). Only with `to: 'battlefield'`.
          */
         readonly withCounters?: EnteringCounters;
+        /** "If that card has mana value 3 or less, it enters with three additional +1/+1 counters on it" (Turntimber Symbiosis, CR 202.3, 614.1c): with `withCounters`, only a card with at most this mana value enters with them. */
+        readonly countersIfManaValueAtMost?: number;
         /**
          * "You may put a land card from among them onto the battlefield tapped. If you don't, put a card from among them into your hand" (Planar Genesis, CR 608.2c, 608.2d): when
          * no card was taken above (the player declined, or no card matched), the player must put one card of any kind from among the cards looked at into their hand,

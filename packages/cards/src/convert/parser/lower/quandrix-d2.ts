@@ -228,6 +228,13 @@ const REVEAL_UNTIL_PUTS_OWN: Lowering<IrClause, Effects> = {
     const player = operand(clause, 'player');
     const card = arg(clause, 'card');
     if (player?.kind !== 'noun' || card?.kind !== 'noun') return failure(clause);
+    // "That permanent" (Wild Magic Surge, CR 608.2h) is the one target of the text, whose card types the engine reads as it last existed.
+    if (
+      card.filter.sharesCardTypeWithTarget === true &&
+      (ctx.targets.length !== 1 || ctx.targets[0]?.what.kind !== 'object')
+    ) {
+      return failure(clause);
+    }
     const from = playerSelectorOf(player, ctx);
     if (!from.ok) return from;
     const filter = lowerFilter({ ...card, filter: withoutZone(card.filter) });
@@ -241,7 +248,8 @@ const REVEAL_UNTIL_PUTS_OWN: Lowering<IrClause, Effects> = {
           put: 'battlefield',
           from: from.value,
           putUnder: 'revealer',
-          rest: 'bottomChosen',
+          // Without `rest` the rest goes to the bottom in a random order (CR 401.4).
+          ...(arg(clause, 'random') === undefined ? { rest: 'bottomChosen' as const } : {}),
         },
       ],
       rule: clause.rule,
@@ -336,7 +344,75 @@ const SHUFFLE_SELF_REVEAL_UNTIL_NAMED: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * Eladamri, Korvecdal (CR 701.20a, 608.2d): the engine's `chooseOne` between the top card of the library (`revealTopCard`, put onto the battlefield if it is a creature card) and a creature
+ * card of the hand put onto the battlefield.
+ */
+const REVEAL_HAND_OR_TOP_PUT_CREATURE: Lowering<IrClause, Effects> = {
+  head: 'revealHandOrTopPutCreature',
+  id: 'lower.reveal-hand-or-top-put-creature',
+  needs: [
+    'effect:chooseOne',
+    'effect:revealTopCard',
+    'effect:conditional',
+    'condition:objectMatches',
+    'effect:moveToZone',
+    'selector:choose',
+    'selector:moved',
+  ],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseOne',
+          options: [
+            {
+              label: 'the top card of your library',
+              effect: {
+                kind: 'sequence',
+                effects: [
+                  { kind: 'revealTopCard', player: { kind: 'you' } },
+                  {
+                    kind: 'conditional',
+                    condition: {
+                      kind: 'objectMatches',
+                      of: { kind: 'moved' },
+                      filter: { types: ['creature'] },
+                    },
+                    effect: {
+                      kind: 'moveToZone',
+                      objects: { kind: 'moved' },
+                      to: 'battlefield',
+                      controller: 'you',
+                    },
+                  },
+                ],
+              },
+            },
+            {
+              label: 'a creature card from your hand',
+              effect: {
+                kind: 'moveToZone',
+                objects: {
+                  kind: 'choose',
+                  filter: { zone: 'hand', types: ['creature'], controller: 'you' },
+                  count: 1,
+                },
+                to: 'battlefield',
+                controller: 'you',
+              },
+            },
+          ],
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const QUANDRIX_D2_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  REVEAL_HAND_OR_TOP_PUT_CREATURE,
   REVEAL_UNTIL_X,
   REVEAL_UNTIL_X_GRAVEYARD,
   REVEAL_TOP_PUT_ALL,
