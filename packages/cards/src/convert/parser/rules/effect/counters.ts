@@ -391,7 +391,7 @@ export const EFFECT_DOUBLE_COUNTERS = defineRule<Clauses>({
         // "each kind of counter on target creature" (Ferrafor, CR 701.10, 122.1): every kind the object has, so no counter kind is named.
         map(pattern(/each kind of counter on /i), () => null),
       ),
-      choice<IrNoun | 'putThisWay'>(
+      choice<IrNoun | IrNounList | 'putThisWay'>(
         // Fangs of Kalonia (CR 608.2c, 122.6): the creatures the counters of the instruction before really went on, told apart by their kind.
         map(
           pattern(/each creature that had a \+1\/\+1 counter put on it this way(?![\p{L}\p{N}])/iu),

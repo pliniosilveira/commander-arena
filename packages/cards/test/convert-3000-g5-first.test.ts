@@ -149,7 +149,7 @@ describe("Teferi's Time Twist", () => {
       const d = g.state.pending;
       if (d?.kind !== 'priority') break;
       g.act(d.seat).pass();
-      if (g.state.turn.step === 'endStep' && g.state.stack.length === 0) {
+      if (g.state.turn.step === 'end' && g.state.stack.length === 0) {
         break;
       }
     }

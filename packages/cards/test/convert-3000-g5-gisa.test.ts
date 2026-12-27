@@ -30,7 +30,7 @@ function toMyNextTurn(g: ReturnType<typeof table>): void {
     const d = g.state.pending;
     if (d?.kind === 'priority') g.act(d.seat).pass();
     else if (d?.kind === 'declareAttackers') g.act(d.seat).noAttackers();
-    else if (d?.kind === 'discard') g.act(d.seat).chooseCards(...d.candidates.slice(0, d.count));
+    else if (d?.kind === 'discard') g.act(d.seat).chooseCards(...d.hand.slice(0, d.count));
     else throw new Error(`unexpected ${d?.kind}`);
   }
   throw new Error('no upkeep');
