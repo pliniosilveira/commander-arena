@@ -25,7 +25,10 @@ const RULE = 'effect.put-up-to-from-among';
 
 /** " from among them" and " from among the cards milled this way": the cards the mill before it put into the graveyard. */
 const FROM_AMONG = map(
-  sequence(literal(' from among '), pattern(/(?:them|the cards milled this way)(?![\p{L}\p{N}])/u)),
+  sequence(
+    literal(' from among '),
+    pattern(/(?:them|the cards milled this way|the milled cards)(?![\p{L}\p{N}])/u),
+  ),
   ([, which]) => which[0],
 );
 
@@ -50,16 +53,26 @@ export const CARDS: Parser<{ types: string[]; subtypes: string[] }> = map(
   ([subtypes, types]) => ({ subtypes, types }),
 );
 
+/** "creature and/or land cards" (Smuggler's Surprise): cards of either card type, or of both at once across the cards taken. */
+const EITHER_TYPE_CARDS: Parser<[string, string]> = map(
+  sequence(
+    pattern(
+      /(artifact|creature|enchantment|land|instant|sorcery|planeswalker) and\/or (artifact|creature|enchantment|land|instant|sorcery|planeswalker) cards(?![\p{L}\p{N}])/iu,
+    ),
+  ),
+  ([m]) => [(m[1] ?? '').toLowerCase(), (m[2] ?? '').toLowerCase()],
+);
+
 /**
  * `effect.put-up-to-from-among`: "put up to two land cards from among them into your hand", "return up to two creature cards from among the cards milled this way to your hand" (CR 608.2c:
  * the cards of the mill before it; CR 608.2d: the player chooses none, one or up to that many; CR 701.17a: the cards a mill put into the graveyard). A number of two or more, in
- * the plural, "up to" always (there is no "you may": naming no card is a choice of none). Not read: "up to one" (the singular rule's), a number without "up to", "any number of", a
+ * the plural, "up to" always ("you may put up to" says the same: naming no card is a choice of none). Not read: "up to one" (the singular rule's), a number without "up to", "any number of", a
  * card with a mana value limit, another zone or place, "them" for the cards taken.
  */
 export const EFFECT_PUT_UP_TO_FROM_AMONG = defineRule<Clauses>({
   id: RULE,
   family: 'effect',
-  leading: ['put', 'return'],
+  leading: ['put', 'return', 'you'],
   cites: [
     'CR 608.2c (Resolving Spells and Abilities)',
     'CR 608.2d (Resolving Spells and Abilities)',
@@ -68,17 +81,18 @@ export const EFFECT_PUT_UP_TO_FROM_AMONG = defineRule<Clauses>({
   ],
   examples: [
     'put up to two land cards from among them into your hand',
+    'you may put up to two land cards from among them into your hand',
     'put up to three creature cards from among the cards milled this way into your hand',
     'return up to two creature cards from among them to your hand',
     'put up to two Elf cards from among them into your hand',
     'put up to two artifact creature cards from among them into your hand',
+    'put up to two creature and/or land cards from among the milled cards into your hand',
   ],
   rejects: [
     'put up to one land card from among them into your hand',
     'put up to one land cards from among them into your hand',
     'put up to two land cards from among them onto the battlefield',
     'put two land cards from among them into your hand',
-    'you may put up to two land cards from among them into your hand',
     'put up to two land cards from your graveyard into your hand',
     'put up to two land card from among them into your hand',
     'put up to two land cards from among them to your hand',
@@ -88,6 +102,7 @@ export const EFFECT_PUT_UP_TO_FROM_AMONG = defineRule<Clauses>({
     'put up to two lands from among them into your hand',
     'put up to two land cards from among it into your hand',
     'put up to X land cards from among them into your hand',
+    'put up to two creature or land cards from among them into your hand',
     'put any number of land cards from among them into your hand',
     'put up to two land cards from among them into their hand',
   ],
@@ -97,9 +112,19 @@ export const EFFECT_PUT_UP_TO_FROM_AMONG = defineRule<Clauses>({
       const head = choice(
         map(literal('put up to '), () => ' into your hand'),
         map(literal('return up to '), () => ' to your hand'),
+        // Smuggler's Surprise: "You may put up to two ..." in a spell; "up to" already lets the player take none.
+        map(literal('you may put up to '), () => ' into your hand'),
       )(ctx, pos);
       if (!head.ok) return head;
-      const body = sequence(positiveCount, literal(' '), CARDS, FROM_AMONG)(ctx, head.pos);
+      const kinds = choice(
+        map(EITHER_TYPE_CARDS, (either) => ({
+          types: [] as string[],
+          subtypes: [] as string[],
+          either,
+        })),
+        CARDS,
+      );
+      const body = sequence(positiveCount, literal(' '), kinds, FROM_AMONG)(ctx, head.pos);
       if (!body.ok) return body;
       const [count, , cards] = body.value;
       const place = literal(head.value)(ctx, body.pos);
@@ -122,6 +147,9 @@ export const EFFECT_PUT_UP_TO_FROM_AMONG = defineRule<Clauses>({
         filter: {
           ...(cards.types.length > 0 ? { types: cards.types } : {}),
           ...(cards.subtypes.length > 0 ? { subtypes: cards.subtypes } : {}),
+          ...('either' in cards
+            ? { anyOf: cards.either.map((t) => ({ types: [t], raw: t })) }
+            : {}),
           card: true,
           raw,
         },

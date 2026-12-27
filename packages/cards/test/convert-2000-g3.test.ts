@@ -336,3 +336,37 @@ describe("Teferi's Puzzle Box", () => {
     g.expect.invariants();
   });
 });
+
+// Smuggler's Surprise: spree. "{2} — Mill four cards. You may put up to two creature and/or land cards from among the milled cards into your hand. {4}{G} — You may put up to two
+// creature cards from your hand onto the battlefield. {1} — Creatures you control with power 4 or greater gain hexproof and indestructible until end of turn."
+// Pins: CR 702.172 (Spree), CR 701.17a (Mill), CR 608.2c (the modes in printed order).
+describe("Smuggler's Surprise", () => {
+  const SURPRISE = real("Smuggler's Surprise");
+  const giant = parsed('SYNTHETIC Giant', 'Creature — Giant', '', { power: '4', toughness: '4' });
+  const bolt = parsed('SYNTHETIC Jolt', 'Instant', 'You gain 1 life.');
+
+  test('all three modes: the milled creature and land are taken, a creature card is put down and the big one is protected', () => {
+    const g = scenario()
+      .define(SURPRISE)
+      .define(giant)
+      .define(bolt)
+      .seat(0)
+      .library(giant.name, bolt.name, 'Island', 'Grizzly Bears', 'Forest')
+      .battlefield(...Array.from({ length: 9 }, () => 'Forest'))
+      .hand(SURPRISE.name)
+      .seat(1)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(SURPRISE.name, { modes: [0, 1, 2], pay: true });
+    g.passAll();
+    g.act(0).chooseCards(giant.name, 'Island');
+    g.act(0).chooseCards(giant.name);
+    g.passAll();
+    const big = getView(g.state, 0).battlefield.find((o) => o.name === giant.name);
+    expect(big?.keywords).toEqual(expect.arrayContaining(['hexproof', 'indestructible']));
+    const hand = (getView(g.state, 0).seats[0]?.hand ?? []).map((o) => o.name);
+    expect(hand).toEqual(['Island']);
+    g.expect.zone(bolt.name, 'graveyard', { seat: 0 });
+    g.expect.invariants();
+  });
+});
