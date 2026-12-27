@@ -365,3 +365,39 @@ describe('For the Common Good', () => {
     g.expect.invariants();
   });
 });
+
+// Jaxis, the Troublemaker: "{R}, {T}, Discard a card: Create a token that's a copy of another target creature you control. It gains haste and "When this token dies, draw a card."
+// Sacrifice it at the beginning of the next end step." Pins: CR 707.2, 603.7, 613.1f; ruling: the token has haste and the dies ability, which are not copiable.
+describe('Jaxis, the Troublemaker', () => {
+  const JAXIS = real('Jaxis, the Troublemaker');
+  const bear = parsed('SYNTHETIC Bear', 'Creature — Bear', '', { ...pt('2') });
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(JAXIS)
+      .define(bear)
+      .seat(0)
+      .battlefield(JAXIS.name, bear.name, 'Mountain')
+      .hand('Island')
+      .library('Swamp', { count: 6 })
+      .seat(1)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the token copy has haste, is sacrificed at the next end step, and draws a card as it dies', () => {
+    const g = board();
+    g.act(0).activate(JAXIS.name, { pay: true, targets: [bear.name] });
+    settle(g);
+    const bears = () => getView(g.state, 0).battlefield.filter((o) => o.name === bear.name);
+    expect(bears()).toHaveLength(2);
+    expect(bears().filter((o) => o.keywords.includes('haste'))).toHaveLength(1);
+    const hand = getView(g.state, 0).seats[0]?.hand?.length ?? 0;
+    g.advanceTo('end');
+    settle(g);
+    expect(bears()).toHaveLength(1);
+    expect(getView(g.state, 0).seats[0]?.hand).toHaveLength(hand + 1);
+    g.expect.invariants();
+  });
+});
