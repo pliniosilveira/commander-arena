@@ -8249,7 +8249,8 @@ export type Effect =
    * process." (Death Toll deck, group C, Grist, the Hunger Tide; CR 608.2c): `effects` are done, then, when `condition` holds (read as a `conditional` reads it, after them: `moved` is
    * what the last of them moved), `beforeAgain` is done and the whole is done again, as often as the condition holds. The last of `effects` is a `mill`, so each pass takes cards out of a
    * library (the repeat ends when none of the cards milled matches, or the library is empty: nothing is milled and the condition is false). Not with targets or an X (the process
-   * would ask again). `beforeAgain` may be left out.
+   * would ask again). `beforeAgain` may be left out. Also one "you may put a land card from your hand onto the battlefield" repeated while it is done (Cultivator Colossus):
+   * each pass takes a land card out of the hand, so the repeat ends.
    */
   | {
       readonly kind: 'repeatWhile';

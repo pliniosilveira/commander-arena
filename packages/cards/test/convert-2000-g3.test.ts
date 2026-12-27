@@ -209,3 +209,60 @@ describe('Demonic Counsel', () => {
     g.expect.invariants();
   });
 });
+
+// Cultivator Colossus: "When this creature enters, you may put a land card from your hand onto the battlefield tapped. If you do, draw a card and repeat this process."
+// Pins: CR 608.2c (the process again while the offer is taken), CR 608.2d (the offer and the card chosen as it resolves), CR 305.4 (putting a land is not playing it),
+// CR 604.3 (power and toughness count the lands).
+describe('Cultivator Colossus', () => {
+  const COLOSSUS = real('Cultivator Colossus');
+  const board = (hand: string[]) =>
+    scenario()
+      .define(COLOSSUS)
+      .seat(0)
+      .library('Forest', 'Grizzly Bears', 'Grizzly Bears')
+      .battlefield(...Array.from({ length: 7 }, () => 'Forest'))
+      .hand(COLOSSUS.name, ...hand)
+      .seat(1)
+      .at('precombatMain', { active: 0 })
+      .build();
+  const lands = (g: ReturnType<typeof board>) =>
+    getView(g.state, 0).battlefield.filter((o) => o.types.includes('land'));
+  const enter = (g: ReturnType<typeof board>) => {
+    g.act(0).cast(COLOSSUS.name, { pay: true });
+    g.passAll();
+  };
+
+  test('each land put draws a card, and a drawn land can be put next', () => {
+    const g = board(['Island']);
+    enter(g);
+    g.act(0).accept();
+    g.act(0).accept();
+    if (g.state.pending?.kind === 'confirmOptional') g.act(0).decline();
+    g.passAll();
+    expect(lands(g)).toHaveLength(9);
+    expect(lands(g).filter((o) => o.tapped).length).toBeGreaterThanOrEqual(2);
+    expect((getView(g.state, 0).seats[0]?.hand ?? []).map((o) => o.name)).toEqual([
+      'Grizzly Bears',
+    ]);
+    g.expect.invariants();
+  });
+
+  test('declining ends the process with no card drawn', () => {
+    const g = board(['Island']);
+    enter(g);
+    g.act(0).decline();
+    g.passAll();
+    expect(lands(g)).toHaveLength(7);
+    expect((getView(g.state, 0).seats[0]?.hand ?? []).map((o) => o.name)).toEqual(['Island']);
+  });
+
+  test('with no land card in hand nothing is put and nothing drawn', () => {
+    const g = board([]);
+    enter(g);
+    if (g.state.pending?.kind === 'confirmOptional') g.act(0).accept();
+    g.passAll();
+    expect(lands(g)).toHaveLength(7);
+    expect(getView(g.state, 0).seats[0]?.hand ?? []).toHaveLength(0);
+    g.expect.invariants();
+  });
+});

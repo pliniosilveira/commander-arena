@@ -11928,6 +11928,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         typeof last.effect.objects.count === 'number' &&
         last.effect.objects.count >= 1 &&
         e.effects.slice(0, -1).every((child) => REPEATABLE_BEFORE_OFFER.includes(child?.kind));
+      // Cultivator Colossus (CR 608.2c): or one "you may put a land card from your hand onto the battlefield", repeated while the player did: each pass takes a land card out of the hand.
+      const offered = last?.kind === 'may' ? last.effect : last;
+      const landOffer =
+        e.effects.length === 1 &&
+        offered?.kind === 'moveToZone' &&
+        offered.to === 'battlefield' &&
+        offered.objects?.kind === 'choose' &&
+        offered.objects.filter?.zone === 'hand' &&
+        offered.objects.filter.controller === 'you' &&
+        offered.objects.filter.types?.join() === 'land' &&
+        offered.objects.anyNumber === undefined &&
+        offered.objects.count === undefined &&
+        (last?.kind === 'may' || offered.objects.optional === true);
       // CR 705.2 (Yusri, Squee's Revenge): or a bounded process of coin flips, run at most `limit` times, stopping earlier when the flip is lost if the test says so.
       const boundedFlips =
         e.limit !== undefined &&
@@ -11964,7 +11977,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else if (e.condition === undefined) {
         issue(out, `${path}.condition`, 'a repeated process without a limit needs a test');
       }
-      if (last?.kind !== 'mill' && !clashes && !exileOffer && !flipsUntilLose && !boundedFlips) {
+      if (
+        last?.kind !== 'mill' &&
+        !clashes &&
+        !exileOffer &&
+        !landOffer &&
+        !flipsUntilLose &&
+        !boundedFlips
+      ) {
         issue(
           out,
           `${path}.effects`,
@@ -11977,14 +11997,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         movedAvailable: true,
         ...(clashes ? { clashed: true } : {}),
         ...(flipsUntilLose || boundedFlips ? { flipped: true } : {}),
-        ...(exileOffer ? { mayAvailable: true } : {}),
+        ...(exileOffer || landOffer ? { mayAvailable: true } : {}),
       };
       if (e.condition !== undefined) {
         checkEffectCondition(e.condition, `${path}.condition`, after, out);
       }
       if (boundedFlips) {
         // The bound and the test were checked above.
-      } else if (exileOffer) {
+      } else if (exileOffer || landOffer) {
         if (e.condition?.kind !== 'didPrevious') {
           issue(
             out,

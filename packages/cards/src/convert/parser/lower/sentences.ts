@@ -2553,6 +2553,25 @@ function isGraveyardExileOffer(effect: Effect | undefined): boolean {
   );
 }
 
+/**
+ * "You may put a land card from your hand onto the battlefield. If you do, ... repeat this process." (Cultivator Colossus): each pass takes a land card out of the hand and puts it
+ * onto the battlefield, so the repeat ends (`validateCard` asks the same).
+ */
+function isHandLandOffer(effect: Effect | undefined): boolean {
+  const offer = effect?.kind === 'may' ? effect.effect : effect;
+  return (
+    offer?.kind === 'moveToZone' &&
+    offer.to === 'battlefield' &&
+    offer.objects.kind === 'choose' &&
+    offer.objects.filter.zone === 'hand' &&
+    offer.objects.filter.controller === 'you' &&
+    offer.objects.filter.types?.join() === 'land' &&
+    offer.objects.anyNumber === undefined &&
+    offer.objects.count === undefined &&
+    (effect?.kind === 'may' || offer.objects.optional === true)
+  );
+}
+
 function lowerRepeatWhile(
   sentence: IrSentence,
   steps: readonly Step[],
@@ -2595,7 +2614,9 @@ function lowerRepeatWhile(
   // Squirreled Away deck, group 4 (Insatiable Frugivore): "Create a Food token, then you may exile three cards from your graveyard. If you do, repeat this process.": the whole of the
   // ability before the sentence is the process, and it ends in the offer of exiling cards of the graveyard, so each pass takes cards out of it and the repeat ends (`validateCard` asks the same).
   const all = steps.flatMap((step) => step.effects);
-  const endsInOffer = all.length > 0 && isGraveyardExileOffer(all[all.length - 1]);
+  const endsInOffer =
+    all.length > 0 &&
+    (isGraveyardExileOffer(all[all.length - 1]) || (all.length === 1 && isHandLandOffer(all[0])));
   if (!endsInMillOrClash && !endsInOffer) return refuse(sentence);
   const blocked = missingFeatures(['effect:repeatWhile']);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
