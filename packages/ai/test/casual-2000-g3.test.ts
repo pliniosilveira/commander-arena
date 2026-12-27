@@ -2,7 +2,7 @@
 import { type Action, applyAction, type CardDefinition } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { CasualAgent } from '../src/index';
+import { CasualAgent, RandomLegalAgent } from '../src/index';
 import { CTX } from './helpers';
 
 const face = {
@@ -138,4 +138,91 @@ describe('a tutor that two players get (Scheming Symmetry) or one does (Varragot
         : [];
     expect(seats).toEqual([0, 1]);
   });
+});
+
+describe("a search for each creature exiled (Winds of Abandon) and a face-down search of an opponent (Praetor's Grasp)", () => {
+  const winds = sorcery(
+    'SYNTHETIC Winds',
+    'Exile all creatures you do not control. For each creature exiled this way, its controller searches their library for a basic land card.',
+    {
+      kind: 'sequence',
+      effects: [
+        {
+          kind: 'exile',
+          objects: {
+            kind: 'each',
+            filter: { zone: 'battlefield', types: ['creature'], controller: 'opponent' },
+          },
+        },
+        {
+          kind: 'search',
+          player: { kind: 'eachPlayer' },
+          filter: { types: ['land'], supertypes: ['basic'] },
+          max: 1,
+          perExiledCreature: true,
+          destinations: [{ zone: 'battlefield', tapped: true, count: 'rest' }],
+          reveal: false,
+          shuffle: true,
+        },
+      ],
+    },
+  );
+  const grasp = sorcery(
+    'SYNTHETIC Grasp',
+    'Search each card: exile one face down and you may play it.',
+    {
+      kind: 'sequence',
+      effects: [
+        {
+          kind: 'search',
+          player: { kind: 'eachOpponent' },
+          filter: {},
+          max: 1,
+          byController: true,
+          destinations: [{ zone: 'exile', unrevealed: true, count: 1 }],
+          reveal: false,
+          shuffle: true,
+        },
+        { kind: 'mayPlay', objects: { kind: 'moved' }, lasts: 'whileExiled', lookAt: true },
+      ],
+    },
+  );
+  const elf = creature('SYNTHETIC Elf', 'Elf');
+
+  test.each([1, 2, 3, 4, 5])(
+    'random and casual answers are all accepted (seed %i)',
+    async (seed) => {
+      for (const card of [winds, grasp]) {
+        const g = scenario({ seats: 3 })
+          .define(card)
+          .define(elf)
+          .seat(0)
+          .battlefield('Swamp')
+          .hand(card.name)
+          .seat(1)
+          .battlefield(elf.name, elf.name)
+          .library('Swamp', 'Forest', 'Island')
+          .seat(2)
+          .battlefield(elf.name)
+          .library('Mountain', 'Forest')
+          .build();
+        g.act(0).cast(card.name, { pay: true });
+        const random = new RandomLegalAgent({ seed });
+        for (let i = 0; i < 20 && g.state.pending !== null; i++) {
+          const seat = g.state.pending.seat;
+          if (g.state.pending.kind !== 'priority') {
+            const view = g.view(seat);
+            if (view.pending === null) throw new Error('the seat does not see its decision');
+            const action = await random.decide(view, view.pending, CTX);
+            expect(applyAction(g.state, seat, action).ok).toBe(true);
+            await answer(g, seat);
+            g.act(seat).choose(action);
+          } else if (g.state.stack.length > 0) g.act(seat).pass();
+          else break;
+        }
+        expect(g.state.stack).toEqual([]);
+        g.expect.invariants();
+      }
+    },
+  );
 });
