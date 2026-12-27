@@ -47,7 +47,7 @@ const CARDS = NAMES.map((n) => real(n));
 const LANDS = ['Forest', 'Island', 'Swamp', 'Plains', 'Mountain'];
 
 async function play(kind: AgentKind, seed: number): Promise<void> {
-  let b = scenario({ seats: 3, seed });
+  let b = scenario({ seats: 3 });
   for (const card of CARDS) b = b.define(card);
   for (let seat = 0; seat < 3; seat += 1) {
     const mine = CARDS.filter((_, i) => i % 3 === (seat + seed) % 3).map((c) => c.name);
