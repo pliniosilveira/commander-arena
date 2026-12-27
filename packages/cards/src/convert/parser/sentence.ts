@@ -311,6 +311,8 @@ const RESOLUTION_CONDITIONS = [
 ] as const;
 
 const LEAD_CONDITIONS = [
+  // Phelia: the sentence after a delayed return, folded into it by the binding pass.
+  'condition.it-entered-under-your-control',
   ...MANA_SPENT_CONDITIONS,
   ...TRIGGER_SPELL_CONDITIONS,
   ...RESOLUTION_CONDITIONS,

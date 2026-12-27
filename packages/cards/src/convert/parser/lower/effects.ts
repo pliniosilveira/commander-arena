@@ -5797,7 +5797,11 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
     };
   }
   // Moon-Circuit Hacker (CR 400.7, 608.2c): "discard a card unless ~ entered this turn": the one instruction runs when the permanent did not enter this turn, checked as it comes up.
-  if (clause.condition?.rule === 'condition.unless-this-entered-this-turn') {
+  // Phelia (CR 603.7, 608.2c): the counter folded after a delayed return is put only if the returned card entered under your control, read as the instruction comes up.
+  if (
+    clause.condition?.rule === 'condition.unless-this-entered-this-turn' ||
+    clause.condition?.test.kind === 'movedEnteredUnderYourControl'
+  ) {
     const blocked = missingFeatures(['effect:conditional']);
     if (blocked.length > 0) return failure(clause, blocked);
     const test = lowerCondition(clause.condition, false, ctx);

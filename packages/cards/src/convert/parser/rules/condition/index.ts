@@ -117,6 +117,7 @@ import { MELD_CONDITION_RULES } from './meld';
 import { MIND_FLAYARRRS_G8_CONDITION_RULES } from './mind-flayarrrs-g8';
 import { MONARCH_CONDITION_RULES } from './monarch';
 import { NIV_CONDITION_RULES } from './niv';
+import { ENTERED_UNDER_CONTROL_CONDITION_RULES } from './entered-under-control';
 import { NO_COUNTERS_CONDITION_RULES } from './no-counters';
 import { NO_COUNTERS_REMOVED_CONDITION_RULES } from './no-counters-removed-this-way';
 import { NOT_CAST_CONDITION_RULES } from './not-cast';
@@ -876,6 +877,7 @@ export const CONDITION_RULES = [
   ...SELF_STATE_CONDITION_RULES,
   ...LIFE_BELOW_HALF_CONDITION_RULES,
   ...NO_COUNTERS_CONDITION_RULES,
+  ...ENTERED_UNDER_CONTROL_CONDITION_RULES,
   ...COUNTER_COUNT_CONDITION_RULES,
   // Sauron deck (Uglúk of the White Hand): "that creature was a Goblin or Orc", before `condition.it-matches`, which would stop after "a Goblin".
   ...THAT_WAS_EITHER_CONDITION_RULES,

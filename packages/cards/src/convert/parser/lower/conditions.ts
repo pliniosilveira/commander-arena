@@ -543,6 +543,11 @@ export function lowerCondition(
       if (!itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'thisOnBattlefield' });
     }
+    case 'itEnteredUnderYourControl':
+      return failure(c, []);
+    case 'movedEnteredUnderYourControl':
+      // CR 603.7, 110.2a (Phelia): the card the delayed return just put back is under your control.
+      return ok({ kind: 'objectMatches', of: { kind: 'moved' }, filter: { controller: 'you' } });
     case 'itHadNoCounters': {
       // Unstoppable Slasher (CR 603.10a, 122.1): "if it had no counters on it", the intervening "if" of a trigger about the source, whose "it" is the source.
       const blocked = missingFeatures(['condition:sourceHasAnyCounter', 'condition:not']);

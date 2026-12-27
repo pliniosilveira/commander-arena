@@ -1591,6 +1591,9 @@ export interface IrCondition extends IrNode {
     // "that player controls more lands than you" (stage P68, D-229, CR 603.4): the controller of the permanent the event is about has more of the stat; with a
     // trigger about a player (a step of an opponent's turn) the lowering reads it of that player instead (`triggerPlayerHasMore`)
     | { readonly kind: 'itHadNoCounters' }
+    // Phelia: read from the text, and what the binding pass makes of it once it sits after the return that puts the card back.
+    | { readonly kind: 'itEnteredUnderYourControl' }
+    | { readonly kind: 'movedEnteredUnderYourControl' }
     | { readonly kind: 'subjectControllerHasMore'; readonly stat: 'lands' | 'creatures' }
     | { readonly kind: 'thatPlayerHasMost'; readonly stat: 'cardsInHand' | 'lands' | 'life' }
     // "that player controls one or more lands with contested counters on them" (Turf War, CR 603.4, 109.4): the player the event of the trigger is about controls at least `count`

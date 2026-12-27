@@ -5,7 +5,7 @@
  * then gone, so everything after the binding pass sees the token with its ability (an "optional" sentence, a count). Where nothing fits, the
  * sentence stays and no lowering reads it. "When that token leaves the battlefield, put the exiled card into your hand." (Ugin, the Ineffable) is folded the same way, as a flag.
  */
-import type { IrClause, IrSentence } from './types';
+import type { IrClause, IrCondition, IrSentence } from './types';
 
 export function foldTokenAbilities(sentences: readonly IrSentence[]): readonly IrSentence[] {
   const out: IrSentence[] = [];
@@ -13,6 +13,28 @@ export function foldTokenAbilities(sentences: readonly IrSentence[]): readonly I
     const [clause, ...more] = sentence.clauses;
     const before = out[out.length - 1];
     const [create, ...others] = before?.clauses ?? [];
+    // Phelia (CR 603.7, 110.2a): "At the beginning of the next end step, return that card to the battlefield ... If it entered under your control, ...": the second sentence
+    // is part of what the delayed ability does, so it goes after the return, in the same delayed sentence.
+    if (
+      sentence.condition?.test.kind === 'itEnteredUnderYourControl' &&
+      clause?.verb === 'addCounters' &&
+      more.length === 0 &&
+      !clause.optional &&
+      clause.condition === undefined &&
+      before?.delayed !== undefined &&
+      before.condition === undefined &&
+      create?.verb === 'return' &&
+      others.length === 0 &&
+      !create.optional &&
+      create.condition === undefined
+    ) {
+      const moved: IrCondition = {
+        ...sentence.condition,
+        test: { kind: 'movedEnteredUnderYourControl' },
+      };
+      out[out.length - 1] = { ...before, clauses: [create, { ...clause, condition: moved }] };
+      continue;
+    }
     const ability = clause?.args.ability;
     const keywords = clause?.args.keywords;
     const token = create?.args.token;
