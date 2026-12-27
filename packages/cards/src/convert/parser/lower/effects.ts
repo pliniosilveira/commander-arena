@@ -394,6 +394,7 @@ import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
 import { lowerReturnAsCreature } from './return-as-creature';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
 import { RETURN_ONE_OF_THEM_LOWERINGS } from './return-one-of-them';
+import { RETURN_SHARING_TYPE_LOWERING } from './return-sharing-type';
 import { MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_LOWERINGS } from './return-total-mana-value';
 import { RETURN_TARGETS_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
@@ -5811,6 +5812,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Quandrix Unlimited deck, group D2: reveal X cards or until X cards of a kind, the cards of the kind onto the battlefield tapped.
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
+  RETURN_SHARING_TYPE_LOWERING,
   ...RANDOM_NUMBER_MILL_CAST_LOWERINGS,
   CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
   // Whispersteel Dagger: "you may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color".

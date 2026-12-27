@@ -414,3 +414,59 @@ describe('Eclipsed Realms', () => {
     expect(() => board().act(0).activate(gob.name).pay()).toThrow();
   });
 });
+
+describe('Cloudstone Curio', () => {
+  const CURIO = real('Cloudstone Curio');
+  const newcomer = creature('Newcomer', '', 2, 2, '{G}');
+  const old = creature('Old', '', 2, 2, '{G}');
+  const theirs = creature('Theirs', '', 2, 2, '{G}');
+  const charm = made({
+    name: 'SYNTHETIC Charm',
+    manaCost: '{1}',
+    typeLine: 'Enchantment',
+    oracleText: '',
+  });
+  const enter = () => {
+    const g = scenario({ seats: 3 })
+      .define(CURIO)
+      .define(newcomer)
+      .define(old)
+      .define(theirs)
+      .define(charm)
+      .seat(0)
+      .battlefield(CURIO.name, old.name, charm.name, 'Forest')
+      .hand(newcomer.name)
+      .library('Plains', 'Plains')
+      .seat(1)
+      .battlefield(theirs.name)
+      .library('Plains', 'Plains')
+      .seat(2)
+      .library('Plains', 'Plains')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(newcomer.name, { pay: true });
+    for (let i = 0; i < 6 && g.state.pending?.kind === 'priority'; i += 1) {
+      g.act(g.state.pending.seat).pass();
+    }
+    expect(g.state.pending).toMatchObject({ kind: 'confirmOptional', seat: 0 });
+    return g;
+  };
+
+  test('returns another permanent you control that shares a permanent type, not the one that entered (CR 110.4, 608.2d)', () => {
+    const g = enter();
+    g.act(0).accept();
+    settle(g);
+    g.expect.zone(old.name, 'hand', { seat: 0 });
+    g.expect.zone(newcomer.name, 'battlefield');
+    g.expect.zone(charm.name, 'battlefield');
+    g.expect.zone(theirs.name, 'battlefield');
+    g.expect.invariants();
+  });
+
+  test('declining returns nothing', () => {
+    const g = enter();
+    g.act(0).decline();
+    settle(g);
+    g.expect.zone(old.name, 'battlefield');
+  });
+});

@@ -1390,6 +1390,9 @@ export function checkFilter(
       "sharesCardTypeWith 'sacrificed' is read in the filter of a sacrifice that follows another sacrifice (or the offer of one) in the same sequence",
     );
   }
+  if (f.sharesPermanentTypeWith !== undefined && f.sharesPermanentTypeWith !== 'triggerSubject') {
+    issue(out, `${path}.sharesPermanentTypeWith`, "sharesPermanentTypeWith is 'triggerSubject'");
+  }
   // CR 105.1 (Ringsight): "shares a color with a legendary creature you control": a filter of permanents on the battlefield, with no such filter of its own.
   if (f.sharesColorWith !== undefined) {
     const inner = f.sharesColorWith;

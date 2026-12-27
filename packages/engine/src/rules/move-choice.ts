@@ -472,7 +472,16 @@ export function runChooseMove(
             )
           : (ownedChoice(instruction.filter)
               ? ownedCandidates(state, chooser, res.source, instruction.filter)
-              : controlledCandidates(state, chooser, res.source, instruction.filter)
+              : // CR 608.2d (Cloudstone Curio): a filter may read the permanent the trigger is about.
+                controlledCandidates(
+                  state,
+                  chooser,
+                  res.source,
+                  instruction.filter,
+                  undefined,
+                  undefined,
+                  res.triggerSubject,
+                )
             ).filter(
               // CR 603.2c (Kaito, Dancing Shadow): "one of them": only the creatures of the batch trigger.
               (id) =>

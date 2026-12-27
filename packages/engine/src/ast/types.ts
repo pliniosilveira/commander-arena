@@ -2352,6 +2352,11 @@ export interface ObjectFilter {
    */
   readonly sharesCardTypeWith?: 'triggerSubject' | 'sacrificed' | 'target' | 'linkedExile';
   /**
+   * "Another permanent you control that shares a permanent type with it" (Cloudstone Curio; CR 110.4, 205.2a, 608.2c): a permanent other than the one the trigger is about that has one of
+   * the permanent types it has, or last had (artifact, battle, creature, enchantment, land, planeswalker: kindred is a card type but no permanent type).
+   */
+  readonly sharesPermanentTypeWith?: 'triggerSubject';
+  /**
    * "A card that shares a color with a legendary creature you control" (CR 105.1, 105.2, 109.4, Ringsight): the object has at least one color that at least one permanent on
    * the battlefield matching this filter has, read now (so a colorless object shares none: colorless is no color, CR 105.2c). The filter names its own controller ("you control"); its
    * zone is the battlefield and it has no `sharesColorWith` of its own. Read anywhere a filter is matched against the game, and in particular in the filter of a `search`.
