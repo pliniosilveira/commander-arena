@@ -568,6 +568,7 @@ describe('the dimensions', () => {
       'keepsDamage',
       'keepsCounters',
       'graveyardCardsCantBeTargeted',
+      'opposingCreaturesLoseHexproofAndWard',
       'attachedCantBeTargetedByOpponents',
       'cantBeTargetedBySources',
       // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).

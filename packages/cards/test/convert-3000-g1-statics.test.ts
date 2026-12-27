@@ -11,9 +11,9 @@ const ZAP = made({
 
 describe('Nowhere to Run', () => {
   const NOWHERE = real('Nowhere to Run');
-  const SHY = creature('Shy', 'Hexproof', '2', '5', '{G}');
-  const WARD = creature('Warded', 'Ward {2}', '2', '5', '{G}');
-  const WRAPPED = creature('Wrapped', 'Shroud', '2', '5', '{G}');
+  const SHY = creature('Shy', 'Hexproof', 2, 5, '{G}');
+  const WARD = creature('Warded', 'Ward {2}', 2, 5, '{G}');
+  const WRAPPED = creature('Wrapped', 'Shroud', 2, 5, '{G}');
 
   const board = (withNowhere: boolean) =>
     table([NOWHERE, ZAP, SHY, WARD, WRAPPED], (b) => {
