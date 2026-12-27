@@ -29,6 +29,7 @@ import {
   rollsOf,
   tumbleFaces,
 } from './dice-rolls';
+import { markEffectsBusy } from './effects-busy';
 import { type SeatTone, seatTone } from './seat-tone';
 import './dice.css';
 
@@ -75,7 +76,10 @@ export function DiceRolls() {
         motion,
         scale,
       });
-      if (motion) animationGate.hold(rollDuration(scale, true));
+      if (motion) {
+        animationGate.hold(rollDuration(scale, true));
+        markEffectsBusy(rollDuration(scale, true));
+      }
     };
     return store.subscribe(onChange);
   }, [store]);

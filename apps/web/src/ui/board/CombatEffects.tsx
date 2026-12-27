@@ -25,6 +25,7 @@ import { useStoreApi } from '../store-context';
 import { planCombat } from './combat-effects';
 import { createPlayer } from './combat-fx-play';
 import { clearSlots, holdSlot } from './departing';
+import { clearEffectsBusy, markEffectsBusy } from './effects-busy';
 
 export function CombatEffects() {
   const store = useStoreApi();
@@ -43,6 +44,7 @@ export function CombatEffects() {
         if (snapshot !== prev.snapshot) {
           player.clear();
           clearSlots();
+          clearEffectsBusy();
         }
         return;
       }
@@ -52,6 +54,7 @@ export function CombatEffects() {
       const plan = planCombat(snapshot.steps, prev.snapshot?.view ?? null, scale);
       if (plan.beats.length === 0) return;
       player.play(plan, scale);
+      markEffectsBusy(plan.totalMs);
       // Before React redraws, so the board never shows the empty slot.
       for (const beat of plan.beats) {
         if (beat.kind === 'died') holdSlot(beat.id, beat.start + beat.duration);
@@ -62,6 +65,7 @@ export function CombatEffects() {
       unsubscribe();
       player.clear();
       clearSlots();
+      clearEffectsBusy();
     };
   }, [store]);
   return <div className="fx-layer" ref={layer} aria-hidden="true" />;
