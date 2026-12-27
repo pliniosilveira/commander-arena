@@ -163,7 +163,7 @@ function causedByDeath(
  * Whether `trigger` triggered because a permanent with one of the `cause`'s supertypes or card types entered or left the battlefield (Gandalf the White; CR 603.2d, 603.6a,
  * 603.6c), under any player's control. The permanent is read as it is on the battlefield, or as it last was there (CR 603.10a). The triggers that see an entering:
  * `entersBattlefield`, `entersBatch`, `landfall`; a leaving: `dies`, `destroyedByEffect`, `leavesBattlefield`, a card put into a graveyard, an exiled batch, and the batches of
- * the dead and the departed. A trigger on a sacrifice has another event.
+ * the dead and the departed, and of a permanent sacrificed.
  */
 function causedByEnteringOrLeaving(
   state: GameState,
@@ -204,6 +204,8 @@ function causedByEnteringOrLeaving(
     case 'leavesBattlefield':
     case 'putIntoGraveyard':
     case 'exiledBatch':
+    // CR 701.21a: a sacrifice is the permanent leaving the battlefield, though the trigger's words name the sacrifice.
+    case 'permanentSacrificed':
       return departed.some(about);
     case 'diesBatch':
     case 'leavesBatch':

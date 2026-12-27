@@ -174,6 +174,13 @@ describe('Gandalf the White', () => {
     toughness: '1',
   });
   const PLAIN = creature('Plain', '', 1, 1);
+  const PRIEST = creature('Priest', 'Whenever you sacrifice an artifact, you gain 1 life.', 0, 4);
+  const BAUBLE = made({
+    name: 'SYNTHETIC Bauble',
+    manaCost: '{0}',
+    typeLine: 'Artifact',
+    oracleText: '{0}, Sacrifice SYNTHETIC Bauble: You gain 1 life.',
+  });
 
   const board = (active: number) =>
     table(
@@ -221,6 +228,16 @@ describe('Gandalf the White', () => {
     settle(g);
     g.expect.life(0, 44);
     g.expect.life(1, 41);
+  });
+
+  test('a trigger on the sacrifice of an artifact is doubled: the artifact leaves (CR 603.2d)', () => {
+    const g = table([GANDALF, PRIEST, BAUBLE], (b) =>
+      b.seat(0).battlefield(GANDALF.name, PRIEST.name, BAUBLE.name),
+    );
+    g.act(0).activate(BAUBLE.name, { pay: true });
+    settle(g);
+    // Two triggers and the ability's own life.
+    g.expect.life(0, 43);
   });
 
   test('a creature that is neither is not doubled as it dies', () => {
