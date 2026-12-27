@@ -172,10 +172,47 @@ export const EFFECT_HAND_BOTTOM_ALL_DRAW = defineRule<Clauses>({
   ),
 });
 
+const THEIR_WHEEL_ID = 'effect.that-player-hand-bottom-draw-that-many';
+
+/**
+ * `effect.that-player-hand-bottom-draw-that-many`: "that player puts the cards in their hand on the bottom of their library in any order, then draws that many cards" (Teferi's Puzzle
+ * Box; CR 401.4: their owner orders them, 121.1): the same as the controller's, for the player the trigger is about. Not read: another player, a shuffle, another number drawn.
+ */
+export const EFFECT_THAT_PLAYER_HAND_BOTTOM_DRAW = defineRule<Clauses>({
+  id: THEIR_WHEEL_ID,
+  family: 'effect',
+  leading: ['that'],
+  cites: [
+    'CR 401.4 (Library)',
+    'CR 121.1 (Drawing a Card)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'that player puts the cards in their hand on the bottom of their library in any order, then draws that many cards',
+  ],
+  rejects: [
+    'that player puts the cards in their hand on the bottom of their library, then draws that many cards',
+    'that player puts the cards in their hand on the bottom of their library in any order',
+    'that player puts the cards in their hand on the bottom of your library in any order, then draws that many cards',
+    'that player puts the cards in their hand on the bottom of their library in any order, then draws that many cards plus one',
+  ],
+  parse: single(
+    THEIR_WHEEL_ID,
+    sequence(
+      family<IrNoun>('noun', { only: ['noun.that-player'] }),
+      pattern(
+        / puts the cards in their hand on the bottom of their library in any order, then draws that many cards(?![\p{L}\p{N}])(?! plus\b)/iu,
+      ),
+    ),
+    ([player]) => ({ verb: 'thatPlayerHandBottomAllDrawThatMany', args: { player } }),
+  ),
+});
+
 /** Quiet: other lines that start this way keep the diagnostic they had. */
 export const SEIZE_CONTROL_EFFECT_RULES = [
   EFFECT_GAIN_CONTROL_SPELL_RETARGET,
   EFFECT_GAIN_CONTROL_PER_OPPONENT_EACH,
   EFFECT_DAMAGE_UNPREVENTABLE_INSTEAD,
   EFFECT_HAND_BOTTOM_ALL_DRAW,
+  EFFECT_THAT_PLAYER_HAND_BOTTOM_DRAW,
 ].map(quietly);

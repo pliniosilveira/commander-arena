@@ -302,3 +302,37 @@ describe('Monster Manual // Zoological Study', () => {
     g.expect.zone(MANUAL.name, 'exile', { seat: 0 });
   });
 });
+
+// Teferi's Puzzle Box: "At the beginning of each player's draw step, that player puts the cards in their hand on the bottom of their library in any order, then draws that many cards."
+// Pins: CR 504.1, 504.2 (the draw comes first, then the trigger), CR 401.4 (the owner orders the cards), CR 121.1.
+describe("Teferi's Puzzle Box", () => {
+  const BOX = real("Teferi's Puzzle Box");
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(BOX)
+      .seat(0)
+      .battlefield(BOX.name)
+      .library('Plains', { count: 4 })
+      .seat(1)
+      .hand('Grizzly Bears', 'Forest')
+      .library('Island', 'Mountain', 'Mountain', 'Mountain', 'Swamp')
+      .seat(2)
+      .library('Island', { count: 4 })
+      .at('upkeep', { active: 1 })
+      .build();
+  const names = (g: ReturnType<typeof board>) =>
+    (getView(g.state, 1).seats[1]?.hand ?? []).map((o) => o.name).sort();
+
+  test('the player whose draw step it is bottoms their whole hand in their order and draws as many', () => {
+    const g = board();
+    g.passAll();
+    g.passAll();
+    expect(g.state.pending?.kind).toBe('chooseCards');
+    expect(g.state.pending?.seat).toBe(1);
+    g.act(1).chooseCards('Grizzly Bears', 'Forest', 'Island');
+    g.passAll();
+    expect(names(g)).toEqual(['Mountain', 'Mountain', 'Mountain']);
+    expect(topCard(g, 1)).toBe('Swamp');
+    g.expect.invariants();
+  });
+});

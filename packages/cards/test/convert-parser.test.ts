@@ -1496,6 +1496,7 @@ describe('unmatched abilities', () => {
       'effect.gain-control-per-opponent-each',
       'effect.damage-unpreventable-instead',
       'effect.hand-bottom-all-draw-that-many',
+      'effect.that-player-hand-bottom-draw-that-many',
       'effect.exchange-control',
       'effect.counter-unless-pays-equal',
       'effect.draw-reveal-remove',
