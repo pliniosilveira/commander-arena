@@ -12,8 +12,6 @@
       "closestRule": "effect.create-token"
     }
   ],
-  "reasons": [
-    "Unknown mana symbol \"G/U/P\" (hybrid Phyrexian symbols (CR 107.4f) are not representable in ManaCost yet)"
-  ],
+  "reasons": [],
   "ast": "654bad07"
 }
