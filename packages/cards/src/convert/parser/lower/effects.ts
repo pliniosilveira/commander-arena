@@ -5857,7 +5857,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
           ? 'triggerPlayerHasMost'
           : test === 'itHadNoCounters'
             ? 'sourceHasAnyCounter'
-            : test === 'itEnteredUnderYourControl' || test === 'movedEnteredUnderYourControl'
+            : test === 'itEnteredUnderYourControl'
               ? 'objectMatches'
               : test === 'designation'
                 ? 'playerHasDesignation'
