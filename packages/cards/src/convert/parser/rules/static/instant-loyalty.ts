@@ -116,7 +116,7 @@ const FREE_EQUIP_ID = 'static.first-equip-free';
 
 /**
  * `static.first-equip-free`: "You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns." (Forge Anew; CR 702.6a,
- * 118.9). Not read: another cost, every equip ability, each turn of any player.
+ * 118.9), and "... the first equip ability you activate each turn." (Bruenor Battlehammer). Not read: another cost, every equip ability, "during each turn".
  */
 export const STATIC_FIRST_EQUIP_FREE = defineRule<IrStatic>({
   id: FREE_EQUIP_ID,
@@ -125,6 +125,7 @@ export const STATIC_FIRST_EQUIP_FREE = defineRule<IrStatic>({
   cites: ['CR 702.6a (Equip)', 'CR 118.9 (Costs)'],
   examples: [
     'You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns.',
+    'You may pay {0} rather than pay the equip cost of the first equip ability you activate each turn.',
   ],
   rejects: [
     'You may pay {0} rather than pay the equip cost of the first equip ability you activate during each turn.',
@@ -133,7 +134,7 @@ export const STATIC_FIRST_EQUIP_FREE = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      /you may pay \{0\} rather than pay the equip cost of the first equip ability you activate during each of your turns\.(?!\s*\S)/iu,
+      /you may pay \{0\} rather than pay the equip cost of the first equip ability you activate (during each of your turns|each turn)\.(?!\s*\S)/iu,
     )(ctx, pos);
     if (!r.ok) return r;
     const span = { start: pos, end: pos + 'you'.length };
@@ -142,7 +143,14 @@ export const STATIC_FIRST_EQUIP_FREE = defineRule<IrStatic>({
       value: staticOf(
         FREE_EQUIP_ID,
         subjectNoun('you', 'you', span, FREE_EQUIP_ID),
-        [{ kind: 'firstEquipCostReplacement' }],
+        [
+          {
+            kind: 'firstEquipCostReplacement',
+            ...((r.value[1] ?? '').toLowerCase() === 'each turn'
+              ? { everyTurn: true as const }
+              : {}),
+          },
+        ],
         pos,
         r.pos,
       ),

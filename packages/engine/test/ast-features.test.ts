@@ -235,6 +235,7 @@ describe('the dimensions', () => {
       'beforeAttackers',
       'yourMainPhase',
       'yourCombatPhase',
+      'firstEndStep',
       // D-206: during your turn, a card left your graveyard this turn, mana spent, cast from a zone.
       'yourTurn',
       'opponentsEndStep',
@@ -493,6 +494,9 @@ describe('the dimensions', () => {
       'combatCreatureLimit',
       'damageCantBePrevented',
       'damageAsThoughWither',
+      // Grafdigger's Cage (CR 101.2).
+      'noCreatureEntryFromGraveyardOrLibrary',
+      'noCastFromGraveyardOrLibrary',
       // Hushwing Gryff (CR 603.6a): creatures entering cause no ability to trigger.
       'entersDontTrigger',
       'opponentSearchTopOnly',
@@ -573,6 +577,8 @@ describe('the dimensions', () => {
       'spaceSculptor',
       'giveChosenCreatureType',
       'giveTypesToCardsOffBattlefield',
+      // Mycosynth Lattice (CR 105.2).
+      'everythingIsColorless',
       'giveTypesToPermanentSpells',
       'nameAndTypeAsChosen',
       'grantEncoreToGraveyardCards',

@@ -94,6 +94,7 @@ export const NOUN_UP_TO_X_TARGET_GRAVEYARD_CARDS = defineRule<IrNoun>({
     'up to X target creature cards from your graveyard',
     'up to X target cards from your graveyard',
     'up to x target land cards from your graveyard',
+    'up to X target cards from graveyards',
   ],
   rejects: [
     'up to X target Zombie card from your graveyard',
@@ -117,8 +118,11 @@ export const NOUN_UP_TO_X_TARGET_GRAVEYARD_CARDS = defineRule<IrNoun>({
         literal('up to '),
         spanned(pattern(/[Xx](?![\p{L}\p{N}])/u)),
         literal(' target '),
-        // Your graveyard only, as for the X of a spell: another player's graveyard is another sentence.
-        satisfy(graveyardPhrase(true, 'from'), (filter) => filter.controller === 'you'),
+        // Your graveyard, or "from graveyards" (Kozilek's Command: every player's); another player's graveyard is another sentence.
+        satisfy(
+          graveyardPhrase(true, 'from'),
+          (filter) => filter.controller === 'you' || / from graveyards$/iu.test(filter.raw),
+        ),
       ),
       ([, count, , filter]) => ({ count, filter }),
     ),

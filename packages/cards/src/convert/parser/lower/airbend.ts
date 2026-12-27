@@ -3,7 +3,7 @@
  * lock that lets the opponents cast from their hands only, until the controller's next turn (CR 101.2, 611.2a).
  */
 import type { IrClause } from '../ir/types';
-import { type Effects, failure } from './clauses';
+import { type Effects, eachObject, failure } from './clauses';
 import type { Lowering } from './types';
 
 /** Only after "choose up to one target creature": the creature "other" leaves out is that target (none when none was chosen). */
@@ -41,6 +41,34 @@ const AIRBEND_OTHERS: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Airbend up to one target creature": the targets are exiled and their owners may cast what moved. Nothing before it in the ability may have moved a card. */
+const AIRBEND_TARGETS: Lowering<IrClause, Effects> = {
+  head: 'airbendTargets',
+  id: 'lower.airbend-targets',
+  needs: ['effect:exile', 'effect:mayPlay'],
+  lower(clause, ctx) {
+    if (ctx.lastEffectKind !== null) return failure(clause);
+    const exiled = eachObject(clause, ctx, (objects) => ({ kind: 'exile', objects }));
+    if (!exiled.ok) return exiled;
+    if (exiled.value.length !== 1 || ctx.targets.length === 0) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        ...exiled.value,
+        {
+          kind: 'mayPlay',
+          objects: { kind: 'moved' },
+          byOwner: true,
+          castOnly: true,
+          airbend: true,
+          lasts: 'whileExiled',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 const OPPONENTS_CAST_ONLY_FROM_HAND: Lowering<IrClause, Effects> = {
   head: 'opponentsCastOnlyFromHand',
   id: 'lower.opponents-cast-only-from-hand',
@@ -61,4 +89,4 @@ const OPPONENTS_CAST_ONLY_FROM_HAND: Lowering<IrClause, Effects> = {
   },
 };
 
-export const AIRBEND_LOWERINGS = [AIRBEND_OTHERS, OPPONENTS_CAST_ONLY_FROM_HAND];
+export const AIRBEND_LOWERINGS = [AIRBEND_OTHERS, AIRBEND_TARGETS, OPPONENTS_CAST_ONLY_FROM_HAND];

@@ -1,6 +1,5 @@
 // Validation of the `scry`, `surveil`, `lookAndReorder` and `putFromHandOnTop` effects (D-091).
-// CR 701.22 (Scry), CR 701.25 (Surveil). Only the controller of the effect looks at their library
-// (another player's scry would ask a second seat, which is not built: docs/ROADMAP.md).
+// CR 701.22 (Scry), CR 701.25 (Surveil). The controller of the effect looks at their library, or, for a scry, the target player the effect names.
 import { describe, expect, test } from 'vitest';
 import {
   type CardDefinition,
@@ -71,6 +70,15 @@ describe('scry and surveil', () => {
       expect(messages({ kind, count: -1 })).not.toEqual([]);
       expect(messages({ kind, count: 1.5 })).not.toEqual([]);
     }
+  });
+
+  test("a target player's scry is read, and a target player's surveil is not", () => {
+    const player = { kind: 'target', id: 't' } as const;
+    const found = messages({ kind: 'surveil', player, count: 1 });
+    expect(found.join('\n')).toContain('only the controller of the effect can surveil');
+    expect(messages({ kind: 'scry', player, count: 1 }).join('\n')).not.toContain(
+      'only the controller',
+    );
   });
 
   test("another player's scry or surveil is refused, as the engine only asks the controller", () => {

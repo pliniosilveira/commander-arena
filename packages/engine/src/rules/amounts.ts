@@ -935,7 +935,7 @@ export function stateAmountOf(
       if (amount.kinds === true) {
         return Object.values(obj?.counters ?? {}).filter((n) => n > 0).length;
       }
-      return countersOfKind(obj?.counters, amount.counter);
+      return Math.max(0, countersOfKind(obj?.counters, amount.counter) - (amount.minus ?? 0));
     }
     case 'aggregate': {
       // CR 109.4, 608.2c: "the greatest power among creatures they control", the player a target of the spell or ability: read now, with the targets.

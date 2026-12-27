@@ -502,6 +502,8 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
     'reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order',
     // An Unearthly Child: any of a subtype or a keyword.
     "reveal cards from the top of your library until you reveal a Doctor card, a card with doctor's companion, or a Vehicle card. Put that card into your hand and the rest on the bottom of your library in a random order",
+    // Hermit Druid.
+    'reveal cards from the top of your library until you reveal a basic land card. Put that card into your hand and all other cards revealed this way into your graveyard',
     // Foster (CR 404.1): the card goes to the hand and the rest into the graveyard.
     'reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest into your graveyard',
     // Gamekeeper (CR 404.1): the other cards revealed go to the graveyard.
@@ -573,6 +575,11 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
           map(
             literal(' and put all other cards revealed this way into your graveyard'),
             () => true,
+          ),
+          // Hermit Druid (CR 404.1): the same said with no second "put", of a card put into the hand.
+          map(
+            literal(' and all other cards revealed this way into your graveyard'),
+            () => 'hand' as const,
           ),
           // Foster: "and the rest into your graveyard", said of the card put into the hand.
           map(literal(' and the rest into your graveyard'), () => 'hand' as const),

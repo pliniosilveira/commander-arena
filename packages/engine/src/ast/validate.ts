@@ -244,6 +244,21 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
           issue(out, `${path}.costReducedIf`, 'only a mana cost can be reduced');
         }
       }
+      if (k.costReducedByTargetColors !== undefined) {
+        if (k.costReducedByTargetColors !== true) {
+          issue(out, `${path}.costReducedByTargetColors`, 'the reduction is `true`');
+        }
+        if (!Array.isArray(k.cost) || !k.cost.some((c) => c?.kind === 'mana')) {
+          issue(out, `${path}.costReducedByTargetColors`, 'only a mana cost can be reduced');
+        }
+        if (k.orCost !== undefined) {
+          issue(
+            out,
+            `${path}.orCost`,
+            'an equip ability with another way to pay has no cost reduction',
+          );
+        }
+      }
       // Belt of Giant Strength (CR 601.2f, 702.6a): the reduction by the power of the target; the keyword's own ability targets a creature.
       if (k.costReducedByTargetPower !== undefined) {
         if (k.costReducedByTargetPower !== true) {
@@ -321,6 +336,8 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
       }
       // CR 702.16a, 105.2: protection from sources of two or more colors names nothing to check.
       if (k.from === 'multicolored') break;
+      // Emrakul, the World Anew: protection from spells and from permanents cast this turn names nothing to check.
+      if (k.from === 'spellsAndCastThisTurn') break;
       // CR 702.16j: protection from everything names nothing to check.
       if (k.from === 'everything') break;
       // CR 702.16a, 202.3: protection from sources with a stated mana value: a comparison and a whole number of at least 0.
@@ -419,8 +436,16 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
     case 'prowess':
       break;
     case 'hexproofFrom':
-      // CR 702.11d, 702.11f: hexproof from one or more colors.
-      if (!Array.isArray(k.colors) || k.colors.length === 0) {
+      // CR 702.11d, 702.11f: hexproof from one or more colors, from activated and triggered abilities, or from monocolored sources.
+      if (k.abilities === true) {
+        if (!Array.isArray(k.colors) || k.colors.length > 0) {
+          issue(out, `${path}.colors`, 'hexproof from abilities names no color');
+        }
+      } else if (k.monocolored === true) {
+        if (!Array.isArray(k.colors) || k.colors.length !== 0) {
+          issue(out, `${path}.colors`, 'hexproof from monocolored names no color');
+        }
+      } else if (!Array.isArray(k.colors) || k.colors.length === 0) {
         issue(out, `${path}.colors`, 'hexproof from needs at least one color');
       } else {
         k.colors.forEach((c, i) => {
@@ -941,6 +966,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         s.keyword?.kind !== 'convoke' &&
         s.keyword?.kind !== 'improvise' &&
         s.keyword?.kind !== 'cascade' &&
+        s.keyword?.kind !== 'storm' &&
         s.keyword?.kind !== 'offspring' &&
         s.keyword?.kind !== 'replicate' &&
         s.keyword?.kind !== 'casualty' &&
@@ -954,7 +980,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         issue(
           out,
           `${path}.keyword`,
-          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, conspire, replicateAtManaCost, and split second or deathtouch to the spells you control) can be given to spells',
+          'only demonstrate and convoke (and improvise, cascade, storm, offspring, replicate, casualty, conspire, replicateAtManaCost, and split second or deathtouch to the spells you control) can be given to spells',
         );
       }
       // Samut, Tyrant of Naktamun (CR 702.61a, 707.10), Pestilent Spirit (CR 702.2b): "spells you control" is read only for split second and deathtouch, keywords a spell has while it is on the stack.
@@ -1144,20 +1170,22 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       // CR 118.9 (Tamiyo, Field Researcher's emblem, Bolas's Citadel): the permission with no limit is "cast spells from your hand without paying their mana costs" or "pay life equal
       // to its mana value rather than pay its mana cost" for the spells cast from the top of the library.
+      // Dracogenesis (CR 118.9): "You may cast Dragon spells without paying their mana costs" names no zone: `free` with no `from`.
       if (
         s.unlimited !== undefined &&
         (s.unlimited !== true ||
-          s.from === undefined ||
-          s.from.length !== 1 ||
-          !(
-            (s.alternative === 'free' && s.from[0] === 'hand') ||
-            (s.alternative === 'lifeForMana' && s.from[0] === 'libraryTop')
-          ))
+          (s.from === undefined
+            ? s.alternative !== 'free'
+            : s.from.length !== 1 ||
+              !(
+                (s.alternative === 'free' && s.from[0] === 'hand') ||
+                (s.alternative === 'lifeForMana' && s.from[0] === 'libraryTop')
+              )))
       ) {
         issue(
           out,
           `${path}.unlimited`,
-          "a permission with no limit is 'free' from the 'hand', or 'lifeForMana' from the 'libraryTop'",
+          "a permission with no limit is 'free' (from the 'hand', or from any zone), or 'lifeForMana' from the 'libraryTop'",
         );
       }
       checkFilter(s.spells, `${path}.spells`, out);
@@ -1746,6 +1774,17 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           out,
           `${path}.discard`,
           'the discard of castFromGraveyard is a whole number of 1 or more, and does not go with using',
+        );
+      }
+      // CR 601.2b, 118.8, 122.1 (Quilled Greatwurm): the counters removed are an additional cost of the ability's own cast, not with a blitz cost.
+      if (
+        s.removeCounters !== undefined &&
+        (!Number.isInteger(s.removeCounters) || s.removeCounters < 1 || s.using !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.removeCounters`,
+          'removeCounters of castFromGraveyard is a whole number of 1 or more, and does not go with using',
         );
       }
       // CR 601.2b, 118.8 (Helbrute): the exile of another creature card is an additional cost of the ability's own cast, not with a blitz cost.
@@ -2514,6 +2553,11 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           'the cards milled together are those of every player: who is "any"',
         );
       }
+      break;
+    case 'attacksCausesTrigger':
+      // Firebender Ascension: who, and nothing else.
+      if (!['you', 'opponent', 'any'].includes(t.who))
+        issue(out, `${path}.who`, 'who is you, opponent or any');
       break;
     case 'entersCausesTrigger':
       // Aboleth Spawn: the permanent that entered (a filter that names no zone) and its controller, relative to the controller of this ability.
@@ -3495,6 +3539,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'givesGift':
     case 'activatesAbility':
     case 'entersCausesTrigger':
+    case 'attacksCausesTrigger':
       return 'stack';
     case 'tokenCreated':
       return 'permanent';
@@ -4838,8 +4883,13 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       if (a.xNotZero !== undefined) {
         if (a.xNotZero !== true)
           issue(out, `${path}.xNotZero`, 'xNotZero must be true when present');
-        if (a.cost?.some((c) => c?.kind === 'mana' && c.symbols?.includes('X') === true) !== true) {
-          issue(out, `${path}.xNotZero`, 'xNotZero needs a mana cost with an {X}');
+        const announced = a.cost?.some(
+          (c) =>
+            (c?.kind === 'mana' && c.symbols?.includes('X') === true) ||
+            (c?.kind === 'sacrifice' && c.countX === true),
+        );
+        if (announced !== true) {
+          issue(out, `${path}.xNotZero`, 'xNotZero needs an X in the cost');
         }
       }
       // CR 107.3a, 202.3, 607.2a (Prototype Portal): the {X} of the cost is the mana value of the card exiled with the permanent, so there is an {X} in the mana cost to give it to, no
@@ -4924,6 +4974,22 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         );
         if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
           issue(out, `${path}.costIncreasedBy`, 'only a mana cost is increased');
+        }
+      }
+      // Dragonfire Blade (CR 601.2c, 602.2b): a reduction by the colors of the first target, an object.
+      if (a.costReducedByTargetColors !== undefined) {
+        if (a.costReducedByTargetColors !== true) {
+          issue(out, `${path}.costReducedByTargetColors`, 'the reduction is `true`');
+        }
+        if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
+          issue(out, `${path}.costReducedByTargetColors`, 'only a mana cost can be reduced');
+        }
+        if (!Array.isArray(a.targets) || a.targets[0]?.what.kind !== 'object') {
+          issue(
+            out,
+            `${path}.costReducedByTargetColors`,
+            'a reduction by colors needs an object target',
+          );
         }
       }
       // Belt of Giant Strength (CR 601.2c, 602.2b): a reduction by the power of the first target, an object.

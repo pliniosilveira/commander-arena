@@ -13,4 +13,9 @@ export const FACELESS_MENACE_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] 
     /^as ~ enters(?: the battlefield)? or is turned face up, you may choose another creature on the battlefield\.$/i,
     /^if you do, until ~ is turned face down, it becomes a copy of that creature, except it has ".*"$/i,
   ],
+  // Volatile Stormdrake: the exchange and what follows "if you do" are read together (`effect.exchange-control-energy-or-sacrifice`).
+  [
+    /exchange control of ~ and target creature an opponent controls\.$/i,
+    /^if you do, you get (?:\{E\})+, then sacrifice that creature unless you pay an amount of \{E\} equal to its mana value\.$/i,
+  ],
 ];

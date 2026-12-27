@@ -10,7 +10,10 @@ import { controllerOf } from './control';
 import { derive } from './derive';
 import { mayHaveStatic, permanentsThatMayHaveStatic } from './printed-statics';
 
-type GlobalKind = Extract<StaticEffect['kind'], 'damageCantBePrevented' | 'damageAsThoughWither'>;
+type GlobalKind = Extract<
+  StaticEffect['kind'],
+  'damageAsThoughWither' | 'noCreatureEntryFromGraveyardOrLibrary' | 'noCastFromGraveyardOrLibrary'
+>;
 
 /** Whether a permanent on the battlefield has a static ability of `kind` now. */
 function someHas(state: GameState, kind: GlobalKind): boolean {
@@ -40,8 +43,25 @@ export function searchTopLimit(state: GameState, searcher: SeatId): number | nul
 
 /** CR 615.12: whether damage can't be prevented. */
 // An effect that says so for the turn (Stomp) counts like the static ability.
-export const damageCantBePrevented = (state: GameState): boolean =>
-  state.turn.damageUnpreventable === true || someHas(state, 'damageCantBePrevented');
+// "Combat damage can't be prevented" (`combatOnly`) says it of combat damage alone.
+export const damageCantBePrevented = (state: GameState, combat: boolean): boolean =>
+  state.turn.damageUnpreventable === true ||
+  permanentsThatMayHaveStatic(state, 'damageCantBePrevented').some((obj) =>
+    derive(state, obj).abilities.some(
+      (a) =>
+        a.kind === 'static' &&
+        a.static.kind === 'damageCantBePrevented' &&
+        (combat || a.static.combatOnly !== true),
+    ),
+  );
+
+/** CR 101.2 (Grafdigger's Cage): whether creature cards of graveyards and libraries can't enter the battlefield. */
+export const creatureCardsBarredFromEntering = (state: GameState): boolean =>
+  someHas(state, 'noCreatureEntryFromGraveyardOrLibrary');
+
+/** CR 101.2, 601.3: whether no one can cast spells from a graveyard or a library. */
+export const castFromGraveyardOrLibraryForbidden = (state: GameState): boolean =>
+  someHas(state, 'noCastFromGraveyardOrLibrary');
 
 /** CR 702.80a, 120.3d: whether all damage is dealt as though its source had wither. */
 export const allDamageHasWither = (state: GameState): boolean =>

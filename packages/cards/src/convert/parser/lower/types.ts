@@ -558,6 +558,8 @@ export interface LowerContext {
   didSearch: boolean;
   /** True once a `search` of the text exiled its card face down (CR 406.3): "the exiled card" names it. */
   searchedFaceDown: boolean;
+  /** True once players manifested cards from their hands (Kozilek, the Broken Reality): "for each card manifested this way" counts them. */
+  manifestedFromHand?: true;
   /** Who the `draw` instructions lowered so far make draw (Mr. Foxglove: "If you didn't draw cards this way" needs the controller alone): null before any, 'other' once one is another player's. */
   drewBefore: 'you' | 'other' | null;
   /** The counters the `addCounters` instructions lowered so far put, by kind and whether every object they go on is a creature (Federation Fleet group D: "If you put two or more +1/+1 counters on creatures this way"). */

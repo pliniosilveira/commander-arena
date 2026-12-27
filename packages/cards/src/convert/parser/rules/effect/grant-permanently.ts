@@ -19,13 +19,13 @@ const TRIGGERED_QUOTE: Parser<IrQuotedAbility> = (ctx, pos) => {
 /**
  * `effect.gains-triggered-ability-permanently`: "it gains \"When ~ dies, draw a card.\"" (CR 611.2a, 613.1f, 611.2c: an effect of a resolving ability with no duration lasts for the rest
  * of the game, and the permanent is the one named as the effect resolves; the abilities it has are read in layer 6). The subject is "it", the permanent an earlier sentence of the ability
- * named; the words in quotes are one triggered ability, read as an ability of the permanent that has it. The engine's `grantAbility` with the duration `permanent`. Not read: a duration, a
+ * named, or "~" (Summon: Primal Odin's second chapter); the words in quotes are one triggered ability, read as an ability of the permanent that has it. The engine's `grantAbility` with the duration `permanent`. Not read: a duration, a
  * keyword with it, a target or a group as the subject, an activated or a mana ability, "has", two abilities.
  */
 export const EFFECT_GAINS_TRIGGERED_ABILITY_PERMANENTLY = defineRule<Clauses>({
   id: ID,
   family: 'effect',
-  leading: ['it'],
+  leading: ['it', '~'],
   cites: [
     'CR 611.2a (Continuous Effects)',
     'CR 611.2c (Continuous Effects)',
@@ -35,6 +35,7 @@ export const EFFECT_GAINS_TRIGGERED_ABILITY_PERMANENTLY = defineRule<Clauses>({
     'it gains "When ~ dies, draw a card."',
     'it gains "When ~ dies, draw a card and create a tapped 4/3 white and black Vampire Demon creature token with flying."',
     'it gains "Whenever ~ attacks, you gain 1 life."',
+    '~ gains "Whenever ~ deals combat damage to a player, that player loses the game."',
   ],
   rejects: [
     'it gains "When ~ dies, draw a card." until end of turn',
@@ -49,7 +50,11 @@ export const EFFECT_GAINS_TRIGGERED_ABILITY_PERMANENTLY = defineRule<Clauses>({
   ],
   parse: single(
     ID,
-    sequence(family<IrNoun>('noun', { only: ['noun.it'] }), literal(' gains '), TRIGGERED_QUOTE),
+    sequence(
+      family<IrNoun>('noun', { only: ['noun.it', 'noun.self'] }),
+      literal(' gains '),
+      TRIGGERED_QUOTE,
+    ),
     ([objects, , ability]) => ({ verb: 'grantAbilityPermanently', args: { objects, ability } }),
   ),
 });

@@ -125,7 +125,9 @@ function chooseToFind(view: GameView, d: ChooseCardsDecision): Action {
       return o === undefined || isLand(o) ? 0 : manaValueOf(o);
     };
     const best = d.legal.map((id, index) => ({ id, index, value: worth(id) }));
-    best.sort((a, b) => b.value - a.value || a.index - b.index);
+    // Intuition: the cards picked go to the searcher's hand, so the worst are given.
+    const sign = d.searchPickToHand === true ? -1 : 1;
+    best.sort((a, b) => sign * (b.value - a.value) || a.index - b.index);
     const taken = new Set(best.slice(0, d.max).map((c) => c.id));
     return { kind: 'chooseCards', objects: d.legal.filter((id) => taken.has(id)) };
   }

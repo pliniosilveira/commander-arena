@@ -318,6 +318,12 @@ const KEYWORDS_AND_PROTECTION: Parser<Effects> = map(
   ([keywords, , protection]): Effects => [...keywords, ...protection],
 );
 
+/** "hexproof from monocolored" (Dragonfire Blade, CR 702.11d, 105.2a). */
+const HEXPROOF_FROM_MONOCOLORED: Parser<Effects> = map(
+  pattern(/hexproof from monocolored(?![\p{L}\p{N}])/iu),
+  (): Effects => [{ kind: 'grantHexproofFromMonocolored' }],
+);
+
 /** What a subject has: keywords it can be granted, one ability in quotes, a protection (stage P70) or (stage P31) a base power and toughness. */
 export const HAS_WHAT: Parser<Effects> = choice(
   KEYWORDS_AND_PROTECTION,
@@ -333,6 +339,7 @@ export const HAS_WHAT: Parser<Effects> = choice(
   BASE_PT,
   BASE_TOUGHNESS,
   PROTECTION,
+  HEXPROOF_FROM_MONOCOLORED,
   KEYWORD_LIST,
 );
 
@@ -692,6 +699,7 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted creature gets +0/+2 and has flying.',
     'Equipped creature gets +1/+1 and has first strike and trample.',
     'Equipped creature has hexproof.',
+    'Equipped creature gets +2/+2 and has hexproof from monocolored.',
     'Equipped creature has flying, first strike, and vigilance.',
     'Enchanted land has hexproof.',
     'Enchanted permanent gets +1/+1.',

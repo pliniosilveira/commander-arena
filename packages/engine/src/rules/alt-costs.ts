@@ -166,6 +166,25 @@ export function graveyardExilesCreatureOf(face: CardFace | null): boolean {
 }
 
 /**
+ * "You may cast this card from your graveyard by removing six counters from among creatures you control in addition to paying its other costs." (Quilled Greatwurm; CR 601.2b, 118.8,
+ * 122.1): the counters the card's own ability has removed when it is cast from the graveyard through it, or null.
+ */
+export function graveyardCountersOf(
+  face: CardFace | null,
+): { readonly count: number; readonly among: ObjectFilter } | null {
+  for (const a of face?.abilities ?? []) {
+    if (
+      a.kind === 'static' &&
+      a.static.kind === 'castFromGraveyard' &&
+      a.static.removeCounters !== undefined
+    ) {
+      return { count: a.static.removeCounters, among: { types: ['creature'], controller: 'you' } };
+    }
+  }
+  return null;
+}
+
+/**
  * "You may cast this card from your graveyard by discarding a card in addition to paying its other costs." (Dragon Man, CR 601.2b, 118.8): the cards of the hand discarded as an additional cost
  * when the card is cast from the graveyard through its own ability, 0 when the face has no such ability.
  */

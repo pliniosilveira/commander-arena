@@ -851,6 +851,9 @@ export function checkFilter(
   if (f.hasAttached !== undefined && (typeof f.hasAttached !== 'string' || f.hasAttached === '')) {
     issue(out, `${path}.hasAttached`, 'hasAttached must be the subtype of the attached permanent');
   }
+  if (f.notOwnedByController !== undefined && f.notOwnedByController !== true) {
+    issue(out, `${path}.notOwnedByController`, 'notOwnedByController must be true');
+  }
   if (f.notOwnedByYou !== undefined && f.notOwnedByYou !== true) {
     issue(out, `${path}.notOwnedByYou`, 'notOwnedByYou must be true');
   }
@@ -1370,12 +1373,13 @@ export function checkFilter(
     f.sharesCardTypeWith !== undefined &&
     f.sharesCardTypeWith !== 'triggerSubject' &&
     f.sharesCardTypeWith !== 'sacrificed' &&
-    f.sharesCardTypeWith !== 'target'
+    f.sharesCardTypeWith !== 'target' &&
+    f.sharesCardTypeWith !== 'linkedExile'
   ) {
     issue(
       out,
       `${path}.sharesCardTypeWith`,
-      "sharesCardTypeWith is 'triggerSubject', 'sacrificed' or 'target'",
+      "sharesCardTypeWith is 'triggerSubject', 'sacrificed', 'target' or 'linkedExile'",
     );
   } else if (f.sharesCardTypeWith === 'sacrificed' && where.afterSacrifice !== true) {
     issue(
@@ -2932,6 +2936,8 @@ export function checkRef(
         }
       }
       break;
+    case 'unattachedFrom':
+      break;
     case 'removedFromCombat':
       // CR 608.2c (Illusionist's Gambit): the creatures the `removeFromCombat` effects before it in the sequence took out of combat.
       if (scope.removedAvailable !== true) {
@@ -3956,6 +3962,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   discardedInstantOrSorcery: 'a discard effect',
   discardedMost: 'a discard effect',
   discardedByAffected: 'a discard effect',
+  handPutByAffected: 'a moveToZone effect from a hand to a library',
   discardedGreatest: 'a discard effect',
   damageDealt: 'a dealDamage effect',
   objectsDamaged: 'a dealDamage effect',
@@ -3992,6 +3999,15 @@ function isDiscardedByAffected(count: unknown): boolean {
   return c?.kind === 'thisWay' && c.what === 'discardedByAffected';
 }
 
+/** As `isDiscardedByAffected`, for each player's own cards put from their hand into their library (Winds of Change). */
+function isHandPutByAffected(count: unknown): boolean {
+  const c = count as { kind?: unknown; what?: unknown; of?: unknown; by?: unknown };
+  if (c?.kind === 'minus') {
+    return typeof c.by === 'number' && c.by >= 1 && isHandPutByAffected(c.of);
+  }
+  return c?.kind === 'thisWay' && c.what === 'handPutByAffected';
+}
+
 /** The `thisWay` counts an effect always produces (a `conditional` may not run, so it does not count). */
 function thisWayProduced(e: Effect): ThisWayKind[] {
   if (e?.kind === 'sequence')
@@ -4017,6 +4033,17 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'destroyedValue',
       'destroyedCreaturesOfAffected',
     ];
+  // Winds of Change: each player in turn moves their hand into their library.
+  if (e?.kind === 'forEachPlayer')
+    return thisWayProduced(e.effect).filter((k) => k === 'handPutByAffected');
+  if (
+    e?.kind === 'moveToZone' &&
+    e.to === 'library' &&
+    e.objects?.kind === 'each' &&
+    e.objects.filter?.zone === 'hand'
+  ) {
+    return ['handPutByAffected'];
+  }
   if (e?.kind === 'exileOwnGraveyardCard') return ['exiledNonland'];
   if (e?.kind === 'phaseOut') return ['phasedOutCreatures'];
   if (e?.kind === 'eachPlayerMayPutFromHand') return ['playersPut'];
@@ -4485,6 +4512,13 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         (a.kinds !== true || a.counter !== undefined)
       ) {
         issue(out, `${path}.kinds`, 'kinds is true and goes without a counter kind');
+      }
+      if (
+        a.kind === 'countersOn' &&
+        a.minus !== undefined &&
+        (a.kinds !== undefined || !isCount(a.minus) || a.minus < 1)
+      ) {
+        issue(out, `${path}.minus`, 'minus is a positive whole number and goes without kinds');
       }
       break;
     case 'aggregate':
@@ -5420,6 +5454,12 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           path,
           'destroyedCreaturesOfAffected is the whole amount of a loseLife effect, not part of another amount',
         );
+      } else if (a.what === 'handPutByAffected') {
+        issue(
+          out,
+          path,
+          'handPutByAffected is the whole count of a draw effect (alone or less a number), not part of another amount',
+        );
       } else if (a.what === 'discardedByAffected') {
         // Only as the whole count of a `draw`, alone or less a number (checked with the effect), where it is read for each player who draws.
         issue(
@@ -6072,6 +6112,18 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     const negative = (a as { negative?: unknown }).negative;
     if (negative !== undefined && negative !== true) {
       issue(out, `${path}.negative`, 'countersOnAffected negative is true or left out');
+    }
+    return;
+  }
+  // CR 301.5, 303.4 (Bruenor Battlehammer): "for each Equipment attached to it": plain (+N/+N) only.
+  if (amount?.kind === 'attachedToAffected') {
+    if (!plain) issue(out, path, 'attachedToAffected is a +N/+N of a static ability');
+    const { subtype, factor } = a as { subtype?: unknown; factor?: unknown };
+    if (subtype !== 'Equipment' && subtype !== 'Aura') {
+      issue(out, `${path}.subtype`, "attachedToAffected counts 'Equipment' or 'Aura'");
+    }
+    if (factor !== undefined && (!Number.isInteger(factor) || (factor as number) < 1)) {
+      issue(out, `${path}.factor`, 'attachedToAffected factor is a whole number of 1 or more');
     }
     return;
   }
@@ -7344,6 +7396,8 @@ export function checkCondition(
           );
         }
       }
+      break;
+    case 'firstEndStep':
       break;
     case 'yourCombatPhase':
       // Issue 144: no parameters but `first` (Tifa, Martial Artist).
@@ -9872,6 +9926,24 @@ function checkSearch(
   ) {
     issue(out, `${path}.destinations`, 'unrevealed is true, on an exile destination not linked');
   }
+  // CR 122.6, 614.1c: entering counters belong to a card put onto the battlefield.
+  if (
+    e.destinations.some(
+      (d) =>
+        d?.withCounters !== undefined &&
+        (d.zone !== 'battlefield' ||
+          typeof d.withCounters.counter !== 'string' ||
+          d.withCounters.counter === '' ||
+          !Number.isInteger(d.withCounters.count) ||
+          d.withCounters.count < 1),
+    )
+  ) {
+    issue(
+      out,
+      `${path}.destinations`,
+      'withCounters is a positive number of a kind, on a battlefield destination',
+    );
+  }
   // CR 701.23a (Jace, Architect of Thought): the controller searches the library of each player named and exiles the cards found. CR 110.2a (Inevitable Betrayal): or puts the card
   // found onto the battlefield under their own control.
   if (e.byController !== undefined) {
@@ -10052,9 +10124,15 @@ export const MAY_EFFECT_KINDS = [
   'discard',
   'sacrifice',
   'exile',
+  // CR 701.12a, 608.2c (Volatile Stormdrake): "exchange control of ... If you do, ...": the exchange reports whether it happened.
+  'exchangeControl',
   'moveToZone',
   'draw',
   'mill',
+  // Generous Plunderer (CR 603.12, 111.2): "you may create a Treasure token. When you do, ...": the tokens made are something done (`performed`).
+  // Firebender Ascension (CR 707.10): a copy of a triggered ability is made or not.
+  'copySpell',
+  'createToken',
   'tap',
   // CR 701.26a, 608.2c (issue 128, Innocuous Researcher): "you may untap all lands you control. If you do, ...".
   'untap',
@@ -14887,9 +14965,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           const sel = e.objects as ChooseSelector;
           // Fiend of the Shadows (CR 608.2d, 701.13, 402.3): "that player exiles a card from their hand": the one card zone a choosing player may choose from is their own hand, and the cards go to exile.
           const handToExile = sel.filter?.zone === 'hand' && e.to === 'exile';
+          // Kozilek, the Broken Reality (CR 701.40a, 608.2d): "target players each manifest two cards from their hands": each chooses their own cards, which enter face down.
+          const handToManifest =
+            sel.filter?.zone === 'hand' && e.to === 'battlefield' && e.faceDownAs === 'manifest';
           if (
-            (sel.filter?.zone !== undefined && sel.filter.zone !== 'battlefield' && !handToExile) ||
-            e.to === 'battlefield' ||
+            (sel.filter?.zone !== undefined &&
+              sel.filter.zone !== 'battlefield' &&
+              !handToExile &&
+              !handToManifest) ||
+            (e.to === 'battlefield' && !handToManifest) ||
             e.to === 'command' ||
             sel.optional !== undefined ||
             sel.chosenBy !== undefined ||
@@ -15618,8 +15702,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             "the chosen cards are split between the battlefield and the hand with take.to 'battlefield', a min of 1 and the rest in the graveyard",
           );
         }
+        // Ojer Kaslem (CR 608.2d): "a creature card and/or a land card from among them onto the battlefield", of a reveal whose rest goes to the bottom in a random order.
+        const ontoRevealed =
+          e.take.to === 'battlefield' && e.revealAll === true && e.rest === 'bottomRandom';
         if (
-          (e.take.to !== undefined && e.take.to !== 'hand' && !split) ||
+          (e.take.to !== undefined && e.take.to !== 'hand' && !split && !ontoRevealed) ||
           (e.take.min !== undefined && !split) ||
           e.take.hidden !== undefined ||
           e.take.all !== undefined ||
@@ -15632,7 +15719,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(
             out,
             `${path}.take`,
-            'a take of one card for each kind goes into the hand, with an empty filter and no min, hidden, all, tapped, totalManaValue, manaValueAtMost or elseAnyToHand',
+            'a take of one card for each kind goes into the hand (or onto the battlefield from a reveal), with an empty filter and no min, hidden, all, tapped, totalManaValue, manaValueAtMost or elseAnyToHand',
           );
         }
       }
@@ -15746,6 +15833,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'a spell cast from among the cards looked at or revealed is one card (max 1), with no min, tapped, totalManaValue or hidden',
         );
       }
+      // Ripple (CR 702.60a): the two fields belong to a cast from among the cards revealed.
+      for (const field of ['castAny', 'sameNameAsSubject'] as const) {
+        const value = e.take?.[field];
+        if (value !== undefined && (value !== true || e.take?.to !== 'castFree')) {
+          issue(out, `${path}.take.${field}`, `${field} is true, with to 'castFree'`);
+        }
+      }
       if (
         e.take?.min !== undefined &&
         (!isCount(e.take.min) || e.take.min < 1 || e.take.min > e.take.max)
@@ -15858,6 +15952,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (w?.also !== undefined) {
           issue(out, `${path}.take.withCounters.also`, 'one kind of counter is put on');
         }
+      }
+      if (
+        e.take?.countersIfManaValueAtMost !== undefined &&
+        (!isCount(e.take.countersIfManaValueAtMost) || e.take.withCounters === undefined)
+      ) {
+        issue(
+          out,
+          `${path}.take.countersIfManaValueAtMost`,
+          'a mana value limit on the counters is a count, with withCounters',
+        );
       }
       // CR 701.20, 608.2c: "any number of permanent cards from among them onto the battlefield": the cards revealed, a number the player chooses up to all of them.
       if (
@@ -17082,6 +17186,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (!(scope.thisWay ?? []).includes('discardedByAffected')) {
           issue(out, `${path}.count`, 'discardedByAffected needs a discard effect before it');
         }
+      } else if (e.kind === 'draw' && isHandPutByAffected(e.count)) {
+        if (!(scope.thisWay ?? []).includes('handPutByAffected')) {
+          issue(
+            out,
+            `${path}.count`,
+            'handPutByAffected needs a move from a hand to a library before it',
+          );
+        }
       } else {
         checkAmount(e.count, `${path}.count`, scope, out);
       }
@@ -17641,8 +17753,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else {
         checkRef(e.attacker, 'object', `${path}.attacker`, scope, out);
       }
-      if (e.duration !== 'untilEndOfTurn') {
-        issue(out, `${path}.duration`, 'a block requirement lasts until end of turn');
+      if (e.duration !== 'untilEndOfTurn' && e.duration !== 'thisCombat') {
+        issue(
+          out,
+          `${path}.duration`,
+          'a block requirement lasts until end of turn or this combat',
+        );
       }
       break;
     case 'blockTaxThisTurn':
@@ -17878,8 +17994,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.effect.effects.at(-1)?.kind === 'conditional' &&
         (e.effect.effects.at(-1) as { condition?: { kind?: string } }).condition?.kind ===
           'chosenAtLeast';
+      // Primal Amulet (CR 608.2d, 122.1, 701.27a): "you may remove those counters and transform it": the permanent's counters come off and it transforms, or neither. No "if you do" reads this offer.
+      const shedAndTransformOffer =
+        e.effect?.kind === 'sequence' &&
+        e.effect.effects.length === 2 &&
+        e.effect.effects[0]?.kind === 'removeCounters' &&
+        e.effect.effects[1]?.kind === 'transform';
       if (
         !choiceOffer &&
+        !shedAndTransformOffer &&
         !continuousOffer &&
         !zeroPayOffer &&
         !requirementOffer &&
@@ -18611,6 +18734,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.sources.controller`, "the sources are the controller's own ('you')");
       }
       break;
+    case 'multiplyDamageToPlayer':
+      if (e.duration !== 'untilYourNextTurn') {
+        issue(out, `${path}.duration`, "this damage multiplier lasts 'untilYourNextTurn'");
+      }
+      if (!Number.isInteger(e.multiplier) || e.multiplier < 2) {
+        issue(out, `${path}.multiplier`, 'the multiplier is an integer of at least 2');
+      }
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      checkSinglePlayer(e.player, `${path}.player`, 'multiplyDamageToPlayer', out);
+      break;
     case 'doubleNextCombatDamage':
       // Impulsive Maneuvers: the creature whose next combat damage is doubled, one object; until end of turn.
       if (kindOf(e.by) === 'each') {
@@ -18970,6 +19103,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
       checkAmount(e.count, `${path}.count`, scope, out);
       break;
+    case 'endure':
+      // CR 701.63a: a permanent and an amount.
+      checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
+      checkAmount(e.amount, `${path}.amount`, scope, out);
+      break;
+    case 'extraEndStep':
+      break;
     case 'doubleCounters':
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
       if (e.counter !== undefined && (typeof e.counter !== 'string' || e.counter === '')) {
@@ -19013,10 +19153,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'scry':
     case 'surveil':
       // CR 701.22a, 701.25a: the player looks at their own library, which is hidden from everyone
-      // else. Only the controller is asked (another player's scry is not built).
+      // else. A scry may be a target player's ("target player scries X"); a surveil is only the controller's (another player's is not built).
       if (e.player !== undefined) {
         checkPlayerSelector(e.player, `${path}.player`, scope, out);
-        if (kindOf(e.player) !== 'you') {
+        const asked = kindOf(e.player);
+        if (asked !== 'you' && !(e.kind === 'scry' && asked === 'target')) {
           issue(
             out,
             `${path}.player`,

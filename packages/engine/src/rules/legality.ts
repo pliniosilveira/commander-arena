@@ -49,6 +49,7 @@ import { exiledByYouPermitted } from './exiled-by';
 import { hasGrantedFlashback } from './flashback-grant';
 import { foretellCostFor } from './foretell-grant';
 import { freeCastCards, freeCastSlots } from './free-cast';
+import { creatureCardsBarredFromEntering } from './global-statics';
 import {
   graveyardCastTypes,
   graveyardPlayPermission,
@@ -241,8 +242,17 @@ export function canPlayLandByEffect(state: GameState, seat: SeatId, obj: GameObj
   ) {
     return false;
   }
-  if (state.turn.activeSeat !== seat) return false;
+  if (state.turn.activeSeat !== seat || barredLand(state, obj)) return false;
   return getSeat(state, seat).landsPlayedThisTurn < landPlaysAllowed(state, seat);
+}
+
+/** CR 101.2 (Grafdigger's Cage): a creature land of a graveyard or a library can't enter, so it isn't played. */
+function barredLand(state: GameState, obj: GameObject, face = 0): boolean {
+  return (
+    (obj.zone === 'graveyard' || obj.zone === 'library') &&
+    creatureCardsBarredFromEntering(state) &&
+    derive(state, asFace(obj, face)).types.includes('creature')
+  );
 }
 
 /**
@@ -438,6 +448,7 @@ export function canPlayLand(state: GameState, seat: SeatId, obj: GameObject, fac
   }
   if (!castableFaces(definitionOf(state, obj.card)).includes(face)) return false;
   if (!derive(state, asFace(obj, face)).types.includes('land')) return false;
+  if (barredLand(state, obj, face)) return false;
   if (!hasSorceryTiming(state, seat)) return false; // CR 305.1, 305.3
   // CR 305.2a, 305.2b: the lands already played this turn against the number the seat can play (D-125).
   return getSeat(state, seat).landsPlayedThisTurn < landPlaysAllowed(state, seat);
@@ -945,7 +956,9 @@ export function castZone(
       return mayPlayFromExile(state, seat, obj, false, true) ||
         freeCastSlots(state, seat, obj, faceIndex).length > 0 ||
         // CR 702.170d: a plotted card is cast from exile without paying its mana cost.
-        mayCastPlotted(state, seat, obj)
+        mayCastPlotted(state, seat, obj) ||
+        // Dracogenesis (CR 118.9): a permission with no limit for a card the seat may cast from exile.
+        onceCastUse(state, seat, obj, faceIndex, 'free') !== null
         ? 'exile'
         : null;
     }
@@ -1155,7 +1168,14 @@ export function onceCastUse(
 ): ObjectId | null {
   if (alternative !== 'free' && alternative !== 'lifeForMana') return null;
   if (onceCastSources(state).length === 0 && !anyLibraryTopGrant(state)) return null;
-  if (obj.zone !== 'hand' && obj.zone !== 'command' && obj.zone !== 'library') return null;
+  if (
+    obj.zone !== 'hand' &&
+    obj.zone !== 'command' &&
+    obj.zone !== 'library' &&
+    obj.zone !== 'exile'
+  ) {
+    return null;
+  }
   if (obj.prepareOf !== undefined) return null;
   if (obj.zone !== 'library') {
     if (alternative === 'lifeForMana' && mayPayLifeForMana(state, seat)) return null;
@@ -1169,7 +1189,9 @@ export function onceCastUse(
     obj,
     castAs(obj, seat, face, alternative),
     alternative,
-    face === 0 && libraryCastPermission(state, seat, obj) !== null,
+    obj.zone === 'exile'
+      ? mayPlayFromExile(state, seat, obj)
+      : face === 0 && libraryCastPermission(state, seat, obj) !== null,
   );
 }
 
@@ -1694,6 +1716,18 @@ export function alternativeCastObjects(
     // `mayCastEachType`: the exiled cards a permission lets the seat cast without paying their mana costs.
     ...(kind === 'free'
       ? freeCastCards(state, seat).filter((id) => !freeFromExile.includes(id))
+      : []),
+    // Dracogenesis (CR 118.9): the cards in exile the seat may cast, for a permission with no limit that names no zone.
+    ...(kind === 'free' &&
+    onceCastSources(state).some((s) => s.unlimited === true && s.from === undefined)
+      ? state.exile.filter(
+          (id) =>
+            !onAdventure.includes(id) &&
+            !freeFromExile.includes(id) &&
+            !mayCastPlotted(state, seat, getObject(state, id)) &&
+            !freeCastCards(state, seat).includes(id) &&
+            mayPlayFromExile(state, seat, getObject(state, id)),
+        )
       : []),
     // Nashi (CR 118.9): the cards in exile a permission lets the seat cast by paying life equal to their mana value.
     ...(kind === 'lifeForMana'

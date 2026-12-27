@@ -98,12 +98,6 @@ const UNREAD: readonly Line[] = [
   },
   {
     kind: 'enchantment',
-    text: 'Cumulative upkeep—Pay 1 life.',
-    expect: no('Cumulative upkeep—Pay 1 life.', NONE),
-    note: 'SYNTHETIC: the engine could pay it, but the reports hold no real line of this form',
-  },
-  {
-    kind: 'enchantment',
     text: 'Cumulative upkeep—Discard a card.',
     expect: no('Cumulative upkeep—Discard a card.', NONE),
     note: 'SYNTHETIC: as the life form, no real line in the reports',

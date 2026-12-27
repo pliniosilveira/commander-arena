@@ -298,7 +298,12 @@ export function runCastFree(
                     ? 'any number of spells'
                     : `up to ${ins.remaining === 1 ? 'one more spell' : `${ins.remaining} spells`}`
                 } from ${
-                  ins.objects.kind === 'choose' ? 'your hand' : 'among the exiled cards'
+                  // CR 702.60a (Ripple): the cards revealed, still in the library.
+                  ins.cards !== undefined && ins.cardsZone === undefined
+                    ? 'among the cards revealed'
+                    : ins.objects.kind === 'choose'
+                      ? 'your hand'
+                      : 'among the exiled cards'
                 } without paying their mana costs`,
     },
   };

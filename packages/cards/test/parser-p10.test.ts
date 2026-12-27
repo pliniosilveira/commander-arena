@@ -85,12 +85,17 @@ describe('scry (CR 701.22a)', () => {
     ['Scry Y.', 'Y.', 'effect.scry'],
     ['Scry a card.', 'a card.', 'effect.scry'],
     ['Scry.', 'Scry.', 'none'],
-    ['Target player scries 2.', 'scries 2.', 'effect.player'],
-    ['Each player scries 1.', 'scries 1.', 'effect.player'],
-    ['Target opponent scries 2.', 'scries 2.', 'effect.player'],
     ['You may scry 1.', 'may scry 1.', 'effect.player'],
   ])('%s stops at "%s"', (text, stoppedAt, closestRule) => {
     expect(dropped(text)).toMatchObject({ reason: 'unrecognised', stoppedAt, closestRule });
+  });
+
+  test.each(['Target player scries 2.', 'Target opponent scries 2.'])('%s is read', (text) => {
+    expect(spellEffect(text)).toMatchObject({ kind: 'scry', count: 2, player: { kind: 'target' } });
+  });
+
+  test("every player's scry is read but not run: the engine has only a targeted one", () => {
+    expect(dropped('Each player scries 1.')).toMatchObject({ reason: 'notRunnable' });
   });
 
   test('an optional scry of a spell is not read: the engine has no "may" on spell effects', () => {

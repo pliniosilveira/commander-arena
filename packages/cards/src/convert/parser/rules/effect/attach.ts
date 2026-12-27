@@ -65,6 +65,7 @@ export const EFFECT_ATTACH = defineRule<Clauses>({
     'attach up to one target Equipment you control to it',
     'attach any number of target Equipment to it',
     'attach target Equipment to target creature',
+    'attach target Aura or Equipment attached to a creature you control to target creature you control',
     // Thieving Skydiver (CR 701.3): the permanent with the ability is what the Equipment is attached to.
     'attach it to ~',
     // Goblin Plate Mail (CR 701.47a): the Army the amass before it chose.
@@ -96,18 +97,22 @@ export const EFFECT_ATTACH = defineRule<Clauses>({
         literal('attach '),
         // Limit Break deck, group 1 (CR 701.3, 115.1): the Equipment may be targets, "attach up to one target Equipment you control to target Rebel you control",
         // "attach any number of target Equipment to it".
-        family<IrNoun>('noun', {
-          only: [
-            'noun.self',
-            'noun.it',
-            // Hammer of Nazahn (CR 603.3d): "attach that Equipment to target creature you control", the Equipment the trigger is about.
-            'noun.that-object',
-            'noun.target-permanent',
-            'noun.any-number-targets',
-            // Balan, Wandering Knight: "attach all Equipment you control to ~".
-            'noun.all-permanents',
-          ],
-        }),
+        choice(
+          // Halvar, God of Battle: "attach target Aura or Equipment attached to a creature you control to target creature you control", tried before the plain target, which stops at "attached".
+          family<IrNoun>('noun', { only: ['noun.target-attached-to-creature'] }),
+          family<IrNoun>('noun', {
+            only: [
+              'noun.self',
+              'noun.it',
+              // Hammer of Nazahn (CR 603.3d): "attach that Equipment to target creature you control", the Equipment the trigger is about.
+              'noun.that-object',
+              'noun.target-permanent',
+              'noun.any-number-targets',
+              // Balan, Wandering Knight: "attach all Equipment you control to ~".
+              'noun.all-permanents',
+            ],
+          }),
+        ),
         literal(' to '),
         // One object: an Equipment moves to one creature.
         choice(

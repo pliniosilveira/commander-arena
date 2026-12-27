@@ -1030,6 +1030,9 @@ export function evaluateCondition(
         state.turn.activeSeat === ctx.controller &&
         (state.turn.phase === 'precombatMain' || state.turn.phase === 'postcombatMain')
       );
+    case 'firstEndStep':
+      // CR 513.1, 500.9: the first end step to begin this turn is going on.
+      return state.turn.step === 'end' && state.turn.endStepsBegun === 1;
     case 'yourCombatPhase':
       // CR 506.1 (issue 144): the combat phase, of a turn of the controller (the beginning of combat, declare attackers, ... end of combat steps are all part of it).
       // `first` (CR 500.8): the first combat phase to begin this turn, so an additional combat phase is the second. `anyTurn`: "of the turn" (Hexplate Wallbreaker), whoever's turn it is.

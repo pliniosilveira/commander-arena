@@ -32,7 +32,7 @@ describe('near misses are not read', () => {
     "Players can't gain life until end of turn.",
     "Players can't lose life.",
     "Damage can't be prevented this turn.",
-    "Combat damage can't be prevented.",
+    "Noncombat damage can't be prevented.",
     'All damage is dealt as though its source had infect.',
     'Damage is dealt as though its source had wither.',
   ])('%s', (text) => {

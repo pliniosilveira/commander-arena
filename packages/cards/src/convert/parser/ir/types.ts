@@ -564,6 +564,8 @@ export interface IrFilter {
    * battlefield when an earlier instruction put it away. Read in the filter of a reveal only; the engine's `sharesCardTypeWith: 'target'`, which the lowering allows with one target.
    */
   readonly sharesCardTypeWithTarget?: true;
+  /** "spells you cast that share a card type with the exiled card" (Semblance Anvil, CR 205.2a, 607.2a): the engine's `sharesCardTypeWith: 'linkedExile'`. */
+  readonly sharesCardTypeWithExiled?: true;
   /**
    * "up to two basic land cards that share a land type" (D-262, CR 205.3i, 701.23): the cards found share a land type among them, which is a condition on the whole
    * choice and not on a card. A filter that still has it is not lowered; the search lowering takes it off (the engine's `search.sharedLandType`).
@@ -760,6 +762,8 @@ export interface IrFilter {
   readonly enchantedByOther?: true;
   /** "but don't own", "you don't own" (CR 108.3): the engine's `notOwnedByYou`. */
   readonly notOwnedByYou?: true;
+  /** "they don't own" of the player who casts (CR 108.3): the engine's `notOwnedByController`. */
+  readonly notOwnedByController?: true;
   /** "you own" (CR 108.3): the engine's `ownedByYou`. */
   readonly ownedByYou?: true;
   /** "that target enchanted creature" (D-426, CR 601.2c, 303.4): of a spell, that it targets the permanent the source is attached to. Read in the filter of a cost reduction only. */
@@ -1833,6 +1837,7 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'yourMainPhase' }
     // Issue 144 (CR 506.1): "it's your combat phase"
     // `first` (Limit Break deck, Tifa, Martial Artist): "it's the first combat phase of your turn"
+    | { readonly kind: 'firstEndStep' }
     | { readonly kind: 'yourCombatPhase'; readonly first?: true; readonly anyTurn?: true }
     // Stage P49 (D-206): "during your turn" (CR 611.3a)
     | { readonly kind: 'yourTurn' }
@@ -2297,6 +2302,8 @@ export interface IrBasePt extends IrNode {
   readonly ownManaValue?: true;
   /** "become equal to ~'s power and toughness" (CR 613.4b, 611.2c): the source's power and toughness as the effect resolves; `power` and `toughness` are 0 and are not read. */
   readonly fromSource?: true;
+  /** "base power becomes equal to the number of Towns you control" (CR 613.4b): only the base power, the `amount`; `power` and `toughness` are 0 and are not read. */
+  readonly powerOnly?: true;
 }
 
 /**
@@ -3239,6 +3246,13 @@ export type IrStaticEffect =
       /** Toxrill: "gets -1/-1 for each slime counter on it": each counter takes 1 away. */
       readonly negative?: boolean;
     }
+  /** "+2/+0 for each Equipment attached to it" (Bruenor Battlehammer, CR 301.5): `power` and `toughness` per attached permanent of the subtype (the engine's `attachedToAffected`). */
+  | {
+      readonly kind: 'ptAttachedToAffected';
+      readonly power: number;
+      readonly toughness: number;
+      readonly subtype: 'Equipment' | 'Aura';
+    }
   /**
    * "~'s power and toughness are each equal to the number of cards in your hand", "~'s power is equal to
    * ..." (stage P20, CR 604.3, 208.2a): a characteristic-defining ability; `stats` is what the text
@@ -3382,7 +3396,13 @@ export type IrStaticEffect =
   | { readonly kind: 'duringYourTurnTax'; readonly amount: number }
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (D-428, CR 601.2f, 602.2b, 702.6a): the generic mana taken off
   // Helitrooper: "that target ~" (`targetsSelf`): the creature with the ability, not the permanent an Aura enchants.
-  | { readonly kind: 'abilityCostReduction'; readonly amount: number; readonly targetsSelf?: true }
+  | {
+      readonly kind: 'abilityCostReduction';
+      readonly amount: number;
+      readonly targetsSelf?: true;
+      /** Fighter Class: every Equip ability, no target named. */
+      readonly all?: true;
+    }
   // "Boast abilities you activate cost {1} less to activate for each Dragon you control." (Draconic Destruction deck, group 4, Dragonkin Berserker, CR 702.142a, 601.2f, 602.2b): the amount of generic mana taken off.
   | { readonly kind: 'boastAbilityCostReduction'; readonly amount: IrAmount }
   /** "Cycling abilities you activate cost {1} less to activate." (Fluctuator, CR 702.29a, 601.2f, 602.2b): the generic mana taken off a cycling cost; the engine's `abilityCostReduction` of `cycling`. */
@@ -3544,6 +3564,8 @@ export type IrStaticEffect =
        * be cast from there (a comparison of their mana value); the lands are any land. Absent for every spell.
        */
       readonly castSpells?: IrFilter;
+      /** "you may play historic lands" (Crystal Skull, Isu Spyglass, CR 700.6): only the lands this matches. Absent for every land. */
+      readonly lands?: IrFilter;
       /**
        * "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Bolas's
        * Citadel, CR 305.1, 601.3, 118.9, 119.4): also the permission to cast every spell from there, for that alternative cost only.
@@ -3625,6 +3647,8 @@ export type IrStaticEffect =
       readonly discard?: number;
       /** "... by exiling another creature card from your graveyard in addition to paying its other costs" (Helbrute, CR 601.2b): one other creature card of the graveyard exiled as an additional cost. */
       readonly exileCreatureCard?: true;
+      /** "... by removing six counters from among creatures you control in addition to paying its other costs" (Quilled Greatwurm, CR 601.2b). */
+      readonly removeCounters?: number;
       /** "... from your graveyard or from exile" (Squee, the Immortal): the permission works in exile too. */
       readonly orExile?: true;
       /** "..., but not from anywhere else" (Haakon, Stromgald Scourge). */
@@ -3825,6 +3849,7 @@ export type IrStaticEffect =
         | 'convoke'
         | 'improvise'
         | 'cascade'
+        | 'storm'
         | 'replicateAtManaCost'
         | 'casualty'
         | 'conspire'
@@ -3959,6 +3984,8 @@ export type IrStaticEffect =
       readonly kind: 'castOnceEachTurn';
       readonly alternative: 'lifeForMana' | 'free';
       readonly types?: readonly string[];
+      /** "You may cast Dragon spells without paying their mana costs." (Dracogenesis): the creature type the spell must have. */
+      readonly subtypes?: readonly string[];
       readonly from?: readonly ('hand' | 'libraryTop')[];
       /** "You may cast spells from your hand without paying their mana costs." (Tamiyo, Field Researcher's emblem, CR 118.9): every spell, in any turn. */
       readonly unlimited?: true;
@@ -4023,8 +4050,11 @@ export type IrStaticEffect =
   | { readonly kind: 'playerProtection'; readonly quality: 'chosenCardType' }
   /** "Your opponents can't gain life." (Hashaton deck group 2, D-363, CR 119.7). The subject is `you`, the controller of the permanent; "Players can't gain life." is said of `players`. */
   | { readonly kind: 'cantGainLife'; readonly who: 'opponents' | 'players' }
-  /** "Damage can't be prevented." (CR 615.12): the permanent changes a rule of the game. */
-  | { readonly kind: 'damageCantBePrevented' }
+  /** "Damage can't be prevented." (CR 615.12): the permanent changes a rule of the game. `combatOnly`: "Combat damage can't be prevented." */
+  | { readonly kind: 'damageCantBePrevented'; readonly combatOnly?: true }
+  | { readonly kind: 'everythingIsColorless' }
+  | { readonly kind: 'noCreatureEntryFromGraveyardOrLibrary' }
+  | { readonly kind: 'noCastFromGraveyardOrLibrary' }
   /** "All damage is dealt as though its source had wither." (CR 702.80a, 120.3d): the permanent changes a rule of the game. */
   | { readonly kind: 'damageAsThoughWither' }
   /** "Creatures entering don't cause abilities to trigger." (Hushwing Gryff, CR 603.6a): the engine's `entersDontTrigger` of creatures. */
@@ -4049,7 +4079,11 @@ export type IrStaticEffect =
   // `yourTurn` (Forge Anew): "During your turn, you may activate ...".
   | { readonly kind: 'instantSpeedEquip'; readonly yourTurn?: true }
   // Forge Anew (CR 118.9): {0} in place of the equip cost of the first equip ability of each of your turns.
-  | { readonly kind: 'firstEquipCostReplacement' }
+  | { readonly kind: 'firstEquipCostReplacement'; readonly everyTurn?: true }
+  /** "Equipped creature has hexproof from monocolored." (Dragonfire Blade, CR 702.11d). */
+  | { readonly kind: 'grantHexproofFromMonocolored' }
+  /** "Spells you cast have ripple 4." (Thrumming Stone, CR 702.60a). */
+  | { readonly kind: 'spellsHaveRipple'; readonly count: number }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /** "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn." (Leonin Arbiter, CR 116.2d): `ignore` is the mana symbols, absent with no such sentence. */
@@ -4121,7 +4155,10 @@ export type IrStaticEffect =
         | 'dealtToYourOther'
         | 'dealtToYour'
         | 'dealtToYouOnly'
-        | 'dealtByYourSpellsToOpponents';
+        | 'dealtByYourSpellsToOpponents'
+        | 'dealtByYourSourcesToOpponents';
+      /** "... and each opponent mills that many cards" (The Mindskinner). */
+      readonly millOpponents?: true;
       /** "Create a ... token for each 1 damage prevented this way" (Hostility): the token made for each point. */
       readonly perPrevented?: IrToken;
       /** `dealtToYour` (Losheel, "attacking artifact creatures you control": this permanent too) and `dealtToYourOther` (Temple Altisaur, "another Dinosaur you control"): what the other permanent is, with no zone, controller or owner. */
@@ -4394,7 +4431,7 @@ export type IrStaticEffect =
    */
   // Chromatic Orrery (CR 609.4b): "you may spend mana as though it were mana of any color".
   // `abilitiesOf` (Agatha's Soul Cauldron): "... to activate abilities of creatures you control".
-  | { readonly kind: 'spendAnyColor'; readonly abilitiesOf?: IrNoun }
+  | { readonly kind: 'spendAnyColor'; readonly abilitiesOf?: IrNoun; readonly players?: true }
   | { readonly kind: 'spellsCantBeCountered' }
   /**
    * "Damage isn't removed from ~ during cleanup steps." (stage P43, D-193, CR 514.2): the damage marked on the permanent stays through cleanup. The
@@ -4533,6 +4570,8 @@ export interface IrKeyword extends IrNode {
   readonly costReducedIf?: { readonly amount: IrAmount; readonly condition: IrCondition };
   /** "Equip {10}. This ability costs {X} less to activate, where X is the power of the creature it targets." (Belt of Giant Strength, CR 601.2f, 602.2b): the engine's `costReducedByTargetPower`. */
   readonly costReducedByTargetPower?: true;
+  /** "... costs {1} less to activate for each color of the creature it targets." (Dragonfire Blade). */
+  readonly costReducedByTargetColors?: true;
 }
 
 /**

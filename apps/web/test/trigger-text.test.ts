@@ -295,6 +295,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
     who: 'opponent',
     what: { types: ['creature'] },
   },
+  attacksCausesTrigger: { kind: 'attacksCausesTrigger', who: 'you' },
   scries: { kind: 'scries', who: 'you' },
   ownShuffle: { kind: 'ownShuffle' },
   surveils: { kind: 'surveils', who: 'you' },

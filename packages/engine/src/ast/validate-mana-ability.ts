@@ -105,11 +105,11 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         'a mana ability takes counters off its own permanent: no "from among" (Federation Fleet group D)',
       );
     }
-    if (c?.kind === 'tapPermanents' && c.count !== 1) {
+    if (c?.kind === 'tapPermanents' && !(Number.isSafeInteger(c.count) && c.count >= 1)) {
       issue(
         out,
         `${path}.cost[${i}].count`,
-        'a mana ability taps one permanent besides its source (D-625)',
+        'a mana ability taps a fixed number of permanents besides its source (D-625)',
       );
     }
     if (c?.kind === 'tapPermanents' && (a.cost ?? []).some((o) => o?.kind === 'sacrifice')) {
@@ -195,6 +195,23 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         'mana for the mana value of the sacrificed permanent needs one cost that sacrifices a kind of permanent, and no other choice: no chosen player, replacing production or counter',
       );
     }
+  }
+  // Food Chain (CR 406.1, 605.3b): the mana value of the exiled permanent and the cost that exiles one permanent need each other, and no other choice goes with them.
+  const exiles = (Array.isArray(a.cost) ? a.cost : []).filter((c) => c?.kind === 'exilePermanent');
+  if (
+    (a.production?.kind === 'perExiledManaValue') !== exiles.length > 0 ||
+    (exiles.length > 0 &&
+      (exiles.length > 1 ||
+        (a.cost ?? []).some((c) => c?.kind === 'sacrifice' || c?.kind === 'tapPermanents') ||
+        a.toChosenPlayer === true ||
+        a.instead !== undefined ||
+        a.putCounter !== undefined))
+  ) {
+    issue(
+      out,
+      `${path}.production`,
+      'mana for the mana value of the exiled permanent needs one cost that exiles a permanent, and no other choice',
+    );
   }
   // CR 107.3, 605.3b (Hazel of the Rootbloom): the X of "Add X mana in any combination of colors" is the number of permanents the one "Tap X untapped ..." cost taps, so each
   // needs the other; that cost does not come with a choice of another kind (a sacrifice, a single permanent to tap, a counter) or a production that replaces its own.

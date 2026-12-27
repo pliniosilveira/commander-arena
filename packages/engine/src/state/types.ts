@@ -1399,6 +1399,10 @@ export interface TurnState {
    * ends, another begins while this is above zero. Absent when none is waiting.
    */
   readonly extraUpkeeps?: number;
+  /** End steps added after the end step that is going on, not begun yet (CR 500.9, Y'shtola Rhul): as an end step ends, another begins while this is above zero. Absent when none waits. */
+  readonly extraEndSteps?: number;
+  /** How many end steps have begun this turn (CR 513.1), for "the first end step of the turn". Absent before the first. */
+  readonly endStepsBegun?: number;
   /** Present while an added phase with `upkeepOnly` goes on (CR 500.10, 500.11): its draw step is skipped, so the phase ends with its upkeep step. */
   readonly upkeepOnly?: true;
   /**
@@ -2622,6 +2626,8 @@ export type Instruction =
       readonly faceDown?: true;
       /** `eachOpponentChoosesGraveyardCard` with `own`: the cards are in the graveyard of whoever chooses (`seat`), not in one fixed graveyard. */
       readonly ownGraveyard?: true;
+      /** A later move of the cards several players chose: `lastMoved` keeps what the moves before it put somewhere (CR 608.2c). */
+      readonly keepMoved?: true;
       /** `eachPlayerReturnsFromGraveyard`: `chosenType` of the filter is the creature type the chooser (`seat`) chose (`ResolutionContext.chosenCreatureTypeBySeat`). */
       readonly ownChosenType?: true;
       /** The player who chooses among the cards they own (`exileOwnGraveyardCard`, D-231): the controller of the effect when left out. */
@@ -2969,6 +2975,8 @@ export type Instruction =
       readonly tapped?: true;
       /** The counters the cards taken enter the battlefield with (`take.withCounters`, CR 122.6). */
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
+      /** Only a card with at most this mana value enters with `withCounters` (`take.countersIfManaValueAtMost`, CR 202.3). */
+      readonly countersIfManaValueAtMost?: number;
       /** Only cards with this mana value or less may be taken (`take.manaValueAtMost`, D-145), worked out when the effect started. */
       readonly manaValueAtMost?: number;
       /** The most the mana values of the cards taken may add up to (`take.totalManaValue`, D-230). */
@@ -2981,6 +2989,10 @@ export type Instruction =
       readonly payLife?: number;
       /** "If you don't, put a card from among them into your hand" (`take.elseAnyToHand`, CR 608.2c): when nothing was taken, one card of any kind goes to the hand, unrevealed. */
       readonly elseAnyToHand?: true;
+      /** `take.castAny` (Ripple): every card that matches may be cast, one question after another. */
+      readonly castAny?: true;
+      /** `take.sameNameAsSubject` (Ripple): only cards with the name of the triggering spell. */
+      readonly sameNameAsSubject?: true;
       /** Every card of the top is revealed to everyone (`revealAll`, D-396, CR 701.20a): "Reveal the top five cards of your library". */
       readonly revealAll?: true;
       /** `lookAtTop.movedIsRest`: the cards put into the graveyard are what `moved` names, not the cards taken. */
@@ -3298,7 +3310,9 @@ export type Instruction =
       readonly kind: 'counterUnlessPays';
       readonly object: ObjectId;
       readonly cost: readonly Cost[];
-      readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'putExile' | 'pay';
+      readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'putExile' | 'waterbend' | 'pay';
+      /** The artifacts and creatures chosen for the generic mana of a waterbend cost (Ward—Waterbend, CR 701.67a), tapped as the rest is paid. */
+      readonly waterbent?: readonly ObjectId[];
       readonly purpose: 'ward' | 'counterUnlessPays';
     }
   /**
@@ -3314,7 +3328,9 @@ export type Instruction =
       readonly cost: readonly Cost[];
       /** The other costs the payer may pay instead of `cost`, asked in turn when they do not pay the one before (`Effect` `unlessPays`, `orCosts`). */
       readonly orCosts?: readonly (readonly Cost[])[];
-      readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'putExile' | 'pay';
+      readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'putExile' | 'waterbend' | 'pay';
+      /** The artifacts and creatures chosen for the generic mana of a waterbend cost (Ward—Waterbend, CR 701.67a), tapped as the rest is paid. */
+      readonly waterbent?: readonly ObjectId[];
       readonly effect: Effect;
       /**
        * Feather, Radiant Arbiter (`copySpell.chooseAndPay`): what runs when the payment is made, in place of `effect` (a computed list of instructions no effect of a card can write).
@@ -4073,6 +4089,8 @@ export interface ThisWayCounts {
   readonly discardedInstantOrSorcery?: number;
   /** The cards each player discarded to `discard` effects of this resolution, by seat (Dark Deal: "draws that many cards minus one", CR 608.2c); left out until a card is discarded. */
   readonly discardedCountBy?: Readonly<Record<number, number>>;
+  /** The cards of their own hand each player's moves put into their library (`handPutByAffected`, CR 608.2c); left out until there is one. */
+  readonly handPutBy?: Readonly<Record<number, number>>;
   /** The most cards one player discarded to a `discard` effect of this resolution (issue 279: "draws cards equal to the greatest number of cards a player discarded this way"). */
   readonly discardedMost?: number;
   /** The greatest mana value of a card discarded by a `discard` effect of this resolution, each read in the hand (Scythe Specter: "the greatest mana value among cards discarded this way", CR 202.3); left out until a card is discarded. */
@@ -4131,6 +4149,8 @@ export interface ThisWayCounts {
   readonly destroyedCreaturesOfAffected?: number;
   /** Never tallied as a number: read per player from `discardedCountBy` (kept so every `ThisWayKind` is a key here). */
   readonly discardedByAffected?: number;
+  /** Never tallied as a number: read per player from `handPutBy`. */
+  readonly handPutByAffected?: number;
   /** The permanents a `controllersMayExile` effect named (Disorienting Choice: "the chosen permanents"), each as the object it was; `chosenStillOnBattlefield` counts those still on the battlefield. */
   readonly chosenPermanents?: readonly ObjectId[];
   /** Never set: counted from `chosenPermanents` as it is read (`thisWayCount`), so the `thisWay` readers can index every `ThisWayKind`. */
@@ -4141,6 +4161,8 @@ export interface ThisWayCounts {
   readonly tappedObjects?: readonly ObjectId[];
   /** The permanents `removeFromCombat` effects took out of combat (Illusionist's Gambit: "remove all attacking creatures from combat and untap them"), by id; left out until some are. */
   readonly removedFromCombat?: readonly ObjectId[];
+  /** The permanents `unattach` effects took attachments off (Akiri, Fearless Voyager: "If you do, tap that creature", CR 701.3d, 608.2c), by id; left out until some are. */
+  readonly unattachedFrom?: readonly ObjectId[];
   /** Not kept by a resolution: set for the one object an `addCounters` with `perController` reads, to the total of the player who controls it (`exiledPowerBy`). */
   readonly exiledPowerOwn?: number;
   /** The total power, as each was goaded, of the creatures `goad` effects goaded (Havoc Eater: "the total power of creatures goaded this way", CR 701.15a); left out until some are goaded. */
@@ -4793,7 +4815,10 @@ export type ContinuousChange =
   | {
       readonly kind: 'damageMultiplier';
       readonly controller: SeatId;
-      readonly sources: ObjectFilter;
+      /** The sources whose damage is multiplied (`multiplyDamageThisTurn`); absent for every source (`multiplyDamageToPlayer`). */
+      readonly sources?: ObjectFilter;
+      /** `multiplyDamageToPlayer` (Lightning, Army of One): only the damage to this player and to the permanents this player controls; absent, the opponents of `controller`. */
+      readonly toPlayer?: SeatId;
       readonly multiplier: number;
     };
 

@@ -3,7 +3,7 @@
  * creature you control" (Contractual Safeguard), "choose a kind of counter at random that ~ doesn't have on it from among flying, first strike, ..." (Crystalline Giant), and the sentence after
  * it, "put a counter of that kind on ~" (CR 122.1, 608.2d). The engine's `chooseCounterKind` and an `addCounters` with `counterKind` `chosen` (`rules/choose-counter-kind.ts`).
  */
-import { choice, literal, map, pattern, sequence } from '../../combinators';
+import { choice, fail, literal, map, pattern, sequence } from '../../combinators';
 import type { IrNameArg, IrNoun } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 import { type Clauses, makeClause, operands, SELF_OR_PERMANENT_OPERANDS } from './operands';
@@ -24,7 +24,8 @@ const nameArg = (name: string, rule: string, span: { start: number; end: number 
 
 type Form =
   | { form: 'counterOnPermanent' | 'kindOnCreature' }
-  | { form: 'random'; self: IrNoun; kinds: string };
+  | { form: 'random'; self: IrNoun; kinds: string }
+  | { form: 'counterOnTarget'; on: IrNoun };
 
 /**
  * `effect.choose-counter-kind`: "choose a counter on a permanent you control" (Aven Courier), "choose a kind of counter on a creature you control" (Contractual Safeguard) and "choose a kind of
@@ -43,6 +44,7 @@ export const EFFECT_CHOOSE_COUNTER_KIND = defineRule<Clauses>({
   examples: [
     'choose a counter on a permanent you control',
     'choose a kind of counter on a creature you control',
+    'choose a counter on target permanent',
     "choose a kind of counter at random that ~ doesn't have on it from among flying, first strike, deathtouch, hexproof, lifelink, menace, reach, trample, vigilance, and +1/+1",
     "choose a kind of counter at random that ~ doesn't have on it from among flying and vigilance",
   ],
@@ -82,6 +84,11 @@ export const EFFECT_CHOOSE_COUNTER_KIND = defineRule<Clauses>({
           map(literal('a kind of counter on a creature you control'), () => ({
             form: 'kindOnCreature' as const,
           })),
+          // Ichormoon Gauntlet: the permanent is a target of the ability.
+          map(
+            sequence(literal('a counter on '), operands(SELF_OR_PERMANENT_OPERANDS, CHOOSE_ID)),
+            ([, on]): Form => ({ form: 'counterOnTarget', on: on as IrNoun }),
+          ),
           random,
         ),
       ),
@@ -97,6 +104,10 @@ export const EFFECT_CHOOSE_COUNTER_KIND = defineRule<Clauses>({
     if (picked.form === 'random') {
       args.kinds = nameArg(picked.kinds, CHOOSE_ID, span);
       args.self = picked.self;
+    }
+    if (picked.form === 'counterOnTarget') {
+      if (picked.on.det !== 'target') return fail(ctx, pos);
+      args.objects = picked.on;
     }
     return {
       ok: true,
@@ -125,6 +136,7 @@ export const EFFECT_PUT_COUNTER_OF_CHOSEN_KIND = defineRule<Clauses>({
     "put a counter of that kind on target permanent you control if it doesn't have a counter of that kind on it",
     'put a counter of that kind on each other creature you control',
     'put a counter of that kind on target creature',
+    'put an additional counter of that kind on that permanent',
   ],
   rejects: [
     'put two counters of that kind on ~',
@@ -137,8 +149,11 @@ export const EFFECT_PUT_COUNTER_OF_CHOSEN_KIND = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const r = spanned(
       sequence(
-        literal('put a counter of that kind on '),
-        operands(SELF_OR_PERMANENT_OPERANDS, PUT_ID),
+        choice(
+          literal('put a counter of that kind on '),
+          literal('put an additional counter of that kind on '),
+        ),
+        operands([...SELF_OR_PERMANENT_OPERANDS, 'noun.that-object'], PUT_ID),
         choice(
           map(pattern(/ if it doesn['’]t have a counter of that kind on it/iu), () => true),
           map(pattern(/(?=\.|$)/u), () => false),

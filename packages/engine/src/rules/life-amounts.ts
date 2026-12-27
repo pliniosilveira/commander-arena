@@ -16,19 +16,21 @@ import type { SelectContext } from './select';
 
 /**
  * "Draws that many cards minus one" after "each player discards all the cards in their hand" (Dark Deal; CR 608.2c, 107.1b): the number of cards each player draws, the cards that
- * player discarded this resolution less what the text takes off (never below 0); null for any other count.
+ * player discarded this resolution (or put from their hand into their library) less what the text takes off (never below 0); null for any other count.
  */
-export function discardedByAffectedDraws(
+export function ownCountDraws(
   count: Amount,
   ctx: SelectContext,
 ): ((seat: SeatId) => number) | null {
   if (typeof count !== 'object') return null;
   const less = count.kind === 'minus' ? count.by : 0;
   const base = count.kind === 'minus' ? count.of : count;
-  if (typeof base !== 'object' || base.kind !== 'thisWay' || base.what !== 'discardedByAffected') {
-    return null;
-  }
-  return (seat) => Math.max(0, (ctx.thisWay?.discardedCountBy?.[seat] ?? 0) - less);
+  if (typeof base !== 'object' || base.kind !== 'thisWay') return null;
+  if (base.what !== 'discardedByAffected' && base.what !== 'handPutByAffected') return null;
+  // CR 608.2c: the cards each player discarded, or those of their hand that reached their library (Winds of Change).
+  const by =
+    base.what === 'handPutByAffected' ? ctx.thisWay?.handPutBy : ctx.thisWay?.discardedCountBy;
+  return (seat) => Math.max(0, (by?.[seat] ?? 0) - less);
 }
 
 /** The amount an effect on life applies to `seat`: their own life lost this turn for `lifeLostThisTurn`, else the one amount for everybody. */

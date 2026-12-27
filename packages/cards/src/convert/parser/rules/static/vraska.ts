@@ -27,6 +27,8 @@ export const STATIC_DURING_YOUR_TURN = defineRule<IrStatic>({
     'During your turn, equipped creature gets +1/+0 and has first strike.',
     // Issue 345 (Radha, Heart of Keld): the permanent itself.
     'During your turn, ~ has first strike.',
+    // Temur Battlecrier (CR 601.2f): a reduction of the spells cast, only during the controller's turn.
+    'During your turn, spells you cast cost {1} less to cast for each creature you control with power 4 or greater.',
     // CR 510.1a, 609.4 (Baldin, Century Herdmaster): each creature, whoever controls it, while it is your turn.
     'During your turn, each creature assigns combat damage equal to its toughness rather than its power.',
     'During your turn, each creature you control gets +1/+0.',
@@ -88,6 +90,8 @@ export const STATIC_DURING_YOUR_TURN = defineRule<IrStatic>({
             'static.nonland-permanent-cards-have-retrace',
             // Abaddon the Despoiler (CR 702.85a, 202.3): the spells the controller casts from the hand have cascade while it is the controller's turn.
             'static.spells-from-hand-with-mana-value-x-have-cascade',
+            // Temur Battlecrier (CR 601.2f, 118.7a): a cost reduction that holds during the controller's turn, read as the cost is determined.
+            'static.spells-cost-reduction',
             // Guardian Naga (CR 615.1, 611.3a): "During your turn, prevent all damage that would be dealt to ~.": the permanent's prevention while it is the controller's turn.
             'static.prevent-damage-to-self',
           ],

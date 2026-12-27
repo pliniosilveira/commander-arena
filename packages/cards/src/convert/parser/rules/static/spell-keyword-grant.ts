@@ -26,7 +26,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
 /**
  * `static.spells-you-cast-have-keyword`: "Creature spells you cast have demonstrate." A static ability of a permanent that gives a keyword to the spells its controller casts that the
  * subject names, as they are cast (CR 702.144a: Demonstrate triggers when its spell is cast; CR 702.51a: Convoke applies while its spell is on the stack). The engine's
- * `grantKeywordToSpells`, for the keywords it reads from a spell as it is cast: Demonstrate, Convoke, Improvise (CR 702.126a) and Cascade (CR 702.85a). "you cast from your hand" limits the spells to those cast from the hand (CR 601.2a), and "with mana value N or greater" (Imoti, CR 202.3) to those of that mana value. The subject is the same one the cost reductions of spells read ("Artifact spells",
+ * `grantKeywordToSpells`, for the keywords it reads from a spell as it is cast: Demonstrate, Convoke, Improvise (CR 702.126a), Cascade (CR 702.85a) and Storm (CR 702.40a). "you cast from your hand" limits the spells to those cast from the hand (CR 601.2a), and "with mana value N or greater" (Imoti, CR 202.3) to those of that mana value. The subject is the same one the cost reductions of spells read ("Artifact spells",
  * "Creature spells", "Red creature spells", "Instant and sorcery spells"). Not read: spells of other players or of every player ("Creature spells have ...", "... your opponents cast"),
  * other qualities of the spell ("with flying", "with power 4 or greater"), other keywords, two keywords, a keyword with a cost, a duration, no period.
  */
@@ -50,6 +50,7 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
     'Red creature spells you cast have convoke.',
     'Legendary creature spells you cast have convoke.',
     'Enchantment spells you cast from your hand have cascade.',
+    'Instant and sorcery spells you cast have storm.',
     'Creature spells you cast have cascade.',
     // Imoti, Celebrant of Bounty (CR 202.3): the spells of a mana value or greater.
     'Spells you cast with mana value 6 or greater have cascade.',
@@ -113,6 +114,8 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
             map(literal('cascade'), () => 'cascade' as const),
             map(literal('convoke'), () => 'convoke' as const),
             map(literal('improvise'), () => 'improvise' as const),
+            // Ral, Crackling Wit's emblem (CR 702.40a).
+            map(literal('storm'), () => 'storm' as const),
           ),
         ),
       ),

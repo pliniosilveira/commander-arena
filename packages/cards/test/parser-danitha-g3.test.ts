@@ -596,7 +596,6 @@ describe('Strong Back: Equip abilities and Aura spells that target enchanted cre
     'Equip abilities you activate that target enchanted creature cost {W} less to activate.',
     'Equip abilities you activate that target enchanted creature cost {3} more to activate.',
     'Equip abilities you activate that target equipped creature cost {3} less to activate.',
-    'Equip abilities you activate cost {3} less to activate.',
     'Equip abilities your opponents activate that target enchanted creature cost {3} less to activate.',
     'Crew abilities you activate that target enchanted creature cost {3} less to activate.',
     'Abilities you activate that target enchanted creature cost {3} less to activate.',

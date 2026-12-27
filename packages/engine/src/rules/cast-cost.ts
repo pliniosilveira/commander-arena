@@ -49,6 +49,7 @@ import {
   escalateCostOf,
   flashbackCostOf,
   graveyardCostOf,
+  graveyardCountersOf,
   graveyardDiscardOf,
   graveyardExilesCreatureOf,
   kickerAndOrCostsOf,
@@ -865,8 +866,9 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         })());
   // Dawnhand Dissident (CR 601.2b, 118.8): the counters the linked-exile permission the card is cast with asks for. Once cast, the spell remembers them, and that they are paid; before that the
   // card is read as it is in exile.
+  // Quilled Greatwurm: the card's own graveyard ability asks for counters the same way.
   const linkedCounters =
-    zone !== 'exile' || alternative !== undefined
+    (zone !== 'exile' && zone !== 'graveyard') || alternative !== undefined
       ? null
       : spell.stack !== null && spell.stack !== undefined
         ? spell.stack.linkedExileCountersPaid === true
@@ -874,6 +876,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
           : (spell.stack.linkedExileRemoveCounters ?? null)
         : (() => {
             const card = state.objects[spell.id];
+            if (card?.zone === 'graveyard') return graveyardCountersOf(face);
             return card?.zone === 'exile' ? linkedExileCounterCost(state, seat, card) : null;
           })();
   const additional: readonly Cost[] = [

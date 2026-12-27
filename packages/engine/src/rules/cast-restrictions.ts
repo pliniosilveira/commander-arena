@@ -11,6 +11,7 @@ import type { GameObject, GameState, StackData } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { castFromGraveyardOrLibraryForbidden } from './global-statics';
 import { printedFaceOf } from './layouts';
 import { castIsLocked } from './player-lock';
 import { mayHaveStatic, permanentsThatMayHaveStatic } from './printed-statics';
@@ -45,7 +46,13 @@ export function withAnnouncedX(spell: GameObject, x: number): GameObject {
  */
 function castFromOwnHand(state: GameState, seat: SeatId, spell: GameObject): boolean {
   const obj = state.objects[spell.id] ?? spell;
-  return (obj.zone === 'stack' ? obj.stack?.castFrom : obj.zone) === 'hand' && obj.owner === seat;
+  return originZone(state, spell) === 'hand' && obj.owner === seat;
+}
+
+/** The zone the spell is being cast from. */
+function originZone(state: GameState, spell: GameObject): string | undefined {
+  const obj = state.objects[spell.id] ?? spell;
+  return obj.zone === 'stack' ? obj.stack?.castFrom : obj.zone;
 }
 
 /** CR 508.1: whether `seat` has declared an attacker this turn. */
@@ -248,6 +255,11 @@ export function castForbiddenByOpponentsPermanent(
     )
   ) {
     return true;
+  }
+  // CR 101.2, 601.3 (Grafdigger's Cage): no spell is cast from a graveyard or a library, by any way of casting.
+  if (spell !== undefined && castFromGraveyardOrLibraryForbidden(state)) {
+    const zone = originZone(state, spell);
+    if (zone === 'graveyard' || zone === 'library') return true;
   }
   // CR 101.2, 604.1 (D-282): "Your opponents can't cast spells with mana value 3 or less": a spell that a permanent of an opponent of the caster describes.
   if (spell !== undefined && forbiddenBySpellFilter(state, seat, spell, x)) return true;

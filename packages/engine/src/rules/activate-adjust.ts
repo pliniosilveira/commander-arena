@@ -20,6 +20,7 @@ import {
   abilityReductionSources,
   cyclingReplacementSources,
 } from './derive-statics';
+import { typeViewOf } from './derive-view';
 import { firstEquipReplacement } from './instant-equip';
 import { loyaltyCostIncreaseFor } from './loyalty-statics';
 import { matchesFilter, powerOfObject } from './select';
@@ -118,10 +119,12 @@ export function abilityManaCost(
     adjustedBy(() => targetIncreases(state, seat), targets);
   let free =
     boastReductionFor(state, seat, ability) +
+    equipReductionFor(state, seat, ability) +
     cyclingReductionFor(state, seat, ability) +
     ninjutsuReductionFor(state, seat, ability) +
     adjustedBy(() => targetReductions(state, seat, ability), targets);
   const { costReducedIf, costReducedBy, costReducedIfTargets, costReducedByTargetPower } = ability;
+  const { costReducedByTargetColors } = ability;
   if (costReducedIf !== undefined && evaluateCondition(state, costReducedIf.condition, ctx)) {
     free += costReducedIf.generic;
   }
@@ -137,6 +140,10 @@ export function abilityManaCost(
   if (costReducedByTargetPower === true) {
     const target = targets[0] === undefined ? undefined : powerOfObject(state, targets[0]);
     free += Math.max(0, target ?? 0);
+  }
+  // Dragonfire Blade (CR 601.2c, 601.2f, 105.2): one for each color of the creature chosen as the target.
+  if (costReducedByTargetColors === true && targets[0] !== undefined) {
+    free += colorCountOf(state, targets[0]);
   }
   const floored: ManaReduction[] = [];
   for (const r of objectsReductionsFor(state, seat, source)) {
@@ -211,6 +218,7 @@ export function settledAbility(
     costIncreasedBy: _more,
     costReducedIfTargets: _targets,
     costReducedByTargetPower: _power,
+    costReducedByTargetColors: _colors,
     ...rest
   } = ability;
   if (ability.cost.some((c) => c.kind === 'mana' && xSymbolCount(c.symbols) > 0)) return rest;
@@ -339,6 +347,21 @@ function boastReductionFor(state: GameState, seat: SeatId, ability: ActivatedAbi
   return total;
 }
 
+/**
+ * "Equip abilities you activate cost {2} less to activate" (Fighter Class, CR 601.2f, 602.2b, 702.6a): the generic mana taken off every Equip ability `seat` activates, from the permanents of
+ * `seat` with an `abilityCostReduction` of `equip` that names no target; the reductions of several permanents add up.
+ */
+function equipReductionFor(state: GameState, seat: SeatId, ability: ActivatedAbility): number {
+  if (ability.equip !== true) return 0;
+  let total = 0;
+  for (const s of abilityReductionSources(state)) {
+    if (s.equip !== true || controllerOf(state, s.object) !== seat) continue;
+    const ctx = { controller: seat, source: s.object.id };
+    total += Math.max(0, amountOf(state, s.amount, ctx, []));
+  }
+  return total;
+}
+
 /** An amount of generic mana the cost of an ability changes by when one of its targets is an object `aimedAt` says yes to (CR 601.2f, 602.2b): once, however many of them are. */
 interface TargetAdjustment {
   readonly amount: () => number;
@@ -395,6 +418,12 @@ function targetIncreases(state: GameState, seat: SeatId): readonly TargetAdjustm
   });
 }
 
+/** The number of colors of the object as it is now (layer 5), 0 when it is gone. */
+function colorCountOf(state: GameState, id: ObjectId): number {
+  const target = state.objects[id];
+  return target === undefined ? 0 : typeViewOf(state, target).colors.length;
+}
+
 function matchesTarget(
   state: GameState,
   id: ObjectId,
@@ -440,6 +469,11 @@ export function abilityAdjusters(
     out.push({
       ...when((id) => matchesTarget(state, id, own.filter, ctx), { more: 0, less: own.generic }),
       needs: own.count ?? 1,
+    });
+  }
+  if (ability.costReducedByTargetColors === true) {
+    out.push({
+      read: (t) => (t.kind === 'object' ? { more: 0, less: colorCountOf(state, t.id) } : null),
     });
   }
   if (ability.costReducedByTargetPower === true) {

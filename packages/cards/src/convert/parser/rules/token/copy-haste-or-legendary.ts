@@ -2,9 +2,10 @@
  * Token copies with one plain exception (CR 707.9a, 707.9b): `token.copy-except-has-haste`, "a token that's a copy of target creature you control, except it has haste" (Kiki-Jiki,
  * Mirror Breaker), and `token.copy-except-legendary`, "..., except it's legendary" (Adagia, Windswept Bastion). The haste, or the supertype, is part of the copy's copiable values.
  */
-import { map, pattern, satisfy, sequence } from '../../combinators';
+import { map, type ParseContext, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrNoun, IrToken } from '../../ir/types';
 import { defineRule, family, node, spanned } from '../registry';
+import { readQuotedAbility } from '../static/quoted';
 
 type Bare = Omit<IrToken, 'span' | 'rule'>;
 
@@ -74,7 +75,50 @@ export const TOKEN_COPY_EXCEPT_LEGENDARY = rule(
   "except it's legendary",
 );
 
+const HASTE_QUOTED_ID = 'token.copy-except-has-haste-and-quoted';
+
+/**
+ * `token.copy-except-has-haste-and-quoted`: "a token that's a copy of target creature you control, except it has haste and \"At the beginning of the end step, sacrifice this token.\""
+ * (Electroduplicate; CR 707.9a, 707.9b): the haste and the quoted ability are part of the copy's copiable values, so a copy of the token has them too. Not read: a second quoted ability,
+ * another keyword, several tokens.
+ */
+export const TOKEN_COPY_EXCEPT_HASTE_AND_QUOTED = defineRule<IrToken>({
+  id: HASTE_QUOTED_ID,
+  family: 'token',
+  leading: [],
+  cites: ['CR 707.9a (Copying Objects)', 'CR 707.9b (Copying Objects)', 'CR 111.4 (Tokens)'],
+  examples: [
+    'a token that\'s a copy of target creature you control, except it has haste and "At the beginning of the end step, sacrifice ~."',
+  ],
+  rejects: [
+    "a token that's a copy of target creature you control, except it has haste",
+    'a token that\'s a copy of target creature you control, except it has flying and "At the beginning of the end step, sacrifice ~."',
+    'two tokens that are copies of target creature you control, except it has haste and "At the beginning of the end step, sacrifice ~."',
+  ],
+  parse: node<Bare, IrToken>(
+    HASTE_QUOTED_ID,
+    map(
+      sequence(
+        ONE,
+        pattern(/token that['’]s a copy of /i),
+        COPY_SOURCE,
+        pattern(/, except it has haste and /iu),
+        (ctx: ParseContext, pos: number) => readQuotedAbility(ctx, pos, { mana: false }),
+      ),
+      ([count, , copyOf, , quoted]): Bare => ({
+        kind: 'token',
+        copyOf,
+        count,
+        copyAddsTypes: { subtypes: [], cardTypes: [], keywords: ['haste'] },
+        copyAbilities: [quoted],
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
 export const COPY_HASTE_OR_LEGENDARY_TOKEN_RULES = [
+  TOKEN_COPY_EXCEPT_HASTE_AND_QUOTED,
   TOKEN_COPY_EXCEPT_HAS_HASTE,
   TOKEN_COPY_EXCEPT_LEGENDARY,
 ];

@@ -142,7 +142,7 @@ import {
   runDealDamageToSelf,
   runDealDividedDamage,
 } from './damage-effects';
-import { runMultiplyDamageThisTurn } from './damage-multiplier';
+import { runMultiplyDamageThisTurn, runMultiplyDamageToPlayer } from './damage-multiplier';
 import { runDoubleNextCombatDamage } from './damage-once';
 import { askingFlow, type OrderFlow, quietFlow } from './damage-order';
 import { defendingPlayerOf } from './defending';
@@ -171,6 +171,7 @@ import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
 import { beginEndingCombat } from './end-combat-phase';
 import { beginEndingTurn } from './end-turn';
+import { runEndure } from './endure';
 import { gainEnergy, loseEnergy } from './energy';
 import { enterAsAura } from './enter-as-aura';
 import { enterAsCreature } from './enter-as-creature';
@@ -222,9 +223,9 @@ import { runGrantPlayFromLibraryTop } from './library-top-grant';
 import {
   costWithAmounts,
   costWithHandSizeX,
-  discardedByAffectedDraws,
   lifeAmountFor,
   millAmountFor,
+  ownCountDraws,
   resolveMayPayCost,
 } from './life-amounts';
 import { runLookSplit } from './look-split';
@@ -1354,6 +1355,12 @@ export function runInstruction(
       hidden.objects[result.newObject]?.zone === 'exile'
         ? instruction.exiledPower
         : undefined;
+    // CR 608.2c (Winds of Change): a card of a hand that really reached the library is counted for its owner.
+    const putFromHand =
+      instruction.to === 'library' &&
+      subject.zone === 'hand' &&
+      result.newObject !== null &&
+      hidden.objects[result.newObject]?.zone === 'library';
     // CR 608.2c (Grey Host Reinforcements): a creature card that really went to exile counts, "the number of creature cards exiled this way".
     const countedCreatureCard =
       instruction.countsCreatureCard === true &&
@@ -1409,7 +1416,8 @@ export function runInstruction(
       countedToHand ||
       exiledPower !== undefined ||
       exiledCreature ||
-      exiledCreatureLeft
+      exiledCreatureLeft ||
+      putFromHand
         ? {
             thisWay: {
               ...(countedToHand ? { returnedToHand: 1 } : {}),
@@ -1419,6 +1427,7 @@ export function runInstruction(
               ...(exiledCreature ? { exiledCreatures: 1 } : {}),
               ...(exiledCreatureLeft ? { exiledCreaturesLeft: 1 } : {}),
               ...(countedCreatureCard ? { exiledCreatureCards: 1 } : {}),
+              ...(putFromHand ? { handPutBy: { [subject.owner]: 1 } } : {}),
               ...(countedKind === 'land' ? { exiledTopLandCards: 1 } : {}),
               ...(countedKind === 'nonland' ? { exiledTopNonlandCards: 1 } : {}),
               ...(countedArtifactOrLand ? { exiledArtifactOrLandCards: 1 } : {}),
@@ -2809,7 +2818,11 @@ function runEffect(
                       among:
                         owner === undefined
                           ? []
-                          : state.exile.filter((id) => state.objects[id]?.owner === owner),
+                          : state.exile.filter((id) => {
+                              const o = state.objects[id];
+                              // CR 406.3: a card exiled face down has no characteristics, so it is no card of a kind.
+                              return o?.owner === owner && o.exiledFaceDown !== true;
+                            }),
                     };
                   })()),
               // D-411: "from among them": only the cards the effect before it moved can be chosen (CR 608.2c).
@@ -2863,7 +2876,10 @@ function runEffect(
               ...(effect.to === 'battlefield'
                 ? {
                     tapped: effect.tapped ?? false,
-                    controller: effect.controller ?? ('you' as const),
+                    // CR 110.2a (Kozilek, the Broken Reality): a player who manifests a card from their own hand is the one it enters under.
+                    controller:
+                      effect.controller ??
+                      (choosers === undefined ? ('you' as const) : ('owner' as const)),
                     ...(effect.withCounters === undefined
                       ? {}
                       : { withCounters: effect.withCounters }),
@@ -4141,6 +4157,29 @@ function runEffect(
       });
     }
     case 'delayedTrigger': {
+      // Nine-Lives Familiar (CR 603.7c, 603.10a, 608.2h): the counters a delayed return enters with are read now, from the creature as it last existed, not at the end step.
+      const returns = effect.effect;
+      if (
+        returns.kind === 'moveToZone' &&
+        returns.withCountersAmount !== undefined &&
+        !Array.isArray(returns.withCountersAmount)
+      ) {
+        const { withCountersAmount: entry, ...move } = returns;
+        const count = amountOf(state, (entry as CountersAmount).amount, ctx, targets);
+        return runEffect(
+          state,
+          res,
+          {
+            ...effect,
+            effect:
+              count > 0
+                ? { ...move, withCounters: { counter: (entry as CountersAmount).counter, count } }
+                : move,
+          },
+          targets,
+          flow,
+        );
+      }
       // CR 603.7, 603.7d, 603.7e (D-128): a delayed triggered ability, created as the spell or ability resolves. It
       // belongs to its controller and refers to the source only as the thing that created it (CR 603.7c: the source
       // may be gone by then); it triggers once, at the beginning of the next step it names, and goes on the stack
@@ -5624,6 +5663,14 @@ function runEffect(
         },
       });
     }
+    case 'extraEndStep':
+      // CR 500.9: only an end step can be followed by another.
+      return state.turn.step === 'end'
+        ? done({
+            ...state,
+            turn: { ...state.turn, extraEndSteps: (state.turn.extraEndSteps ?? 0) + 1 },
+          })
+        : done(state);
     case 'extraBeginningPhase': {
       // CR 500.8 (D-356): a whole beginning phase directly after the phase that is going on; the most recently created one occurs first, so a second
       // one added in the same step goes before the first (both happen before the end step they were added in front of).
@@ -5708,6 +5755,14 @@ function runEffect(
     case 'multiplyDamageThisTurn':
       // CR 614.1a, 614.5, 611.2a (Isengard Unleashed): "it deals triple that damage instead", for the rest of the turn (rules/damage-multiplier.ts).
       return runMultiplyDamageThisTurn(state, effect, ctx);
+    case 'multiplyDamageToPlayer':
+      // CR 614.1a, 611.2a (Lightning, Army of One): until your next turn (rules/damage-multiplier.ts).
+      return runMultiplyDamageToPlayer(
+        state,
+        effect,
+        ctx,
+        resolvePlayers(state, effect.player, ctx, targets),
+      );
     case 'doubleNextCombatDamage':
       // CR 614.1a, 615.8, 611.2c (Impulsive Maneuvers): "the next time that creature would deal combat damage this turn, it deals double that damage instead" (rules/damage-bonus.ts).
       return runDoubleNextCombatDamage(state, effect, ctx, targets);
@@ -5810,7 +5865,7 @@ function runEffect(
 
     case 'draw': {
       // Dark Deal (CR 608.2c): "that many cards minus one" is each affected player's own number of cards discarded.
-      const perSeat = discardedByAffectedDraws(effect.count, ctx);
+      const perSeat = ownCountDraws(effect.count, ctx);
       if (perSeat !== null) {
         return done(
           state,
@@ -6347,6 +6402,10 @@ function runEffect(
       }
       return done(next, events);
     }
+
+    case 'endure':
+      // CR 701.63 (rules/endure.ts).
+      return runEndure(state, res, effect, ctx, targets);
 
     case 'doubleCounters': {
       // CR 701.10 (Double): "double the number of +1/+1 counters on it" puts that many more counters on each object, read as the effect
@@ -7738,6 +7797,9 @@ function runEffect(
             ...(effect.take.withCounters === undefined
               ? {}
               : { withCounters: effect.take.withCounters }),
+            ...(effect.take.countersIfManaValueAtMost === undefined
+              ? {}
+              : { countersIfManaValueAtMost: effect.take.countersIfManaValueAtMost }),
             // CR 202.3 (D-145): "with mana value less than or equal to the number of lands you control", worked out as the effect runs.
             ...(effect.take.manaValueAtMost === undefined
               ? {}
@@ -7760,6 +7822,9 @@ function runEffect(
             ...(effect.take.payLife === undefined ? {} : { payLife: effect.take.payLife }),
             // CR 608.2c: "If you don't, put a card from among them into your hand."
             ...(effect.take.elseAnyToHand === true ? { elseAnyToHand: true as const } : {}),
+            // CR 702.60a (Ripple): any number of the cards with the triggering spell's name.
+            ...(effect.take.castAny === true ? { castAny: true as const } : {}),
+            ...(effect.take.sameNameAsSubject === true ? { sameNameAsSubject: true as const } : {}),
             // CR 701.20, 608.2c: "Put all land cards from among them onto the battlefield tapped": no choice.
             ...(effect.take.all === true ? { all: true as const } : {}),
             // Bounty of Skemfar (CR 701.20, 608.2d): "... and up to one Elf card from among them into your hand".
@@ -8266,14 +8331,20 @@ function runEffect(
 
     case 'unattach': {
       // CR 701.3d, 702.151a (Reconfigure): each permanent the reference names that is on the battlefield and attached to a permanent becomes unattached and stays.
+      const hosts: ObjectId[] = [];
       for (const id of resolveObjects(state, effect.object, ctx, targets)) {
         const obj = next.objects[id];
         if (obj?.zone !== 'battlefield' || obj.attachedTo === null) continue;
-        const r = unattach(next, id, obj.attachedTo, 'effect');
+        const host = obj.attachedTo;
+        const r = unattach(next, id, host, 'effect');
         next = r.state;
         events.push(...r.events);
+        hosts.push(host);
       }
-      return done(next, events);
+      // CR 608.2c: what was taken off, and from what, is what "if you do" and "that creature" read (`unattachedFrom`).
+      return hosts.length === 0
+        ? done(next, events)
+        : { ...done(next, events), performed: hosts.length, thisWay: { unattachedFrom: hosts } };
     }
 
     case 'moveAllCounters': {

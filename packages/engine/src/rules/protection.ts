@@ -168,6 +168,20 @@ export function hasProtectionFrom(
   ) {
     return true;
   }
+  // Emrakul, the World Anew (CR 702.16a, 702.16b): a spell, or a permanent cast that entered this turn.
+  if (
+    source !== null &&
+    obj.zone === 'battlefield' &&
+    derive(state, obj).abilities.some(
+      (a) =>
+        a.kind === 'keyword' &&
+        a.keyword.kind === 'protection' &&
+        a.keyword.from === 'spellsAndCastThisTurn',
+    ) &&
+    isSpellOrCastThisTurn(state, source)
+  ) {
+    return true;
+  }
   const colors = protectedColors(state, obj, source, attachment);
   const types = protectedTypes(state, obj);
   const subtypes = protectedSubtypes(state, obj);
@@ -233,5 +247,17 @@ export function hasProtectionFrom(
             : mv === m.value;
       })) ||
     (fromRingBearer && sourceObject !== undefined && ringBearerSeat(state, sourceObject) !== null)
+  );
+}
+
+/** Whether the source is a spell on the stack, or a permanent that was cast as a spell and entered the battlefield this turn (its `castFrom`; a copy of a spell has none). */
+function isSpellOrCastThisTurn(state: GameState, source: ObjectId): boolean {
+  const object = state.objects[source];
+  if (object === undefined) return false;
+  if (object.zone === 'stack') return object.stack?.kind === 'spell';
+  return (
+    object.zone === 'battlefield' &&
+    object.castFrom !== undefined &&
+    state.turnLog.entered.some((e) => e.object === source)
   );
 }

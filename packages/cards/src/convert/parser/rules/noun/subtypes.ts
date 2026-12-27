@@ -15,8 +15,8 @@ import { MULTIWORD_FORMS, readCreatureType } from './creature-types';
 /**
  * Artifact types (CR 205.3g), enchantment types (CR 205.3h) and land types (CR 205.3i) that a rule
  * line can ask about. The CR lists more of each (Attraction, Contraption, Background, Cartouche,
- * Planet, ...): a type that no effect of the corpus names as a group of permanents is not listed, and
- * "Urza's" is left out because of its apostrophe.
+ * Planet, ...): a type that no effect of the corpus names as a group of permanents is not listed. "Urza’s"
+ * is read on its own (`subtypeOf`), since the text writes it with a straight apostrophe and the engine's type with a curly one.
  */
 export const OTHER_SUBTYPES: ReadonlySet<string> = new Set([
   // 205.3g
@@ -156,6 +156,8 @@ export interface SubtypeWord {
  * type is read as listed or with an `s` or `es` ending that leaves a listed type.
  */
 export function subtypeOf(word: string): SubtypeWord | undefined {
+  // "Urza's land" (CR 205.3i): the land type, never the possessive of the planeswalker type Urza, which no noun phrase writes.
+  if (word === "Urza's" || word === 'Urza’s') return { subtype: 'Urza’s', plural: null };
   const creature = readCreatureType(word);
   if (creature !== undefined) return { subtype: creature.type, plural: creature.plural };
   if (OTHER_SUBTYPES.has(word) || PLANESWALKER_TYPES.has(word)) {

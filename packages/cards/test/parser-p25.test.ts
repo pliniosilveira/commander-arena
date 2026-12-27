@@ -154,7 +154,6 @@ describe('what stays unread (never half-executed)', () => {
     ['Cumulative upkeeps {1}', 'another word'],
     // The dash forms of Cumulative upkeep: the engine can pay them, but the repository's reports hold no real
     // line of them (the wording is unverified), so the grammar does not read them.
-    ['Cumulative upkeep—Pay 1 life.', 'no real line in the reports (the engine could pay it)'],
     ['Cumulative upkeep—Discard a card.', 'no real line in the reports (the engine could pay it)'],
     ['Cumulative upkeep—Sacrifice a creature.', 'a cost the engine cannot pay'],
     [
@@ -260,10 +259,8 @@ describe('the support of a card with these lines (validateCard is the last gate,
     expect(imported.support.unparsed).toHaveLength(1);
   });
 
-  test('a cumulative upkeep with a life cost is unsupported: the line is not read (SYNTHETIC)', () => {
-    const imported = card('Enchantment', 'Cumulative upkeep—Pay 1 life.');
-    expect(imported.support.status).toBe('unsupported');
-    expect(imported.support.unparsed.map((u) => u.text)).toEqual(['Cumulative upkeep—Pay 1 life.']);
+  test('a cumulative upkeep with a life cost is read (CR 702.24a; Glacial Chasm)', () => {
+    expect(card('Enchantment', 'Cumulative upkeep—Pay 1 life.').support.status).toBe('supported');
   });
 
   test('an echo cost with X is unsupported (SYNTHETIC)', () => {

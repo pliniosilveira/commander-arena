@@ -57,6 +57,8 @@ export const EFFECT_LOOK_EXILE_FACE_DOWN_ONE = defineRule<Clauses>({
   examples: [
     "look at the top card of that player's library, then exile it face down",
     'look at the top card of their library, then exile it face down',
+    // Rev, Tithe Extractor.
+    "look at the top card of that player's library and exile it face down",
     "look at the top three cards of that player's library, exile one of them face down, then put the rest into their graveyard",
     "look at the top two cards of target opponent's library. exile one of them face down and put the other on the bottom of that library",
   ],
@@ -109,17 +111,18 @@ export const EFFECT_LOOK_EXILE_FACE_DOWN_ONE = defineRule<Clauses>({
     // The three wordings of what happens next, each tied to the number of cards and to who owns the library.
     const tail = pattern(
       new RegExp(
-        `(, then exile it face down|, exile one of them face down, then put the rest into their graveyard|\\. exile one of them face down and put the other on the bottom of that library)${BOUNDARY}(?!,| and\\b| then\\b)`,
+        `(, then exile it face down| and exile it face down|, exile one of them face down, then put the rest into their graveyard|\\. exile one of them face down and put the other on the bottom of that library)${BOUNDARY}(?!,| and\\b| then\\b)`,
         'iu',
       ),
     )(ctx, owner.pos);
     if (!tail.ok) return tail;
     const said = (tail.value[1] ?? '').toLowerCase();
-    const wording = said.startsWith(', then exile it')
-      ? 'one'
-      : said.startsWith(', exile one')
-        ? 'graveyard'
-        : 'bottom';
+    const wording =
+      said.startsWith(', then exile it') || said.startsWith(' and exile it')
+        ? 'one'
+        : said.startsWith(', exile one')
+          ? 'graveyard'
+          : 'bottom';
     if (wording === 'one' ? count !== 1 : count < 2) return fail(ctx, pos);
     if (wording === 'graveyard' && owner.value.target) return fail(ctx, pos);
     if (wording === 'bottom' && (count !== 2 || !owner.value.target)) return fail(ctx, pos);

@@ -2304,11 +2304,11 @@ export function graveyardPhrase(
     if (notSupertypes !== undefined || notTypes !== undefined) return fail(ctx, pos);
     // A color inside a union is another reading, not built here.
     if (colors !== undefined) return fail(ctx, pos);
-    // A negated creature type inside a union is another reading, not built here.
-    if (notSubtypes !== undefined) return fail(ctx, pos);
     return {
       ok: true,
       value: {
+        // Overlord of the Balemurk (CR 205.3d): the "non-" words of a kind are read only where the next kind has its own article (checked by the union).
+        ...(notSubtypes === undefined ? {} : { notSubtypes }),
         ...(types.length > 0 ? { types } : {}),
         ...(subtypes.length > 0 ? { subtypes } : {}),
         raw: ctx.text.slice(pos, r.pos),
@@ -2321,7 +2321,16 @@ export function graveyardPhrase(
     if (!first.ok) return first;
     const more = many(
       map(
-        sequence(choice(literal(', or '), literal(' or '), literal(', ')), kindOfCard),
+        sequence(
+          // "A card or a B card": a kind of its own article ("or a planeswalker card"), only in the two-kind form.
+          choice(
+            literal(', or '),
+            map(pattern(/ or an? /iu), () => ' or a '),
+            literal(' or '),
+            literal(', '),
+          ),
+          kindOfCard,
+        ),
         ([sep, kind]) => ({
           sep,
           kind,
@@ -2335,8 +2344,14 @@ export function graveyardPhrase(
     // "A or B": one " or ". "A, B, or C": commas, then ", or " before the last (anything else is not English).
     const shaped =
       items.slice(0, -1).every((i) => i.sep === ', ') &&
-      (items.length > 1 ? last.sep === ', or ' : last.sep === ' or ');
+      (items.length > 1 ? last.sep === ', or ' : last.sep === ' or ' || last.sep === ' or a ');
     if (!shaped) return fail(ctx, pos);
+    // "Non-Dragon creature card or Ugin planeswalker card" leaves open what "non-" reaches; "non-Avatar creature card or a planeswalker card" does not.
+    const negated = [first.value, ...items.slice(0, -1).map((i) => i.kind)];
+    if (negated.some((k) => k.notSubtypes !== undefined) && last.sep !== ' or a ') {
+      return fail(ctx, pos);
+    }
+    if (last.kind.notSubtypes !== undefined) return fail(ctx, pos);
     const from = owner(ctx, more.pos);
     if (!from.ok) return from;
     const base = toFilter(
@@ -2378,6 +2393,8 @@ export function graveyardPhrase(
         ),
         false,
       ),
+      // "creature card with power X or less from your graveyard" (Ruthless Technomancer, CR 107.3a, 208.1): only a target reads it (the lowering refuses it elsewhere).
+      optional(plural ? fail : quiet(POWER_X_OR_LESS), false),
       // "Saga card with mana value X from your graveyard" (CR 107.3a, 202.3): the mana value is the X announced for the ability.
       optional(quiet(MANA_VALUE_X), false),
       // Reunion of the House (CR 208.1): "creature cards with total power 10 or less from your graveyard".
@@ -2443,6 +2460,7 @@ export function graveyardPhrase(
       noAbilitiesCard,
       withForetell,
       atMostX,
+      powerAtMostX,
       equalsX,
       totalPower,
       totalManaValue,
@@ -2512,6 +2530,7 @@ export function graveyardPhrase(
           ...(putThere === 'milled' ? { milledThisTurn: true as const } : {}),
           ...(byOpponent === null ? {} : { chosenByOpponent: true as const }),
           ...(atMostX ? { manaValueAtMostX: true as const } : {}),
+          ...(powerAtMostX ? { powerAtMostX: true as const } : {}),
           ...(equalsX || equalsXAfter ? { manaValueX: true as const } : {}),
           ...(lesser ? { lesserThanTriggerSubject: true as const } : {}),
           ...(totalPower === undefined ? {} : { totalPowerAtMost: totalPower }),

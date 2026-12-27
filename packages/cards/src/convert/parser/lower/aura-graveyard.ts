@@ -7,6 +7,7 @@ import type { Effect, Keyword } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { lowerEnchantFilter } from './attachments';
 import { arg, type Effects, failure } from './clauses';
+import { lowerCost } from './costs';
 import type { FeatureRef } from './features';
 import type { LowerContext, Lowering } from './types';
 
@@ -75,6 +76,8 @@ export const RETURN_ENCHANTED_CARD_ATTACH: Lowering<IrClause, Effects> = {
         to: 'battlefield',
         controller: 'you',
         putWithSource: true,
+        // Dance of the Dead: "return enchanted creature card to the battlefield tapped under your control".
+        ...(clause.args.tapped?.kind === 'flag' ? { tapped: true as const } : {}),
       },
       { kind: 'attach', object: { kind: 'this' }, to: { kind: 'moved' } },
     ];
@@ -157,7 +160,38 @@ export const FOR_EACH_ATTACHMENT_ATTACH: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "That player may pay {1}{B}. If the player does, untap that creature" (Dance of the Dead; CR 118.3, 608.2d): the engine's `mayPay` asked of the player of the trigger (the controller of the
+ * enchanted creature), untapping the creature the Aura enchants.
+ */
+export const THAT_PLAYER_MAY_PAY_UNTAP: Lowering<IrClause, Effects> = {
+  head: 'thatPlayerMayPayUntap',
+  id: 'lower.that-player-may-pay-untap',
+  needs: ['effect:mayPay', 'effect:untap', 'selector:triggerPlayer'],
+  lower(clause, ctx) {
+    const offer = arg(clause, 'cost');
+    if (!inAnAura(ctx) || offer?.kind !== 'costList') return failure(clause);
+    const [only, ...more] = offer.costs;
+    if (only === undefined || more.length > 0) return failure(clause);
+    const cost = lowerCost(only, { hybrid: true });
+    if (!cost.ok || cost.value.kind !== 'mana') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'mayPay',
+          cost: [cost.value],
+          by: { kind: 'triggerPlayer' },
+          effect: { kind: 'untap', objects: { kind: 'attached' } },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const AURA_GRAVEYARD_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  THAT_PLAYER_MAY_PAY_UNTAP,
   AURA_SWAPS_ENCHANT,
   IT_BECOMES_AURA,
   RETURN_ENCHANTED_CARD_ATTACH,

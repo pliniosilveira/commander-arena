@@ -242,13 +242,32 @@ export function lowerPlayRule(
           rule: at.rule,
         });
         if (!spells.ok) return spells;
+        let played: Ability = play;
+        // Crystal Skull (CR 700.6): "historic lands".
+        if (effect.lands !== undefined) {
+          const lands = lowerFilter({
+            kind: 'noun',
+            det: 'a',
+            filter: effect.lands,
+            upTo: false,
+            plural: true,
+            other: false,
+            span: at.span,
+            rule: at.rule,
+          });
+          if (!lands.ok) return lands;
+          played = {
+            kind: 'static',
+            static: { kind: 'playLandsFromTopOfLibrary', lands: lands.value },
+          };
+        }
         return {
           ok: true,
           value: [
             ...(effect.alsoLook === true
               ? [{ kind: 'static' as const, static: { kind: 'lookAtTopOfLibrary' as const } }]
               : []),
-            play,
+            played,
             { kind: 'static', static: { kind: 'castFromTopOfLibrary', spells: spells.value } },
           ],
           rule: at.rule,
