@@ -3307,6 +3307,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 615.12, 702.80a, 120.3d: "Damage can't be prevented.", "All damage is dealt as though its source had wither."
     'damageCantBePrevented',
     'damageAsThoughWither',
+    // Grafdigger's Cage (CR 101.2, 614.1d): creature cards of graveyards and libraries can't enter, and no spell is cast from there.
+    'noCreatureEntryFromGraveyardOrLibrary',
+    'noCastFromGraveyardOrLibrary',
     'entersDontTrigger',
     // CR 701.23, 614.1a: "If an opponent would search a library, that player searches the top four cards of that library instead."
     'opponentSearchTopOnly',
@@ -5899,6 +5902,9 @@ export const STATIC_KINDS = [
   /** "Damage can't be prevented" (CR 615.12) and "All damage is dealt as though its source had wither" (CR 702.80a): `damageCantBePrevented` and `damageAsThoughWither`. */
   'damageCantBePrevented',
   'damageAsThoughWither',
+  /** "Creature cards in graveyards and libraries can't enter the battlefield" and "Players can't cast spells from graveyards or libraries" (CR 101.2). */
+  'noCreatureEntryFromGraveyardOrLibrary',
+  'noCastFromGraveyardOrLibrary',
   /** "Creatures entering don't cause abilities to trigger" (Hushwing Gryff, CR 603.6a): the engine's `entersDontTrigger`. */
   'entersDontTrigger',
   /** "If an opponent would search a library, that player searches the top four cards of that library instead" (Aven Mindcensor, CR 701.23): the engine's `opponentSearchTopOnly`. */

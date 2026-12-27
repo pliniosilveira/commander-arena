@@ -112,6 +112,58 @@ export const STATIC_DAMAGE_CANT_BE_PREVENTED = defineRule<IrStatic>({
   },
 });
 
+/** `static.no-creature-entry-from-graveyard-or-library`: "Creature cards in graveyards and libraries can't enter the battlefield." (Grafdigger's Cage; CR 101.2). Not read: one zone alone, other cards, a duration. */
+export const STATIC_NO_CREATURE_ENTRY_FROM_YARD = defineRule<IrStatic>({
+  id: 'static.no-creature-entry-from-graveyard-or-library',
+  family: 'static',
+  leading: ['creature'],
+  cites: ['CR 101.2 (The Golden Rules)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: ["Creature cards in graveyards and libraries can't enter the battlefield."],
+  rejects: [
+    "Creature cards in graveyards and libraries can't enter the battlefield",
+    "Creature cards in graveyards can't enter the battlefield.",
+    "Cards in graveyards and libraries can't enter the battlefield.",
+    "Creature cards in graveyards and libraries can't enter the battlefield this turn.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(spanned(pattern(/creature cards in graveyards and libraries can['’]t enter the battlefield/iu)), literal('.'))(ctx, pos);
+    if (!r.ok) return r;
+    const [read] = r.value;
+    const id = 'static.no-creature-entry-from-graveyard-or-library';
+    return {
+      ok: true,
+      value: staticOf(id, damageNoun(read.span, id), [{ kind: 'noCreatureEntryFromGraveyardOrLibrary' }], pos, r.pos),
+      pos: r.pos,
+    };
+  },
+});
+
+/** `static.no-casting-from-graveyards-or-libraries`: "Players can't cast spells from graveyards or libraries." (Grafdigger's Cage; CR 101.2, 601.3). Not read: one zone alone, opponents only, a duration. */
+export const STATIC_NO_CAST_FROM_YARD = defineRule<IrStatic>({
+  id: 'static.no-casting-from-graveyards-or-libraries',
+  family: 'static',
+  leading: ['players'],
+  cites: ['CR 101.2 (The Golden Rules)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: ["Players can't cast spells from graveyards or libraries."],
+  rejects: [
+    "Players can't cast spells from graveyards or libraries",
+    "Players can't cast spells from graveyards.",
+    "Your opponents can't cast spells from graveyards or libraries.",
+    "Players can't cast spells from anywhere other than their hands.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(spanned(pattern(/players can['’]t cast spells from graveyards or libraries/iu)), literal('.'))(ctx, pos);
+    if (!r.ok) return r;
+    const [read] = r.value;
+    const id = 'static.no-casting-from-graveyards-or-libraries';
+    return {
+      ok: true,
+      value: staticOf(id, damageNoun(read.span, id), [{ kind: 'noCastFromGraveyardOrLibrary' }], pos, r.pos),
+      pos: r.pos,
+    };
+  },
+});
+
 /** `static.all-damage-as-though-wither`: "All damage is dealt as though its source had wither." (CR 702.80a, 120.3d, 604.1). */
 export const STATIC_ALL_DAMAGE_AS_THOUGH_WITHER = defineRule<IrStatic>({
   id: 'static.all-damage-as-though-wither',
@@ -495,6 +547,8 @@ export const WORLD_RULES_STATIC_RULES = [
   STATIC_OPPONENT_SEARCH_TOP_ONLY,
   STATIC_PLAYERS_CANT_GAIN_LIFE,
   STATIC_DAMAGE_CANT_BE_PREVENTED,
+  STATIC_NO_CREATURE_ENTRY_FROM_YARD,
+  STATIC_NO_CAST_FROM_YARD,
   STATIC_ALL_DAMAGE_AS_THOUGH_WITHER,
   STATIC_ACTIVATED_ABILITIES_OF_CHOSEN_NAME,
   STATIC_PLAYERS_CANT_ACTIVATE_LOYALTY,

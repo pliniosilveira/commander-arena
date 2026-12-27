@@ -17565,6 +17565,10 @@ export type StaticEffect =
    * permanents on the battlefield after the layers (`rules/global-statics.ts`); a permanent that lost its abilities does nothing. No condition.
    */
   | { readonly kind: 'damageCantBePrevented'; readonly combatOnly?: true }
+  /** "Creature cards in graveyards and libraries can't enter the battlefield" (CR 101.2, 614.1d): nothing moves them there (`rules/zones.ts`). */
+  | { readonly kind: 'noCreatureEntryFromGraveyardOrLibrary' }
+  /** "Players can't cast spells from graveyards or libraries" (CR 101.2, 601.3). */
+  | { readonly kind: 'noCastFromGraveyardOrLibrary' }
   /**
    * "All damage is dealt as though its source had wither." (CR 702.80a, 120.3d, 604.1; Everlasting Torment): while the permanent has the ability, all damage dealt to
    * a creature is -1/-1 counters its source's controller puts on it, not marked damage, as if each source had wither. Damage to a player, planeswalker or battle

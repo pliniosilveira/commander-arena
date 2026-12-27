@@ -4025,6 +4025,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantGainLife'; readonly who: 'opponents' | 'players' }
   /** "Damage can't be prevented." (CR 615.12): the permanent changes a rule of the game. `combatOnly`: "Combat damage can't be prevented." */
   | { readonly kind: 'damageCantBePrevented'; readonly combatOnly?: true }
+  | { readonly kind: 'noCreatureEntryFromGraveyardOrLibrary' }
+  | { readonly kind: 'noCastFromGraveyardOrLibrary' }
   /** "All damage is dealt as though its source had wither." (CR 702.80a, 120.3d): the permanent changes a rule of the game. */
   | { readonly kind: 'damageAsThoughWither' }
   /** "Creatures entering don't cause abilities to trigger." (Hushwing Gryff, CR 603.6a): the engine's `entersDontTrigger` of creatures. */

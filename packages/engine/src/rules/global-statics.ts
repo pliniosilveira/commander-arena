@@ -52,6 +52,14 @@ export const damageCantBePrevented = (state: GameState, combat: boolean): boolea
     ),
   );
 
+/** CR 101.2 (Grafdigger's Cage): whether creature cards of graveyards and libraries can't enter the battlefield. */
+export const creatureCardsBarredFromEntering = (state: GameState): boolean =>
+  someHas(state, 'noCreatureEntryFromGraveyardOrLibrary');
+
+/** CR 101.2, 601.3: whether no one can cast spells from a graveyard or a library. */
+export const castFromGraveyardOrLibraryForbidden = (state: GameState): boolean =>
+  someHas(state, 'noCastFromGraveyardOrLibrary');
+
 /** CR 702.80a, 120.3d: whether all damage is dealt as though its source had wither. */
 export const allDamageHasWither = (state: GameState): boolean =>
   someHas(state, 'damageAsThoughWither');

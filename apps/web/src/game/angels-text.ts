@@ -169,6 +169,10 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
       return effect.combatOnly === true
         ? "Combat damage can't be prevented"
         : "Damage can't be prevented";
+    case 'noCreatureEntryFromGraveyardOrLibrary':
+      return "Creature cards in graveyards and libraries can't enter the battlefield";
+    case 'noCastFromGraveyardOrLibrary':
+      return "Players can't cast spells from graveyards or libraries";
     case 'damageNoLifeLoss':
       return "Damage doesn't cause you to lose life";
     case 'damageAsThoughWither':

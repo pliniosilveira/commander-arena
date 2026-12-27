@@ -42,6 +42,7 @@ import { sameCreatureType } from './chosen';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { creatureCardsBarredFromEntering } from './global-statics';
 import { altCostGrantSources, libraryCastSources, onceCastSources } from './derive-statics';
 import { emergeCandidates, emergeOf } from './emerge';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
@@ -241,8 +242,17 @@ export function canPlayLandByEffect(state: GameState, seat: SeatId, obj: GameObj
   ) {
     return false;
   }
-  if (state.turn.activeSeat !== seat) return false;
+  if (state.turn.activeSeat !== seat || barredLand(state, obj)) return false;
   return getSeat(state, seat).landsPlayedThisTurn < landPlaysAllowed(state, seat);
+}
+
+/** CR 101.2 (Grafdigger's Cage): a creature land of a graveyard or a library can't enter, so it isn't played. */
+function barredLand(state: GameState, obj: GameObject, face = 0): boolean {
+  return (
+    (obj.zone === 'graveyard' || obj.zone === 'library') &&
+    creatureCardsBarredFromEntering(state) &&
+    derive(state, asFace(obj, face)).types.includes('creature')
+  );
 }
 
 /**
@@ -438,6 +448,7 @@ export function canPlayLand(state: GameState, seat: SeatId, obj: GameObject, fac
   }
   if (!castableFaces(definitionOf(state, obj.card)).includes(face)) return false;
   if (!derive(state, asFace(obj, face)).types.includes('land')) return false;
+  if (barredLand(state, obj, face)) return false;
   if (!hasSorceryTiming(state, seat)) return false; // CR 305.1, 305.3
   // CR 305.2a, 305.2b: the lands already played this turn against the number the seat can play (D-125).
   return getSeat(state, seat).landsPlayedThisTurn < landPlaysAllowed(state, seat);
