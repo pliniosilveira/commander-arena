@@ -1843,6 +1843,7 @@ describe('unmatched abilities', () => {
       'effect.turn-face-up-target',
       'effect.turn-face-up-chosen',
       'effect.turn-face-down',
+      'effect.add-counters-groups-other-and-self',
       'effect.damage-chosen-player-or-planeswalker',
       'effect.damage-opponents-and-battles',
       'effect.damage-each-by-color-spent',
