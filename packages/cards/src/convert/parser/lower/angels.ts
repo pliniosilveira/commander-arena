@@ -833,6 +833,7 @@ function castOnlyDuring(only: {
     | 'beforeBlockers'
     | 'beforeAttackers';
   readonly opponentsTurn?: true;
+  readonly yourTurn?: true;
   readonly attacked?: true;
 }): Condition {
   // "Only before combat or during combat before blockers are declared" (Berserker's Frenzy, CR 509.1): not while it is a step ahead of the declare blockers step.
@@ -859,12 +860,14 @@ function castOnlyDuring(only: {
   return {
     kind: 'not',
     term:
-      only.opponentsTurn === true
-        ? { kind: 'and', terms: [during, { kind: 'not', term: { kind: 'yourTurn' } }] }
-        : only.attacked === true
-          ? // Heavy Fog (CR 508.6): the declare attackers step and a creature declared attacking the caster.
-            { kind: 'and', terms: [during, { kind: 'youWereAttackedThisCombat' }] }
-          : during,
+      only.yourTurn === true
+        ? { kind: 'and', terms: [during, { kind: 'yourTurn' }] }
+        : only.opponentsTurn === true
+          ? { kind: 'and', terms: [during, { kind: 'not', term: { kind: 'yourTurn' } }] }
+          : only.attacked === true
+            ? // Heavy Fog (CR 508.6): the declare attackers step and a creature declared attacking the caster.
+              { kind: 'and', terms: [during, { kind: 'youWereAttackedThisCombat' }] }
+            : during,
   };
 }
 

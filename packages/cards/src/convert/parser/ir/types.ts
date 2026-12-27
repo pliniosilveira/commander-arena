@@ -4208,6 +4208,8 @@ export type IrStaticEffect =
           | 'beforeBlockers'
           | 'beforeAttackers';
         readonly opponentsTurn?: true;
+        /** "... on your turn" (Savage Beating): only on the caster's own turn. */
+        readonly yourTurn?: true;
         /** "... and only if you've been attacked this step" (Heavy Fog; CR 508.1, 508.6): also only when a creature was declared attacking the caster as a player. */
         readonly attacked?: true;
       };
