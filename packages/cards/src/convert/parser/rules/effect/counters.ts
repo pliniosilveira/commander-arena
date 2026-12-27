@@ -370,36 +370,42 @@ export const EFFECT_DOUBLE_COUNTERS = defineRule<Clauses>({
   ],
   parse: single(
     'effect.double-counters',
-    sequence(
-      literal('double the number of '),
-      choice(
-        map(
-          sequence(
-            map(
-              spanned(pattern(COUNTER_NAME)),
-              ({ value, span }): IrCounterSpec => ({
-                kind: 'counterSpec',
-                name: value[0].toLowerCase(),
-                span,
-                rule: 'effect.double-counters',
-              }),
+    satisfy(
+      sequence(
+        literal('double the number of '),
+        choice(
+          map(
+            sequence(
+              map(
+                spanned(pattern(COUNTER_NAME)),
+                ({ value, span }): IrCounterSpec => ({
+                  kind: 'counterSpec',
+                  name: value[0].toLowerCase(),
+                  span,
+                  rule: 'effect.double-counters',
+                }),
+              ),
+              pattern(/ counters on /i),
             ),
-            pattern(/ counters on /i),
+            ([counter]) => counter,
           ),
-          ([counter]) => counter,
+          // "each kind of counter on target creature" (Ferrafor, CR 701.10, 122.1): every kind the object has, so no counter kind is named.
+          map(pattern(/each kind of counter on /i), () => null),
         ),
-        // "each kind of counter on target creature" (Ferrafor, CR 701.10, 122.1): every kind the object has, so no counter kind is named.
-        map(pattern(/each kind of counter on /i), () => null),
-      ),
-      choice<IrNoun | IrNounList | 'putThisWay'>(
-        // Fangs of Kalonia (CR 608.2c, 122.6): the creatures the counters of the instruction before really went on, told apart by their kind.
-        map(
-          pattern(/each creature that had a \+1\/\+1 counter put on it this way(?![\p{L}\p{N}])/iu),
-          (): 'putThisWay' => 'putThisWay',
+        choice<IrNoun | IrNounList | 'putThisWay'>(
+          // Fangs of Kalonia (CR 608.2c, 122.6): the creatures the counters of the instruction before really went on, told apart by their kind.
+          map(
+            pattern(
+              /each creature that had a \+1\/\+1 counter put on it this way(?![\p{L}\p{N}])/iu,
+            ),
+            (): 'putThisWay' => 'putThisWay',
+          ),
+          operands(DOUBLE_COUNTER_OPERANDS, 'effect.double-counters'),
+          THAT_CREATURE,
         ),
-        operands(DOUBLE_COUNTER_OPERANDS, 'effect.double-counters'),
-        THAT_CREATURE,
       ),
+      // "... that had a +1/+1 counter put on it this way" doubles +1/+1 counters only.
+      ([, counter, objects]) => objects !== 'putThisWay' || counter?.name === '+1/+1',
     ),
     ([, counter, objects]) =>
       objects === 'putThisWay'

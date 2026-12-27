@@ -423,6 +423,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever another creature enters, create ${e}`,
   ),
   // Anikthea, Hand of Erebos: the same, with the color the copy has instead of its own.
+  'token.copy-except-added-colors': spell((e) => `Create ${e}.`),
   'token.copy-except-additive-colored': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),

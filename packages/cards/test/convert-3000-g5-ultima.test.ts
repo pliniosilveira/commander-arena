@@ -10,7 +10,7 @@ describe('Ultima, Origin of Oblivion', () => {
     g.advanceTo('declareAttackers');
     g.act(0).attack(ULTIMA.name, { player: 1 });
     const d = g.state.pending;
-    if (d?.kind === 'targets') g.act(d.seat).targets(['Forest']);
+    if (d?.kind === 'targets') g.act(d.seat).chooseTargets('Forest');
     settle(g);
     g.expect.derived('Forest', { subtypes: [] });
     g.act(0).tapForMana('Forest');
