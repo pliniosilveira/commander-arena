@@ -436,3 +436,62 @@ describe('Nissa, Who Shakes the World', () => {
     expect(g.state.battlefield.length).toBe(3);
   });
 });
+
+describe('Ugin, Eye of the Storms', () => {
+  const EYE = real('Ugin, Eye of the Storms');
+  const RELIC = synthetic({
+    name: 'SYNTHETIC Relic',
+    manaCost: '{7}',
+    typeLine: 'Artifact Creature — Golem',
+    power: '7',
+    toughness: '7',
+  });
+  const BOLT = synthetic({
+    name: 'SYNTHETIC Ember',
+    manaCost: '{R}',
+    typeLine: 'Instant',
+    oracleText: 'You gain 1 life.',
+  });
+  const PRISM = synthetic({
+    name: 'SYNTHETIC Prism',
+    typeLine: 'Land',
+    oracleText: '{T}: Add {C}.',
+  });
+  const WALL = creature('SYNTHETIC Wall', 'Creature — Wall', '0', '4', '');
+
+  test('-11 exiles the colorless nonland cards and lets them be cast free this turn', () => {
+    const g = table([EYE, RELIC, BOLT, WALL], (b) =>
+      b
+        .seat(0)
+        .battlefield(EYE.name, { counters: { loyalty: 11 } })
+        .library(RELIC.name, BOLT.name, 'Plains'),
+    );
+    g.act(0).activate(EYE.name, { ability: 4 });
+    g.passAll();
+    expect(() => g.act(0).chooseCards(BOLT.name)).toThrow();
+    expect(() => g.act(0).chooseCards('Plains[0]')).toThrow();
+    g.act(0).chooseCards(RELIC.name);
+    settle(g);
+    g.expect.zone(RELIC.name, 'exile');
+    g.act(0).cast(RELIC.name, { alternative: 'free' });
+    settle(g);
+    g.expect.zone(RELIC.name, 'battlefield');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('casting it exiles a coloured permanent, and a colourless spell later does too', () => {
+    const g = table([EYE, RELIC, WALL, PRISM], (b) =>
+      b
+        .seat(0)
+        .hand(EYE.name)
+        .battlefield(...Array.from({ length: 7 }, () => PRISM.name))
+        .seat(1)
+        .battlefield(WALL.name),
+    );
+    g.act(0).cast(EYE.name, { pay: true });
+    g.act(0).chooseTargets(WALL.name);
+    settle(g);
+    g.expect.zone(WALL.name, 'exile');
+    g.expect.zone(EYE.name, 'battlefield');
+  });
+});
