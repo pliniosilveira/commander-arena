@@ -138,6 +138,16 @@ export function lowerCopyToken(
       ...(types.length === 0 ? {} : { addTypes: types }),
       ...(abilities.length === 0 ? {} : { abilities }),
     };
+    // The Jolly Balloon Man (CR 707.9b): colors added to the ones copied.
+    if (extra.addedColors !== undefined) {
+      const colors: Color[] = [];
+      for (const word of extra.addedColors) {
+        const letter = colorLetter(word);
+        if (letter === undefined) return { ok: false, needs: [], ...at };
+        colors.push(letter);
+      }
+      exceptions = { ...exceptions, addColors: colors };
+    }
     // Anikthea (CR 707.9b): "a 3/3 black Zombie creature in addition to its other types": the copy is exactly that color.
     if (extra.colors !== undefined) {
       const colors: Color[] = [];

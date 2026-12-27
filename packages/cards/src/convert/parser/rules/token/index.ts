@@ -37,6 +37,7 @@ import {
   TOKEN_COPIES_EXCEPT_ADDITIVE,
   TOKEN_COPIES_HALF_PT,
   TOKEN_COPY_EXCEPT,
+  TOKEN_COPY_EXCEPT_ADDED_COLORS,
   TOKEN_COPY_EXCEPT_ADDITIVE,
   TOKEN_COPY_EXCEPT_ADDITIVE_COLORED,
 } from './copy-except';
@@ -1381,6 +1382,7 @@ export const TOKEN_RULES = [
   TOKEN_NUMBER_OF,
   // Before `token.copy`: a family takes the first rule that reads, and the plain copy would stop short of ", except it's ...".
   TOKEN_COPY_EXCEPT_ADDITIVE_COLORED,
+  TOKEN_COPY_EXCEPT_ADDED_COLORS,
   // Mishra deck, group C: "..., except its name is ~'s Warform and it's a 4/4 Construct artifact creature in addition to its other types"; "a copy of that artifact".
   ...COPY_EXCEPT_NAME_TOKEN_RULES,
   TOKEN_COPY_EXCEPT,

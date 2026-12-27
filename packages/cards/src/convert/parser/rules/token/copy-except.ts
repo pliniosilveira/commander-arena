@@ -374,3 +374,63 @@ export const TOKEN_COPIES_HALF_PT = defineRule<IrToken>({
     return { ok: true, value: token, pos: r.pos };
   },
 });
+
+/**
+ * `token.copy-except-added-colors`: "a token that's a copy of another target creature you control, except it's a 1/1 red Balloon creature in addition to its other colors and types and
+ * it has flying and haste" (The Jolly Balloon Man; CR 707.9b, 707.9d, 111.4): the copy keeps its colors and types and gets these besides, has this power and toughness and these
+ * keywords. The engine's `createToken` of a `copyOf` with `setPt`, `addColors`, `addSubtypes`, `addTypes` and `abilities`. Not read: no color, "and types" alone, no keywords.
+ */
+export const TOKEN_COPY_EXCEPT_ADDED_COLORS = defineRule<IrToken>({
+  id: 'token.copy-except-added-colors',
+  family: 'token',
+  leading: [],
+  cites: [
+    'CR 707.9b (Copying Objects)',
+    'CR 707.9d (Copying Objects)',
+    'CR 111.4 (Tokens)',
+    'CR 105.1 (Colors)',
+  ],
+  examples: [
+    'a token that’s a copy of another target creature you control, except it’s a 1/1 red Balloon creature in addition to its other colors and types and it has flying and haste',
+  ],
+  rejects: [
+    'a token that’s a copy of another target creature you control, except it’s a 1/1 red Balloon creature in addition to its other types and it has flying and haste',
+    'a token that’s a copy of another target creature you control, except it’s a 1/1 Balloon creature in addition to its other colors and types and it has flying',
+    'a token that’s a copy of another target creature you control, except it’s a 1/1 colorless Balloon creature in addition to its other colors and types and it has flying',
+    'a token that’s a copy of another target creature you control, except it’s a 1/1 red Balloon creature in addition to its other colors and types',
+    'two tokens that are copies of another target creature you control, except they’re 1/1 red Balloon creatures in addition to their other colors and types and they have flying',
+  ],
+  parse: node<Bare, IrToken>(
+    'token.copy-except-added-colors',
+    map(
+      sequence(
+        map(
+          spanned(pattern(/an? /i)),
+          ({ span }): IrAmount => ({ kind: 'number', value: 1, span }),
+        ),
+        pattern(/token that['’]s a copy of /i),
+        COPY_SOURCE,
+        pattern(/, except it['’]s an? (\d+)\/(\d+) /i),
+        satisfy(COLORS, (colors) => colors.length > 0),
+        literal(' '),
+        SUBTYPES,
+        literal(' creature in addition to its other colors and types and it has '),
+        keywordWordsOf(KEYWORD_WORD),
+      ),
+      ([count, , copyOf, pt, colors, , subtypes, , keywords]): Bare => ({
+        kind: 'token',
+        copyOf,
+        count,
+        copyExceptAdditive: {
+          power: Number(pt[1]),
+          toughness: Number(pt[2]),
+          subtypes,
+          cardTypes: ['creature'],
+          keywords,
+          addedColors: colors,
+        },
+      }),
+    ),
+    (b) => b,
+  ),
+});

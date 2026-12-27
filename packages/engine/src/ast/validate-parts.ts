@@ -9426,6 +9426,22 @@ function checkCopyExceptions(
       issue(out, `${path}.setColors`, 'duplicate color');
     }
   }
+  if (spec.addColors !== undefined) {
+    if (
+      !Array.isArray(spec.addColors) ||
+      spec.addColors.length === 0 ||
+      spec.addColors.some((c) => !isOneOf(c, COLORS)) ||
+      new Set(spec.addColors).size !== spec.addColors.length
+    ) {
+      issue(out, `${path}.addColors`, 'addColors is a non-empty list of different colors');
+    } else if (spec.setColors !== undefined) {
+      issue(
+        out,
+        `${path}.addColors`,
+        'a copy is given colors instead of its own (setColors) or in addition to them (addColors), not both',
+      );
+    }
+  }
   if (spec.setPt !== undefined) {
     const { power, toughness } = spec.setPt;
     if (!Number.isSafeInteger(power) || !Number.isSafeInteger(toughness)) {

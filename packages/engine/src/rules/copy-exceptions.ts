@@ -5,7 +5,7 @@
  * 7/7" is 7/7 with no ability that defines its power and toughness). An exception "in addition to its other types" copies those abilities (CR 707.9d, last sentence).
  */
 import type { Ability, Effect } from '../ast/types';
-import { isNonCreatureSubtype } from '../characteristics';
+import { COLORS, isNonCreatureSubtype } from '../characteristics';
 import type { CopiableValues } from '../state/types';
 
 type CopyToken = Extract<Extract<Effect, { kind: 'createToken' }>['token'], { kind: 'copyOf' }>;
@@ -18,6 +18,7 @@ export type CopyExceptions = Pick<
   | 'setTypes'
   | 'setCreatureTypes'
   | 'setColors'
+  | 'addColors'
   | 'setPt'
   | 'noManaCost'
   | 'notLegendary'
@@ -47,7 +48,8 @@ function copiedAbilities(abilities: readonly Ability[], exceptions: CopyExceptio
       ability.kind === 'keyword' &&
       ((ability.keyword.kind === 'changeling' &&
         (exceptions.setCreatureTypes !== undefined || exceptions.setSubtypes !== undefined)) ||
-        (ability.keyword.kind === 'devoid' && exceptions.setColors !== undefined))
+        (ability.keyword.kind === 'devoid' &&
+          (exceptions.setColors !== undefined || exceptions.addColors !== undefined)))
     ) {
       continue;
     }
@@ -121,6 +123,14 @@ function withCopyExceptionsTo(values: CopiableValues, exceptions: CopyExceptions
           ? {}
           : { types: [...original.types, ...addedTypes] }),
       ...(exceptions.setColors === undefined ? {} : { colors: [...exceptions.setColors] }),
+      // CR 707.9b (The Jolly Balloon Man): colors added to the ones copied, each once, in the usual order.
+      ...(exceptions.addColors === undefined
+        ? {}
+        : {
+            colors: COLORS.filter(
+              (c) => original.colors.includes(c) || exceptions.addColors?.includes(c) === true,
+            ),
+          }),
       ...(exceptions.setPt === undefined
         ? {}
         : { power: exceptions.setPt.power, toughness: exceptions.setPt.toughness }),
