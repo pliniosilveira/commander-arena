@@ -406,9 +406,10 @@ describe('Karn, the Great Creator', () => {
       .library('Forest', { count: 4 })
       .at('precombatMain', { active: 0 })
       .build();
-    const id = g.state.exile[0] ?? '';
+    const id = g.state.exile[0];
+    if (id === undefined) throw new Error('nothing in exile');
     // The builder has no face-down exile: set the engine's flag on the card (CR 406.3).
-    Object.assign(g.state.objects[id] ?? {}, { exiledFaceDown: true });
+    Object.assign(g.state.objects[id] as object, { exiledFaceDown: true });
     g.act(0).activate(KARN.name, { ability: 2 });
     g.passAll();
     g.expect.zone(relic.name, 'exile');
