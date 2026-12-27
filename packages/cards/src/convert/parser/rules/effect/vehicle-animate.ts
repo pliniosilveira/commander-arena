@@ -26,6 +26,8 @@ export const EFFECT_CHOOSE_A_PERMANENT_YOU_CONTROL = defineRule<Clauses>({
     'choose a Dwarf you control',
     'Choose a creature you control',
     'choose an artifact you control',
+    'choose an artifact or creature you control',
+    'choose a creature or planeswalker you control',
   ],
   rejects: [
     'choose a Dwarf',
@@ -36,7 +38,6 @@ export const EFFECT_CHOOSE_A_PERMANENT_YOU_CONTROL = defineRule<Clauses>({
     'choose up to one Dwarf you control',
     'choose any number of Dwarves you control',
     'choose a Dwarf you control and draw a card',
-    'choose a creature or planeswalker you control',
     'choose a Banana you control',
   ],
   parse: single(
@@ -56,8 +57,7 @@ export const EFFECT_CHOOSE_A_PERMANENT_YOU_CONTROL = defineRule<Clauses>({
         objects.other ||
         objects.upTo ||
         objects.count !== undefined ||
-        // One kind of permanent: "a creature or planeswalker you control" is read by the rule of the card that says it (Gideon's Sacrifice).
-        objects.filter.anyOf !== undefined ||
+        // One kind of permanent, or a choice of card types ("an artifact or creature you control", Season of Weaving).
         (objects.filter.types?.length ?? 0) + (objects.filter.subtypes?.length ?? 0) > 1
       ) {
         return fail(ctx, pos);

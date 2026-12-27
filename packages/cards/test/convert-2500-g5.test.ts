@@ -423,3 +423,42 @@ describe('Rise of the Witch-king', () => {
     expect(seen(g, ogre.name)).toHaveLength(0);
   });
 });
+
+// Season of Weaving: "Choose up to five {P} worth of modes." Draw a card; choose an artifact or creature you control and copy it; bounce each nonland, nontoken permanent.
+// Pins: CR 700.2i, 608.2d, 707.2; ruling: the copy mode is no target, chosen as the spell resolves.
+describe('Season of Weaving', () => {
+  const SEASON = real('Season of Weaving');
+  const trinket = parsed('SYNTHETIC Trinket', 'Artifact', '', { manaCost: '{2}' });
+
+  test('the copy mode may take an artifact, and the last mode leaves the tokens', () => {
+    const g = scenario({ seats: 4 })
+      .define(SEASON)
+      .define(trinket)
+      .define(bear)
+      .seat(0)
+      .battlefield(trinket.name, 'Island', 'Island', 'Island', 'Island', 'Island', 'Island')
+      .hand(SEASON.name)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .battlefield(bear.name)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .seat(3)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(SEASON.name);
+    g.act(0).chooseModes(1, 2);
+    g.act(0).payAuto();
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind === 'choosePermanent') g.act(0).choosePermanents(trinket.name);
+    settle(g);
+    // The token copy stays; the nontoken artifact and creature go to their owners' hands.
+    expect(seen(g, trinket.name)).toHaveLength(1);
+    expect(seen(g, bear.name)).toHaveLength(0);
+    expect(g.state.seats[1]?.hand).toHaveLength(1);
+    g.expect.invariants();
+  });
+});
