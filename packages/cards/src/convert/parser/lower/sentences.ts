@@ -7395,7 +7395,9 @@ function lowerStep(
   if (!condition.ok) return stop(condition);
   const slotsFrom = ctx.targets.length;
   const replacement =
-    sentence.clauses.length === 1 && isRecipientless(first)
+    sentence.clauses.length === 1 && first.verb === 'counterThatSpell' && ctx.owner === 'spell'
+      ? counterEarlierSpell(sentence, previous)
+      : sentence.clauses.length === 1 && isRecipientless(first)
       ? ellipticalDamage(sentence, first, previous, ctx)
       : sentence.clauses.length === 1 && isLibraryless(first)
         ? ellipticalExileTop(sentence, first, previous, ctx)
@@ -7427,6 +7429,26 @@ function lowerStep(
   steps.pop();
   steps.push({ effects: [effect], replaceable: false });
   return { last: i };
+}
+
+/**
+ * "Counter target noncreature spell unless its controller pays {1}. If ..., counter that spell instead." (Stubborn Denial; CR 701.6, 614.1a, 608.2c): in a spell's own text "that
+ * spell" is the target of the counter before it, not the spell of a trigger. Only after one instruction that counters a single declared target.
+ */
+function counterEarlierSpell(sentence: IrSentence, previous: Step): LowerResult<Effects> {
+  const [only, ...more] = previous.effects;
+  if (
+    more.length > 0 ||
+    (only?.kind !== 'counterUnlessPays' && only?.kind !== 'counter') ||
+    only.objects.kind !== 'target'
+  ) {
+    return refuse(sentence);
+  }
+  return {
+    ok: true,
+    value: [{ kind: 'counter', objects: only.objects }],
+    rule: sentence.rule,
+  };
 }
 
 /**
