@@ -9,8 +9,9 @@
  *   this turn is dealt to it instead. Two sentences.
  */
 import { fail, pattern } from '../../combinators';
-import type { IrClause, IrDuration } from '../../ir/types';
+import type { IrClause, IrColorSpec, IrDuration } from '../../ir/types';
 import { defineRule, family, quietly } from '../registry';
+import { flag } from './dragons';
 import { type Clauses, makeClause } from './operands';
 
 const COMEUPPANCE = 'effect.prevent-all-reflect-creature';
@@ -128,6 +129,64 @@ export const EFFECT_PREVENT_NEXT_SOURCE_OF_CHOICE = defineRule<Clauses>({
   },
 });
 
+const NEXT_PLAIN = 'effect.prevent-next-source-of-choice-plain';
+
+/**
+ * `effect.prevent-next-source-of-choice-plain`: "The next time a source of your choice would deal damage to you this turn, prevent that damage." (Invulnerability, Righteous Aura), "The next
+ * time a white source of your choice would deal damage to you this turn, prevent that damage." (Circle of Protection: White, Rune of Protection: White) and "... You gain life equal to the damage
+ * prevented this way." (Reverse Damage; CR 609.7a, 615.8, 615.5, 119.9, 105.1): the shield of `effect.prevent-next-source-of-choice` without the damage dealt back. A color word limits the sources
+ * that can be chosen. The engine's `chooseObjects` of a damage source, then a `preventDamage` with `once` (and `gainPrevented`). Not read: another recipient ("to any target", "to target
+ * creature", "to enchanted creature", "to you and/or creatures you control"), "half that damage", a type of source ("an artifact source"), "of the chosen color", another duration, another
+ * additional effect.
+ */
+export const EFFECT_PREVENT_NEXT_SOURCE_OF_CHOICE_PLAIN = defineRule<Clauses>({
+  id: NEXT_PLAIN,
+  family: 'effect',
+  leading: ['the'],
+  cites: [
+    'CR 615.8 (Prevention Effects)',
+    'CR 609.7a (Effects)',
+    'CR 615.5 (Prevention Effects)',
+    'CR 105.1 (Colors)',
+    'CR 514.2 (Cleanup Step)',
+  ],
+  examples: [
+    'the next time a source of your choice would deal damage to you this turn, prevent that damage',
+    'The next time a white source of your choice would deal damage to you this turn, prevent that damage',
+    'The next time a source of your choice would deal damage to you this turn, prevent that damage. You gain life equal to the damage prevented this way',
+  ],
+  rejects: [
+    'the next time a source of your choice would deal damage to you, prevent that damage',
+    'the next time a source of your choice would deal damage to any target this turn, prevent that damage',
+    'the next time a source of your choice would deal damage to enchanted creature this turn, prevent that damage',
+    'the next time a source of your choice would deal damage to you this turn, prevent half that damage, rounded down',
+    'the next time an artifact source of your choice would deal damage to you this turn, prevent that damage',
+    'the next time a source of your choice of the chosen color would deal damage to you this turn, prevent that damage',
+    'the next time a white or blue source of your choice would deal damage to you this turn, prevent that damage',
+    'the next time a source of your choice would deal damage to you this turn, prevent that damage. you gain 2 life',
+    "the next time a source of your choice would deal damage to you this turn, prevent that damage. if damage is prevented this way, ~ deals that much damage to that source's controller",
+    'the next time a source of your choice would deal damage to you this turn, prevent that damage. draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const head = pattern(
+      /the next time a (?:(white|blue|black|red|green) )?source of your choice would deal damage to you this turn, prevent that damage(?:\. (you gain life equal to the damage prevented this way))?(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const span = { start: pos, end: head.pos };
+    const args: Record<string, IrColorSpec | ReturnType<typeof flag>> = {};
+    const color = head.value[1];
+    if (color !== undefined) {
+      args.colors = { kind: 'colorSpec', colors: [color.toLowerCase()], span, rule: NEXT_PLAIN };
+    }
+    if (head.value[2] !== undefined) args.gainLife = flag(NEXT_PLAIN, true, span);
+    const clause: IrClause = {
+      ...makeClause(NEXT_PLAIN, 'preventNextFromSourceOfChoice', args, span),
+      duration: THIS_TURN(NEXT_PLAIN, span.start, span.end),
+    };
+    return { ok: true, value: [clause], pos: head.pos };
+  },
+});
+
 /**
  * `effect.choose-redirect-damage`: "Choose a creature or planeswalker you control. All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent
  * instead." (Gideon's Sacrifice, CR 608.2d, 614.9, 616.1; the reminder "(if it's still on the battlefield)" is removed before reading). The engine's `chooseObjects` and `redirectDamageTo`.
@@ -216,5 +275,6 @@ export const PREVENT_REFLECT_RULES = [
   EFFECT_REDIRECT_DAMAGE_TO_ENCHANTED,
   EFFECT_CHOOSE_REDIRECT_DAMAGE,
   EFFECT_PREVENT_NEXT_SOURCE_OF_CHOICE,
+  EFFECT_PREVENT_NEXT_SOURCE_OF_CHOICE_PLAIN,
   EFFECT_PREVENT_ALL_REFLECT_CREATURE,
 ];
