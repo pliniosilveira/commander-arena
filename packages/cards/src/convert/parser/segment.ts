@@ -48,6 +48,7 @@ import {
   EXILE_INSTEAD_RETURN_SPELL,
 } from './segment-exile-instead-return';
 import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
+import { EXTRA_TURN_PAIR_JOINS } from './segment-extra-turn';
 import { FACELESS_MENACE_PAIR_JOINS } from './segment-faceless-menace';
 import { FLICKER_WITH_AURAS_TRIPLE_JOINS } from './segment-flickerform';
 import { FORETELL_PAIR_JOINS, FORETELL_TRIPLE_JOINS } from './segment-foretell';
@@ -3723,6 +3724,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...ENTROPIC_PAIR_JOINS,
           ...FACELESS_MENACE_PAIR_JOINS,
           ...SEIZE_CONTROL_PAIR_JOINS,
+          // Final Fortune (CR 603.7, 500.7).
+          ...EXTRA_TURN_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
           ...POWER_HUNGRY_PAIR_JOINS,
@@ -4662,6 +4665,11 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
   // Cosmic Intervention (CR 611.2a, 614.1a): "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it ...": the replacement is
   // made by the spell for the turn, so the text is a spell of two sentences (`effect.exile-instead-this-turn-return`).
   if (EXILE_INSTEAD_RETURN_SPELL.test(text)) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
+  // Angel's Grace (CR 611.2a, 614.1a): "Until end of turn, damage that would reduce your life total ..." is the effect of a spell for the turn, not a replacement effect of a permanent.
+  if (/(?:^|\. )until end of turn, damage that would reduce your life total /iu.test(text)) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 

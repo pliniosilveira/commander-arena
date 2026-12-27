@@ -528,6 +528,8 @@ export interface AlternativeCostView {
   readonly tap?: { readonly filter: ObjectFilter; readonly count: number };
   /** For an evoke cost that exiles a card of the hand (CR 702.74a, "Evoke—Exile a red card from your hand"): the kind of card exiled as part of the cost. */
   readonly exileFromHand?: ObjectFilter;
+  /** How many cards that cost exiles, when more than one (Commandeer: 2). */
+  readonly exileFromHandCount?: number;
   /** For `payLife` (CR 118.9, Snuff Out): the life paid as part of the cost. */
   readonly life?: number;
   /** For a `payMana` cost that has an opponent gain life (CR 118.9, Invigorate): how much. */

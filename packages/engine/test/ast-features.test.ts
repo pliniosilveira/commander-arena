@@ -385,6 +385,8 @@ describe('the dimensions', () => {
       'devotionBonus',
       // Twenty-Toed Toad: "Your maximum hand size is twenty." (CR 402.2, 613.11).
       'maximumHandSize',
+      // Jin-Gitaxias: "Each opponent's maximum hand size is reduced by seven."
+      'opponentsMaximumHandSizeReduced',
       // Issue 201: "Enchanted creature ... is goaded".
       'goaded',
       // "The monarch controls enchanted creature." (CR 613.1b, 725.1).

@@ -15,7 +15,7 @@ const DAMAGE_ID = 'effect.damage-unpreventable-instead';
 const WHEEL_ID = 'effect.hand-bottom-all-draw-that-many';
 
 /**
- * `effect.gain-control-spell-retarget`: "gain control of target spell. you may choose new targets for it" (CR 112.2, 115.7d, 110.2b). Not read: a spell of a kind, "up to one",
+ * `effect.gain-control-spell-retarget`: "gain control of target [noncreature] spell. you may choose new targets for it" (CR 112.2, 115.7d, 110.2b). Not read: another kind of spell, "up to one",
  * no second sentence, "new target", anything after it.
  */
 export const EFFECT_GAIN_CONTROL_SPELL_RETARGET = defineRule<Clauses>({
@@ -31,10 +31,12 @@ export const EFFECT_GAIN_CONTROL_SPELL_RETARGET = defineRule<Clauses>({
   examples: [
     'gain control of target spell. you may choose new targets for it',
     'Gain control of target spell. You may choose new targets for it',
+    'gain control of target noncreature spell. you may choose new targets for it',
   ],
   rejects: [
     'gain control of target spell',
     'gain control of target creature spell. you may choose new targets for it',
+    'gain control of target instant spell. you may choose new targets for it',
     'gain control of up to one target spell. you may choose new targets for it',
     'gain control of target spell. you may choose a new target for it',
     'gain control of target spell. you choose new targets for it',
@@ -51,7 +53,8 @@ export const EFFECT_GAIN_CONTROL_SPELL_RETARGET = defineRule<Clauses>({
           !n.plural &&
           !n.upTo &&
           n.filter.types === undefined &&
-          n.filter.notTypes === undefined &&
+          // Commandeer: "noncreature spell" is read too; no other kind of spell.
+          (n.filter.notTypes === undefined || n.filter.notTypes.join() === 'creature') &&
           n.filter.controller === undefined,
       ),
       pattern(/\. you may choose new targets for it(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu),

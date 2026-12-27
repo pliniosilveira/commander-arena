@@ -274,6 +274,8 @@ import {
   runPlayerCantCast,
   runPlayerCantGainLife,
   runPlayerCantLose,
+  runPlayerDamageLifeFloor,
+  runPlayerKeepsUnspentMana,
   runPlayerLock,
   runPlayerProtectionFromChosen,
   runPlayerProtectionFromChosenColor,
@@ -5363,8 +5365,25 @@ function runEffect(
         effect.count === undefined ? 1 : Math.max(0, amountOf(state, effect.count, ctx, targets));
       const given = Array.from({ length: turns }, () => seats).flat();
       if (given.length === 0) return done(state);
+      const waiting = state.extraTurns ?? [];
+      const atEnd = effect.atEndStep;
+      const riders =
+        atEnd === undefined
+          ? []
+          : given.map((_, i) => ({
+              index: waiting.length + i,
+              source: res.source,
+              controller: res.controller,
+              effect: atEnd,
+            }));
       return done(
-        { ...state, extraTurns: [...(state.extraTurns ?? []), ...given] },
+        {
+          ...state,
+          extraTurns: [...waiting, ...given],
+          ...(riders.length === 0
+            ? {}
+            : { extraTurnRiders: [...(state.extraTurnRiders ?? []), ...riders] }),
+        },
         given.map((seat) => ({ kind: 'extraTurnAdded' as const, seat })),
       );
     }
@@ -5389,7 +5408,9 @@ function runEffect(
         effect.by === undefined ? [ctx.controller] : resolvePlayers(state, effect.by, ctx, targets);
       if (seat === undefined || by === undefined) return done(state);
       if (getSeat(state, seat).hasLost || getSeat(state, by).hasLost) return done(state);
-      return done(addTurnControl(state, seat, by), [{ kind: 'turnControlSet', seat, by }]);
+      return done(addTurnControl(state, seat, by, effect.thenExtraTurn === true), [
+        { kind: 'turnControlSet', seat, by },
+      ]);
     }
 
     case 'sacrificeRandomPile':
@@ -7952,7 +7973,14 @@ function runEffect(
       if (a === undefined || b === undefined) return done(state);
       const r = fightOnce(state, a, b, flow);
       if ('decision' in r) return { state, events: [], front: [], needs: r.decision };
-      return { ...done(r.state, r.events), performed: r.fought ? 1 : 0 };
+      return {
+        ...done(r.state, r.events),
+        performed: r.fought ? 1 : 0,
+        // CR 120.10, 608.2c (The Last Agni Kai): "dealt excess damage this way" reads the excess dealt to the creature the fight was against.
+        ...(r.excess === undefined
+          ? {}
+          : { thisWay: { damageDealt: 0, excessDamageDealt: r.excess } }),
+      };
     }
 
     case 'revealUntil':
@@ -8962,6 +8990,14 @@ function runEffect(
     case 'playerCantLose':
       // CR 101.2, 611.2a (Everybody Lives!): the players can't lose life, lose or win this turn (`rules/player-lock.ts`).
       return runPlayerCantLose(state, effect, ctx, targets);
+
+    case 'playerDamageLifeFloor':
+      // CR 614.1a, 120.3a, 611.2a (Angel's Grace): damage takes these players' life totals to 1 at the lowest this turn (`rules/damage.ts`).
+      return runPlayerDamageLifeFloor(state, effect, ctx, targets);
+
+    case 'playerKeepsUnspentMana':
+      // CR 500.5, 106.4, 611.2a (The Last Agni Kai): read by `emptyManaPools` (`rules/mana-engine.ts`).
+      return runPlayerKeepsUnspentMana(state, effect, ctx, targets);
 
     case 'playerCantGainLife':
       // CR 119.7, 611.2a: the players can't gain life until end of turn (`rules/player-lock.ts`).

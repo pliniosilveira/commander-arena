@@ -1480,6 +1480,11 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       if (!isCount(s.size))
         issue(out, `${path}.size`, 'the maximum hand size is a whole number, 0 or more');
       break;
+    case 'opponentsMaximumHandSizeReduced':
+      if (!isCount(s.amount) || s.amount < 1) {
+        issue(out, `${path}.amount`, 'the reduction is a whole number, 1 or more');
+      }
+      break;
     case 'lookAtTopOfLibrary':
     case 'revealTopOfLibrary':
     case 'drawFromBottom':

@@ -4049,6 +4049,8 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
     ];
   if (e?.kind === 'mill') return ['milledValue', 'milledCreature', 'milledLand'];
   if (e?.kind === 'dealDamage') return ['damageDealt', 'excessDamageDealt', 'objectsDamaged'];
+  // CR 120.10 (The Last Agni Kai): one fight produces the excess damage dealt to the creature it was against.
+  if (e?.kind === 'fight' && e.pairing === undefined) return ['excessDamageDealt'];
   // Federation Fleet group D (CR 122.6, 608.2c): "If you put two or more +1/+1 counters on creatures this way".
   if (e?.kind === 'addCounters') return ['countersPut'];
   // "You may reveal the top card of your library. Draw a card if it's an artifact card": what the effect done for a card of the kind produced.
@@ -12328,6 +12330,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'playerKeepsUnspentMana':
+      // CR 500.5, 106.4: players named by a selector keep mana of the colors named until end of turn.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'this player effect lasts until end of turn');
+      }
+      if (!Array.isArray(e.colors) || e.colors.length === 0) {
+        issue(out, `${path}.colors`, 'needs at least one color');
+      } else {
+        checkEnumList(out, `${path}.colors`, e.colors, ['W', 'U', 'B', 'R', 'G', 'C'], 'color');
+      }
+      break;
+    case 'playerDamageLifeFloor':
+      // CR 614.1a, 120.3a: players named by a selector, until end of turn.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'this player effect lasts until end of turn');
+      }
+      break;
     case 'playerCantGainLife':
       // CR 119.7: the players named can't gain life for the rest of the turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
@@ -13686,6 +13707,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'extraTurn':
       // CR 500.7: each player the selector names takes an extra turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      // CR 603.7: the one thing a turn does at its end step that is run: its controller loses the game (Final Fortune).
+      if (
+        e.atEndStep !== undefined &&
+        (e.atEndStep.kind !== 'loseGame' || e.atEndStep.player.kind !== 'you')
+      ) {
+        issue(out, `${path}.atEndStep`, 'the controller of the effect loses the game');
+      }
       break;
     case 'reverseTurnOrder':
       // Aeon Engine: no operands.
@@ -13704,6 +13732,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 723.1: one player is controlled, and one player controls them.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       checkSinglePlayer(e.player, `${path}.player`, 'controlled player', out);
+      if (e.thenExtraTurn !== undefined && e.thenExtraTurn !== true) {
+        issue(out, `${path}.thenExtraTurn`, 'thenExtraTurn is true or absent');
+      }
       if (e.by !== undefined) {
         checkPlayerSelector(e.by, `${path}.by`, scope, out);
         checkSinglePlayer(e.by, `${path}.by`, 'controlling player', out);

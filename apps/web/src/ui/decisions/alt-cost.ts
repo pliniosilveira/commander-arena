@@ -38,7 +38,9 @@ export function alternativeLabel(kind: NamedAlternative, card: ObjectView | unde
       : `Cast for ${symbolsText(mana)} and have ${gain}`;
   }
   // CR 702.74a: "Evoke—Exile a red card from your hand": no mana, the exile of a card of the hand.
-  if (entry.exileFromHand !== undefined) return evokeExileLabel(entry);
+  if (entry.exileFromHand !== undefined) {
+    return kind === 'evoke' ? evokeExileLabel(entry) : handExileLabel(entry);
+  }
   const label = `${ALTERNATIVE_NAMES[kind]} ${symbolsText(withX(entry.cost, 0))}`;
   // CR 702.152a: "Blitz {2}{R}{R}, discard a card" (`AlternativeCostView.discard`).
   if (entry.discard !== undefined) return `${label}, discard ${plural(entry.discard, 'card')}`;
@@ -55,6 +57,18 @@ export function evokeExileLabel(
   return mana.length === 0
     ? `${ALTERNATIVE_NAMES.evoke}, ${exile}`
     : `${ALTERNATIVE_NAMES.evoke} ${symbolsText(mana)}, ${exile}`;
+}
+
+/** "Cast by exiling two blue cards from your hand" (Commandeer, Force of Negation): a payMana cost that exiles from the hand. */
+export function handExileLabel(entry: NonNullable<ObjectView['alternativeCosts']>[number]): string {
+  const colors = (entry.exileFromHand?.colors ?? []).map((c) => COLOR_NAMES[c] ?? c).join(' or ');
+  const kind = colors === '' ? '' : `${colors} `;
+  const count = entry.exileFromHandCount ?? 1;
+  const exiled = count === 1 ? `a ${kind}card` : `${count === 2 ? 'two' : count} ${kind}cards`;
+  const mana = withX(entry.cost, 0).filter((s) => s !== '0');
+  return mana.length === 0
+    ? `Cast by exiling ${exiled} from your hand`
+    : `Cast for ${symbolsText(mana)}, exiling ${exiled} from your hand`;
 }
 
 const COLOR_NAMES: Readonly<Record<string, string>> = {

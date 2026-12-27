@@ -104,6 +104,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-181: a target that exists only if the spell was kicked or only if it was not (`TargetSpec.ifKicked`, `unlessKicked`), the choice between two
     // additional costs (`CardFace.additionalCostChoice`) and "this spell costs {3} less to cast if ..." (a `costReduction` of `this` with a condition).
     'ifKicked',
+    // Final Fortune: what an extra turn does at its end step (`extraTurn.atEndStep`, CR 603.7).
+    'extraTurnAtEndStep',
+    'extraTurnAfterControlledTurn',
     // Issue 244: a target that exists only if the spell was cast during its controller's main phase (`TargetSpec.ifCastInOwnMain`).
     'ifCastInOwnMain',
     'additionalCostChoice',
@@ -802,6 +805,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerCantGainLife',
     // Everybody Lives!: "Players can't lose life this turn and players can't lose the game or win the game this turn."
     'playerCantLose',
+    // Angel's Grace: damage takes a life total down to 1 at the lowest (CR 614.1a, 120.3a).
+    'playerDamageLifeFloor',
+    // The Last Agni Kai: unspent mana of a color stays in a pool for the turn (CR 500.5, 106.4).
+    'playerKeepsUnspentMana',
     // D-179: "Until your next turn, creatures your opponents control attack each combat if able and attack a player other than you if able".
     'requireAttack',
     // CR 508.1d, 701.26a: "choose an opponent at random that this creature didn't attack during your last combat ... attacks that player this combat if able".
@@ -3145,6 +3152,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'devotionBonus',
     // Twenty-Toed Toad: "Your maximum hand size is twenty." (CR 402.2, 613.11).
     'maximumHandSize',
+    // Jin-Gitaxias: "Each opponent's maximum hand size is reduced by seven." (CR 402.2, 613.11).
+    'opponentsMaximumHandSizeReduced',
     // Issue 201: "Enchanted creature ... is goaded" (CR 701.15).
     'goaded',
     // Fealty to the Realm: "The monarch controls enchanted creature." (CR 613.1b, 725.1).
@@ -3968,6 +3977,10 @@ export const ABILITY_FEATURES = [
   'ifCastInOwnMain',
   /** D-181: `TargetSpec.ifKicked` and `unlessKicked`: a target chosen only if the spell was kicked, or only if it was not (CR 702.33g, 601.2c). */
   'ifKicked',
+  /** Final Fortune: `extraTurn.atEndStep` (CR 603.7). */
+  'extraTurnAtEndStep',
+  /** Emrakul, the Promised End: `controlNextTurn.thenExtraTurn` (CR 500.7). */
+  'extraTurnAfterControlledTurn',
   /** D-181: `CardFace.additionalCostChoice`: "As an additional cost to cast this spell, sacrifice an artifact or creature or pay {4}" (CR 118.8, 601.2b). */
   'additionalCostChoice',
   /** D-181: "This spell costs {3} less to cast if you control a creature with power 4 or greater": a `costReduction` of `this` with a condition (CR 601.2f). */
@@ -5687,6 +5700,8 @@ export const STATIC_KINDS = [
   'devotionBonus',
   /** "Your maximum hand size is twenty." (CR 402.2, 613.11): the engine's static `maximumHandSize`. */
   'maximumHandSize',
+  /** "Each opponent's maximum hand size is reduced by seven." (CR 402.2, 613.11): the engine's static `opponentsMaximumHandSizeReduced`. */
+  'opponentsMaximumHandSizeReduced',
   /** A permanent gives creature objects every creature subtype in its stated scope (D-578). */
   'allCreatureTypes',
   /** "Each creature card in your hand has cycling {1}{U}." (CR 702.29a, issue 104). */
@@ -6406,6 +6421,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   costReducedIf: true,
   ifGiftPromised: true,
   ifKicked: true,
+  extraTurnAtEndStep: true,
+  extraTurnAfterControlledTurn: true,
   ifCastInOwnMain: true,
   additionalCostChoice: true,
   selfCostReducedIf: true,
@@ -6675,6 +6692,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   chooseObjects: true,
   grantPlayerHexproof: true,
   playerCantLose: true,
+  playerDamageLifeFloor: true,
+  playerKeepsUnspentMana: true,
   grantCastAsThoughFlash: true,
   grantInstantSpeedLoyalty: true,
   grantPlayFromLibraryTop: true,

@@ -1415,7 +1415,12 @@ const RETURN_SPELL_OR_CREATURE_TO_HAND = map(
   sequence(
     literal('return '),
     operands(
-      ['noun.target-spell-or-creature', 'noun.target-spell-or-nonland-permanent-opponent-controls'],
+      [
+        'noun.target-spell-or-creature',
+        // Venser, Shaper Savant (CR 115.1, 405.1, 400.3).
+        'noun.target-spell-or-permanent',
+        'noun.target-spell-or-nonland-permanent-opponent-controls',
+      ],
       'effect.return',
     ),
     spanned(OWNERS_HAND),
@@ -2056,6 +2061,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return those creatures to their owners' hands",
     "return all nonland permanents target player controls to their owner's hand",
     "return target spell you don't control to its owner's hand",
+    "return target spell or permanent to its owner's hand",
     // Stage P35 (D-176): "it", the card a permanent became when it went to its owner's graveyard.
     "return it to its owner's hand",
     // Ashcloud Phoenix (CR 708.2a, 708.3): the card a creature became, back on the battlefield face down.

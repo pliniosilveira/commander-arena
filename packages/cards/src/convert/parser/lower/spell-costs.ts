@@ -373,7 +373,13 @@ function lowerExileHandAlternative(
     effect.notYourTurn === true ? { kind: 'not', term: { kind: 'yourTurn' } } : undefined;
   const entry: AlternativeCost =
     life === undefined
-      ? { kind: 'payMana', cost, exileFromHand, ...(condition === undefined ? {} : { condition }) }
+      ? {
+          kind: 'payMana',
+          cost,
+          exileFromHand,
+          ...(effect.count === undefined ? {} : { exileFromHandCount: effect.count }),
+          ...(condition === undefined ? {} : { condition }),
+        }
       : {
           kind: 'payLife',
           cost,

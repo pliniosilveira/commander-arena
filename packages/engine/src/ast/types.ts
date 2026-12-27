@@ -4041,6 +4041,11 @@ export type AlternativeCost =
        */
       readonly exileFromHand?: ObjectFilter;
       /**
+       * `payMana` only (Commandeer, "You may exile two blue cards from your hand rather than pay this spell's mana cost.", CR 118.9, 118.3): how many different cards of the hand that
+       * `exileFromHand` matches are exiled; absent, one. A whole number of at least 2.
+       */
+      readonly exileFromHandCount?: number;
+      /**
        * `morph` only (CR 702.37b, Megamorph): the `cost` is a megamorph cost, which is a morph cost, and as the permanent is turned face up for it a +1/+1 counter is put on it. Not for a
        * permanent turned face up some other way (a manifested one is turned up for its mana cost, CR 701.40b).
        */
@@ -7471,6 +7476,11 @@ export type Effect =
       readonly player: PlayerSelector;
       /** "Take an extra turn after this one for each coin that comes up heads" (Ral Zarek, CR 500.7): that many extra turns; one when absent. */
       readonly count?: Amount;
+      /**
+       * "At the beginning of that turn's end step, you lose the game." (Final Fortune, CR 603.7, 603.7c): as each turn this effect gave begins, a delayed triggered ability of the
+       * controller of this effect is created that does this at the beginning of that turn's end step. A turn that is skipped (CR 614.10), or whose end step never comes, does nothing.
+       */
+      readonly atEndStep?: Effect;
     }
   /**
    * "Reverse the game's turn order" (Aeon Engine, CR 103.1 gives the default order): from now on the turn order goes the other way, and reversing it again gives the default
@@ -7491,6 +7501,11 @@ export type Effect =
       readonly kind: 'controlNextTurn';
       readonly player: PlayerSelector;
       readonly by?: PlayerSelector;
+      /**
+       * "After that turn, that player takes an extra turn." (Emrakul, the Promised End; CR 500.7): the controlled player takes an extra turn after the controlled one. A skipped turn
+       * leaves both waiting for the next turn taken; each effect gives an extra turn of its own, though only the last one decides who controls (CR 723.1a).
+       */
+      readonly thenExtraTurn?: true;
     }
   /**
    * "Starting with you, each player separates all permanents they control into N piles. Then each player chooses one of their piles at random and sacrifices those permanents." (CR 700.3,
@@ -8881,6 +8896,26 @@ export type Effect =
        */
       readonly player: PlayerSelector;
       readonly what: readonly ('life' | 'game' | 'win')[];
+      readonly duration: 'untilEndOfTurn';
+    }
+  | {
+      /**
+       * "Until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead." (Angel's Grace; CR 614.1a, 120.3a, 611.2a): until end of turn, damage
+       * dealt to a player named takes their life total down to 1 at the lowest. The damage is still dealt (lifelink, poison, commander damage), and a player below 1 already goes on
+       * losing life. Life lost other than to damage is not affected.
+       */
+      readonly kind: 'playerDamageLifeFloor';
+      readonly player: PlayerSelector;
+      readonly duration: 'untilEndOfTurn';
+    }
+  | {
+      /**
+       * "Until end of turn, you don't lose unspent red mana as steps and phases end." (CR 500.5, 106.4, 611.2a; The Last Agni Kai): until end of turn, mana of these colors in the pools
+       * of the players named does not empty as a step or a phase ends. The effect ends in the cleanup step, and the mana empties as that step ends.
+       */
+      readonly kind: 'playerKeepsUnspentMana';
+      readonly player: PlayerSelector;
+      readonly colors: readonly ManaColor[];
       readonly duration: 'untilEndOfTurn';
     }
   | {
@@ -16300,6 +16335,11 @@ export type StaticEffect =
    */
   | { readonly kind: 'maximumHandSize'; readonly size: number }
   /**
+   * "Each opponent's maximum hand size is reduced by seven." (Jin-Gitaxias, Core Augur; CR 402.2, 514.1, 613.11): each opponent of the controller has a maximum hand size `amount` smaller,
+   * never below zero. CR 613.11: it applies in timestamp order with the effects that set a maximum hand size or remove it (`maximumHandSizeOf`); a player with no maximum is not reduced.
+   */
+  | { readonly kind: 'opponentsMaximumHandSizeReduced'; readonly amount: number }
+  /**
    * "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6, unchecked here: the Leylines): after the mulligans and before the first turn
    * begins, starting with the starting player in turn order, each player who kept a hand with such a card in it is asked, card by card, whether it begins on the battlefield. It does
    * nothing on the battlefield or in any other zone, and it cannot be granted.
@@ -16715,6 +16755,11 @@ export type StaticEffect =
        * permanent that has it.
        */
       readonly duringYourTurn?: true;
+      /**
+       * "Each spell costs {3} more to cast except during its controller's turn." (Defense Grid, CR 601.2f, 604.2): the tax applies only when the player casting the spell is not the
+       * active player.
+       */
+      readonly exceptOnCastersTurn?: true;
     }
   /**
    * "Strive — ~ costs {2}{R} more to cast for each target beyond the first." (Prismari deck, group 1, D-641, CR 601.2f, 601.2c, 118.8; Strive is an ability word, CR 207.2c): a

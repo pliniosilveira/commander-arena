@@ -97,6 +97,24 @@ export const EXTRA_TURN_PER_HEADS: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Take an extra turn after this one. At the beginning of that turn's end step, you lose the game." (Final Fortune, CR 500.7, 603.7, 104.3e). */
+export const EXTRA_TURN_THEN_LOSE: Lowering<IrClause, Effects> = {
+  head: 'extraTurnThenLose',
+  id: 'lower.extra-turn-then-lose',
+  needs: ['effect:extraTurn', 'effect:loseGame', 'ability:extraTurnAtEndStep'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'extraTurn',
+        player: { kind: 'you' },
+        atEndStep: { kind: 'loseGame', player: { kind: 'you' } },
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
 /** "Draw two cards for each flip" (Squee's Revenge, CR 121.1, 705.2). */
 export const DRAW_TWO_PER_FLIP: Lowering<IrClause, Effects> = {
   head: 'drawTwoPerFlip',
@@ -216,6 +234,7 @@ export const COIN_COUNT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   FLIP_THAT_MANY_COINS,
   FLIP_THAT_MANY_TIMES_OR_LOSE,
   EXTRA_TURN_PER_HEADS,
+  EXTRA_TURN_THEN_LOSE,
   DRAW_TWO_PER_FLIP,
   DRAW_PER_FLIP_WON,
   DAMAGE_PER_FLIP_LOST,

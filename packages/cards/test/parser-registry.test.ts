@@ -663,7 +663,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Prismari deck, group 1 (D-638, D-641, D-644): strive is the line of a sorcery, "X tokens that are copies of ..." follows "create", and the triggers are read after "Whenever".
   'static.cost-per-extra-target': spell((e) => e),
   'static.spells-cost-increase-targeting-self': asIs,
+  'static.opponents-spells-from-graveyard-or-exile-cost-increase': asIs,
   'static.opponents-spells-cost-increase': asIs,
+  'static.spells-cost-increase-except-casters-turn': asIs,
   'static.spells-cost-increase': asIs,
   'static.spells-cost-increase-targeting-kind': asIs,
   'static.abilities-cost-increase-targeting-kind': asIs,
@@ -3731,6 +3733,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'condition.or': permanent((e) => `Whenever ~ attacks, you win the game if ${e}.`),
   'static.maximum-hand-size': asIs,
+  'static.opponents-maximum-hand-size-reduced': asIs,
   // The party (CR 700.8).
   'condition.full-party': permanent(
     (e) => `At the beginning of combat on your turn, if ${e}, you gain 1 life.`,

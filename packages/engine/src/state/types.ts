@@ -1646,6 +1646,14 @@ export interface PendingTrigger {
  * changed zones is a new object it no longer names) and `controller` who controlled the spell that
  * created it (CR 603.7d).
  */
+/** What one waiting extra turn does at its end step (CR 603.7): the effect, and the source and controller of the spell or ability that created the turn. */
+export interface ExtraTurnRider {
+  readonly index: number;
+  readonly source: ObjectId;
+  readonly controller: SeatId;
+  readonly effect: Effect;
+}
+
 export interface DelayedTrigger {
   readonly source: ObjectId;
   readonly controller: SeatId;
@@ -4488,6 +4496,10 @@ export type ContinuousChange =
   | { readonly kind: 'playerCantGainLife' }
   /** The players of the effect can't lose life, lose the game or win it, as `what` says, until the effect ends (`playerCantLose`): read by `hasCantLose`. */
   | { readonly kind: 'playerCantLose'; readonly what: readonly ('life' | 'game' | 'win')[] }
+  /** Damage takes the life totals of the effect's players to 1 at the lowest (`playerDamageLifeFloor`): read by `lifeLostToDamage`. */
+  | { readonly kind: 'playerDamageLifeFloor' }
+  /** Mana of these colors in the pools of the effect's players does not empty as steps and phases end (`playerKeepsUnspentMana`): read by `emptyManaPools`. */
+  | { readonly kind: 'playerKeepsUnspentMana'; readonly colors: readonly ManaColor[] }
   /** The players of the effect have no maximum hand size until the effect ends (`noMaxHandSizeUntilYourNextTurn`, CR 402.2, 514.1): read by `maximumHandSizeOf`, ordered by the effect's timestamp (CR 613.11). */
   | { readonly kind: 'playerNoMaxHandSize' }
   /**
@@ -5437,8 +5449,18 @@ export interface GameState {
    * current turn and the most recently created one is taken first, so the next turn is the last of the list. Absent when there are none.
    */
   readonly extraTurns?: readonly SeatId[];
+  /**
+   * What the extra turns do at their end step (`extraTurn.atEndStep`): `index` is the place of the turn in `extraTurns`, which does not move while the turn waits, as turns are only added
+   * and taken at the end of the list. Absent when there is none.
+   */
+  readonly extraTurnRiders?: readonly ExtraTurnRider[];
   /** CR 723.1: players whose next turn another player controls (`by`), at most one per `seat` (CR 723.1a). Absent with none (rules/turn-control.ts). */
-  readonly turnControls?: readonly { readonly seat: SeatId; readonly by: SeatId }[];
+  readonly turnControls?: readonly {
+    readonly seat: SeatId;
+    readonly by: SeatId;
+    /** How many extra turns the player takes after the controlled one (Emrakul, CR 500.7); absent, none. */
+    readonly extraTurns?: number;
+  }[];
   /**
    * Present, and `true`, while the game's turn order is the reverse of the default one (CR 103.1: the default begins with the starting player and proceeds clockwise; Aeon
    * Engine, rulings of 2019-08-23). Read only through the turn-order helpers of `state/ops.ts` (`turnOrderStep`). Absent in the default order: reversing again removes the key

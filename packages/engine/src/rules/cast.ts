@@ -66,6 +66,7 @@ import {
 import { planForActivation } from './activate-costs';
 import { blitzGrantData, energyGrantFor, evokeGrantData, grantedManaOf } from './alt-cost-grant';
 import {
+  altExileCountOf,
   altExileOf,
   buybackCostOf,
   entwineCostOf,
@@ -1240,7 +1241,12 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
           }),
       )
       .map((object) => object.id);
-    if (evokeExile !== undefined && legal.length === 0) {
+    // CR 118.9: the alternative cost may name more than one card (Commandeer).
+    const needed =
+      evokeExile === undefined
+        ? 0
+        : altExileCountOf(face, castAlternative as 'evoke' | 'payLife' | 'payMana');
+    if (evokeExile !== undefined && legal.length < needed) {
       return fail('There is no card in your hand to exile for the alternative cost');
     }
     if (legal.length > 0) {
@@ -1254,13 +1260,15 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
             purpose: 'additionalExile',
             zone: 'hand',
             legal,
-            min: evokeExile === undefined ? 0 : 1,
-            max: evokeExile === undefined ? legal.length : 1,
+            min: needed,
+            max: evokeExile === undefined ? legal.length : needed,
             reveal: true,
             prompt:
               evokeExile === undefined
                 ? 'You may exile any number of cards from your hand'
-                : 'Exile a card from your hand to pay the alternative cost',
+                : needed === 1
+                  ? 'Exile a card from your hand to pay the alternative cost'
+                  : `Exile ${needed} cards from your hand to pay the alternative cost`,
             forCost: true,
           },
         ),

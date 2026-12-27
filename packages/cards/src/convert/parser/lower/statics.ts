@@ -1101,6 +1101,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:noMaximumHandSize'];
     case 'maxHandSize':
       return ['static:maximumHandSize'];
+    case 'opponentsMaxHandSizeReduced':
+      return ['static:opponentsMaximumHandSizeReduced'];
     case 'devotionBonus':
       return ['static:devotionBonus'];
     case 'beginGameOnBattlefield':
@@ -3467,6 +3469,21 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (first.kind === 'maxHandSize') {
     if (more.length > 0 || statement.subject.det !== 'you') return failure(ability);
     return lowerMaximumHandSize(ability, first.size);
+  }
+  if (first.kind === 'opponentsMaxHandSizeReduced') {
+    if (more.length > 0 || statement.condition !== undefined) return failure(ability);
+    const missing = missingFeatures(['ability:static', ...needsOf(first)]);
+    if (missing.length > 0) return failure(ability, missing);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'opponentsMaximumHandSizeReduced', amount: first.amount },
+        },
+      ],
+      rule: ability.rule,
+    };
   }
   // "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon, CR 700.5): the controller's own devotion.
   if (first.kind === 'devotionBonus') {
