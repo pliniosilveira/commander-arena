@@ -419,8 +419,12 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
     case 'prowess':
       break;
     case 'hexproofFrom':
-      // CR 702.11d, 702.11f: hexproof from one or more colors.
-      if (!Array.isArray(k.colors) || k.colors.length === 0) {
+      // CR 702.11d, 702.11f: hexproof from one or more colors, or from activated and triggered abilities.
+      if (k.abilities === true) {
+        if (!Array.isArray(k.colors) || k.colors.length > 0) {
+          issue(out, `${path}.colors`, 'hexproof from abilities names no color');
+        }
+      } else if (!Array.isArray(k.colors) || k.colors.length === 0) {
         issue(out, `${path}.colors`, 'hexproof from needs at least one color');
       } else {
         k.colors.forEach((c, i) => {

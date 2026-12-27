@@ -10059,6 +10059,8 @@ export const MAY_EFFECT_KINDS = [
   'discard',
   'sacrifice',
   'exile',
+  // CR 701.12a, 608.2c (Volatile Stormdrake): "exchange control of ... If you do, ...": the exchange reports whether it happened.
+  'exchangeControl',
   'moveToZone',
   'draw',
   'mill',

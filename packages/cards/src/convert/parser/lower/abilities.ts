@@ -1120,6 +1120,13 @@ export function lowerKeyword(
   if (ability.name === 'kicker and/or') return lowerKickerAndOr(ability);
   // CR 702.47a: "Splice onto Arcane {1}{R}".
   if (ability.name === 'splice') return lowerSplice(ability);
+  // CR 702.11d, 113.7 (Volatile Stormdrake): the engine's `hexproofFrom` with no color, of abilities.
+  if (ability.name === 'hexproofFromAbilities') {
+    const blocked = gate(ability, ['ability:keyword', 'keyword:hexproofFrom']);
+    if (blocked !== null) return blocked;
+    const keyword = { kind: 'hexproofFrom' as const, colors: [], abilities: true as const };
+    return { ok: true, value: [{ kind: 'keyword', keyword }], rule: ability.rule };
+  }
   if (ability.name === 'suspend') return lowerSuspend(ability);
   if (ability.name === 'reinforce') return lowerReinforce(ability);
   if (ability.name === 'storm' || ability.name === 'gravestorm') return lowerStorm(ability);

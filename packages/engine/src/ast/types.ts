@@ -12670,6 +12670,10 @@ export type Keyword =
        * (then empty as written) as the effect is made. With no color chosen nothing is given.
        */
       readonly chosenColor?: true;
+      /**
+       * "Hexproof from activated and triggered abilities" (Volatile Stormdrake; CR 702.11d, 113.7), with `colors` empty: abilities opponents control can't target it, spells can.
+       */
+      readonly abilities?: true;
     }
   | { readonly kind: 'shroud' }
   | { readonly kind: 'indestructible' }
