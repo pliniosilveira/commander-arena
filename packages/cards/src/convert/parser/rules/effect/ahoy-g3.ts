@@ -84,6 +84,7 @@ export const EFFECT_RETURN_THAT_CREATURE_AT_END_STEP = defineRule<Clauses>({
   examples: [
     "return that creature to its owner's hand at the beginning of the next end step",
     "Return that creature to its owner's hand at the beginning of the next end step",
+    'return that creature to your hand at the beginning of the next end step',
   ],
   rejects: [
     "return that creature to its owner's hand at the beginning of your next end step",
@@ -99,7 +100,8 @@ export const EFFECT_RETURN_THAT_CREATURE_AT_END_STEP = defineRule<Clauses>({
     const r = spanned(
       pattern(
         new RegExp(
-          `return that creature to its owner['’]s hand at the beginning of the next end step${BOUNDARY}`,
+          // "your hand" (Ilharg, the Raze-Boar): a card that came from your hand is yours (CR 400.3).
+          `return that creature to (?:its owner['’]s|your) hand at the beginning of the next end step${BOUNDARY}`,
           'iu',
         ),
       ),

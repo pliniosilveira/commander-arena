@@ -529,3 +529,42 @@ describe('Karn, Legacy Reforged', () => {
     g.expect.invariants();
   });
 });
+
+// Ilharg, the Raze-Boar: "Trample. Whenever Ilharg attacks, you may put a creature card from your hand onto the battlefield tapped and attacking. Return that creature to your hand
+// at the beginning of the next end step. When Ilharg dies or is put into exile from the battlefield, you may put it into its owner's library third from the top." CR 508.4, 603.7.
+describe('Ilharg, the Raze-Boar', () => {
+  const ILHARG = real('Ilharg, the Raze-Boar');
+  const beast = made({
+    name: 'SYNTHETIC Beast',
+    manaCost: '{6}',
+    typeLine: 'Creature — Beast',
+    oracleText: '',
+    power: '6',
+    toughness: '6',
+  });
+
+  test('the creature attacks a player of your choice and returns at the end step', () => {
+    const g = table([ILHARG, beast], (s) => s.seat(0).battlefield(ILHARG.name).hand(beast.name));
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(ILHARG.name, { player: 1 });
+    settle(g);
+    for (let i = 0; i < 4 && g.state.pending?.kind !== 'priority'; i += 1) {
+      const d = g.state.pending;
+      if (d === null) break;
+      if (d.kind === 'chooseCards') g.act(d.seat).chooseCards(beast.name);
+      else if (d.kind === 'chooseOption') g.act(d.seat).chooseOption('player:2');
+      else break;
+      settle(g);
+    }
+    const attacking = getView(g.state, 0).battlefield.find((o) => o.name === beast.name);
+    expect(attacking?.tapped).toBe(true);
+    g.advanceTo('combatDamage', { attack: false });
+    settle(g);
+    expect(g.state.seats.map((s) => s.life)).toEqual([40, 34, 34]);
+    g.advanceTo('end');
+    settle(g);
+    expect(getView(g.state, 0).battlefield.map((o) => o.name)).not.toContain(beast.name);
+    expect(hand(g, 0)).toBeGreaterThan(0);
+    g.expect.invariants();
+  });
+});
