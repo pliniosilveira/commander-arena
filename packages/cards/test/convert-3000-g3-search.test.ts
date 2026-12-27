@@ -90,3 +90,38 @@ describe('Beseech the Queen', () => {
     g.expect.invariants();
   });
 });
+
+describe('Heaped Harvest', () => {
+  const HARVEST = real('Heaped Harvest');
+
+  test('searches as it enters and again as it is sacrificed for life (CR 603.6a, 701.21a)', () => {
+    const g = table(
+      [HARVEST],
+      (s) =>
+        s
+          .seat(0)
+          .battlefield('Forest', 'Forest', 'Forest', 'Forest', 'Forest')
+          .hand(HARVEST.name)
+          .library('Mountain', 'Island'),
+      4,
+    );
+    const find = ['Mountain', 'Island'];
+    const run = () => {
+      for (let i = 0; i < 100; i += 1) {
+        const d = g.state.pending;
+        if (d?.kind === 'confirmOptional') g.act(d.seat).accept();
+        else if (d?.kind === 'chooseCards') g.act(d.seat).chooseCards(find.shift() as string);
+        else if (d?.kind === 'priority' && g.state.stack.length > 0) g.act(d.seat).pass();
+        else return;
+      }
+    };
+    g.act(0).cast(HARVEST.name, { pay: true });
+    run();
+    g.expect.zone('Mountain', 'battlefield');
+    g.act(0).activate(HARVEST.name).pay();
+    run();
+    g.expect.life(0, 43);
+    g.expect.zone('Island', 'battlefield');
+    g.expect.invariants();
+  });
+});
