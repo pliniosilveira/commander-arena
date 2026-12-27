@@ -598,6 +598,7 @@ import { SUSPEND_GRANT_EFFECT_RULES } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
 import { TEN_MASTERS_EFFECT_RULES } from './ten-masters';
 import { TEN_MOM_EFFECT_RULES } from './ten-mom';
+import { EFFECT_THAT_LAND_GAINS_BASIC_TYPE } from './that-land-gains-type';
 import { THAT_MUCH_MANA_EFFECT_RULES } from './that-much-mana';
 import { THAT_SPELL_EFFECT_RULES } from './that-spell';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
@@ -2886,6 +2887,7 @@ export const EFFECT_RULES = [
   EFFECT_FLICKER_END_STEP_CREATURE_COUNTER,
   EFFECT_RETURN_THAT_MANY_SACRIFICED,
   EFFECT_COUNTERED_SOURCE_LOSES_ABILITIES,
+  EFFECT_THAT_LAND_GAINS_BASIC_TYPE,
   ...THEN_MAY_RETURN_EFFECT_RULES,
   ...PARTY_TIME_LIBRARY_EFFECT_RULES,
   ...DURNAN_EFFECT_RULES,
