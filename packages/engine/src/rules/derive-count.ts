@@ -33,7 +33,6 @@ import { effectsOn } from './effects-on';
 import { type FilterSubject, matchesFilterWith } from './filter-match';
 import { hasLostAbilities } from './lost-abilities';
 import { cardsOf } from './melded';
-import { attachmentsOf } from './modified';
 import { partySizeOf } from './party';
 import { textValuesOf } from './text-change';
 
@@ -673,9 +672,13 @@ export function staticAmountOf(
     return countersOfKind(recipient.counters, amount.counter) * (amount.negative === true ? -1 : 1);
   // CR 301.5, 613.4c (Bruenor Battlehammer): the Equipment (or Auras) attached to the permanent each effect affects.
   if (amount.kind === 'attachedToAffected') {
-    const attached = attachmentsOf(state, recipient.id).filter((o) =>
-      typeViewOf(state, o).subtypes.includes(amount.subtype),
-    );
+    // Read from the battlefield here: `attachmentsOf` sits in a module that imports `derive`, which imports this one.
+    const attached = state.battlefield.filter((id) => {
+      const o = state.objects[id];
+      return (
+        o?.attachedTo === recipient.id && typeViewOf(state, o).subtypes.includes(amount.subtype)
+      );
+    });
     return attached.length * (amount.factor ?? 1);
   }
   // CR 119.1, 102.2, 903.7 (Anya, Merciless Angel): the opponents of the controller below half the starting life total, as the characteristics are worked out.
