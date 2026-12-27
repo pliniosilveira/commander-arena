@@ -50,7 +50,12 @@ import type { Action, GameView, ObjectId, PriorityDecision } from '@commander-ar
 import { flashesForCommander, isAura } from './casual-attachments';
 import { turnUpCandidates } from './casual-face-down';
 import { isHelpfulSpell } from './casual-helpful';
-import { isPreventionSpell, preventionKey } from './casual-prevention';
+import {
+  isCantLoseSpell,
+  isPreventionSpell,
+  preventionKey,
+  worthCastingPrevention,
+} from './casual-prevention';
 import {
   choosePriorityAction,
   isGraveyardBlitz,
@@ -267,6 +272,9 @@ function windowPlay(
     return null;
   }
   if (view.stack.length > 0) return null;
+  // Lethal damage coming and a spell that keeps the agent in the game (Angel's Grace): cast it.
+  const reprieve = plays.find((p) => isCantLoseSpell(p.obj) && worthCastingPrevention(view, p.obj));
+  if (reprieve !== undefined) return { action: castAction(reprieve), reason: 'protect-threatened' };
   // After blockers: a trick (or removal) that changes the combat for the better.
   if (view.step === 'declareBlockers' && view.combat !== null) {
     const candidates = plays

@@ -514,7 +514,78 @@ export const EFFECT_CREATURES_CANT_ATTACK_THIS_TURN = defineRule<Clauses>({
   ),
 });
 
+const CANT_LOSE_NOR_WIN = 'effect.you-cant-lose-and-opponents-cant-win-this-turn';
+
+/**
+ * `effect.you-cant-lose-and-opponents-cant-win-this-turn`: "you can't lose the game this turn and your opponents can't win the game this turn" (Angel's Grace; CR 101.2, 104.2b,
+ * 104.3): the engine's `playerCantLose` of the controller and of each opponent. Not read: one half alone, another duration, "players".
+ */
+export const EFFECT_CANT_LOSE_AND_OPPONENTS_CANT_WIN = defineRule<Clauses>({
+  id: CANT_LOSE_NOR_WIN,
+  family: 'effect',
+  leading: ['you'],
+  cites: ['CR 101.2 (Golden Rules)', 'CR 104.2b', 'CR 104.3', 'CR 611.2a (Continuous Effects)'],
+  examples: [
+    "you can't lose the game this turn and your opponents can't win the game this turn",
+    'You can’t lose the game this turn and your opponents can’t win the game this turn',
+  ],
+  rejects: [
+    "you can't lose the game this turn",
+    "you can't lose the game and your opponents can't win the game",
+    "you can't lose the game this turn and your opponents can't lose the game this turn",
+    "players can't lose the game this turn and your opponents can't win the game this turn",
+  ],
+  parse: single(
+    CANT_LOSE_NOR_WIN,
+    spanned(
+      pattern(
+        new RegExp(
+          `you can['’]t lose the game this turn and your opponents can['’]t win the game this turn${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    () => ({ verb: 'youCantLoseOpponentsCantWin', args: {} }),
+  ),
+});
+
+const DAMAGE_FLOOR = 'effect.damage-life-floor-until-end-of-turn';
+
+/**
+ * `effect.damage-life-floor-until-end-of-turn`: "until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead" (Angel's Grace; CR 614.1a,
+ * 120.3a): the engine's `playerDamageLifeFloor` of the controller. Not read: another floor, another player, life lost other than to damage.
+ */
+export const EFFECT_DAMAGE_LIFE_FLOOR = defineRule<Clauses>({
+  id: DAMAGE_FLOOR,
+  family: 'effect',
+  leading: ['until'],
+  cites: ['CR 614.1a (Replacement Effects)', 'CR 120.3a (Damage)'],
+  examples: [
+    'until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead',
+  ],
+  rejects: [
+    'damage that would reduce your life total to less than 1 reduces it to 1 instead',
+    'until end of turn, damage that would reduce your life total to less than 2 reduces it to 2 instead',
+    "until end of turn, damage that would reduce a player's life total to less than 1 reduces it to 1 instead",
+    'until end of turn, damage that would reduce your life total to less than 1 is prevented instead',
+  ],
+  parse: single(
+    DAMAGE_FLOOR,
+    spanned(
+      pattern(
+        new RegExp(
+          `until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    () => ({ verb: 'damageLifeFloorThisTurn', args: {} }),
+  ),
+});
+
 export const GRAVEYARD_CAST_EFFECT_RULES = [
+  EFFECT_CANT_LOSE_AND_OPPONENTS_CANT_WIN,
+  EFFECT_DAMAGE_LIFE_FLOOR,
   EFFECT_TARGET_PLAYER_CANT_CAST_SPELLS_THIS_TURN,
   EFFECT_CREATURES_CANT_ATTACK_THIS_TURN,
   EFFECT_OPPONENTS_CANT_CAST_SPELLS_THIS_TURN,

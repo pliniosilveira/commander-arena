@@ -8883,6 +8883,16 @@ export type Effect =
       readonly duration: 'untilEndOfTurn';
     }
   | {
+      /**
+       * "Until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead." (Angel's Grace; CR 614.1a, 120.3a, 611.2a): until end of turn, damage
+       * dealt to a player named takes their life total down to 1 at the lowest. The damage is still dealt (lifelink, poison, commander damage), and a player below 1 already goes on
+       * losing life. Life lost other than to damage is not affected.
+       */
+      readonly kind: 'playerDamageLifeFloor';
+      readonly player: PlayerSelector;
+      readonly duration: 'untilEndOfTurn';
+    }
+  | {
       readonly kind: 'playerCantGainLife';
       readonly player: PlayerSelector;
       readonly duration: 'untilEndOfTurn';

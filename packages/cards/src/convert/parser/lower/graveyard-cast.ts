@@ -211,6 +211,45 @@ export const CREATURES_CANT_ATTACK_THIS_TURN: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "You can't lose the game this turn and your opponents can't win the game this turn" (Angel's Grace, CR 101.2, 104.2b, 104.3). */
+export const YOU_CANT_LOSE_OPPONENTS_CANT_WIN: Lowering<IrClause, Effects> = {
+  head: 'youCantLoseOpponentsCantWin',
+  id: 'lower.you-cant-lose-opponents-cant-win',
+  needs: ['effect:playerCantLose'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'playerCantLose',
+        player: { kind: 'you' },
+        what: ['game'],
+        duration: 'untilEndOfTurn',
+      },
+      {
+        kind: 'playerCantLose',
+        player: { kind: 'eachOpponent' },
+        what: ['win'],
+        duration: 'untilEndOfTurn',
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
+/** "Until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead" (Angel's Grace, CR 614.1a, 120.3a). */
+export const DAMAGE_LIFE_FLOOR_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'damageLifeFloorThisTurn',
+  id: 'lower.damage-life-floor-this-turn',
+  needs: ['effect:playerDamageLifeFloor'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      { kind: 'playerDamageLifeFloor', player: { kind: 'you' }, duration: 'untilEndOfTurn' },
+    ],
+    rule: clause.rule,
+  }),
+};
+
 /** "You can't cast spells until your next turn" (issue 128, CR 101.2, 611.2a, 500.1): the engine's `playerCantCastSpells` for the controller until their next turn. */
 export const CANT_CAST_UNTIL_YOUR_NEXT_TURN: Lowering<IrClause, Effects> = {
   head: 'cantCastUntilYourNextTurn',
@@ -326,6 +365,8 @@ export const GRAVEYARD_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = 
   CANT_CAST_ADDITIONAL_SPELLS,
   OPPONENTS_CANT_CAST_SPELLS_THIS_TURN,
   TARGET_PLAYER_CANT_CAST_SPELLS_THIS_TURN,
+  YOU_CANT_LOSE_OPPONENTS_CANT_WIN,
+  DAMAGE_LIFE_FLOOR_THIS_TURN,
   CREATURES_CANT_ATTACK_THIS_TURN,
   CANT_CAST_UNTIL_YOUR_NEXT_TURN,
   PLAYERS_CANT_CAST_TYPES_UNTIL_END_OF_YOUR_NEXT_TURN,

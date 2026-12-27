@@ -804,6 +804,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerCantGainLife',
     // Everybody Lives!: "Players can't lose life this turn and players can't lose the game or win the game this turn."
     'playerCantLose',
+    // Angel's Grace: damage takes a life total down to 1 at the lowest (CR 614.1a, 120.3a).
+    'playerDamageLifeFloor',
     // D-179: "Until your next turn, creatures your opponents control attack each combat if able and attack a player other than you if able".
     'requireAttack',
     // CR 508.1d, 701.26a: "choose an opponent at random that this creature didn't attack during your last combat ... attacks that player this combat if able".
@@ -6681,6 +6683,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   chooseObjects: true,
   grantPlayerHexproof: true,
   playerCantLose: true,
+  playerDamageLifeFloor: true,
   grantCastAsThoughFlash: true,
   grantInstantSpeedLoyalty: true,
   grantPlayFromLibraryTop: true,

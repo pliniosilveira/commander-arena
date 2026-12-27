@@ -307,3 +307,42 @@ describe('Final Fortune and a skipped extra turn', () => {
     g.expect.invariants();
   });
 });
+
+// CR 101.2, 104.3, 120.3a, 614.1a, 702.61a (Split Second): Angel's Grace.
+describe("Angel's Grace", () => {
+  const GRACE = real("Angel's Grace");
+
+  function graced(life: number): ScenarioGame {
+    const b = withLibraries().define(GRACE);
+    b.seat(0).life(life).hand(GRACE.name).battlefield('Plains');
+    b.seat(1)
+      .hand('Lightning Bolt', 'Lightning Bolt')
+      .battlefield('Mountain', { count: 2 })
+      .battlefield('Yargle, Glutton of Urborg');
+    const g = b.at('precombatMain', { active: 1, turn: 4 }).build();
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).cast(GRACE.name, { pay: true });
+    return g;
+  }
+
+  test('split second: nobody answers it with a spell', () => {
+    const g = graced(2);
+    g.act(0).pass();
+    g.expect.illegal(1, { cast: 'Lightning Bolt[0]' });
+  });
+
+  test('damage takes the life total to 1 and no lower, and the game goes on', () => {
+    const g = graced(2);
+    g.passAll();
+    g.act(1).cast('Lightning Bolt[0]', { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.expect.life(0, 1);
+    g.advanceTo('declareAttackers');
+    g.act(1).declareAttackers([{ attacker: 'Yargle, Glutton of Urborg', target: { player: 0 } }]);
+    g.advanceTo('endOfCombat');
+    g.expect.life(0, 1);
+    if (g.state.seats[0]?.hasLost) throw new Error('the player is in the game');
+    g.expect.invariants();
+  });
+});

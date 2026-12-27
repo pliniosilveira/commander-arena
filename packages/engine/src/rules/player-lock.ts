@@ -225,6 +225,36 @@ export function runPlayerLock(
   return done({ ...next, continuousEffects: [...next.continuousEffects, ...made] });
 }
 
+/** "Damage that would reduce your life total to less than 1 reduces it to 1 instead" (Angel's Grace, CR 614.1a, 514.2): until the end of the turn, for the players named. */
+export function runPlayerDamageLifeFloor(
+  state: GameState,
+  node: Extract<Effect, { kind: 'playerDamageLifeFloor' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const players = resolvePlayers(state, node.player, ctx, targets);
+  if (players.length === 0) return done(state);
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const made: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: [],
+    players: [...players],
+    until: 'endOfTurn',
+    change: { kind: 'playerDamageLifeFloor' },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
+}
+
+/** The life that damage takes from `seat`, when `life` is its total and the damage would take `lost`: an effect may stop it at 1 (CR 614.1a). */
+export function lifeLostToDamage(state: GameState, seat: SeatId, life: number, lost: number): number {
+  const floored = state.continuousEffects.some(
+    (e) => e.change.kind === 'playerDamageLifeFloor' && (e.players ?? []).includes(seat),
+  );
+  // Only damage that would reduce the total: a player already below 1 goes on losing life.
+  return floored && life >= 1 && life - lost < 1 ? life - 1 : lost;
+}
+
 /** "Players can't lose life this turn" and its siblings (Everybody Lives!): the players named are restricted until the end of the turn (CR 611.2a, 514.2). */
 export function runPlayerCantLose(
   state: GameState,

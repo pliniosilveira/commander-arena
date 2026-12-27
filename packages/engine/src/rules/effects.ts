@@ -274,6 +274,7 @@ import {
   runPlayerCantCast,
   runPlayerCantGainLife,
   runPlayerCantLose,
+  runPlayerDamageLifeFloor,
   runPlayerLock,
   runPlayerProtectionFromChosen,
   runPlayerProtectionFromChosenColor,
@@ -8975,6 +8976,10 @@ function runEffect(
     case 'playerCantLose':
       // CR 101.2, 611.2a (Everybody Lives!): the players can't lose life, lose or win this turn (`rules/player-lock.ts`).
       return runPlayerCantLose(state, effect, ctx, targets);
+
+    case 'playerDamageLifeFloor':
+      // CR 614.1a, 120.3a, 611.2a (Angel's Grace): damage takes these players' life totals to 1 at the lowest this turn (`rules/damage.ts`).
+      return runPlayerDamageLifeFloor(state, effect, ctx, targets);
 
     case 'playerCantGainLife':
       // CR 119.7, 611.2a: the players can't gain life until end of turn (`rules/player-lock.ts`).
