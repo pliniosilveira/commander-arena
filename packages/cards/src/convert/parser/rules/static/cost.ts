@@ -621,6 +621,11 @@ export function spellSubject(
   };
   const subtype: Parser<IrFilter> = (ctx, pos) => {
     const r = sequence(
+      // Eye of Ugin (CR 105.2c): "Colorless Eldrazi spells".
+      optional(
+        map(pattern(/colorless /iu), () => true as const),
+        false as const,
+      ),
       satisfy(
         map(pattern(new RegExp(`${SUBTYPE_WORD}${BOUNDARY}`, 'u')), (m) => m[0]),
         isSpellSubtype,
@@ -629,9 +634,14 @@ export function spellSubject(
       word,
     )(ctx, pos);
     if (!r.ok) return r;
+    const [colorless, subtypeWord] = r.value;
     return {
       ok: true,
-      value: { subtypes: [r.value[0]], raw: ctx.text.slice(pos, r.pos) },
+      value: {
+        subtypes: [subtypeWord],
+        ...(colorless ? { colorless: true as const } : {}),
+        raw: ctx.text.slice(pos, r.pos),
+      },
       pos: r.pos,
     };
   };
@@ -805,6 +815,8 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Creature spells you cast cost {1} less to cast.',
     'Noncreature spells you cast cost {1} less to cast.',
     'Dragon spells you cast cost {2} less to cast.',
+    // Eye of Ugin (CR 105.2c).
+    'Colorless Eldrazi spells you cast cost {2} less to cast.',
     'Red spells you cast cost {1} less to cast.',
     'Black creature spells you cast cost {1} less to cast.',
     'Blue spells and red spells you cast cost {1} less to cast.',
