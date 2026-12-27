@@ -6,6 +6,7 @@
  */
 import type { Effect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
+import { shuffle } from '../rng';
 import { getSeat } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
 import { derive } from './derive';
@@ -77,6 +78,25 @@ export function startHandCards(
   const reveal = effect.reveal === true;
   // CR 608.2d (Nightshade Assassin): "reveal X black cards": any number of the cards, as the effect runs, none included, so the most it can name is every card that matches.
   const anyNumber = effect.anyNumber === true;
+  if (effect.atRandom === true) {
+    const [shuffled, rng] = shuffle(cards, state.rng);
+    const [picked] = shuffled;
+    if (picked === undefined) return done(state);
+    return done(
+      { ...state, rng },
+      [],
+      [
+        {
+          kind: 'handCards',
+          seat: ctx.controller,
+          count: 0,
+          cards: [picked],
+          chosen: null,
+          lookOnly: true,
+        },
+      ],
+    );
+  }
   const count = anyNumber
     ? cards.length
     : effect.count === undefined
@@ -114,6 +134,29 @@ export function runHandCards(
 ): StepOutcome {
   // A card that left the hand since is a new object (CR 400.7): it is no longer one of the cards.
   const cards = ins.cards.filter((id) => state.objects[id]?.zone === 'hand');
+  if (ins.chosen === null && ins.lookOnly === true) {
+    if (cards.length === 0) return done(state);
+    const info = sourceInfo(state, res.source);
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: {
+        kind: 'chooseCards',
+        seat: ins.seat,
+        source: res.object,
+        purpose: 'move',
+        zone: 'hand',
+        legal: [],
+        looked: cards,
+        lookOnly: true,
+        min: 0,
+        max: 0,
+        reveal: false,
+        prompt: `You look at a card at random in a hand for ${info?.name ?? 'this effect'}.`,
+      },
+    };
+  }
   if (ins.chosen === null) {
     const count = Math.min(ins.count, cards.length);
     if (ins.upTo !== true && count >= cards.length) {

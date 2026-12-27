@@ -169,19 +169,21 @@ export function CardPickerPanel({
             : discardTitle(decision, objectIndex(view))}
       </h3>
       <p className="dec-sub dec-left">
-        {handLook && decision.legal.length === 0
-          ? 'No card in their hand can be put onto the battlefield'
-          : separate
-            ? 'Click the cards of pile 1; the other cards are pile 2. Either pile may be empty. The cards are revealed to everyone and stay in the library'
-            : cast
-              ? `Choose a card to ${castVerb(decision)} without paying its mana cost, or none`
-              : decision.purpose === 'splice'
-                ? 'Choose the cards to reveal and splice, or none. You pay their splice costs, and the cards stay in your hand'
-                : behold !== null
-                  ? beholdHelp(decision, objectIndex(view)).replace(/\.$/, '')
-                  : decision.orSingle === undefined
-                    ? `Choose ${cardsRange(decision.min, decision.max)}`
-                    : `Choose ${cardsRange(decision.max, decision.max)}, or one card marked “${ALONE}”`}
+        {decision.lookOnly === true
+          ? 'A card picked at random from their hand'
+          : handLook && decision.legal.length === 0
+            ? 'No card in their hand can be put onto the battlefield'
+            : separate
+              ? 'Click the cards of pile 1; the other cards are pile 2. Either pile may be empty. The cards are revealed to everyone and stay in the library'
+              : cast
+                ? `Choose a card to ${castVerb(decision)} without paying its mana cost, or none`
+                : decision.purpose === 'splice'
+                  ? 'Choose the cards to reveal and splice, or none. You pay their splice costs, and the cards stay in your hand'
+                  : behold !== null
+                    ? beholdHelp(decision, objectIndex(view)).replace(/\.$/, '')
+                    : decision.orSingle === undefined
+                      ? `Choose ${cardsRange(decision.min, decision.max)}`
+                      : `Choose ${cardsRange(decision.max, decision.max)}, or one card marked “${ALONE}”`}
         {exile ? ' from your graveyard' : ''}
         {lookTake
           ? lifePerCard === undefined
@@ -224,11 +226,13 @@ export function CardPickerPanel({
       {(lookTake || handLook) && others.length > 0 ? (
         <>
           <p className="dec-sub dec-left">
-            {handLook
-              ? 'Also in their hand (cannot be chosen):'
-              : revealedToAll
-                ? 'Also revealed (cannot be taken):'
-                : 'Also looked at (cannot be taken):'}
+            {decision.lookOnly === true
+              ? 'The card:'
+              : handLook
+                ? 'Also in their hand (cannot be chosen):'
+                : revealedToAll
+                  ? 'Also revealed (cannot be taken):'
+                  : 'Also looked at (cannot be taken):'}
           </p>
           <ul
             className="dec-pick-list"

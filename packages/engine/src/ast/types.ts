@@ -6893,6 +6893,11 @@ export type Effect =
   | {
       readonly kind: 'handCards';
       readonly player: PlayerSelector;
+      /**
+       * "Look at a card at random in target player's hand." (Urza's Bauble, CR 402.3): the controller looks at one card of the hand picked by the game's generator, and no other player learns it.
+       * Alone: no `count`, `filter`, `upTo`, `anyNumber` or `reveal`. An empty hand is looked at without a question.
+       */
+      readonly atRandom?: true;
       readonly count?: Amount;
       readonly filter?: ObjectFilter;
       readonly upTo?: true;

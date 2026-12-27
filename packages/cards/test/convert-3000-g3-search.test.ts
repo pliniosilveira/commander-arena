@@ -311,3 +311,47 @@ describe('Powerbalance', () => {
     g.expect.invariants();
   });
 });
+
+describe("Urza's Bauble", () => {
+  const BAUBLE = real("Urza's Bauble");
+  const secret = creature('Secret', '', 2, 2, '{2}');
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(BAUBLE)
+      .define(secret)
+      .seat(0)
+      .battlefield(BAUBLE.name)
+      .library('Plains', 'Plains', 'Plains')
+      .seat(1)
+      .library('Plains', 'Plains', 'Plains')
+      .seat(2)
+      .hand(secret.name)
+      .library('Plains', 'Plains', 'Plains')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('the controller looks at a card at random of the hand targeted, then draws at the next upkeep (CR 402.3, 603.7)', () => {
+    const g = board();
+    g.act(0).activate(BAUBLE.name, { targets: [{ player: 2 }] });
+    for (let i = 0; i < 10 && g.state.pending?.kind === 'priority'; i += 1) {
+      g.act(g.state.pending.seat).pass();
+    }
+    const d = g.state.pending;
+    expect(d).toMatchObject({ kind: 'chooseCards', seat: 0, min: 0, max: 0, lookOnly: true });
+    if (d?.kind !== 'chooseCards') return;
+    expect(zoneNames(g, d.looked ?? [])).toEqual([secret.name]);
+    g.act(0).chooseCards();
+    g.expect.zone(secret.name, 'hand', { seat: 2 });
+    g.expect.handSize(0, 0);
+    for (let i = 0; i < 30 && g.state.turn.number === 3; i += 1) {
+      const p = g.state.pending;
+      if (p?.kind !== 'priority') break;
+      g.act(p.seat).pass();
+    }
+    for (let i = 0; i < 6 && g.state.pending?.kind === 'priority'; i += 1) {
+      g.act(g.state.pending.seat).pass();
+    }
+    g.expect.handSize(0, 1);
+    g.expect.invariants();
+  });
+});

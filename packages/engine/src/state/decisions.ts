@@ -1004,6 +1004,10 @@ export interface ChooseCardsDecision extends DecisionBase {
    */
   readonly looked?: readonly ObjectId[];
   /**
+   * For `'move'` (Urza's Bauble, CR 402.3, "look at a card at random in target player's hand"): the question only shows `looked` to `seat`; `legal` is empty and the answer chooses nothing.
+   */
+  readonly lookOnly?: true;
+  /**
    * For `'opponentChoice'` in the library (Manifold Insights, CR 101.4, 608.2d, "each opponent chooses a different nonland card from among them"): the player whose hand the card chosen goes
    * into, who is not `seat`. Absent when the card chosen is only set aside.
    */

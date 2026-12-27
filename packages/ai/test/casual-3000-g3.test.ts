@@ -80,3 +80,46 @@ describe('the offer of the card looked at to the graveyard', () => {
     });
   }
 });
+
+const GLANCE: CardDefinition = {
+  ...PEEK,
+  name: 'SYNTHETIC AI Glance',
+  faces: [
+    {
+      ...(PEEK.faces[0] as CardDefinition['faces'][number]),
+      name: 'SYNTHETIC AI Glance',
+      oracleText: "Look at a card at random in target player's hand.",
+      spell: {
+        targets: [{ id: 't1', what: { kind: 'player', filter: 'any' } }],
+        effect: { kind: 'handCards', player: { kind: 'target', id: 't1' }, atRandom: true },
+      },
+    },
+  ],
+};
+
+describe('a card looked at at random in a hand', () => {
+  for (const [name, make] of [
+    ['CasualAgent', () => new CasualAgent({ seed: 1 })],
+    ['HeuristicAgent', () => new HeuristicAgent({ seed: 1 })],
+    ['RandomLegalAgent', () => new RandomLegalAgent({ seed: 7 })],
+  ] as const) {
+    test(`${name} answers the question with no choice`, async () => {
+      const g = scenario()
+        .define(GLANCE)
+        .seat(0)
+        .hand(GLANCE.name)
+        .battlefield('Swamp')
+        .library('Swamp', 'Swamp')
+        .seat(1)
+        .hand('Island', 'Mountain')
+        .library('Island')
+        .build();
+      g.act(0).cast(GLANCE.name, { targets: [{ player: 1 }], pay: true });
+      g.passAll();
+      expect(g.state.pending?.kind).toBe('chooseCards');
+      await answer(g, make());
+      expect(g.state.pending?.kind).toBe('priority');
+      g.expect.invariants();
+    });
+  }
+});

@@ -302,10 +302,12 @@ const MOVE_CONFIRM: Readonly<Record<MoveTo, string>> = {
 /** The label of the Confirm button: a search that finds nothing says so. */
 export function confirmLabel(
   decision: Pick<ChooseCardsDecision, 'purpose'> &
-    Partial<Pick<ChooseCardsDecision, 'prompt' | 'min' | 'to' | 'minCardTypes'>>,
+    Partial<Pick<ChooseCardsDecision, 'prompt' | 'min' | 'to' | 'minCardTypes' | 'lookOnly'>>,
   chosen: readonly ObjectId[],
   to: TakeTo = 'hand',
 ): string {
+  // Urza's Bauble: the card is only looked at.
+  if (decision.lookOnly === true) return 'Done';
   // D-145: "You may cast a spell ... without paying its mana cost": cast it, or decline.
   if (decision.purpose === 'cast') {
     const verb = castVerb({ prompt: decision.prompt ?? '' });
@@ -889,6 +891,9 @@ function castPrompt(decision: ChooseCardsDecision, index: Index): string {
 export function discardTitle(decision: ChooseCardsDecision, index: Index): string {
   if (decision.purpose === 'move' && decision.minCardTypes !== undefined) {
     return `Exile cards for ${nameOf(index, decision.source)}`;
+  }
+  if (decision.lookOnly === true) {
+    return `Look at a card at random (${stackName(index, decision.source)})`;
   }
   if (decision.purpose === 'move') {
     return `${MOVE_TITLE[moveDestination(decision)]} for ${nameOf(index, decision.source)}`;

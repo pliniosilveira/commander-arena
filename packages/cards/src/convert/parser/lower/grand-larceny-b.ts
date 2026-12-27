@@ -148,6 +148,24 @@ const HAND_CARDS: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Look at a card at random in target player's hand" (Urza's Bauble, CR 402.3): the engine's `handCards` with `atRandom`. */
+const LOOK_AT_RANDOM_CARD: Lowering<IrClause, Effects> = {
+  head: 'lookAtRandomCard',
+  id: 'lower.look-at-random-card',
+  needs: ['effect:handCards'],
+  lower(clause, ctx) {
+    const player = arg(clause, 'player');
+    if (player?.kind !== 'noun') return failure(clause);
+    const who = playerSelectorOf(player, ctx);
+    if (!who.ok) return who;
+    return {
+      ok: true,
+      value: [{ kind: 'handCards', player: who.value, atRandom: true }],
+      rule: clause.rule,
+    };
+  },
+};
+
 /**
  * "Reveal up to five nonland cards from your hand" (Vault 21: House Gambit; CR 701.20a, 608.2d): the engine's `handCards` of the controller with `upTo`, `reveal` and, for "nonland",
  * the filter of the cards that are not lands. The cards stay in the hand and are what "those cards" and "revealed this way" name.
@@ -227,6 +245,7 @@ export const GRAND_LARCENY_B_LOWERINGS: readonly Lowering<IrClause, Effects>[] =
   PUT_OWNED_LANDS_FROM_EXILE,
   TAKE_OWNED_ARTIFACT_FROM_EXILE,
   PUT_LAND_FROM_THEIR_GRAVEYARD,
+  LOOK_AT_RANDOM_CARD,
   HAND_CARDS,
   REVEAL_UP_TO_FROM_HAND,
   REVEAL_ANY_FROM_HAND,

@@ -13426,6 +13426,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Urza's Bauble: a card looked at at random is picked by the game and only looked at.
+      if (
+        e.atRandom !== undefined &&
+        (e.atRandom !== true ||
+          e.count !== undefined ||
+          e.filter !== undefined ||
+          e.upTo !== undefined ||
+          e.anyNumber !== undefined ||
+          e.reveal !== undefined)
+      ) {
+        issue(out, `${path}.atRandom`, 'atRandom is true and is the only option of its handCards');
+      }
       // Vault 21: House Gambit: "up to" needs a number of cards to name.
       if (e.upTo === true && e.count === undefined) {
         issue(out, `${path}.upTo`, 'upTo needs a count');

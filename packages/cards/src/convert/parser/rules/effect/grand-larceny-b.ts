@@ -459,6 +459,51 @@ export const EFFECT_LOOK_AT_THAT_PLAYERS_HAND = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.look-at-random-card`: "look at a card at random in target player's hand" (Urza's Bauble; CR 402.3, 115.1): the controller looks at one card of that hand picked at random. The engine's
+ * `handCards` with `atRandom`. Not read: your own hand, more than one card, a reveal, "from" their hand.
+ */
+export const EFFECT_LOOK_AT_RANDOM_CARD = defineRule<Clauses>({
+  id: 'effect.look-at-random-card',
+  family: 'effect',
+  leading: ['look'],
+  cites: ['CR 402.3 (Hand)', 'CR 115.1 (Targets)'],
+  examples: [
+    "look at a card at random in target player's hand",
+    'look at a card at random in target opponent’s hand',
+  ],
+  rejects: [
+    "look at a card in target player's hand",
+    'look at a card at random in your hand',
+    "look at two cards at random in target player's hand",
+    "look at a card at random in each player's hand",
+    "look at a card at random in target player's hand, then draw a card",
+  ],
+  parse: (ctx, pos) => {
+    const head = literal('look at a card at random in ')(ctx, pos);
+    if (!head.ok) return head;
+    const who = TARGET_HAND_OWNER(ctx, head.pos);
+    if (!who.ok) return who;
+    const end = pattern(new RegExp(`['’]s hand${BOUNDARY}(?!,| and\\b| then\\b)`, 'iu'))(
+      ctx,
+      who.pos,
+    );
+    if (!end.ok) return end;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.look-at-random-card',
+          'lookAtRandomCard',
+          { player: who.value },
+          { start: pos, end: end.pos },
+        ),
+      ],
+      pos: end.pos,
+    };
+  },
+});
+
 const LOOK_THOSE_ID = 'effect.look-at-those-cards';
 
 /**
@@ -560,5 +605,6 @@ export const GRAND_LARCENY_B_EFFECT_RULES = [
   EFFECT_PUT_LAND_FROM_THEIR_GRAVEYARD,
   EFFECT_PLAYER_CHOOSES_CARDS_FROM_HAND,
   EFFECT_LOOK_AT_THAT_PLAYERS_HAND,
+  EFFECT_LOOK_AT_RANDOM_CARD,
   EFFECT_LOOK_AT_THOSE_CARDS,
 ].map(quietly);

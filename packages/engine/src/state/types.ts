@@ -2853,6 +2853,8 @@ export type Instruction =
       readonly upTo?: true;
       /** The cards chosen are revealed (CR 701.20a): a `cardsRevealed` event, and the decision shows them (`reveal`). */
       readonly reveal?: true;
+      /** Urza's Bauble: `cards` holds the one card picked at random, which `seat` only looks at (a question with nothing to choose). */
+      readonly lookOnly?: true;
     }
   /**
    * "An opponent chooses a nonland card exiled this way" (`opponentChoosesCard`, D-660, CR 608.2d): `seat` is the opponent who chooses, `cards` the cards of `moved` the filter
