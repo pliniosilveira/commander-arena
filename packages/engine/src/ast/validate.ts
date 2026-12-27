@@ -2429,6 +2429,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           (t.filter?.types?.length ?? 0) > 0 ||
           (t.filter?.notTypes?.length ?? 0) > 0 ||
           t.filter?.outlaw === true ||
+          t.filter?.colorCount !== undefined ||
           (t.filter?.anyOf?.some((m) => (m.types?.length ?? 0) > 0) ?? false) ||
           (t.filter?.anyOf?.some((m) => (m.subtypes?.length ?? 0) > 0) ?? false);
         if (t.firstOfKind !== undefined && t.firstOfKind !== true)
@@ -2440,7 +2441,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           issue(
             out,
             `${path}.filter`,
-            'firstOfKind names at least one card type, or one it must not have',
+            'firstOfKind names at least one card type, one it must not have, or a number of colors',
           );
       }
       if (t.duringTurn !== undefined && t.duringTurn !== 'opponent' && t.duringTurn !== 'you') {

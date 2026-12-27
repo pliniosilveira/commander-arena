@@ -3043,6 +3043,19 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
         const blockedExcept = gate(noun, ['selector:eachPlayerExcept']);
         return blockedExcept ?? ok({ kind: 'eachPlayerExcept', except: ctx.lastPlayer });
       }
+      // Zenith Chronicler (CR 102.1, 603.2): "a player casts ..., each other player draws a card": in a trigger about another player's event, "other" is besides that player.
+      if (
+        noun.det === 'eachOpponent' &&
+        /^each other player$/iu.test(noun.filter.raw.trim()) &&
+        ctx.lastPlayer === null &&
+        // The player of the event: a trigger's "that player", or the caster of the spell (`controllerOf` the trigger's subject).
+        (ctx.thatPlayer?.selector.kind === 'triggerPlayer' ||
+          (ctx.thatPlayer?.selector.kind === 'controllerOf' &&
+            ctx.thatPlayer.selector.of.kind === 'triggerSubject'))
+      ) {
+        const blockedExcept = gate(noun, ['selector:eachPlayerExcept', ...ctx.thatPlayer.needs]);
+        return blockedExcept ?? ok({ kind: 'eachPlayerExcept', except: ctx.thatPlayer.selector });
+      }
       // "Each player other than its controller" (Fractured Identity, CR 102.1, 109.4): every player but the controller of the object the pronoun stands for, read from
       // its last-known information when it has left (CR 608.2h).
       if (noun.det === 'eachPlayer' && noun.of !== undefined) {

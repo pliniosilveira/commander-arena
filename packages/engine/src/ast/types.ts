@@ -12371,6 +12371,11 @@ export type Trigger =
        */
       readonly duringTheirTurn?: true;
       /**
+       * "Whenever an opponent loses life during your turn" (Kefka, Ruler of Ruin; CR 603.2, 119.3): only a loss that happens while the controller of this ability is the active
+       * player. Not with `batch` or `duringTheirTurn`.
+       */
+      readonly duringTurn?: 'you';
+      /**
        * "Whenever one or more opponents lose life" (CR 603.2c, 119.3): one trigger for the whole run of events in which any player `who` names lost life, however many players
        * lost it and however many times, not one for each player. `triggerPlayer` is the first of them. Not with `firstEachTurn`, and not with `who` "you" (one player is one event).
        */

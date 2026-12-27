@@ -34,6 +34,8 @@ export const TRIGGER_CAST_FIRST_OF_KIND = defineRule<IrTrigger>({
     // Doom Prevails (The Frightful Four): each opponent's own first spell of that kind in the turn.
     'an opponent casts their first noncreature spell each turn',
     'a player casts their first instant or sorcery spell each turn',
+    // Zenith Chronicler (CR 105.2b): a number of colors.
+    'a player casts their first multicolored spell each turn',
     'you cast your first creature spell each turn',
     'you cast your first noncreature spell each turn',
     'you cast your first outlaw spell each turn',
@@ -98,13 +100,15 @@ export const TRIGGER_CAST_FIRST_OF_KIND = defineRule<IrTrigger>({
         ));
     const bare = Object.keys(kind).every(
       (k) =>
-        ['raw', 'zone', 'stackKind', 'types', 'anyOf'].includes(k) ||
+        // CR 105.2a, 105.2b (Zenith Chronicler): "monocolored" and "multicolored".
+        ['raw', 'zone', 'stackKind', 'types', 'anyOf', 'colorCount'].includes(k) ||
         k === 'notTypes' ||
         k === 'outlaw',
     );
     // Discreet Retreat (CR 700.12): "your first outlaw spell each turn", the outlaws among the spells.
     const outlawKind = kind.outlaw === true && kind.types === undefined;
-    if (!kinded && kind.notTypes === undefined && !outlawKind) return fail(ctx, pos);
+    if (!kinded && kind.notTypes === undefined && !outlawKind && kind.colorCount === undefined)
+      return fail(ctx, pos);
     // "Non-outlaw" is not read (the engine's first-of-kind counts the outlaws or the card types, not the others).
     if (!bare || kind.outlaw === false) return fail(ctx, pos);
     // "From your graveyard" is read for the controller's own first spell of the turn only (the engine counts the caster's spells from their own graveyard).

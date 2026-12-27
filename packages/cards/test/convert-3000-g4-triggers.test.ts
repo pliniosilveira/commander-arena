@@ -1,0 +1,112 @@
+// Ranks 2,500 to 3,000, group 4 (triggered abilities): each card is the real text of the golden corpus, played through applyAction.
+import { getView } from '@commander-arena/engine';
+import type { ScenarioGame } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { creature, real, settle, spell, table } from './convert-2500-g2-helpers';
+
+const hand = (g: ScenarioGame, seat: number) => g.state.seats[seat]?.hand.length;
+
+// Shoreline Looter: "Threshold — Whenever this creature deals combat damage to a player, draw a card. Then discard a card unless there are seven or more cards in your graveyard."
+describe('Shoreline Looter', () => {
+  const LOOTER = real('Shoreline Looter');
+  const run = (graveyard: number) => {
+    const g = table([LOOTER], (s) =>
+      s
+        .seat(0)
+        .battlefield(LOOTER.name)
+        .hand('Island')
+        .graveyard('Island', { count: graveyard }),
+    );
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(LOOTER.name, { player: 1 });
+    g.advanceTo('combatDamage', { attack: false });
+    settle(g);
+    return g;
+  };
+
+  test('discards after drawing below threshold', () => {
+    const g = run(6);
+    expect(g.state.pending?.kind).toBe('chooseCards');
+  });
+
+  test('keeps both cards with seven cards in the graveyard', () => {
+    const g = run(7);
+    expect(g.state.pending?.kind).toBe('priority');
+    expect(hand(g, 0)).toBe(2);
+    g.expect.invariants();
+  });
+});
+
+// Zenith Chronicler: "Whenever a player casts their first multicolored spell each turn, each other player draws a card."
+describe('Zenith Chronicler', () => {
+  const CHRONICLER = real('Zenith Chronicler');
+  const gold = spell('Gold Charm', 'You gain 1 life.', '{W}{U}');
+  const mono = spell('Mono Charm', 'You gain 1 life.', '{W}');
+
+  test("only a player's first multicolored spell of the turn draws the others a card", () => {
+    const g = table(
+      [CHRONICLER, gold, mono],
+      (s) =>
+        s
+          .seat(0)
+          .battlefield(CHRONICLER.name)
+          .seat(1)
+          .hand(gold.name, gold.name, mono.name)
+          .battlefield('Plains', 'Plains', 'Island', 'Plains', 'Island'),
+      4,
+      1,
+    );
+    const counts = () => [0, 1, 2, 3].map((seat) => hand(g, seat));
+    g.act(1).cast(mono.name).pay();
+    settle(g);
+    expect(counts()).toEqual([0, 2, 0, 0]);
+    g.act(1).cast(`${gold.name}[1]`).pay();
+    settle(g);
+    expect(counts()).toEqual([1, 1, 1, 1]);
+    g.act(1).cast(gold.name).pay();
+    settle(g);
+    expect(counts()).toEqual([1, 0, 1, 1]);
+    g.expect.invariants();
+  });
+});
+
+// Kefka, Ruler of Ruin: "Flying. Whenever an opponent loses life during your turn, you draw that many cards."
+describe('Kefka, Ruler of Ruin', () => {
+  const KEFKA = real('Kefka, Court Mage // Kefka, Ruler of Ruin');
+  const drain = spell('Drain', 'Each opponent loses 2 life.', '{0}');
+
+  test('draws the life each opponent lost, in its controller\'s turn only', () => {
+    const g = table([KEFKA, drain], (s) =>
+      s.seat(0).battlefield(KEFKA.name, { face: 1 }).hand(drain.name),
+    );
+    g.act(0).cast(drain.name).pay();
+    settle(g);
+    expect(hand(g, 0)).toBe(4);
+    g.expect.invariants();
+  });
+
+  test('no draw for a loss in another player\'s turn', () => {
+    const g = table(
+      [KEFKA, drain],
+      (s) => s.seat(0).battlefield(KEFKA.name, { face: 1 }).seat(1).hand(drain.name),
+      3,
+      1,
+    );
+    g.act(1).cast(drain.name).pay();
+    settle(g);
+    expect(hand(g, 0)).toBe(0);
+    expect(getView(g.state, 0).seats[0]?.life).toBe(38);
+  });
+
+  // The front face: "Whenever Kefka enters or attacks, each player discards a card. Then you draw a card for each card type among cards discarded this way."
+  test('the front face discards from each player and draws for each type', () => {
+    const bear = creature('Bear', '', 2, 2);
+    const g = table([KEFKA, bear], (s) =>
+      s.seat(0).battlefield(KEFKA.name).seat(1).hand(bear.name).seat(2).hand('Island'),
+    );
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(KEFKA.name, { player: 1 });
+    settle(g);
+    expect(hand(g, 0)).toBe(2);
+  });
+});

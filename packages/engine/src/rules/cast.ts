@@ -3220,6 +3220,10 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
             ...(xSymbolCount(derive(next, getObject(next, casting.object)).manaCost ?? []) > 0
               ? { hasX: true as const }
               : {}),
+            // CR 105.2, 601.2i (Zenith Chronicler): "their first multicolored spell each turn".
+            ...(derive(next, getObject(next, casting.object)).colors.length > 0
+              ? { colorCount: derive(next, getObject(next, casting.object)).colors.length }
+              : {}),
             // CR 205.3, 601.2i (Lady Loki): "your first instant, sorcery, or Villain spell each turn".
             ...(derive(next, getObject(next, casting.object)).subtypes.length > 0
               ? { subtypes: [...derive(next, getObject(next, casting.object)).subtypes] }
