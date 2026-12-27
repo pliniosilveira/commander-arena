@@ -84,10 +84,14 @@ function changeOf(
               // CR 122.1 (Phyresis Outbreak): the poison counters of the controller of the creature, as the effect resolves.
               controllerPoison: getSeat(state, controllerOf(state, own)).poison,
             };
+      const power = ptAmountOf(state, node.power, ctx, targets, now);
+      if (node.kind === 'setPt' && node.toughness === null) {
+        return { kind: 'setPt', power, toughness: null };
+      }
       return {
         kind: node.kind,
-        power: ptAmountOf(state, node.power, ctx, targets, now),
-        toughness: ptAmountOf(state, node.toughness, ctx, targets, now),
+        power,
+        toughness: ptAmountOf(state, node.toughness as PtAmount, ctx, targets, now),
       };
     }
     case 'switchPt':

@@ -8518,7 +8518,8 @@ export type Effect =
       readonly kind: 'setPt';
       readonly objects: ObjectSelector;
       readonly power: PtAmount;
-      readonly toughness: PtAmount;
+      /** `null` ("this creature's base power becomes equal to the number of Towns you control", PuPu UFO, CR 613.4b): the base toughness is left as it is. */
+      readonly toughness: PtAmount | null;
       /**
        * "That creature has base power and toughness 3/1 for as long as it has a feather counter on it" (Aven Mimeomancer, CR 611.2b, 122.1, 613.4b): as for `setTypes.whileHasCounter`, each
        * object the selector names as the effect begins has it only while it is on the battlefield with a counter of this kind, and for good no longer once it stops. With `duration`

@@ -124,3 +124,32 @@ describe('The Cabbage Merchant', () => {
     expect(options(g)).toEqual([]);
   });
 });
+
+// PuPu UFO: "{3}: Until end of turn, this creature's base power becomes equal to the number of Towns you control."
+// Pins: CR 613.4b (layer 7b; counters still apply in 7c), the number read as the ability resolves and then fixed, the toughness left alone.
+describe('PuPu UFO', () => {
+  const UFO = real('PuPu UFO');
+  const town = parsed('SYNTHETIC Town', 'Land — Town', '');
+  test('base power is the number of Towns as it resolves; toughness and counters stay', () => {
+    const g = scenario()
+      .define(UFO)
+      .define(town)
+      .seat(0)
+      .library('Swamp', { count: 4 })
+      .battlefield(town.name, town.name, town.name, 'Swamp', 'Swamp', 'Swamp')
+      .battlefield(UFO.name, { counters: { '+1/+1': 1 } })
+      .hand(town.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .battlefield(town.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.expect.pt(UFO.name, 1, 5);
+    g.act(0).activate(UFO.name, { ability: 2 }).pay();
+    g.passAll();
+    g.expect.pt(UFO.name, 4, 5);
+    g.act(0).playLand(town.name);
+    g.expect.pt(UFO.name, 4, 5);
+    g.expect.invariants();
+  });
+});

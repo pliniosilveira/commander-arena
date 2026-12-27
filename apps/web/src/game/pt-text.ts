@@ -306,7 +306,9 @@ export function ptEffectText(
 ): string {
   return effect.kind === 'modifyPt'
     ? `gets ${ptChangeText(effect.power, effect.toughness, ctx)}`
-    : setPtText(effect.power, effect.toughness);
+    : effect.toughness === null
+      ? `has base power equal to ${typeof effect.power === 'number' ? effect.power : amountWords(effect.power)}`
+      : setPtText(effect.power, effect.toughness);
 }
 
 const sameAmount = (a: PtAmount | DefinedPtAmount, b: PtAmount | DefinedPtAmount): boolean =>

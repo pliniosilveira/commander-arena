@@ -596,14 +596,17 @@ export function checkContinuousEffect(
       // D-115: a number, an Amount or a multiple of one, read as the effect resolves (CR 611.2c).
       const name = (stat: string) => (e.kind === 'modifyPt' ? `${stat} change` : `base ${stat}`);
       checkPtAmount(e.power, `${path}.power`, scope, out, name('power'), e.kind === 'modifyPt');
-      checkPtAmount(
-        e.toughness,
-        `${path}.toughness`,
-        scope,
-        out,
-        name('toughness'),
-        e.kind === 'modifyPt',
-      );
+      // "base power becomes ..." (CR 613.4b): a `setPt` may leave the base toughness as it is.
+      if (e.kind !== 'setPt' || e.toughness !== null) {
+        checkPtAmount(
+          e.toughness,
+          `${path}.toughness`,
+          scope,
+          out,
+          name('toughness'),
+          e.kind === 'modifyPt',
+        );
+      }
       // CR 611.2b (Aven Mimeomancer): "for as long as it has a feather counter on it" with fixed base power and toughness.
       if (e.kind === 'setPt' && e.whileHasCounter !== undefined) {
         checkWhileHasCounter(e.whileHasCounter, e.duration, path, out);
