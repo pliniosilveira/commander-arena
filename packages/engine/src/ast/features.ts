@@ -748,6 +748,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'addMana',
     'addCounters',
     'doubleCounters',
+    // CR 701.63 (Warden of the Grove).
+    'endure',
     'modifyPt',
     'setPt',
     // CR 613.4d: "Switch this creature's power and toughness until end of turn" (`switchPt`).
@@ -6841,6 +6843,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   addMana: true,
   addCounters: true,
   doubleCounters: true,
+  endure: true,
   modifyPt: true,
   setPt: true,
   switchPt: true,

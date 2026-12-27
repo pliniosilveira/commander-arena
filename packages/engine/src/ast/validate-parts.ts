@@ -18981,6 +18981,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
       checkAmount(e.count, `${path}.count`, scope, out);
       break;
+    case 'endure':
+      // CR 701.63a: a permanent and an amount.
+      checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
+      checkAmount(e.amount, `${path}.amount`, scope, out);
+      break;
     case 'doubleCounters':
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
       if (e.counter !== undefined && (typeof e.counter !== 'string' || e.counter === '')) {

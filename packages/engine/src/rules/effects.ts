@@ -171,6 +171,7 @@ import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
 import { beginEndingCombat } from './end-combat-phase';
 import { beginEndingTurn } from './end-turn';
+import { runEndure } from './endure';
 import { gainEnergy, loseEnergy } from './energy';
 import { enterAsAura } from './enter-as-aura';
 import { enterAsCreature } from './enter-as-creature';
@@ -6370,6 +6371,10 @@ function runEffect(
       }
       return done(next, events);
     }
+
+    case 'endure':
+      // CR 701.63 (rules/endure.ts).
+      return runEndure(state, res, effect, ctx, targets);
 
     case 'doubleCounters': {
       // CR 701.10 (Double): "double the number of +1/+1 counters on it" puts that many more counters on each object, read as the effect

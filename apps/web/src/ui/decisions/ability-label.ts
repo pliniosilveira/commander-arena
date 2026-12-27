@@ -2430,6 +2430,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return 'You may exile one of them from your graveyard';
     case 'createToken':
       return tokenText(effect, ability, self, defs);
+    case 'endure':
+      // CR 701.63a.
+      return `${capital(object(effect.objects))} endures ${defs.say(effect.amount, { self })}`;
     case 'conditional': {
       // CR 608.2c (D-131): "If you're the monarch, ...; otherwise, ...". A condition the words do not
       // cover leaves the instruction out, never guessed at.

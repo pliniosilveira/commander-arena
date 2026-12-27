@@ -8479,6 +8479,15 @@ export type Effect =
       readonly random?: true;
     }
   /**
+   * "It endures X" (CR 701.63a): the permanent `objects` names (the trigger's subject, or a permanent) has its controller put `amount` +1/+1 counters on it or create an
+   * `amount`/`amount` white Spirit creature token, chosen as this resolves. A permanent that left, or that can't have the counters, leaves only the token; 0 does nothing (CR 701.63b).
+   */
+  | {
+      readonly kind: 'endure';
+      readonly objects: ObjectSelector;
+      readonly amount: Amount;
+    }
+  /**
    * "Double the number of +1/+1 counters on target creature you control" (CR 701.10 Double, CR 122.6): each object `objects` names that has
    * `counter` counters, as the effect resolves, gets as many more of them as it has (each its own count). Counters it can't have (CR 122.6,
    * 101.2) are not put; an object with none gets none. With no `counter` ("Double the number of each kind of counter on target creature", Ferrafor): every kind of counter

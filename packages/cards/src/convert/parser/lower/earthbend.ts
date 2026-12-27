@@ -21,6 +21,24 @@ const EARTHBEND: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "It endures X" (CR 701.63): one `endure` for each permanent the operand names; the trigger's subject may be named. */
+const ENDURE: Lowering<IrClause, Effects> = {
+  head: 'endure',
+  id: 'lower.endure',
+  needs: ['effect:endure'],
+  lower(clause, ctx) {
+    const amount = amountArg(clause, 'count', ctx);
+    if (!amount.ok) return amount;
+    return eachObject(
+      clause,
+      ctx,
+      (objects) => ({ kind: 'endure', objects, amount: amount.value }),
+      'objects',
+      { triggerSubject: true },
+    );
+  },
+};
+
 const EARTHBEND_ADDITIONAL: Lowering<IrClause, Effects> = {
   head: 'earthbendAdditionalLesson',
   id: 'lower.earthbend-additional',
@@ -52,4 +70,4 @@ const EARTHBEND_ADDITIONAL: Lowering<IrClause, Effects> = {
   },
 };
 
-export const EARTHBEND_LOWERINGS = [EARTHBEND, EARTHBEND_ADDITIONAL];
+export const EARTHBEND_LOWERINGS = [EARTHBEND, ENDURE, EARTHBEND_ADDITIONAL];
