@@ -2710,6 +2710,8 @@ function lowerTriggeredAbility(
   ctx.milledTrigger = milledKind ?? null;
   ctx.excessDamageTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dealtDamage' && t.excess === true);
+  ctx.dealtDamageTrigger =
+    triggers.length > 0 && triggers.every((t) => t.kind === 'dealtDamage');
   ctx.combatDamageToCreatureTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'dealsCombatDamage' && t.to === 'creature');

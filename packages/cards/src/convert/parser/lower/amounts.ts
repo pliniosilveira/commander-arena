@@ -1600,6 +1600,16 @@ export function lowerAmount(
           rule,
         };
       }
+      // CR 120.3, 608.2c (Phyrexian Obliterator): "that source's controller sacrifices that many permanents", nothing before it: the damage of the event.
+      if (
+        amount.thatMany === true &&
+        amount.words.length === 0 &&
+        ctx.lastEffectKind === null &&
+        ctx.dealtDamageTrigger
+      ) {
+        const dealt = needs('triggerDamage');
+        return dealt ?? { ok: true, value: { kind: 'triggerDamage' }, rule };
+      }
       const blocked = needs('thisWay');
       if (blocked !== null) return blocked;
       // "that many" counts what the last instruction of its kind did: sacrificed permanents or discarded cards (stage P34).

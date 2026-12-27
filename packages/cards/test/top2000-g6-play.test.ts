@@ -1,0 +1,127 @@
+// The last cards of the top 2,000, group 6: their REAL Oracle texts (the golden corpus) go through the grammar with no override and are played through applyAction.
+import { readFileSync } from 'node:fs';
+import type { CardDefinition, SeatId } from '@commander-arena/engine';
+import { checkInvariants, validateCard } from '@commander-arena/engine';
+import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { fromGoldenCard, importCard, parseGolden } from '../src/index';
+import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { syntheticCard } from './convert-helpers';
+
+const GOLDEN = parseGolden(
+  readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
+);
+
+function real(name: string): CardDefinition {
+  const card = GOLDEN.find((c) => c.name === name);
+  if (card === undefined) throw new Error(`${name} is not in the golden corpus`);
+  const imported = importCard(fromGoldenCard(card), undefined, NO_OVERRIDES);
+  expect(imported.support.unparsed, name).toEqual([]);
+  expect(imported.support.reasons, name).toEqual([]);
+  expect(imported.support.status, name).toBe('supported');
+  expect(validateCard(imported.definition), name).toEqual([]);
+  return imported.definition;
+}
+
+const synthetic = (card: Parameters<typeof syntheticCard>[0]) =>
+  importCard(syntheticCard(card), undefined, NO_OVERRIDES).definition;
+
+const creature = (name: string, typeLine: string, power: string, toughness: string, text = '') =>
+  synthetic({ name, manaCost: '{1}{G}', typeLine, oracleText: text, power, toughness });
+
+const BEAR = creature('SYNTHETIC Bear', 'Creature — Bear', '2', '2');
+const ELF = creature('SYNTHETIC Elf', 'Creature — Elf Scout', '1', '1');
+
+function table(
+  cards: readonly CardDefinition[],
+  configure: (b: ReturnType<typeof scenario>) => ReturnType<typeof scenario>,
+  seats = 3,
+) {
+  let s = scenario({ seats });
+  for (const card of cards) s = s.define(card);
+  for (let i = 0; i < seats; i += 1)
+    s = s.seat(i).library(...Array.from({ length: 20 }, () => 'Plains'));
+  return configure(s).at('precombatMain', { active: 0, turn: 3 }).build();
+}
+
+/** Answers ordering prompts and passes until nothing is on the stack. */
+function settle(g: ScenarioGame): void {
+  for (let i = 0; i < 60; i += 1) {
+    const d = g.state.pending;
+    if (d?.kind === 'orderTriggers') g.act(d.seat).orderTriggers(...d.triggers.map((_, n) => n));
+    else if (d?.kind === 'payMana') g.act(d.seat).payAuto();
+    else if (d?.kind === 'priority' && g.state.stack.length > 0) g.passAll();
+    else return;
+  }
+}
+
+const seatOf = (g: ScenarioGame, n: SeatId) => {
+  const s = g.state.seats[n];
+  if (s === undefined) throw new Error(`no seat ${n}`);
+  return s;
+};
+
+const life = (g: ScenarioGame, n: SeatId) => seatOf(g, n).life;
+
+describe('Ingenious Artillerist', () => {
+  const ARTILLERIST = real('Ingenious Artillerist');
+  const TWO_TREASURES = synthetic({
+    name: 'SYNTHETIC Coffer',
+    manaCost: '{G}',
+    typeLine: 'Sorcery',
+    oracleText: 'Create two Treasure tokens.',
+  });
+  const RELIC = synthetic({
+    name: 'SYNTHETIC Relic',
+    manaCost: '{G}',
+    typeLine: 'Artifact',
+    oracleText: '',
+  });
+
+  test('each opponent is dealt as much damage as artifacts entered together', () => {
+    const g = table([ARTILLERIST, TWO_TREASURES, RELIC], (b) =>
+      b.seat(0).battlefield(ARTILLERIST.name, 'Forest', 'Forest').hand(TWO_TREASURES.name, RELIC.name),
+    );
+    const before = [life(g, 0), life(g, 1), life(g, 2)];
+    g.act(0).cast(TWO_TREASURES.name);
+    settle(g);
+    expect(life(g, 1)).toBe((before[1] ?? 0) - 2);
+    expect(life(g, 2)).toBe((before[2] ?? 0) - 2);
+    expect(life(g, 0)).toBe(before[0]);
+    g.act(0).cast(RELIC.name);
+    settle(g);
+    expect(life(g, 1)).toBe((before[1] ?? 0) - 3);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});
+
+describe('Phyrexian Obliterator', () => {
+  const OBLITERATOR = real('Phyrexian Obliterator');
+  const BOLT = synthetic({
+    name: 'SYNTHETIC Bolt',
+    manaCost: '{G}',
+    typeLine: 'Instant',
+    oracleText: 'SYNTHETIC Bolt deals 3 damage to target creature.',
+  });
+
+  test('the controller of the damage source sacrifices that many permanents', () => {
+    const g = table([OBLITERATOR, BOLT, BEAR], (b) =>
+      b
+        .seat(0)
+        .battlefield(OBLITERATOR.name)
+        .seat(2)
+        .battlefield('Forest', 'Plains', BEAR.name, 'Island')
+        .hand(BOLT.name),
+    );
+    g.act(0).pass();
+    g.act(1).pass();
+    g.act(2).cast(BOLT.name, { targets: [OBLITERATOR.name] });
+    settle(g);
+    const d = g.state.pending;
+    expect(d).toMatchObject({ kind: 'choosePermanent', seat: 2, min: 3, max: 3 });
+    g.act(2).choosePermanents('Forest', 'Plains', 'Island');
+    g.expect.zone(BEAR.name, 'battlefield');
+    g.expect.zone('Forest', 'graveyard');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});

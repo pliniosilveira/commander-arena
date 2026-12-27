@@ -3201,7 +3201,10 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
               : {}),
             ...(discardedBatch === null ? {} : { cards: discardedBatch }),
             // CR 603.2c (Hero of Bretagard): "that many" is the cards and permanents exiled in these events, however the trigger was noticed.
-            ...(ability.trigger.kind === 'exiledBatch' && discardedBatch !== null
+            // So is the "that much" of the permanents that entered together (Ingenious Artillerist), read only where the ability names it.
+            ...((ability.trigger.kind === 'exiledBatch' ||
+              (ability.trigger.kind === 'entersBatch' && readsTriggerDamage(ability))) &&
+            discardedBatch !== null
               ? { damage: discardedBatch.length }
               : {}),
           });

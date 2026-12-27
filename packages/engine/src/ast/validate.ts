@@ -3376,6 +3376,8 @@ function hasDamage(t: Trigger): boolean {
     (t?.kind === 'activatesAbility' && t.lifePaidAsCost === true) ||
     // CR 603.2c (Hero of Bretagard): "that many" is the cards and permanents the batch exiled.
     t?.kind === 'exiledBatch' ||
+    // CR 603.2c (Ingenious Artillerist): "that much" of "one or more artifacts enter" is how many entered.
+    t?.kind === 'entersBatch' ||
     // CR 119.3: "Whenever an opponent loses life, ... that many": the life that event lost. A batch spans several events, so it has no one amount.
     (t?.kind === 'lifeLost' && t.batch !== true) ||
     // CR 122.6: "Whenever you put one or more +1/+1 counters on a creature, you gain that much life": the counters this instance of putting put on.

@@ -533,6 +533,8 @@ export interface LowerContext {
   milledTrigger: string | null;
   /** Every trigger of the ability is "is dealt excess damage" (CR 120.10): "that excess damage" is the amount of its event. */
   excessDamageTrigger: boolean;
+  /** Every trigger of the ability is "is dealt damage" (CR 120.3, Phyrexian Obliterator): "that many" with no instruction before it is the damage of its event. */
+  dealtDamageTrigger: boolean;
   /**
    * Every trigger of the ability is "~ deals combat damage to a creature" (CR 510.2, 120.10, Overclocked Electromancer): "that creature" is the creature damaged, and "that excess damage"
    * after "if that creature was dealt excess damage this turn" is the excess it was dealt this turn.
@@ -900,6 +902,7 @@ export function newContext(
     scryTrigger: false,
     milledTrigger: null,
     excessDamageTrigger: false,
+    dealtDamageTrigger: false,
     combatDamageToCreatureTrigger: false,
     combatDamageToPlayerTrigger: false,
     payReflexive: false,
