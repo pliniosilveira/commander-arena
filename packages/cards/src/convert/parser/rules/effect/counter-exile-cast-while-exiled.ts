@@ -198,10 +198,48 @@ export const EFFECT_COUNTER_TOP_OR_BOTTOM_INSTEAD = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.flip-for-spell-control`: "choose target spell, then flip a coin. If you win the flip, gain control of that spell and you may choose new targets for it. If you lose the flip,
+ * counter that spell." (Invert Polarity; CR 705.2, 112.2, 115.7d, 701.6a). Three sentences that `splitSentences` keeps together. Not read: another result of either flip, a different noun.
+ */
+export const EFFECT_FLIP_FOR_SPELL_CONTROL = defineRule<Clauses>({
+  id: 'effect.flip-for-spell-control',
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 705.2 (Flipping a Coin)',
+    'CR 112.2 (Spells)',
+    'CR 115.7d (Targets)',
+    'CR 701.6a (Counter)',
+  ],
+  examples: [
+    'choose target spell, then flip a coin. If you win the flip, gain control of that spell and you may choose new targets for it. If you lose the flip, counter that spell',
+  ],
+  rejects: [
+    'choose target spell, then flip a coin. If you win the flip, gain control of that spell. If you lose the flip, counter that spell',
+    'choose target spell, then flip a coin. If you win the flip, gain control of that spell and you may choose new targets for it',
+    'choose target spell, then flip a coin',
+  ],
+  parse: single(
+    'effect.flip-for-spell-control',
+    sequence(
+      literal('choose '),
+      family<IrNoun>('noun', {
+        only: ['noun.target-spell'],
+      }),
+      pattern(
+        /, then flip a coin\. if you win the flip, gain control of that spell and you may choose new targets for it\. if you lose the flip, counter that spell(?![\p{L}\p{N}])/iu,
+      ),
+    ),
+    ([, objects]) => ({ verb: 'flipForSpellControl', args: { objects } }),
+  ),
+});
+
 export const COUNTER_EXILE_CAST_WHILE_EXILED_EFFECT_RULES = [
   EFFECT_COUNTER_BOTTOM_INSTEAD,
   EFFECT_COUNTER_TOP_OR_BOTTOM_INSTEAD,
   EFFECT_COUNTER_EXILE_CAST_WHILE_EXILED,
   EFFECT_COUNTER_EXILE_TIME_SUSPEND,
   EFFECT_COUNTER_EXILE_INSTEAD,
+  EFFECT_FLIP_FOR_SPELL_CONTROL,
 ].map(quietly);

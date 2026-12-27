@@ -816,6 +816,11 @@ const EXILE_COUNTERED_INSTEAD =
 /** Delay (CR 701.6a, 614.1a, 122.1, 702.62a): the counter's two riders, one instruction with it (`effect.counter-exile-time-counters`). */
 const TIME_COUNTERS_COUNTERED_INSTEAD =
   /^if the spell is countered this way, exile it with [a-z0-9]+ time counters on it instead of putting it into its owner['’]s graveyard\.$/i;
+/** Invert Polarity (CR 705.2, 112.2): choose a spell and flip, then what winning and losing do (`effect.flip-for-spell-control`). */
+const CHOOSE_SPELL_THEN_FLIP = /^choose target spell, then flip a coin\.$/i;
+const WIN_TAKE_THAT_SPELL =
+  /^if you win the flip, gain control of that spell and you may choose new targets for it\.$/i;
+const LOSE_COUNTER_THAT_SPELL = /^if you lose the flip, counter that spell\.$/i;
 const GAINS_SUSPEND = /^if it doesn['’]t have suspend, it gains suspend\.$/i;
 const BOTTOM_COUNTERED_INSTEAD =
   /^if that spell is countered this way, put it on the bottom of its owner['’]s library instead of into that player['’]s graveyard\.$/i;
@@ -3899,6 +3904,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, COUNTER_TARGET_SPELL) &&
       said(b, TIME_COUNTERS_COUNTERED_INSTEAD) &&
       said(c, GAINS_SUSPEND)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, CHOOSE_SPELL_THEN_FLIP) &&
+      said(b, WIN_TAKE_THAT_SPELL) &&
+      said(c, LOSE_COUNTER_THAT_SPELL)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

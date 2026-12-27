@@ -526,3 +526,48 @@ describe('Delay', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe('Invert Polarity', () => {
+  const POLARITY = real('Invert Polarity');
+  const BOLT = synthetic({
+    name: 'SYNTHETIC Bolt',
+    manaCost: '{R}',
+    typeLine: 'Instant',
+    oracleText: '~ deals 3 damage to any target.',
+  });
+
+  // The same seed flips the same side for both calls, so exactly one of them wins the flip.
+  test.each(['Heads', 'Tails'])('calling %s takes the spell or counters it', (call) => {
+    const g = table([POLARITY, BOLT], (b) =>
+      b
+        .seat(0)
+        .hand(POLARITY.name)
+        .battlefield('Island', 'Island', 'Mountain')
+        .seat(1)
+        .hand(BOLT.name)
+        .battlefield('Mountain'),
+    );
+    g.act(0).pass();
+    g.act(1)
+      .cast(BOLT.name)
+      .targets([{ player: 0 }])
+      .pay();
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).cast(POLARITY.name).targets([BOLT.name]).pay();
+    g.passAll();
+    g.act(0).chooseOption(call);
+    const won = g.state.pending?.kind === 'targets';
+    if (won) {
+      g.act(0).chooseTargets({ player: 2 });
+      g.passAll();
+      expect(g.state.seats[2]?.life).toBe(37);
+      expect(g.state.seats[0]?.life).toBe(40);
+    } else {
+      g.passAll();
+      expect(g.state.seats.map((s) => s.life)).toEqual([40, 40, 40]);
+    }
+    g.expect.zone(BOLT.name, 'graveyard');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});
