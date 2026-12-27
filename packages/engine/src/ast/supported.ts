@@ -1623,17 +1623,21 @@ export function unsupportedFeatureIssues(def: CardDefinition): AstIssue[] {
         message: 'more than one flashback ability is not implemented by the engine yet',
       });
     }
-    const spell = face.spell;
-    if (spell) {
+    // CR 702.148a: the cleaved text is run as the printed one is, so it is checked the same way.
+    const cleaved = face.alternativeCosts?.flatMap((alt, i) =>
+      alt.kind === 'cleave' ? [{ spell: alt.spell, at: `alternativeCosts[${i}].spell` }] : [],
+    );
+    for (const { spell, at } of [{ spell: face.spell, at: 'spell' }, ...(cleaved ?? [])]) {
+      if (!spell) continue;
       for (const id of kickerOnlyTargets(spell)) {
         out.push({
-          path: `${base}.spell.targets`,
+          path: `${base}.${at}.targets`,
           message: `target "${id}" is used only if the spell was kicked (or only if it was not) but is not declared ifKicked or unlessKicked (CR 702.33g, 601.2c)`,
         });
       }
-      if (spell.modes) walkModes(spell.modes, spell.chooseModes, `${base}.spell`, out);
+      if (spell.modes) walkModes(spell.modes, spell.chooseModes, `${base}.${at}`, out);
       if (spell.effect) {
-        walkEffect(spell.effect, `${base}.spell.effect`, out, targetMap(spell.targets));
+        walkEffect(spell.effect, `${base}.${at}.effect`, out, targetMap(spell.targets));
       }
     }
   }

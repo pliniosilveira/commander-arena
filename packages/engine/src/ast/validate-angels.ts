@@ -1177,6 +1177,16 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           ) {
             issue(out, `${path}.cause.entering`, 'entering is a non-empty list of card types');
           }
+        } else if (kindOf(s.cause) === 'permanentEntersOrLeaves') {
+          const c = s.cause as { supertypes?: unknown; types?: unknown };
+          if (
+            !Array.isArray(c.supertypes) ||
+            !Array.isArray(c.types) ||
+            c.supertypes.length + c.types.length === 0 ||
+            !c.types.every((t) => isOneOf(t, CARD_TYPES))
+          ) {
+            issue(out, `${path}.cause`, 'supertypes and types name what enters or leaves');
+          }
         } else if (kindOf(s.cause) !== 'castOrCopySpell') {
           issue(
             out,

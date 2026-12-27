@@ -511,6 +511,30 @@ function lowerSacrificeAlternative(
 }
 
 /**
+ * "You may return an Island you control to its owner's hand rather than pay ~'s mana cost." (Daze, CR 118.9, 118.3, 601.2h): the engine's alternative cost `returnPermanents`: no mana ({0}) and
+ * one permanent of the caster's that matches the filter, which the engine asks for as it pays the cost.
+ */
+function lowerReturnAlternative(
+  ability: Static,
+  effect: Extract<IrAbility, { kind: 'static' }>['statement']['effects'][number] & {
+    kind: 'returnAlternative';
+  },
+): LowerResult<FaceCosts> {
+  const what = lowerFilter({ ...effect.what, filter: withoutZone(effect.what.filter) });
+  if (!what.ok) return what;
+  const { controller, ...filter } = what.value;
+  if (controller !== 'you') return failure(ability);
+  const blocked = missingFeatures(['castAlternative:returnPermanents', 'cost:mana']);
+  if (blocked.length > 0) return failure(ability, blocked);
+  const entry: AlternativeCost = {
+    kind: 'returnPermanents',
+    cost: [{ kind: 'mana', symbols: ['0'] }],
+    filter,
+  };
+  return { ok: true, value: { ...NONE, alternativeCosts: [entry] }, rule: ability.rule };
+}
+
+/**
  * "Emerge {5}{U}{U}" (CR 702.119a, 702.119c): the engine's alternative cost `sacrificePermanents` of one creature, the emerge cost as its mana, with `reduceByManaValue` (the
  * sacrificed creature's mana value comes off the total cost in generic mana). A plain mana cost only.
  */
@@ -666,6 +690,7 @@ export function lowerSpellCosts(ability: Static): SpellCostLowering | null {
     return lowerGraveyardSacrificeAlternative(ability, effect);
   }
   if (effect.kind === 'sacrificeAlternative') return lowerSacrificeAlternative(ability, effect);
+  if (effect.kind === 'returnAlternative') return lowerReturnAlternative(ability, effect);
   return null;
 }
 
@@ -695,6 +720,7 @@ const NAMED_ALTERNATIVES = [
   'awaken',
   'blitz',
   'sneak',
+  'webSlinging',
 ] as const;
 type NamedAlternative = (typeof NAMED_ALTERNATIVES)[number];
 
@@ -719,7 +745,8 @@ export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering |
   if (ability.name === 'emerge') return lowerEmerge(ability);
   // CR 702.37b: Megamorph is a variant of morph, lowered to the morph alternative cost with the engine's `megamorph` flag.
   const megamorph = ability.name === 'megamorph';
-  const name = megamorph ? 'morph' : ability.name;
+  // CR 702.188a: the keyword is written "web-slinging"; the engine's kind is `webSlinging`.
+  const name = megamorph ? 'morph' : ability.name === 'web-slinging' ? 'webSlinging' : ability.name;
   if (!isNamedAlternative(name)) return null;
   const kind = name;
   const [only, ...more] = ability.cost ?? [];
@@ -840,6 +867,9 @@ export const ALTERNATIVE_COST_NEEDS: readonly FeatureRef[] = [
   'castAlternative:awaken',
   'castAlternative:blitz',
   'castAlternative:sneak',
+  'castAlternative:webSlinging',
+  // Daze: the permanent the cost returns.
+  'castAlternative:returnPermanents',
   // Snuff Out: "you may pay 4 life rather than pay ~'s mana cost".
   'castAlternative:payLife',
   'cost:mana',

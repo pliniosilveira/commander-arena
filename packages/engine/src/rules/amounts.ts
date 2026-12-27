@@ -615,6 +615,17 @@ export function amountOf(
   if (amount.kind === 'damageDealtToThisTurn') {
     // CR 120.3: the damage every source has dealt to the player this turn (damage prevented was never dealt).
     // CR 102.2, 101.4 (Notorious Throng: "the damage dealt to your opponents this turn"): the total over every player the selector names.
+    if (amount.noncombat === true) {
+      // The card's ruling: damage dealt to an opponent who has since lost the game still counts.
+      const seats =
+        amount.player.kind === 'eachOpponent'
+          ? state.seats.map((_, seat) => seat).filter((seat) => seat !== ctx.controller)
+          : resolvePlayers(state, amount.player, ctx, targets);
+      return seats.reduce(
+        (total, seat) => total + (state.turnLog.noncombatDamageTaken?.[seat] ?? 0),
+        0,
+      );
+    }
     return resolvePlayers(state, amount.player, ctx, targets).reduce(
       (total, seat) => total + (state.turnLog.damageTaken[seat] ?? 0),
       0,

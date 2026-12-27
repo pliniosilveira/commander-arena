@@ -256,6 +256,24 @@ const SHUFFLE_INTO_LIBRARY: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Shuffle this card into your library from your graveyard." (Kogla and Yidaro, CR 701.24c, 701.24d): in an activated ability whose cost discards the card, the engine's `moveToZone` of
+ * `thisCard` in the graveyard to the library, then the `shuffle`, which happens even when the card has left the graveyard.
+ */
+const SHUFFLE_SELF_FROM_GRAVEYARD: Lowering<IrClause, Effects> = {
+  head: 'shuffleSelfFromGraveyard',
+  id: 'lower.shuffle-self-from-graveyard',
+  needs: ['effect:moveToZone', 'effect:shuffle'],
+  lower(clause, ctx) {
+    if (!ctx.discardsSelf) return failure(clause);
+    const effects: Effect[] = [
+      { kind: 'moveToZone', objects: { kind: 'thisCard', zone: 'graveyard' }, to: 'library' },
+      { kind: 'shuffle', player: { kind: 'you' } },
+    ];
+    return { ok: true, value: effects, rule: clause.rule };
+  },
+};
+
+/**
  * "Each creature deals damage to itself equal to its power." (CR 120.3, 608.2h): the engine's `dealDamageToSelf` of the group. The group is an `each` selector of permanents on the
  * battlefield.
  */
@@ -288,5 +306,6 @@ export const LOREHOLD_G1_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PUT_ONE_PER_GRAVEYARD,
   PLAY_VOID_CARD,
   SHUFFLE_INTO_LIBRARY,
+  SHUFFLE_SELF_FROM_GRAVEYARD,
   DEAL_DAMAGE_TO_SELF,
 ];

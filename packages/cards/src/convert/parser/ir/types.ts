@@ -649,6 +649,8 @@ export interface IrFilter {
   readonly milledThisTurn?: true;
   /** "from anywhere other than your hand" (stage P75, D-235, CR 601.2a): a spell that was cast from a zone other than the hand (the engine's `notCastFromHand`). */
   readonly notCastFromHand?: true;
+  /** "that wasn't cast from its owner's hand" (Wash Away): a spell not cast from a hand, a copy among them (the engine's `notCastFromOwnersHand`). */
+  readonly notCastFromOwnersHand?: true;
   /** "from your hand" (Prismari deck group 1, D-638, CR 601.2a): a spell that was cast from the hand (the engine's `castFromHand`). */
   readonly castFromHand?: true;
   /** "from a graveyard" (issue 102, River Kelpie, CR 601.2a): a spell that was cast from a graveyard (the engine's `castFromGraveyard`). */
@@ -977,7 +979,12 @@ export type IrAmount =
   // "the number of experience counters you have" (Meren of Clan Nel Toth, CR 122.1): the experience counters the controller has now
   | { readonly kind: 'experienceCounters'; readonly span: Span }
   // "the damage dealt to your opponents this turn" (Notorious Throng, CR 120.3, 102.2): all the damage dealt to the opponents of the controller so far this turn
-  | { readonly kind: 'damageDealtToOpponentsThisTurn'; readonly span: Span }
+  | {
+      readonly kind: 'damageDealtToOpponentsThisTurn';
+      /** "the total amount of noncombat damage ..." (Chandra's Incinerator, CR 120.2b). */
+      readonly noncombat?: true;
+      readonly span: Span;
+    }
   // "for each rad counter you have", "the total number of rad counters among players" (Mariposa Military Base, Vault 12: The Necropolis, CR 122.1i, 728.1): the rad counters of the controller or of every player
   | { readonly kind: 'radCounters'; readonly players: 'you' | 'eachPlayer'; readonly span: Span }
   // "for each counter among players and permanents" (Lumbering Megasloth, CR 122.1): the counters on the battlefield permanents plus those the players have
@@ -3411,6 +3418,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cyclingAbilityCostReduction'; readonly amount: number }
   /** "Ninjutsu abilities you activate cost {1} less to activate." (Silver-Fur Master, CR 702.49a, 601.2f, 602.2b): the engine's `abilityCostReduction` of `ninjutsu`. */
   | { readonly kind: 'ninjutsuAbilityCostReduction'; readonly amount: number }
+  // "Unlock costs you pay cost {1} less." (Inquisitive Glimmer, CR 709.5e, 601.2f).
+  | { readonly kind: 'unlockCostReduction'; readonly amount: number }
   /** "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn." (Gavi, Nest Warden), "you may pay {0} rather than pay cycling costs" (New Perspectives; CR 702.29a, 118.9): the engine's `cyclingCostReplacement`. */
   | {
       readonly kind: 'cyclingCostReplacement';
@@ -3973,6 +3982,8 @@ export type IrStaticEffect =
       readonly subtypes?: readonly string[];
       /** Darksteel Monolith (CR 118.9, 601.2b): "... for a colorless spell you cast from your hand": the spells are colorless ones of any kind, not only permanent spells. */
       readonly colorless?: true;
+      /** "... for a spell you cast from exile" (Warped Space): spells of any kind, not only permanent spells. */
+      readonly anySpell?: true;
       /**
        * As Foretold (CR 118.9, 202.3, 122.1): "... for a spell you cast with mana value X or less, where X is the number of time counters on ~": a spell of any kind whose mana value is at
        * most the counters of this kind on the permanent. Only with `oncePerTurn` and a count of 0.
@@ -4016,6 +4027,8 @@ export type IrStaticEffect =
       readonly causeEnters?: true;
       /** Teysa Karlov: "If a creature dying causes a triggered ability ... to trigger". */
       readonly causeDies?: true;
+      /** Gandalf the White: "If a legendary permanent or an artifact entering or leaving the battlefield causes ...". */
+      readonly causeEntersOrLeaves?: true;
       /** Echoes of Eternity: the permanents named and the spells on the stack. */
       readonly spellsToo?: true;
       /** Cloud: "~ or an Equipment attached to it". */
@@ -4219,6 +4232,8 @@ export type IrStaticEffect =
           | 'beforeBlockers'
           | 'beforeAttackers';
         readonly opponentsTurn?: true;
+        /** "... on your turn" (Savage Beating): only on the caster's own turn. */
+        readonly yourTurn?: true;
         /** "... and only if you've been attacked this step" (Heavy Fog; CR 508.1, 508.6): also only when a creature was declared attacking the caster as a player. */
         readonly attacked?: true;
       };
@@ -4269,6 +4284,11 @@ export type IrStaticEffect =
       readonly what: IrNoun;
       readonly count: number;
     }
+  /**
+   * "You may return an Island you control to its owner's hand rather than pay ~'s mana cost." (Daze, CR 118.9, 118.3, 601.2h): an alternative cost of the face that pays no mana and returns one
+   * permanent `what` describes to its owner's hand. The subject is `~`.
+   */
+  | { readonly kind: 'returnAlternative'; readonly what: IrNoun }
   /**
    * "You don't lose unspent red mana as steps and phases end." (stage P34, D-152, CR 500.5, 106.4): mana of these colors (letters, `C` colorless) in
    * the controller's pool does not empty as a step or a phase ends. The subject is `you`.
@@ -4456,6 +4476,8 @@ export type IrStaticEffect =
    * ability. The subject is a placeholder (`~`); the engine's `graveyardCardsCantBeTargeted`.
    */
   | { readonly kind: 'graveyardCardsCantBeTargeted' }
+  // Nowhere to Run (CR 702.11e, 702.21a): no hexproof and no ward for the opponents' creatures.
+  | { readonly kind: 'opposingCreaturesLoseHexproofAndWard' }
   /** "Enchanted creature can't be the target of spells or abilities your opponents control." (Shielding Plax, CR 115.1, 303.4b): the engine's `attachedCantBeTargetedByOpponents`; the subject is a placeholder (`~`). */
   | { readonly kind: 'attachedCantBeTargetedByOpponents' }
   /** "~ can't be the target of nongreen spells or abilities from nongreen sources." (Gaea's Revenge, CR 115.1, 105.2): the engine's `cantBeTargetedBySources`; the subject is the permanent itself. */

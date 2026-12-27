@@ -412,6 +412,36 @@ export const EFFECT_PUT_EXILED_INTO_YOUR_GRAVEYARD = defineRule<Clauses>({
   ),
 });
 
+const RETURN_ID = 'effect.return-exiled-to-owners-graveyards';
+
+/**
+ * `effect.return-exiled-to-owners-graveyards`: "if any of those cards remain exiled, return them to their owners' graveyards" (Mnemonic Betrayal; CR 400.7, 404.2, 603.7c): the cards the
+ * earlier exile moved that are still in exile go to their owners' graveyards. The engine's `moveToZone` of `moved`; the lowering refuses it where no exile of cards comes before it.
+ */
+export const EFFECT_RETURN_EXILED_TO_OWNERS_GRAVEYARDS = defineRule<Clauses>({
+  id: RETURN_ID,
+  family: 'effect',
+  leading: ['if'],
+  cites: ['CR 400.7 (General)', 'CR 603.7c (Handling Triggered Abilities)'],
+  examples: ["if any of those cards remain exiled, return them to their owners' graveyards"],
+  rejects: [
+    "return them to their owners' graveyards",
+    "if any of those cards remain exiled, return them to their owners' hands",
+    'if any of those cards remain exiled, return them to your graveyard',
+    "if all of those cards remain exiled, return them to their owners' graveyards",
+  ],
+  parse: single(
+    RETURN_ID,
+    pattern(
+      new RegExp(
+        `if any of those cards remain exiled, return them to their owners['’] graveyards${BOUNDARY}`,
+        'iu',
+      ),
+    ),
+    () => ({ verb: 'returnExiledToGraveyards', args: {} }),
+  ),
+});
+
 /** Tried first: "until end of turn, you may cast that card" is the first words of `effect.may-play`. */
 export const F144_FIRST_EFFECT_RULES = [EFFECT_MAY_CAST_SPEND_ANY_COLOR].map(quietly);
 
@@ -420,5 +450,6 @@ export const F144_EFFECT_RULES = [
   EFFECT_CAST_CHOSEN_GRAVEYARD_SPELL_FREE,
   EFFECT_CAST_ANY_GRAVEYARD_SPELL_SPIRITS_FREE,
   EFFECT_PUT_EXILED_INTO_YOUR_GRAVEYARD,
+  EFFECT_RETURN_EXILED_TO_OWNERS_GRAVEYARDS,
   EFFECT_EXILE_TOP_OF_THAT_PLAYER,
 ].map(quietly);

@@ -67,7 +67,7 @@ describe('the tapPermanents alternative cost', () => {
       count: 2,
     } as unknown as AlternativeCost;
     expect(messages(card(bad)).join('|')).toContain(
-      'only tapPermanents, sacrificeFromGraveyard and sacrificePermanents name permanents',
+      'only tapPermanents, sacrificeFromGraveyard, sacrificePermanents and returnPermanents name permanents',
     );
   });
 

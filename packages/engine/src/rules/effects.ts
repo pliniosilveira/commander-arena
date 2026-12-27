@@ -4465,6 +4465,30 @@ function runEffect(
           ],
         });
       }
+      // Mnemonic Betrayal (CR 603.7, 603.7c, 400.7): "if any of those cards remain exiled, return them to their owners' graveyards": ONE delayed ability for all the cards the exile
+      // moved, bound as they are now; one that left exile since is a new object and is not found. With none in exile there is nothing to wait for.
+      if (
+        effect.effect.kind === 'moveToZone' &&
+        effect.effect.to === 'graveyard' &&
+        effect.effect.objects.kind === 'moved'
+      ) {
+        const ids = (res.lastMoved ?? []).filter(
+          (id) => state.objects[id]?.zone === 'exile' && state.objects[id]?.token === null,
+        );
+        if (ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { ...effect.effect, objects: { kind: 'boundObjects', ids, zone: 'exile' } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       if (
         (effect.effect.kind === 'exile' ||
           effect.effect.kind === 'sacrifice' ||

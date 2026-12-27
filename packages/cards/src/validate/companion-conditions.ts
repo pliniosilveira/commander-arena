@@ -19,6 +19,10 @@ export const NO_REPEATED_MANA_SYMBOL_SENTENCE =
 export const MIN_MANA_VALUE_3_OR_LAND_SENTENCE =
   'Your starting deck contains only cards with mana value 3 or greater and land cards';
 
+/** Lurrus of the Dream-Den. */
+export const PERMANENT_MANA_VALUE_2_OR_LESS_SENTENCE =
+  'Each permanent card in your starting deck has mana value 2 or less';
+
 export const KNOWN_COMPANION_CONDITIONS: readonly KnownCompanionCondition[] = [
   {
     condition: { kind: 'noRepeatedManaSymbol' },
@@ -27,6 +31,10 @@ export const KNOWN_COMPANION_CONDITIONS: readonly KnownCompanionCondition[] = [
   {
     condition: { kind: 'minManaValueOrLand', min: 3 },
     sentence: MIN_MANA_VALUE_3_OR_LAND_SENTENCE,
+  },
+  {
+    condition: { kind: 'permanentMaxManaValue', max: 2 },
+    sentence: PERMANENT_MANA_VALUE_2_OR_LESS_SENTENCE,
   },
 ];
 

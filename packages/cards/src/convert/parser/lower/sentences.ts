@@ -7536,7 +7536,13 @@ function lowerStep(
     });
     return { last: i };
   }
-  if (previous === undefined || !previous.replaceable) return stop(refuse(sentence));
+  // Fatal Push (CR 608.2c, 614.1a): "Destroy target creature if it has mana value 2 or less. Destroy that creature if it has mana value 4 or less instead if <test>.": the
+  // sentence before is itself a test of the same creature, and the replacement destroys the same one.
+  const bound = boundedDestroy(sentence, previous);
+  if (bound === null && (previous === undefined || !previous.replaceable)) {
+    return stop(refuse(sentence));
+  }
+  if (previous === undefined) return stop(refuse(sentence));
   if (!condition.ok) return stop(condition);
   const slotsFrom = ctx.targets.length;
   const replacement =
@@ -7550,6 +7556,16 @@ function lowerStep(
             ? ellipticalSearch(sentence, first, previous)
             : lowerReplacement(sentence, previous, ctx);
   if (!replacement.ok) return stop(replacement);
+  if (bound !== null) {
+    const [only, ...others] = replacement.value;
+    if (
+      others.length > 0 ||
+      only?.kind !== 'destroy' ||
+      JSON.stringify(only.objects) !== JSON.stringify(bound)
+    ) {
+      return stop(refuse(sentence));
+    }
+  }
   // "If this spell was kicked, exile target nonland permanent instead.": the slots of each way (CR 702.33g, 601.2c).
   if (
     sentence.condition.test.kind === 'kicked' &&
@@ -7574,6 +7590,29 @@ function lowerStep(
   steps.pop();
   steps.push({ effects: [effect], replaceable: false });
   return { last: i };
+}
+
+/**
+ * The creature a test-bounded destroy names when `sentence` is the second test-bounded destroy that replaces it (Fatal Push), or null when it is not that pair: the step before is
+ * one `conditional` on a test of an object with no `else` whose effect is a destroy, and the sentence's own test includes a test of the object too.
+ */
+function boundedDestroy(sentence: IrSentence, previous: Step | undefined): ObjectSelector | null {
+  const test = sentence.condition?.test;
+  const [effect, ...rest] = previous?.effects ?? [];
+  if (
+    test?.kind !== 'and' ||
+    !test.terms.some((t) => t.test.kind === 'objectMatches') ||
+    sentence.clauses.length !== 1 ||
+    sentence.clauses[0]?.verb !== 'destroy' ||
+    rest.length > 0 ||
+    effect?.kind !== 'conditional' ||
+    effect.else !== undefined ||
+    effect.condition.kind !== 'objectMatches' ||
+    effect.effect.kind !== 'destroy'
+  ) {
+    return null;
+  }
+  return effect.effect.objects;
 }
 
 /**

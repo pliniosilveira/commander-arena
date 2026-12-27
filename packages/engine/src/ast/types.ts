@@ -555,7 +555,14 @@ export type Amount =
    * "Draw cards equal to the damage dealt to target opponent this turn" (Knollspine Dragon; CR 120.3, 608.2c): all the damage dealt to the player the selector names so far this
    * turn, by every source and of every kind (`TurnLog.damageTaken`), whether or not it changed their life total; damage that was prevented was not dealt. Read as the amount is read. Several players (`eachOpponent`, "the damage dealt to your opponents this turn"): the total of their damage.
    */
-  | { readonly kind: 'damageDealtToThisTurn'; readonly player: PlayerSelector }
+  | {
+      readonly kind: 'damageDealtToThisTurn';
+      readonly player: PlayerSelector;
+      /**
+       * "the total amount of noncombat damage dealt to your opponents this turn" (Chandra's Incinerator, CR 120.2b): only that damage. With `eachOpponent`, players who have lost count too.
+       */
+      readonly noncombat?: true;
+    }
   /**
    * "~ costs {X} less to cast, where X is the greatest number of artifacts an opponent controls" (Cavern-Hoard Dragon; CR 109.4, 608.2c, 601.2f): for each opponent still in the game,
    * the number of objects `filter` matches that player controls, and the greatest of those numbers (0 with no opponent). `filter` names no controller, owner or `controlledBy`: the
@@ -1594,6 +1601,11 @@ export interface ObjectFilter {
    */
   readonly notCastFromHand?: true;
   /**
+   * "Target spell that wasn't cast from its owner's hand" (Wash Away): a spell on the stack that was not cast from a hand, a copy of a spell among them (a copy is not cast at all,
+   * CR 707.10), unlike `notCastFromHand`, which names cast spells only. A card in a hand is its owner's (CR 400.3).
+   */
+  readonly notCastFromOwnersHand?: true;
+  /**
    * "Whenever you cast an instant or sorcery spell with mana value 5 or greater from your hand" (Prismari deck, group 1, CR 601.2a, 601.2i): the spell on the stack was cast from its
    * caster's hand. Read from the spell itself as it is cast (the zone it came from), so only a spell is matched. Not with `notCastFromHand`.
    */
@@ -2572,7 +2584,8 @@ export type ObjectRef =
    * in the graveyard that the permanent became. Resolves to nothing when the source is still where it was
    * or when the card has left that zone since (it would be a new object again, CR 400.7).
    */
-  | { readonly kind: 'thisCard' }
+  /** With `zone` `graveyard` ("shuffle this card into your library from your graveyard", Kogla and Yidaro): only while the card it became is in a graveyard. */
+  | { readonly kind: 'thisCard'; readonly zone?: 'graveyard' }
   /**
    * "That card" in the body of a trigger about a permanent that went to a graveyard ("Whenever a nontoken creature you control dies, return that card to the battlefield", D-230,
    * CR 400.7, 603.10a): the card the `triggerSubject` permanent became, if it is still in the graveyard (`zone` `graveyard`). Resolves to nothing when the card has left that zone
@@ -3936,12 +3949,17 @@ export type NamedAlternativeKind =
   | 'tapPermanents'
   | 'sacrificeFromGraveyard'
   | 'sacrificePermanents'
+  // CR 118.9 (Daze): the `cost` is paid instead of the mana cost and the caster also returns a permanent they control to its owner's hand.
+  | 'returnPermanents'
+  // CR 702.188a (Web-slinging): the `cost` is paid instead of the mana cost and the caster also returns a tapped creature they control to its owner's hand.
+  | 'webSlinging'
   | 'payLife'
   | 'payMana'
   | 'impending'
   | 'blitz'
   // CR 702.113a (Awaken): the `cost` (mana only, no X) is paid instead of the mana cost of an instant or a sorcery, which then also has a target of its own: a land its caster controls.
   | 'awaken'
+  | 'cleave'
   // Sneak (rule number UNVERIFIED: the CR text is not in the repository): the `cost` is paid instead of the mana cost of an instant or a sorcery cast from the hand during the declare blockers step of its caster's turn, and the caster also returns an unblocked attacker they control to its owner's hand as part of it.
   | 'sneak'
   // CR 702.140a (Mutate): the `cost` (mana, hybrid symbols allowed) is paid instead of the mana cost of a creature spell, which then targets a non-Human creature with the same owner.
@@ -4074,10 +4092,12 @@ export type AlternativeCost =
         | 'tapPermanents'
         | 'sacrificeFromGraveyard'
         | 'sacrificePermanents'
+        | 'returnPermanents'
         | 'payLife'
         | 'impending'
         | 'awaken'
         | 'blitz'
+        | 'cleave'
       >;
       /**
        * `payMana` is "You may pay {1}{B} rather than pay this spell's mana cost" (Baleful Mastery, CR 118.9, 601.2b, 601.2f): the mana `cost` is paid in place of the mana cost, with no
@@ -4121,10 +4141,27 @@ export type AlternativeCost =
       readonly condition?: Condition;
     }
   | {
+      /** "You may return an Island you control to its owner's hand rather than pay this spell's mana cost." (CR 118.9, 118.3, 601.2h): the permanent returned is one the caster controls that matches. */
+      readonly kind: 'returnPermanents';
+      readonly cost: readonly Cost[];
+      readonly filter: ObjectFilter;
+      readonly condition?: Condition;
+    }
+  | {
       readonly kind: 'blitz';
       readonly cost: readonly Cost[];
       /** The cards of the caster's hand discarded as part of the cost (CR 118.3, 701.9a): at least 1; absent for none. */
       readonly discard?: number;
+      readonly condition?: Condition;
+    }
+  | {
+      /**
+       * Cleave (CR 702.148a, 702.148b): "You may cast this spell by paying [cost] rather than paying its mana cost", and the spell then has the text without the words in square
+       * brackets. The face's `spell` is the text with them; `spell` here is the text the parser read without them.
+       */
+      readonly kind: 'cleave';
+      readonly cost: readonly Cost[];
+      readonly spell: SpellText;
       readonly condition?: Condition;
     }
   | {
@@ -12576,6 +12613,8 @@ export type Trigger =
       readonly kind: 'becomesTarget';
       readonly what: TriggerSubject;
       readonly by: 'you' | 'opponent' | 'any';
+      /** The ability Ward expands to (CR 702.21a), which the engine writes: what "Ward abilities of those creatures don't trigger" (Nowhere to Run) names. */
+      readonly ward?: true;
       /**
        * "Whenever this creature becomes the target of a spell" (D-177, CR 603.2, 601.2c): only a spell (a card cast, or a copy of a spell) triggers
        * it, not an ability. Left out: a spell or an ability.
@@ -12722,7 +12761,9 @@ export type Restriction =
  */
 export type CompanionCondition =
   | { readonly kind: 'noRepeatedManaSymbol' }
-  | { readonly kind: 'minManaValueOrLand'; readonly min: number };
+  | { readonly kind: 'minManaValueOrLand'; readonly min: number }
+  /** "Each permanent card in your starting deck has mana value N or less." (Lurrus of the Dream-Den: N is 2). */
+  | { readonly kind: 'permanentMaxManaValue'; readonly max: number };
 
 export type Keyword =
   | { readonly kind: 'flying' }
@@ -17045,6 +17086,15 @@ export type StaticEffect =
       readonly amount: Amount;
     }
   /**
+   * "Unlock costs you pay cost {1} less." (Inquisitive Glimmer, CR 709.5e, 601.2f, 118.7): a static ability of a permanent that takes `amount` generic mana off the unlock cost of a half
+   * of a Room (the special action) its controller takes. Only the generic part, never below zero; the reductions of several permanents add up (`rules/unlock-legality.ts`).
+   */
+  | {
+      readonly kind: 'abilityCostReduction';
+      readonly abilities: 'unlock';
+      readonly amount: Amount;
+    }
+  /**
    * "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn." (Gavi, Nest Warden), "As long as you have seven or more cards in hand, you may pay {0} rather
    * than pay cycling costs." (New Perspectives) (CR 702.29a, 118.9, 601.2f, 602.2b): a static ability of a permanent on the battlefield that lets its controller pay `cost` (mana) in place of the
    * mana cost of a cycling ability (Cycling or typecycling) they activate: an alternative cost (CR 118.9), so reductions and increases apply to it afterwards. With `firstEachTurn` only the
@@ -17819,6 +17869,12 @@ export type StaticEffect =
         | { readonly kind: 'cardDrawn' }
         // Teysa Karlov (CR 603.2d, 700.4): "If a creature dying causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature going from the battlefield to a graveyard (`dies`, `leavesBattlefield`, `putIntoGraveyard`, the batches of them), whoever controls it, counts. A sacrifice trigger is not one.
         | { readonly kind: 'creatureDies' }
+        // Gandalf the White (CR 603.2d, 603.6a, 603.6c): "If a legendary permanent or an artifact entering or leaving the battlefield causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent with one of the `supertypes` or `types` entering or leaving the battlefield, under any player's control, counts.
+        | {
+            readonly kind: 'permanentEntersOrLeaves';
+            readonly supertypes: readonly Supertype[];
+            readonly types: readonly CardType[];
+          }
         // Wayta, Trainer Prodigy (CR 603.2d, 120.3): "If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature the doubler's controller controls being dealt damage (`dealtDamage`, the creature's own "Whenever this creature is dealt damage" included) counts.
         | { readonly kind: 'creatureDealtDamage' }
         // Yarok, the Desecrated (CR 603.2d, 603.6a): "If a permanent entering causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent entering the battlefield, under any player's control (`entersBattlefield`, `entersBatch`, `landfall`) counts.
@@ -18000,6 +18056,11 @@ export type StaticEffect =
    * restricts targeting only: an effect that does not target a card of a graveyard (a "return all", a search, a mill) is not affected.
    */
   | { readonly kind: 'graveyardCardsCantBeTargeted' }
+  /**
+   * "Creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger." (Nowhere to Run; CR 702.11e, 702.21a):
+   * for every player's spells and abilities, "hexproof from" included; shroud and protection still apply.
+   */
+  | { readonly kind: 'opposingCreaturesLoseHexproofAndWard' }
   /**
    * "Enchanted creature can't be the target of spells or abilities your opponents control." (Shielding Plax; CR 115.1, 303.4b, 604.1, 113.6): an ability of an Aura or an Equipment. While the
    * permanent with it is attached to a permanent, the spells and abilities controlled by an opponent of the controller of the Aura (not of the attached permanent, which is what hexproof reads)

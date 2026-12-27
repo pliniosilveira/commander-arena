@@ -78,10 +78,14 @@ const ALTERNATIVES = [
   'impending',
   // CR 702.113a: Awaken.
   'awaken',
+  'cleave',
   // CR 702.152a: Blitz, from the hand (and from the graveyard, below).
   'blitz',
   // Sneak: from the hand during the declare blockers step of the caster's turn.
   'sneak',
+  // CR 118.9 (Daze), 702.188a (Web-slinging): a permanent returned as part of the cost.
+  'returnPermanents',
+  'webSlinging',
   // `nextSpellPayLife`: not listed on a face, but granted by an effect (the list of cards is the one of the ordinary cast).
   // CR 701.65a: a card airbent into exile, for {2}.
   'airbend',

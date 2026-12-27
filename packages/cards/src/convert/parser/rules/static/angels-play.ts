@@ -434,7 +434,58 @@ export const STATIC_SACRIFICE_ALT_COST = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.return-alt-cost`: "You may return an Island you control to its owner's hand rather than pay ~'s mana cost." (Daze; CR 118.9: an alternative cost, chosen as the spell is cast; CR 118.3,
+ * 601.2h: returning a permanent is a cost, and only the caster's own can be). One permanent a phrase of the permanent family names, no mana. Not read: a number, another player's permanent, a
+ * cost with mana, "their owners' hands", a choice of kinds.
+ */
+export const STATIC_RETURN_ALT_COST = defineRule<IrStatic>({
+  id: 'static.return-alt-cost',
+  family: 'static',
+  leading: ['you'],
+  cites: ['CR 118.9 (Costs)', 'CR 118.3 (Costs)', 'CR 601.2h (Casting Spells)'],
+  examples: [
+    "You may return an Island you control to its owner's hand rather than pay ~'s mana cost.",
+    "You may return a Forest you control to its owner's hand rather than pay ~'s mana cost.",
+  ],
+  rejects: [
+    "You may return an Island you control to its owner's hand rather than pay ~'s mana cost",
+    "You may return two Islands you control to their owner's hand rather than pay ~'s mana cost.",
+    "You may return an Island to its owner's hand rather than pay ~'s mana cost.",
+    "You may return an Island you control to your hand rather than pay ~'s mana cost.",
+    "You may pay {U} and return an Island you control to its owner's hand rather than pay ~'s mana cost.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.return-alt-cost';
+    const r = sequence(
+      literal('you may return '),
+      pattern(/an? /iu),
+      satisfy(map(permanentPhrase(false, 'all'), withoutZone), (f) => f.controller === 'you'),
+      literal(" to its owner's hand rather than pay ~'s mana cost"),
+      PERIOD,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, , filter] = r.value;
+    if (filter.anyOf !== undefined) return fail(ctx, pos);
+    const selfAt = ctx.text.indexOf('~', pos);
+    const self = subjectNoun('self', '~', { start: selfAt, end: selfAt + 1 }, id);
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos + 'you may return '.length, end: r.pos },
+      rule: id,
+    };
+    const effect: IrStaticEffect = { kind: 'returnAlternative', what };
+    return { ok: true, value: staticOf(id, self, [effect], pos, r.pos), pos: r.pos };
+  },
+});
+
 export const ANGEL_PLAY_RULES = [
+  STATIC_RETURN_ALT_COST,
   STATIC_BLOCK_TAX,
   STATIC_OTHERS_ENTER_WITH_COUNTERS,
   STATIC_TAP_ALT_COST,

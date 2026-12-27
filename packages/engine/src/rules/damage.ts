@@ -608,6 +608,17 @@ export function dealDamageAsking(
     for (let i = taken.length; i < state.seats.length; i += 1) taken[i] = 0;
     taken[to.seat] = (taken[to.seat] ?? 0) + amount;
     state = { ...state, turnLog: { ...state.turnLog, damageTaken: taken } };
+    // CR 120.2b (Chandra's Incinerator): the part of it that was not combat damage.
+    if (!combat) {
+      const before = state.turnLog.noncombatDamageTaken ?? {};
+      state = {
+        ...state,
+        turnLog: {
+          ...state.turnLog,
+          noncombatDamageTaken: { ...before, [to.seat]: (before[to.seat] ?? 0) + amount },
+        },
+      };
+    }
     const seat = getSeat(state, to.seat);
     if (info?.infect === true) {
       // CR 120.3b, 702.90b: the damage gives poison counters instead of causing life loss.

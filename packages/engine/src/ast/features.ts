@@ -2244,6 +2244,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'drawnThisTurn',
     // D-235: "spells you cast from anywhere other than your hand" (`ObjectFilter.notCastFromHand`).
     'notCastFromHand',
+    // Wash Away (`ObjectFilter.notCastFromOwnersHand`).
+    'notCastFromOwnersHand',
     // D-638: "an instant or sorcery spell ... from your hand" (`ObjectFilter.castFromHand`).
     'castFromHand',
     // Issue 102 (River Kelpie): "a spell cast from a graveyard" (`ObjectFilter.castFromGraveyard`).
@@ -3425,6 +3427,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'keepsCounters',
     // Dennick, Pious Apprentice (CR 115.1): "Cards in graveyards can't be the targets of spells or abilities."
     'graveyardCardsCantBeTargeted',
+    'opposingCreaturesLoseHexproofAndWard',
     // Shielding Plax (CR 115.1, 303.4b): "Enchanted creature can't be the target of spells or abilities your opponents control."
     'attachedCantBeTargetedByOpponents',
     // CR 115.1, 105.2 (Gaea's Revenge): "~ can't be the target of nongreen spells or abilities from nongreen sources."
@@ -3786,8 +3789,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'blitz',
     // CR 702.113: Awaken.
     'awaken',
+    'cleave',
     // Sneak (rule number UNVERIFIED: the CR text is not in the repository).
     'sneak',
+    // CR 118.9 (Daze) and CR 702.188a (Web-slinging): a permanent the caster controls is returned to its owner's hand as part of the cost.
+    'returnPermanents',
+    'webSlinging',
     // D-128: Madness (CR 702.35) and Foretell (CR 702.143).
     'madness',
     // D-274: Miracle (CR 702.94).
@@ -4963,6 +4970,8 @@ export const SELECTOR_KINDS = [
   /** "Spells you cast from anywhere other than your hand" (CR 601.2a, D-235): the engine's `ObjectFilter.notCastFromHand`. */
   'notCastFromHand',
   /** "A spell you cast from your hand" (CR 601.2a, D-638): the engine's `ObjectFilter.castFromHand`. */
+  /** "A spell that wasn't cast from its owner's hand" (CR 601.2a, Wash Away): the engine's `ObjectFilter.notCastFromOwnersHand`. */
+  'notCastFromOwnersHand',
   'castFromHand',
   /** "A spell cast from a graveyard" (CR 601.2a, issue 102): the engine's `ObjectFilter.castFromGraveyard`. */
   'castSpellFromGraveyard',
@@ -6038,6 +6047,8 @@ export const STATIC_KINDS = [
   'keepsCounters',
   /** "Cards in graveyards can't be the targets of spells or abilities" (CR 115.1, Dennick, Pious Apprentice): the engine's `graveyardCardsCantBeTargeted`. */
   'graveyardCardsCantBeTargeted',
+  /** Nowhere to Run (CR 702.11e, 702.21a): the engine's `opposingCreaturesLoseHexproofAndWard`. */
+  'opposingCreaturesLoseHexproofAndWard',
   /** "Enchanted creature can't be the target of spells or abilities your opponents control" (CR 115.1, 303.4b, Shielding Plax): the engine's `attachedCantBeTargetedByOpponents`. */
   'attachedCantBeTargetedByOpponents',
   /** "~ can't be the target of nongreen spells or abilities from nongreen sources" (CR 115.1, 105.2, Gaea's Revenge): the engine's `cantBeTargetedBySources`. */
@@ -6459,7 +6470,10 @@ export const CAST_ALTERNATIVE_KINDS = [
   'impending',
   'blitz',
   'awaken',
+  'cleave',
   'sneak',
+  'returnPermanents',
+  'webSlinging',
   // "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value": granted by an effect, not listed on a face.
   'lifeForMana',
   // Issue 105 (Nissa, Worldsoul Speaker): energy rather than the mana cost, granted by a static ability of a permanent.

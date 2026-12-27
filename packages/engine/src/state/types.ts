@@ -5138,6 +5138,8 @@ export interface TurnLog {
    * ("red sources you controlled dealt 4 or more noncombat damage this turn"). Absent until some colored source dealt noncombat damage.
    */
   readonly noncombatDamage?: Readonly<Record<string, number>>;
+  /** The noncombat damage each player has been dealt this turn, by seat (CR 120.2b, after prevention). Absent until a player was dealt some. */
+  readonly noncombatDamageTaken?: Readonly<Record<number, number>>;
   /**
    * The damage each source has dealt each permanent or player this turn (CR 120.3, after prevention, combat or not), added up over every damage event, keyed by the source's id as it
    * dealt the damage, `>`, then `p` and the seat for a player or the permanent's id as it was dealt the damage (CR 400.7), for "the greatest amount of damage dealt by a source to a

@@ -570,6 +570,10 @@ const TRAILING_CONDITIONS = [
   'condition.a-player-lost-life-this-turn',
   // Battle Angels of Tyr (CR 608.2c): "draw a card if that player has more cards in hand than each other player".
   'condition.that-player-has-most',
+  // Fatal Push (CR 202.3, 608.2c): "Destroy target creature if it has mana value 2 or less."
+  'condition.its-mana-value',
+  // Fatal Push: the Revolt test its second sentence ends with.
+  'condition.permanent-left-under-control',
 ] as const;
 
 /**
@@ -610,6 +614,25 @@ function trailingTapped(condition: IrCondition): IrCondition {
 
 const TRAILING_IF: Parser<{ readonly condition: IrCondition; readonly instead: boolean }> = quiet(
   choice(
+    // Fatal Push (CR 608.2c, 614.1a): "Destroy that creature if it has mana value 4 or less instead if <test>.": the replacement happens only when the test holds, and then
+    // only for an object the first test ("it has mana value 4 or less") passes.
+    map(
+      sequence(
+        literal(' if '),
+        family<IrCondition>('condition', { only: ['condition.its-mana-value'] }),
+        literal(' instead if '),
+        family<IrCondition>('condition', { only: TRAILING_CONDITIONS }),
+      ),
+      ([, its, , when]) => ({
+        condition: {
+          kind: 'condition' as const,
+          test: { kind: 'and' as const, terms: [when, its] },
+          span: its.span,
+          rule: its.rule,
+        },
+        instead: true,
+      }),
+    ),
     map(
       sequence(
         choice(literal(' instead if '), literal(' if ')),

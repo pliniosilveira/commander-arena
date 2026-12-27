@@ -27,6 +27,12 @@ export function alternativeLabel(kind: NamedAlternative, card: ObjectView | unde
   if (kind === 'sacrificeFromGraveyard' || kind === 'sacrificePermanents') {
     return sacrificeAlternativeLabel(entry);
   }
+  // CR 118.9 (Daze): "Cast by returning an Island you control to hand" (`AlternativeCostView.returnToHand`).
+  if (kind === 'returnPermanents') return returnAlternativeLabel(entry);
+  // CR 702.188a: "Web-slinging {U}, return a tapped creature you control".
+  if (kind === 'webSlinging') {
+    return `${ALTERNATIVE_NAMES[kind]} ${symbolsText(withX(entry.cost, 0))}, return a tapped creature you control`;
+  }
   // CR 118.9, 118.4 (Snuff Out): "Cast by paying 4 life instead of mana" (`AlternativeCostView.life`).
   if (kind === 'payLife') return payLifeLabel(entry);
   // CR 118.9 (Invigorate): "you may have an opponent gain 3 life" rather than pay the mana cost.
@@ -96,6 +102,15 @@ export function tapAlternativeLabel(
   return mana.length === 0
     ? `Cast by tapping ${what}`
     : `Cast for ${symbolsText(mana)}, tapping ${what}`;
+}
+
+/** "Cast by returning an Island you control to hand" (CR 118.9, Daze): the alternative cost that returns a permanent (`AlternativeCostView.returnToHand`). */
+export function returnAlternativeLabel(
+  entry: NonNullable<ObjectView['alternativeCosts']>[number],
+): string {
+  const what = entry.returnToHand?.subtypes?.[0] ?? entry.returnToHand?.types?.[0] ?? 'permanent';
+  const article = /^[aeiou]/i.test(what) ? 'an' : 'a';
+  return `Cast by returning ${article} ${what} you control to hand`;
 }
 
 /**

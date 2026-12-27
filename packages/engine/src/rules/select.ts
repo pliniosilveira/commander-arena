@@ -1163,6 +1163,8 @@ export function canBeTargetedBy(
   // CR 115.1, 105.2 (Gaea's Revenge): "can't be the target of nongreen spells or abilities from nongreen sources".
   if (sourceStopped(state, obj, abilities, controller, source)) return false;
   if (controllerOf(state, obj) === controller) return true;
+  // CR 702.11e (Nowhere to Run): as though it had no hexproof, "hexproof from" included.
+  if (losesHexproofAndWard(state, obj)) return true;
   if (abilitiesHaveKeyword(abilities, 'hexproof')) return false;
   // CR 702.11d, 113.7 (Volatile Stormdrake): hexproof from activated and triggered abilities: a spell may still target it.
   if (
@@ -1244,6 +1246,27 @@ function attachmentForbidsTargeting(
       )
     );
   });
+}
+
+/**
+ * Whether `obj` is a creature that an opponent of its controller treats as having no hexproof and no ward (`opposingCreaturesLoseHexproofAndWard`, Nowhere to Run): some permanent with that static
+ * ability is controlled by another player than the creature's controller.
+ */
+export function losesHexproofAndWard(state: GameState, obj: GameObject): boolean {
+  if (obj.zone !== 'battlefield') return false;
+  const owner = controllerOf(state, obj);
+  const stripped = state.battlefield.some((id) => {
+    const source = state.objects[id];
+    return (
+      source !== undefined &&
+      controllerOf(state, source) !== owner &&
+      mayHaveStatic(state, source, 'opposingCreaturesLoseHexproofAndWard') &&
+      derive(state, source).abilities.some(
+        (a) => a.kind === 'static' && a.static.kind === 'opposingCreaturesLoseHexproofAndWard',
+      )
+    );
+  });
+  return stripped && derive(state, obj).types.includes('creature');
 }
 
 /** Whether a permanent on the battlefield says that cards in graveyards can't be the targets of spells or abilities (CR 115.1, 604.1), read from the abilities it has now. */
@@ -1847,7 +1870,14 @@ export function resolveObjects(
       // CR 400.7, 603.10a: the card the source became when it left, if it is still in that zone. A
       // source that has not left has no such card.
       // CR 712.21c (D-277): for a melded permanent that left, both cards.
-      return ctx.source === null ? [] : successorsOf(state, ctx.source, () => true);
+      // Kogla and Yidaro ("from your graveyard"): a card that went elsewhere (exiled instead, or moved again) is not found.
+      return ctx.source === null
+        ? []
+        : successorsOf(
+            state,
+            ctx.source,
+            (o) => selector.zone === undefined || o.zone === selector.zone,
+          );
     }
     case 'each': {
       const zone = selector.filter.zone ?? (selector.filter.stackKind ? 'stack' : 'battlefield');

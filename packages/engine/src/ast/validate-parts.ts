@@ -682,6 +682,7 @@ export function checkFilter(
     'milledThisTurn',
     'drawnThisTurn',
     'notCastFromHand',
+    'notCastFromOwnersHand',
     'castFromHand',
     'castFromGraveyard',
     'castFromExile',
@@ -4268,6 +4269,8 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'diedThisTurn':
     // CR 120.3 (Impact Resonance): the damage of the turn so far, read when the amount is.
     case 'greatestDamageThisTurn':
+    // CR 120.3 (Chandra's Incinerator): the damage dealt to the players so far this turn.
+    case 'damageDealtToThisTurn':
     case 'timesSquadPaid':
     // CR 702.140c, 730.2: the permanent's own merges, read as the condition is checked.
     case 'timesMutated':

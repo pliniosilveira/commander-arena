@@ -215,10 +215,10 @@ import { endOneOfPermissions } from './play-permission-one';
 import { becomeUnprepared } from './prepare';
 import { grantPriority } from './priority';
 import { fail, ok, type Result } from './result';
+import { returnFilterOfAlternative } from './return-cost';
 import { sacrificeCandidates, tapCandidates } from './sacrifice';
 import { matchesFilter, type SelectContext } from './select';
 import { setPending } from './set-pending';
-import { SNEAK_RETURN_FILTER } from './sneak';
 import { sourceInfo } from './source-info';
 import { spellSpendTarget } from './spend-target';
 import { striveTargetCap } from './strive';
@@ -1775,6 +1775,11 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
   if (!casting) return fail('No cast in progress');
   const spell = getObject(state, casting.object);
   const stack = spell.stack;
+  // CR 118.9, 118.3: the permanent an alternative cost returns (sneak, web-slinging, Daze).
+  const alternativeReturn = returnFilterOfAlternative(
+    faceOf(state, spell),
+    alternativeOfStack(stack),
+  );
   const cost = spellCost(state, {
     seat: casting.seat,
     spell,
@@ -1842,8 +1847,8 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
               },
             }),
         tap: cost.tap,
-        ...(alternativeOfStack(stack) === 'sneak'
-          ? { returnToHand: SNEAK_RETURN_FILTER }
+        ...(alternativeReturn !== null
+          ? { returnToHand: alternativeReturn }
           : cost.returnToHand === undefined
             ? {}
             : { returnToHand: cost.returnToHand }),

@@ -72,7 +72,7 @@ import { findMonarchTriggers } from './monarch';
 import { findRadTriggers } from './rad';
 import { findRingTriggers } from './ring';
 import { chaptersReached, loreChange, readAheadBlocks } from './saga';
-import { countMatching, matchesFilter, type SelectContext } from './select';
+import { countMatching, losesHexproofAndWard, matchesFilter, type SelectContext } from './select';
 import { objectOrLki } from './source-info';
 import { findSpeedTriggers } from './speed';
 import { findStateTriggers } from './state-triggers';
@@ -2498,6 +2498,10 @@ function matches(
       if (occ.playerTarget !== undefined) return occ.playerTarget === candidate.controller;
       const target = occ.target === undefined ? null : objectOrLki(state, occ.target);
       if (!matchesWhat(state, trigger.what, target, candidate)) return false;
+      // Nowhere to Run: "Ward abilities of those creatures don't trigger."
+      if (trigger.ward === true && target !== null && losesHexproofAndWard(state, target)) {
+        return false;
+      }
       // CR 603.2c: "one or more": only the first permanent the same spell or ability targets that `what` names makes it trigger.
       return !(occ.earlierTargets ?? []).some((earlier) =>
         matchesWhat(state, trigger.what, objectOrLki(state, earlier), candidate),

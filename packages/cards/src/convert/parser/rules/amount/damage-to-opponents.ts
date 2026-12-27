@@ -9,11 +9,18 @@ import { defineRule } from '../registry';
  * "the damage dealt to your opponents this turn": the words, a value of `amount.where-x` and `amount.equal-to` ("..., where X is the damage dealt to your opponents this turn").
  */
 export const DAMAGE_DEALT_TO_OPPONENTS_THIS_TURN: Parser<IrAmount> = (ctx, pos) => {
-  const r = pattern(/the damage dealt to your opponents this turn(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+  // Chandra's Incinerator (CR 120.2b): "the total amount of noncombat damage".
+  const r = pattern(
+    /the (total amount of noncombat )?(?<!amount of )damage dealt to your opponents this turn(?![\p{L}\p{N}'’])/iu,
+  )(ctx, pos);
   if (!r.ok) return r;
   return {
     ok: true,
-    value: { kind: 'damageDealtToOpponentsThisTurn', span: { start: pos, end: r.pos } },
+    value: {
+      kind: 'damageDealtToOpponentsThisTurn',
+      ...(r.value[1] === undefined ? {} : { noncombat: true as const }),
+      span: { start: pos, end: r.pos },
+    },
     pos: r.pos,
   };
 };
@@ -30,6 +37,7 @@ export const AMOUNT_DAMAGE_DEALT_TO_OPPONENTS_THIS_TURN = defineRule<IrAmount>({
   examples: [
     'the damage dealt to your opponents this turn',
     'The damage dealt to your opponents this turn',
+    'the total amount of noncombat damage dealt to your opponents this turn',
   ],
   rejects: [
     'the damage dealt to your opponents',

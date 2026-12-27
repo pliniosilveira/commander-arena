@@ -1762,6 +1762,7 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   // "Return this card from your graveyard to the battlefield" (stage P30, D-135, CR 113.6b): an ability of the card itself that works
   // from the graveyard, which only an ordinary activation can be.
   ctx.graveyardSource = true;
+  ctx.discardsSelf = costs.some((c) => c.kind === 'discardThis');
   // The sentences are lowered as the body of any other ability is, so an X that a sentence defines ("..., where X is
   // the number of creatures you control", stage P28) and what "this way" counts are read as they are everywhere.
   ctx.activatedBody = true;
@@ -1774,6 +1775,7 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   ctx.activatedBody = false;
   ctx.costExiles = false;
   ctx.graveyardSource = false;
+  ctx.discardsSelf = false;
   const functionsInGraveyard = ctx.usedGraveyardSource;
   const functionsInHand = ctx.usedHandSource;
   ctx.usedHandSource = previousHandSource;
