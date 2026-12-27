@@ -245,6 +245,8 @@ export interface MillRider {
   /** The permanent with the replacement and the source of the damage, for the log. */
   readonly source: ObjectId;
   readonly combat: boolean;
+  /** The mill is the additional effect of a prevention (CR 615.5), not the damage itself replaced: no `damageMilled` event. */
+  readonly quiet?: true;
   /** "... put that many +1/+1 counters on ~" (Szadek): the permanent with the replacement gets as many counters as cards are milled. */
   readonly counters?: { readonly object: ObjectId; readonly kind: '+1/+1' };
 }
@@ -559,6 +561,9 @@ export function applyModifier(
       ...(origin.kind === 'static' && origin.prevention.shuffleRecipient === true
         ? { riders: [...current.riders, ...shuffleRider(current, origin.prevention, commandZone)] }
         : {}),
+      ...(origin.kind === 'static' && origin.prevention.millOpponents !== undefined
+        ? { riders: [...current.riders, ...millRiders(current, origin.prevention, current.amount)] }
+        : {}),
       ...(origin.kind === 'static' && origin.prevention.giveControl !== undefined
         ? {
             riders: [
@@ -626,6 +631,7 @@ export function applyModifier(
               ...(removal?.riders ?? []),
               ...giveRider(current, origin.prevention, giveTo),
               ...shuffleRider(current, origin.prevention, commandZone),
+              ...millRiders(current, origin.prevention, current.amount - kept),
             ]
           : origin.kind === 'shield'
             ? withRider(
@@ -656,6 +662,20 @@ export function applyModifier(
     lane: lane(take),
     riders: withRider(current.riders, shield, take, current.to, current.event.source),
   };
+}
+
+/** CR 615.5 (The Mindskinner): each opponent of the controller mills one card for each point of damage the prevention took. */
+function millRiders(current: Settling, p: StaticPrevention, amount: number): readonly Rider[] {
+  const mill = p.millOpponents;
+  if (mill === undefined || amount <= 0) return [];
+  return opponentsOf(current.state, mill.controller).map((seat) => ({
+    mill: true as const,
+    quiet: true as const,
+    seat,
+    count: amount,
+    source: p.object,
+    combat: current.event.combat === true,
+  }));
 }
 
 /** CR 615.5, 122.6 (Vigor): the counters a static prevention puts on the permanent the damage would have been dealt to, one for each point of damage it prevented. */

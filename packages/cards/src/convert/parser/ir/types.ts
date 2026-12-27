@@ -4121,7 +4121,10 @@ export type IrStaticEffect =
         | 'dealtToYourOther'
         | 'dealtToYour'
         | 'dealtToYouOnly'
-        | 'dealtByYourSpellsToOpponents';
+        | 'dealtByYourSpellsToOpponents'
+        | 'dealtByYourSourcesToOpponents';
+      /** "... and each opponent mills that many cards" (The Mindskinner). */
+      readonly millOpponents?: true;
       /** "Create a ... token for each 1 damage prevented this way" (Hostility): the token made for each point. */
       readonly perPrevented?: IrToken;
       /** `dealtToYour` (Losheel, "attacking artifact creatures you control": this permanent too) and `dealtToYourOther` (Temple Altisaur, "another Dinosaur you control"): what the other permanent is, with no zone, controller or owner. */

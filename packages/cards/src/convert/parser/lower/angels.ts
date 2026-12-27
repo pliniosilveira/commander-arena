@@ -725,6 +725,7 @@ export function lowerAngelStatic(
             events: effect.events,
             ...(recipients === undefined ? {} : { recipients }),
             ...(effect.shuffleRecipient === true ? { shuffleRecipient: true as const } : {}),
+            ...(effect.millOpponents === true ? { millOpponents: true as const } : {}),
             ...(effect.keep === undefined ? {} : { keep: effect.keep }),
             ...(effect.prevent === undefined ? {} : { prevent: effect.prevent }),
             ...(sources === undefined ? {} : { sources }),

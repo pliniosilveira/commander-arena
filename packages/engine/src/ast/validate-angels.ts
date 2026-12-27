@@ -875,9 +875,13 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           'dealtToYour',
           'dealtToYouOnly',
           'dealtByYourSpellsToOpponents',
+          'dealtByYourSourcesToOpponents',
         ])
       ) {
         issue(out, `${path}.events`, `unknown events ${JSON.stringify(s.events)}`);
+      }
+      if (s.millOpponents !== undefined && s.events !== 'dealtByYourSourcesToOpponents') {
+        issue(out, `${path}.millOpponents`, 'only the damage your sources deal to opponents');
       }
       if (s.shuffleRecipient !== undefined && s.events !== 'dealtByThisToCreatures') {
         issue(out, `${path}.shuffleRecipient`, 'only the damage this creature deals to creatures');

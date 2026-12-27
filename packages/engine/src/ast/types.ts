@@ -17781,7 +17781,13 @@ export type StaticEffect =
          * "If a spell you control would deal damage to an opponent, prevent that damage." (CR 615.1, 109.4, 102.2): every event whose source is a spell on the stack that the controller of the
          * permanent with the ability controls and whose recipient is a player other than that controller (not a planeswalker or a battle).
          */
-        | 'dealtByYourSpellsToOpponents';
+        | 'dealtByYourSpellsToOpponents'
+        /**
+         * "If a source you control would deal damage to an opponent, prevent that damage" (The Mindskinner, CR 615.1, 109.4): the same for every source the controller controls.
+         */
+        | 'dealtByYourSourcesToOpponents';
+      /** "... and each opponent mills that many cards" (The Mindskinner, CR 615.5, 701.17a): only with `dealtByYourSourcesToOpponents`. */
+      readonly millOpponents?: true;
       /**
        * `dealtToYouOnly` ("If a source an opponent controls would deal damage to you, prevent 1 of that damage", Heart-Shaped Herb, CR 615.1, 120.3): the recipient is the controller of the
        * permanent with the ability as a player, and no permanent.

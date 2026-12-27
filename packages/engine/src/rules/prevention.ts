@@ -223,7 +223,10 @@ export interface StaticPrevention {
     | 'dealtToYourOther'
     | 'dealtToYour'
     | 'dealtToYouOnly'
-    | 'dealtByYourSpellsToOpponents';
+    | 'dealtByYourSpellsToOpponents'
+    | 'dealtByYourSourcesToOpponents';
+  /** "... and each opponent mills that many cards" (The Mindskinner, CR 615.5): the opponents of `controller` mill one card for each point prevented. */
+  readonly millOpponents?: { readonly controller: SeatId };
   /** "Create a token for each 1 damage prevented this way": the token and who makes it (CR 615.5). */
   readonly perPrevented?: { readonly definition: TokenDefinition; readonly controller: SeatId };
   /** The `recipients` filter of a `dealtToYourOther` prevention, for its text. */
@@ -405,7 +408,12 @@ function aroundPreventions(
             ? source === obj.id &&
               recipient?.zone === 'battlefield' &&
               derive(state, recipient).types.includes('creature')
-            : a.static.events === 'dealtByYourSpellsToOpponents'
+            : a.static.events === 'dealtByYourSourcesToOpponents'
+              ? to.kind === 'player' &&
+                to.seat !== controller &&
+                source !== undefined &&
+                damageSourceMatches(state, source, { controller: 'you' }, controller, obj.id)
+              : a.static.events === 'dealtByYourSpellsToOpponents'
               ? to.kind === 'player' &&
                 to.seat !== controller &&
                 source !== undefined &&
@@ -452,6 +460,7 @@ function aroundPreventions(
           ...(a.static.prevent === undefined ? {} : { prevent: a.static.prevent }),
           ...(a.static.half === true ? { half: true as const } : {}),
           ...(a.static.shuffleRecipient === true ? { shuffleRecipient: true as const } : {}),
+          ...(a.static.millOpponents === true ? { millOpponents: { controller } } : {}),
           ...(a.static.countersPrevented === undefined
             ? {}
             : { countersPrevented: { counter: a.static.countersPrevented, controller } }),

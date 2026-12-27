@@ -414,13 +414,17 @@ export function dealDamageAsking(
         state: milled.state,
         events: [
           ...made.events,
-          {
-            kind: 'damageMilled',
-            source: rider.source,
-            seat: rider.seat,
-            amount: rider.count,
-            combat: rider.combat,
-          },
+          ...(rider.quiet === true
+            ? []
+            : [
+                {
+                  kind: 'damageMilled' as const,
+                  source: rider.source,
+                  seat: rider.seat,
+                  amount: rider.count,
+                  combat: rider.combat,
+                },
+              ]),
           ...milled.events,
         ],
       };
