@@ -2312,6 +2312,8 @@ function matches(
       // CR 603.2: "during your turn": the active player is the controller of this ability.
       if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller)
         return false;
+      // CR 603.2 (The Council of Four): "during their turn": the active player is the caster.
+      if (trigger.duringTheirTurn === true && state.turn.activeSeat !== occ.seat) return false;
       return matchesFilter(state, subject, trigger.filter, ctx);
     }
     case 'step':

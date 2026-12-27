@@ -263,6 +263,7 @@ export const CONDITION_CONTROL_AT_LEAST = defineRule<IrCondition>({
     'you control two or more Plains',
     'you control two or more Dragons',
     'you control at least two other Merfolk',
+    'you control thirty or more artifacts',
   ],
   rejects: [
     'you control at least two',

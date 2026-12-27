@@ -1569,6 +1569,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageBySource',
     // Wiretapping: "Whenever you draw your first card during each of your draw steps" (`drawn` with `firstInDrawStep`).
     'drawnFirstInDrawStep',
+    // The Council of Four: "their second card during their turn", "their second spell during their turn".
+    'drawnDuringTheirTurn',
+    'castSpellDuringTheirTurn',
   ],
   keywordKinds: [
     'flying',
@@ -4598,6 +4601,10 @@ export const TRIGGER_FEATURES = [
   'dealtDamageBySource',
   /** "Whenever you draw your first card during each of your draw steps" (CR 504.1, 121.1, 603.2, Wiretapping): the engine's `drawn` with `firstInDrawStep`. */
   'drawnFirstInDrawStep',
+  /** "Draws their second card during their turn" (The Council of Four): the engine's `drawn` with `duringTheirTurn`. */
+  'drawnDuringTheirTurn',
+  /** "Casts their second spell during their turn" (The Council of Four): the engine's `castSpell` with `duringTheirTurn`. */
+  'castSpellDuringTheirTurn',
 ] as const;
 export type TriggerFeatureKind = (typeof TRIGGER_FEATURES)[number];
 
@@ -7207,6 +7214,8 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   cyclesCard: true,
   dealtDamageBySource: true,
   drawnFirstInDrawStep: true,
+  drawnDuringTheirTurn: true,
+  castSpellDuringTheirTurn: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flying: true,

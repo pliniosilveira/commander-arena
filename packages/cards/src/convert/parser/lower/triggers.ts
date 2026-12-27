@@ -1268,9 +1268,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:drawnFirstInDrawStep']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      if (t.duringTheirTurn === true) {
+        const blocked = missingFeatures(['trigger:drawnDuringTheirTurn']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       return ok({
         kind: 'drawn',
         who,
+        ...(t.duringTheirTurn === true ? { duringTheirTurn: true as const } : {}),
         ...(t.nth === undefined ? {} : { nth: t.nth }),
         ...(t.exceptFirstInDrawStep === true ? { exceptFirstInDrawStep: true as const } : {}),
         ...(t.firstInDrawStep === true ? { firstInDrawStep: true as const } : {}),
@@ -1543,11 +1548,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       // "an opponent casts their second spell each turn" (stage P68, D-229, CR 601.2i): the caster's nth spell of the turn.
       if (t.nth !== undefined) {
-        const missing = missingFeatures(
-          t.duringTurn === undefined
-            ? ['trigger:castNth']
-            : ['trigger:castNth', 'trigger:castDuringOpponentTurn'],
-        );
+        const missing = missingFeatures([
+          'trigger:castNth',
+          ...(t.duringTurn === undefined ? [] : (['trigger:castDuringOpponentTurn'] as const)),
+          ...(t.duringTheirTurn === true ? (['trigger:castSpellDuringTheirTurn'] as const) : []),
+        ]);
         if (missing.length > 0) return failure(t, missing);
         return ok({
           kind: 'castSpell',
@@ -1555,6 +1560,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
           by,
           nth: t.nth,
           ...(t.duringTurn === undefined ? {} : { duringTurn: t.duringTurn }),
+          ...(t.duringTheirTurn === true ? { duringTheirTurn: true as const } : {}),
         });
       }
       // "Whenever you cast your first instant or sorcery spell each turn" (issue 100, CR 601.2i): the first spell of those card types the caster casts this turn.

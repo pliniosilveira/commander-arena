@@ -11149,6 +11149,8 @@ export type Trigger =
        * each opponent's turn", only while the active player is an opponent; `you` for "an opponent casts a spell during your turn", only while the active player is the controller.
        */
       readonly duringTurn?: 'you' | 'opponent';
+      /** "Whenever a player casts their second spell during their turn" (The Council of Four; CR 603.2): only while the active player is the caster. */
+      readonly duringTheirTurn?: true;
       /**
        * "When you cast this spell" (CR 702.85a Cascade, 603.2, D-120): the ability of a spell that works while
        * the spell is on the stack and triggers only for that very spell (so `by` is 'you' and the filter is

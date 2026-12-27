@@ -141,6 +141,8 @@ export const DAMAGE_RECIPIENTS = [
   'noun.each-permanent-of-target-player',
   // Stage P34 (D-152): "each other opponent".
   'noun.each-other-opponent',
+  // Aurelia, the Law Above: "~ deals 3 damage to each of your opponents" (CR 102.2), before `noun.player`.
+  'noun.each-of-your-opponents',
   // Snort (CR 701.9a): "each opponent who discarded their hand this way", before `noun.player` would stop at "each opponent".
   'noun.each-player-discarded-their-hand',
   // Limit Break deck, group 1 (Barret Wallace, CR 508.5): "it deals damage equal to the number of equipped creatures you control to defending player".
