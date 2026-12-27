@@ -240,3 +240,49 @@ describe('Ruthless Technomancer', () => {
     expect(offered(build(1))).toBe(true);
   });
 });
+
+// Thousand Moons Smithy: "At the beginning of your first main phase, you may tap five untapped artifacts and/or creatures you control. If you do, transform ~."
+// Pins: CR 608.2d (the permanents are chosen as the ability resolves), CR 608.2c ("if you do" needs all five), CR 712.8 (the back face).
+describe('Thousand Moons Smithy // Barracks of the Thousand', () => {
+  const SMITHY = real('Thousand Moons Smithy // Barracks of the Thousand');
+  const trinket = parsed('SYNTHETIC Trinket', 'Artifact', '');
+  const bear = parsed('SYNTHETIC Bear', 'Creature — Bear', '', { power: '2', toughness: '2' });
+  const build = (artifacts: number, creatures: number) =>
+    scenario()
+      .define(SMITHY)
+      .define(trinket)
+      .define(bear)
+      .seat(0)
+      .library('Plains', { count: 4 })
+      .battlefield(SMITHY.name)
+      .battlefield(...Array.from({ length: artifacts }, () => trinket.name))
+      .battlefield(...Array.from({ length: creatures }, () => bear.name))
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('upkeep', { active: 0 })
+      .build();
+  const front = SMITHY.faces[0]?.name ?? '';
+
+  test('tapping five artifacts and creatures, the Smithy among them, transforms it', () => {
+    const g = build(2, 2);
+    g.advanceTo('precombatMain');
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    const view = getView(g.state, 0).battlefield;
+    expect(view.filter((o) => o.tapped)).toHaveLength(5);
+    expect(view.map((o) => o.name)).toContain('Barracks of the Thousand');
+    expect(view.map((o) => o.name)).not.toContain(front);
+    g.expect.invariants();
+  });
+
+  test('with only four there is nothing to pay and it does not transform', () => {
+    const g = build(2, 1);
+    g.advanceTo('precombatMain');
+    g.passAll();
+    if (g.state.pending?.kind !== 'priority') g.act(0).accept();
+    g.passAll();
+    expect(getView(g.state, 0).battlefield.map((o) => o.name)).toContain(front);
+    expect(getView(g.state, 0).battlefield.filter((o) => o.tapped)).toHaveLength(0);
+  });
+});

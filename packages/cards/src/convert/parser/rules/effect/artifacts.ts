@@ -40,6 +40,8 @@ export const EFFECT_TAP_CHOSEN = defineRule<Clauses>({
     'tap X untapped Myr you control',
     'tap X untapped creatures you control',
     'tap two untapped artifacts you control',
+    'tap five untapped artifacts and/or creatures you control',
+    'tap an untapped artifact or creature you control',
     'tap an untapped creature you control',
     'tap any number of untapped creatures you control',
     'tap any number of untapped artifacts you control',
@@ -89,7 +91,7 @@ export const EFFECT_TAP_CHOSEN = defineRule<Clauses>({
       const phrase = spanned(
         satisfy(
           map(permanentPhrase(plural, 'all'), withoutZone),
-          (filter) => filter.controller === 'you' && filter.anyOf === undefined,
+          (filter) => filter.controller === 'you',
         ),
       )(ctx, head.pos);
       if (!phrase.ok) return phrase;
