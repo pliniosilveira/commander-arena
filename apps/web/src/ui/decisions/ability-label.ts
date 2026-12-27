@@ -416,6 +416,8 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
     case 'combatPartners':
       // CR 509.1g, 509.1h: "all creatures blocking or blocked by target creature".
       return `all creatures blocking or blocked by ${objectText(what.of, ability, self)}`;
+    case 'unattachedFrom':
+      return 'that creature';
     case 'removedFromCombat':
       // Illusionist's Gambit (CR 608.2c): the creatures the removal from combat before it took out.
       return 'them';
@@ -739,6 +741,7 @@ function recipientText(
     case 'putCountersOn':
     case 'putIntoGraveyardThisWay':
     case 'removedFromCombat':
+    case 'unattachedFrom':
     case 'combatPartners':
     case 'tappedThisWay':
     case 'boundObjects':

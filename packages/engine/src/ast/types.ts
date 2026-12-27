@@ -2547,6 +2547,11 @@ export type ObjectRef =
    */
   | { readonly kind: 'tappedThisWay' }
   /**
+   * "Unattach an Equipment from a creature you control. If you do, tap that creature ..." (Akiri, Fearless Voyager; CR 701.3d, 608.2c): the permanents the `unattach` effects
+   * earlier in the same resolution really took an attachment off, each once, still on the battlefield. Empty when nothing was unattached.
+   */
+  | { readonly kind: 'unattachedFrom' }
+  /**
    * "For each permanent put into a graveyard this way, its controller creates ..." (Terastodon, CR 608.2c, 608.2h, 400.7): the permanents the `destroy` effects before it in the resolution
    * really put into a graveyard, each once, by the id they had on the battlefield, so that `controllerOf` reads the player who controlled each as it left (last-known information).
    * A permanent that was not destroyed (indestructible, regenerated, gone before the effect resolved) or that went to another zone instead (a replacement effect exiled it) is not in it.
@@ -5745,6 +5750,17 @@ export type Effect =
       readonly duration: 'untilEndOfTurn';
     }
   /**
+   * "Until your next turn, if a source would deal damage to that player or a permanent that player controls, it deals double that damage instead." (Lightning, Army of One; CR 614.1a,
+   * 614.5, 120.3, 616.1, 611.2a): a replacement effect of a continuous effect that ends as the controller's next turn begins. Damage from any source, the player's own included, to
+   * `player` (one player, `triggerPlayer`) or to a permanent that player controls as it is dealt is multiplied by `multiplier` (an integer of at least 2).
+   */
+  | {
+      readonly kind: 'multiplyDamageToPlayer';
+      readonly player: PlayerSelector;
+      readonly multiplier: number;
+      readonly duration: 'untilYourNextTurn';
+    }
+  /**
    * "Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 613.1f, 611.2a, 611.2c): the instant
    * and sorcery cards that `what` describes in the controller's graveyard as the effect resolves have flashback until the end of the turn, with the cost equal to their own mana cost
    * (CR 118.9). The cards are fixed as the effect resolves (CR 611.2c: an effect that changes characteristics affects the objects there then), so a card that enters the graveyard
@@ -8536,7 +8552,8 @@ export type Effect =
       readonly kind: 'setPt';
       readonly objects: ObjectSelector;
       readonly power: PtAmount;
-      readonly toughness: PtAmount;
+      /** `null` ("this creature's base power becomes equal to the number of Towns you control", PuPu UFO, CR 613.4b): the base toughness is left as it is. */
+      readonly toughness: PtAmount | null;
       /**
        * "That creature has base power and toughness 3/1 for as long as it has a feather counter on it" (Aven Mimeomancer, CR 611.2b, 122.1, 613.4b): as for `setTypes.whileHasCounter`, each
        * object the selector names as the effect begins has it only while it is on the battlefield with a counter of this kind, and for good no longer once it stops. With `duration`
@@ -11051,6 +11068,12 @@ export type ManaProduction =
    * planner never uses it (the player pays by hand), as for the production that taps X permanents.
    */
   | { readonly kind: 'perSacrificedManaValue'; readonly mana: ManaColor }
+  /**
+   * "Exile a creature you control: Add X mana of any one color, where X is 1 plus the exiled creature's mana value" (Food Chain; CR 106.1b, 202.3, 605.3b): `plus` more than the mana
+   * value of the permanent the one `exilePermanent` cost exiles, all of one color the player chooses. The activation names the permanent when there is more than one (`Action.exiled`)
+   * and the color (`Action.color`). Only a mana ability with that cost (`validateCard`); the payment planner never uses it (the player pays by hand).
+   */
+  | { readonly kind: 'perExiledManaValue'; readonly plus: number }
   /**
    * "{T}: For each color among permanents you control, add one mana of that color." (Faeburrow Elder; CR 105.2, 106.1b, 605.3b): one mana of each of the colors the permanents
    * `filter` matches on the battlefield have between them (the `colorsAmong` count, colorless is no color), read as the ability is activated for its controller with its permanent as
@@ -18675,7 +18698,7 @@ export type Ability =
       readonly timesPerTurn?: number;
       /**
        * "{X}{G}: ... X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced as the ability is activated is at least 1, so the ability can be
-       * activated only when its cost can be paid with X = 1. The cost has an {X}.
+       * activated only when its cost can be paid with X = 1. The cost has an {X}, or a "Sacrifice X ..." (Ruthless Technomancer).
        */
       readonly xNotZero?: true;
       /**

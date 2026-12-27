@@ -4161,6 +4161,8 @@ export interface ThisWayCounts {
   readonly tappedObjects?: readonly ObjectId[];
   /** The permanents `removeFromCombat` effects took out of combat (Illusionist's Gambit: "remove all attacking creatures from combat and untap them"), by id; left out until some are. */
   readonly removedFromCombat?: readonly ObjectId[];
+  /** The permanents `unattach` effects took attachments off (Akiri, Fearless Voyager: "If you do, tap that creature", CR 701.3d, 608.2c), by id; left out until some are. */
+  readonly unattachedFrom?: readonly ObjectId[];
   /** Not kept by a resolution: set for the one object an `addCounters` with `perController` reads, to the total of the player who controls it (`exiledPowerBy`). */
   readonly exiledPowerOwn?: number;
   /** The total power, as each was goaded, of the creatures `goad` effects goaded (Havoc Eater: "the total power of creatures goaded this way", CR 701.15a); left out until some are goaded. */
@@ -4813,7 +4815,10 @@ export type ContinuousChange =
   | {
       readonly kind: 'damageMultiplier';
       readonly controller: SeatId;
-      readonly sources: ObjectFilter;
+      /** The sources whose damage is multiplied (`multiplyDamageThisTurn`); absent for every source (`multiplyDamageToPlayer`). */
+      readonly sources?: ObjectFilter;
+      /** `multiplyDamageToPlayer` (Lightning, Army of One): only the damage to this player and to the permanents this player controls; absent, the opponents of `controller`. */
+      readonly toPlayer?: SeatId;
       readonly multiplier: number;
     };
 

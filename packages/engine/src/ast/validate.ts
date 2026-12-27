@@ -252,7 +252,11 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
           issue(out, `${path}.costReducedByTargetColors`, 'only a mana cost can be reduced');
         }
         if (k.orCost !== undefined) {
-          issue(out, `${path}.orCost`, 'an equip ability with another way to pay has no cost reduction');
+          issue(
+            out,
+            `${path}.orCost`,
+            'an equip ability with another way to pay has no cost reduction',
+          );
         }
       }
       // Belt of Giant Strength (CR 601.2f, 702.6a): the reduction by the power of the target; the keyword's own ability targets a creature.
@@ -4879,8 +4883,13 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       if (a.xNotZero !== undefined) {
         if (a.xNotZero !== true)
           issue(out, `${path}.xNotZero`, 'xNotZero must be true when present');
-        if (a.cost?.some((c) => c?.kind === 'mana' && c.symbols?.includes('X') === true) !== true) {
-          issue(out, `${path}.xNotZero`, 'xNotZero needs a mana cost with an {X}');
+        const announced = a.cost?.some(
+          (c) =>
+            (c?.kind === 'mana' && c.symbols?.includes('X') === true) ||
+            (c?.kind === 'sacrifice' && c.countX === true),
+        );
+        if (announced !== true) {
+          issue(out, `${path}.xNotZero`, 'xNotZero needs an X in the cost');
         }
       }
       // CR 107.3a, 202.3, 607.2a (Prototype Portal): the {X} of the cost is the mana value of the card exiled with the permanent, so there is an {X} in the mana cost to give it to, no
@@ -4976,7 +4985,11 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           issue(out, `${path}.costReducedByTargetColors`, 'only a mana cost can be reduced');
         }
         if (!Array.isArray(a.targets) || a.targets[0]?.what.kind !== 'object') {
-          issue(out, `${path}.costReducedByTargetColors`, 'a reduction by colors needs an object target');
+          issue(
+            out,
+            `${path}.costReducedByTargetColors`,
+            'a reduction by colors needs an object target',
+          );
         }
       }
       // Belt of Giant Strength (CR 601.2c, 602.2b): a reduction by the power of the first target, an object.

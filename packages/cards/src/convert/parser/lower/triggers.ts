@@ -3456,7 +3456,15 @@ function lowerTriggeredAbility(
     s.clauses.length === 1 &&
     s.clauses[0]?.verb === 'copySpell' &&
     s.clauses[0].optional;
+  // Primal Amulet (CR 608.2d): "Then if ..., you may remove those counters and transform it": the sentence's own `may` of both, behind its test (`lowerSentences` reads it).
+  const shedAndTransform = (s: Sentence) =>
+    s.condition !== undefined &&
+    s.clauses.length === 2 &&
+    s.clauses[0]?.verb === 'removeThoseCounters' &&
+    s.clauses[0].optional &&
+    s.clauses[1]?.verb === 'transform';
   const ownMay = (s: Sentence, i: number) =>
+    !shedAndTransform(s) &&
     !otherwiseMay(s) &&
     !testedCopy(s) &&
     !permission(s) &&

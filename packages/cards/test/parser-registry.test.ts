@@ -3525,6 +3525,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.aura-swaps-enchant': permanent((e) => `When ~ enters, ${e}`),
   'effect.it-becomes-aura-with-enchant': permanent((e) => `When ~ enters, ${e}`),
   'effect.return-enchanted-card-attach': permanent((e) => `When ~ enters, ${cap(e)}.`),
+  'effect.self-base-power-count': permanent((e) => `{T}: ${cap(e)}.`),
+  'effect.damage-multiplier-to-player': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
+  ),
   'effect.controller-sacrifices-linked': permanent((e) => `When ~ leaves the battlefield, ${e}.`),
   'condition.and': permanent((e) => `At the beginning of your end step, if ${e}, draw a card.`),
   'condition.and-list': permanent(

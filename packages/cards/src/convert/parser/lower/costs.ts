@@ -312,13 +312,13 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     }
     case 'tapPermanents': {
       // "Tap three untapped Zombies you control" (stage P29, D-133, CR 118.3): the engine's `tapPermanents`, a cost of an
-      // ordinary activated ability; D-625: of a mana ability too, one permanent ("{T}, Tap an untapped creature you control: Add one mana of any color").
+      // ordinary activated ability; D-625: of a mana ability too ("{T}, Tap an untapped creature you control: Add one mana of any color", "Tap two untapped Foods you control: ...").
       // CR 118.3, 601.2b (New Blood): and one permanent as an additional cost of a spell.
       // CR 702.34a, 118.9 (Battle Screech, "Flashback—Tap three untapped white creatures you control."): and the cost of a flashback keyword.
       if (
         options.ordinary !== true &&
         options.flashback !== true &&
-        !(options.mana === true && cost.count === 1) &&
+        options.mana !== true &&
         !(options.additional === true && cost.count === 1 && !cost.what.other)
       ) {
         return failure(cost);
@@ -329,8 +329,9 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         : filter;
     }
     case 'exilePermanent': {
-      // "Exile a face-down permanent you control face up" (Primordial Mist, CR 118.3, 406.3, 708.9): the engine's `exilePermanent`, a cost of an ordinary activated ability.
-      if (options.ordinary !== true) return failure(cost);
+      // "Exile a face-down permanent you control face up" (Primordial Mist, CR 118.3, 406.3, 708.9): the engine's `exilePermanent`, a cost of an ordinary activated ability, or of a
+      // mana ability (Food Chain, CR 605.3b).
+      if (options.ordinary !== true && options.mana !== true) return failure(cost);
       const filter = lowerFilter(cost.what);
       return filter.ok ? ok({ kind: 'exilePermanent', filter: filter.value }) : filter;
     }

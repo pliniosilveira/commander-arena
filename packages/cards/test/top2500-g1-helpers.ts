@@ -26,8 +26,13 @@ export function real(name: string): CardDefinition {
 export const synthetic = (card: Parameters<typeof syntheticCard>[0]) =>
   importCard(syntheticCard(card), undefined, NO_OVERRIDES).definition;
 
-export const creature = (name: string, typeLine: string, power: string, toughness: string, text = '') =>
-  synthetic({ name, manaCost: '{1}{G}', typeLine, oracleText: text, power, toughness });
+export const creature = (
+  name: string,
+  typeLine: string,
+  power: string,
+  toughness: string,
+  text = '',
+) => synthetic({ name, manaCost: '{1}{G}', typeLine, oracleText: text, power, toughness });
 
 export const BEAR = creature('SYNTHETIC Bear', 'Creature — Bear', '2', '2');
 export const ELF = creature('SYNTHETIC Elf', 'Creature — Elf Scout', '1', '1');
@@ -62,4 +67,3 @@ export const seatOf = (g: ScenarioGame, n: SeatId) => {
   if (s === undefined) throw new Error(`no seat ${n}`);
   return s;
 };
-

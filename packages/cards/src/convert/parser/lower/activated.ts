@@ -403,6 +403,16 @@ function lowerCosts(ability: Activated, x = false): LowerResult<Cost[]> {
   return { ok: true, value: costs, rule: ability.rule };
 }
 
+/** "1 plus the exiled creature's mana value" or the mana value alone (Food Chain): the number added to it, or null for any other amount. */
+function exiledValuePlus(amount: IrAmount | undefined): number | null {
+  const isValue = (a: IrAmount) => a.kind === 'manaValueOf' && a.of.det === 'exiledCreature';
+  if (amount === undefined) return null;
+  if (isValue(amount)) return 0;
+  if (amount.kind !== 'sum' || amount.of.length !== 2) return null;
+  const [first, second] = amount.of;
+  return first?.kind === 'number' && second !== undefined && isValue(second) ? first.value : null;
+}
+
 /**
  * "for each storage counter removed this way" (Mage-Ring Network): the kind of counter a "for each" of the counters a cost removed names, or null for any other count. The cost is
  * checked against it by the caller (`lowerManaAbility`).
@@ -619,6 +629,12 @@ function lowerManaAbility(
         : spec?.kind === 'manaSpec' && spec.what.kind === 'anyOneColorX'
           ? { kind: 'anyCombinationRemoved', counter: removed.counter, oneColor: true }
           : { kind: 'anyCombinationRemoved', counter: removed.counter };
+  } else if (spec.what.kind === 'anyOneColorX' && exiledValuePlus(whereOf) !== null) {
+    // Food Chain (CR 605.3b, 406.1): "X is 1 plus the exiled creature's mana value": the one cost that exiles a creature of the controller's.
+    const [only, ...others] = costs.value.filter((c) => c.kind === 'exilePermanent');
+    if (only?.kind !== 'exilePermanent' || others.length > 0) return failure(ability);
+    if (only.filter.types?.join() !== 'creature') return failure(ability);
+    production = { kind: 'perExiledManaValue', plus: exiledValuePlus(whereOf) ?? 0 };
   } else if (
     spec.what.kind === 'thatColor' ||
     spec.what.kind === 'anyOneColorX' ||
@@ -867,6 +883,7 @@ function lowerManaAbility(
   // D-625 (CR 118.3, 605.3b): "Tap an untapped creature you control" once, chosen as the ability is activated; never together with a sacrifice (two choices to name).
   const tapsOther = costs.value.filter((c) => c.kind === 'tapPermanents');
   // CR 107.3 (Hazel of the Rootbloom): "Tap X untapped tokens you control", once, paired with the production of X mana in any combination of colors.
+  const permanentExiles = costs.value.filter((c) => c.kind === 'exilePermanent');
   const tapsXs = costs.value.filter((c) => c.kind === 'tapPermanentsX');
   // CR 605.3b, 701.21a (stage P63, D-216): the permanent itself ("Sacrifice this artifact: Add ...") or one of a kind the controller has ("Sacrifice a Spirit:
   // Add {R}."), one only: the engine chooses it as the ability is activated, or the payment names it.
@@ -876,6 +893,7 @@ function lowerManaAbility(
     taps <= 1 &&
     (taps === 1 ||
       sacrifices.length === 1 ||
+      permanentExiles.length === 1 ||
       handExile === 1 ||
       removals === 1 ||
       // Molten Slagheap: "{1}, Remove X storage counters from ~" needs no {T}.
@@ -902,8 +920,9 @@ function lowerManaAbility(
     sacrifices.length <= 1 &&
     tapsOther.length <= 1 &&
     tapsXs.length <= 1 &&
-    (tapsOther.length === 0 ||
-      (sacrifices.length === 0 && tapsOther.every((c) => c.count === 1))) &&
+    (tapsOther.length === 0 || sacrifices.length === 0) &&
+    permanentExiles.length <= 1 &&
+    (permanentExiles.length === 0 || (sacrifices.length === 0 && tapsOther.length === 0)) &&
     (tapsXs.length === 0 || (sacrifices.length === 0 && tapsOther.length === 0)) &&
     selfOnly &&
     taps +
@@ -920,7 +939,8 @@ function lowerManaAbility(
       discards.length +
       sacrifices.length +
       tapsOther.length +
-      tapsXs.length ===
+      tapsXs.length +
+      permanentExiles.length ===
       costs.value.length &&
     effects.every(isAlso) &&
     rest.every(plainClause);
@@ -1566,10 +1586,14 @@ function prepare(
   if (costs.value.filter((c) => c.kind === 'discard').length > 1) return failure(ability);
   const restrictions = restrictionsOf(ability, true);
   if (!restrictions.ok) return restrictions;
-  // CR 107.3a: "X can't be 0" says something only of an {X} of the mana cost the engine announces.
+  // CR 107.3a: "X can't be 0" says something only of an X the engine announces: an {X} of the mana cost, or "Sacrifice X artifacts".
   if (
     restrictions.value.xNotZero === true &&
-    !costs.value.some((c) => c.kind === 'mana' && c.symbols.includes('X'))
+    !costs.value.some(
+      (c) =>
+        (c.kind === 'mana' && c.symbols.includes('X')) ||
+        (c.kind === 'sacrifice' && c.countX === true),
+    )
   ) {
     return failure(ability);
   }

@@ -20,9 +20,9 @@ import {
   abilityReductionSources,
   cyclingReplacementSources,
 } from './derive-statics';
+import { typeViewOf } from './derive-view';
 import { firstEquipReplacement } from './instant-equip';
 import { loyaltyCostIncreaseFor } from './loyalty-statics';
-import { typeViewOf } from './derive-view';
 import { matchesFilter, powerOfObject } from './select';
 import { staticConditionHolds } from './static-conditions';
 import type { CostChange, TargetAdjuster } from './target-classes';
@@ -473,8 +473,7 @@ export function abilityAdjusters(
   }
   if (ability.costReducedByTargetColors === true) {
     out.push({
-      read: (t) =>
-        t.kind === 'object' ? { more: 0, less: colorCountOf(state, t.id) } : null,
+      read: (t) => (t.kind === 'object' ? { more: 0, less: colorCountOf(state, t.id) } : null),
     });
   }
   if (ability.costReducedByTargetPower === true) {

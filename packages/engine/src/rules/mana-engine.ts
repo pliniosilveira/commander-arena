@@ -27,10 +27,12 @@ import { runImmediateEffects } from './effects';
 import {
   canPayPhysicalCosts,
   exileCostOf,
+  exiledPermanentFilterOf,
   isColorChoice,
   manaAbilitiesOf,
   manaCostSymbols,
   manaExileCandidates,
+  manaExiledPermanentCandidates,
   manaSacrificeCandidates,
   manaSacrificeChoice,
   manaSacrificeXCandidates,
@@ -44,6 +46,7 @@ import {
   sacrificeFilterOf,
   sacrificeXFilterOf,
   showCost,
+  tapCountOf,
   tapFilterOf,
   tapXFilterOf,
   withProducedMana,
@@ -333,18 +336,41 @@ export function activateManaAbility(
     }
   }
   // CR 601.2b, 605.3b (D-625): the player chooses the permanent a cost "Tap an untapped creature you control" taps, as for a sacrifice.
+  // With two or more to tap ("Tap two untapped Foods you control") the player names them all (`tappedMany`); left out, the engine takes its default, as the payment planner does.
+  const tapsMany = tapCountOf(found.ability) > 1;
   if (tapFilterOf(found.ability) !== null) {
     const legal = manaTapCandidates(state, seat, source, found.ability);
-    if (tapped !== undefined && !legal.includes(tapped)) {
+    if (tapped !== undefined && (tapsMany || !legal.includes(tapped))) {
       return refuse(`${name} cannot tap that permanent`);
     }
-    if (tapped === undefined && legal.length > 1) {
+    if (!tapsMany && tapped === undefined && legal.length > 1) {
       return refuse(`Choose which permanent to tap for ${name}`);
+    }
+    const named = tappedMany ?? [];
+    if (tapsMany && named.length > 0) {
+      const count = tapCountOf(found.ability);
+      if (named.length !== count || new Set(named).size !== count) {
+        return refuse(`${name} taps exactly ${count} different permanents`);
+      }
+      if (!named.every((id) => legal.includes(id))) {
+        return refuse(`${name} cannot tap those permanents`);
+      }
     }
   }
   // CR 118.3, 601.2b, 605.3b (Sunken Palace): the player chooses the cards a cost "Exile seven cards from your graveyard" exiles: exactly that many, distinct, of the cards the cost may exile.
   const exileCost = exileCostOf(found.ability);
-  if (exileCost === null && exiled !== undefined && exiled.length > 0) {
+  // Food Chain (CR 601.2b, 605.3b): the player chooses the permanent a cost "Exile a creature you control" exiles.
+  const exiledKind = exiledPermanentFilterOf(found.ability);
+  if (exiledKind !== null) {
+    const legal = manaExiledPermanentCandidates(state, seat, source, found.ability);
+    const named = exiled ?? [];
+    if (named.length > 1 || (named[0] !== undefined && !legal.includes(named[0]))) {
+      return refuse(`${name} cannot exile that permanent`);
+    }
+    if (named.length === 0 && legal.length > 1) {
+      return refuse(`Choose which permanent to exile for ${name}`);
+    }
+  } else if (exileCost === null && exiled !== undefined && exiled.length > 0) {
     return refuse(`${name} exiles no cards from a graveyard`);
   }
   if (exileCost !== null && exiled !== undefined && exiled.length > 0) {
@@ -398,7 +424,7 @@ export function activateManaAbility(
   // CR 107.3, 601.2b, 605.3b (Hazel of the Rootbloom): "Tap X untapped tokens you control: Add X mana in any combination of colors": the player chooses X as the ability is
   // activated by naming the permanents they tap, and the color of each mana the ability adds; both are checked against the game as it is now.
   const tapX = tapXFilterOf(found.ability) !== null;
-  if (!tapX && tappedMany !== undefined && tappedMany.length > 0) {
+  if (!tapX && !tapsMany && tappedMany !== undefined && tappedMany.length > 0) {
     return refuse(`${name} taps no number of permanents`);
   }
   let xChosen: ManaColor[] | null = null;
@@ -458,6 +484,20 @@ export function activateManaAbility(
     sacrificedObject === undefined
       ? 0
       : manaValueOfCost(derive(state, sacrificedObject).manaCost, sacrificedObject);
+  // Food Chain (CR 202.3, 605.3b): "X is 1 plus the exiled creature's mana value", read before it is exiled, all of the one color named.
+  const perExiled =
+    found.ability.production.kind === 'perExiledManaValue' ? found.ability.production : null;
+  let exiledValue = 0;
+  if (perExiled !== null) {
+    if (combination !== null || color === null || color === 'C') {
+      return refuse(`${name} adds mana of one color: choose W, U, B, R or G`);
+    }
+    const legal = manaExiledPermanentCandidates(state, seat, source, found.ability);
+    const givenId = exiled?.[0] ?? legal[0];
+    const given = givenId === undefined ? undefined : state.objects[givenId];
+    if (given === undefined) return refuse(`you control nothing to exile for ${name}`);
+    exiledValue = perExiled.plus + manaValueOfCost(derive(state, given).manaCost, given);
+  }
   const picked = theyChoose
     ? { chosen: [] as ManaColor[] }
     : perValue !== null
@@ -468,33 +508,50 @@ export function activateManaAbility(
             manaMultiplier(state, obj, found.ability),
           ),
         }
-      : sacrificedColors !== null
-        ? // CR 614.1a (Mana Reflection): the mana the sacrificed permanents name is made twice as much too.
-          { chosen: multipliedOutcome(sacrificedColors, manaMultiplier(state, obj, found.ability)) }
-        : xChosen !== null
-          ? // CR 614.1a (Mana Reflection): the mana the permanents tapped as the cost name is made twice as much too.
-            { chosen: multipliedOutcome(xChosen, manaMultiplier(state, obj, found.ability)) }
-          : removesAny && found.ability.production.kind === 'anyCombinationRemoved'
-            ? // CR 614.1a (Mana Reflection): the mana the counters removed as the cost name is made twice as much too.
-              {
-                chosen: multipliedOutcome(
-                  canonicalCombination(combination ?? []),
-                  manaMultiplier(state, obj, found.ability),
-                ),
-              }
-            : removesAny
-              ? // CR 614.1a (Mana Reflection): the outcome of this many counters, doubled as every mana the permanent makes is.
-                { chosen: [...(productionOutcomes(state, obj, found.ability)[removing - 1] ?? [])] }
-              : pickOutcome(
-                  name,
-                  found.ability,
-                  productionOutcomes(state, obj, found.ability),
-                  color,
-                  combination,
-                  combination === null
-                    ? null
-                    : acceptedCombination(state, obj, found.ability, combination),
-                );
+      : perExiled !== null
+        ? // CR 614.1a (Mana Reflection): the mana of the exiled creature is made twice as much too.
+          {
+            chosen: multipliedOutcome(
+              Array.from({ length: exiledValue }, () => color as ManaColor),
+              manaMultiplier(state, obj, found.ability),
+            ),
+          }
+        : sacrificedColors !== null
+          ? // CR 614.1a (Mana Reflection): the mana the sacrificed permanents name is made twice as much too.
+            {
+              chosen: multipliedOutcome(
+                sacrificedColors,
+                manaMultiplier(state, obj, found.ability),
+              ),
+            }
+          : xChosen !== null
+            ? // CR 614.1a (Mana Reflection): the mana the permanents tapped as the cost name is made twice as much too.
+              { chosen: multipliedOutcome(xChosen, manaMultiplier(state, obj, found.ability)) }
+            : removesAny && found.ability.production.kind === 'anyCombinationRemoved'
+              ? // CR 614.1a (Mana Reflection): the mana the counters removed as the cost name is made twice as much too.
+                {
+                  chosen: multipliedOutcome(
+                    canonicalCombination(combination ?? []),
+                    manaMultiplier(state, obj, found.ability),
+                  ),
+                }
+              : removesAny
+                ? // CR 614.1a (Mana Reflection): the outcome of this many counters, doubled as every mana the permanent makes is.
+                  {
+                    chosen: [
+                      ...(productionOutcomes(state, obj, found.ability)[removing - 1] ?? []),
+                    ],
+                  }
+                : pickOutcome(
+                    name,
+                    found.ability,
+                    productionOutcomes(state, obj, found.ability),
+                    color,
+                    combination,
+                    combination === null
+                      ? null
+                      : acceptedCombination(state, obj, found.ability, combination),
+                  );
   if ('error' in picked) return picked;
   const chosen = picked.chosen;
   const snow = derive(state, obj).supertypes.includes('snow');

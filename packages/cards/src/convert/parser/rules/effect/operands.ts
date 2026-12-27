@@ -121,6 +121,8 @@ export const DAMAGE_RECIPIENTS = [
   'noun.target-and-color-sharers',
   // Killer (CR 205.3m): the target and the creatures that share a creature type with it.
   'noun.target-and-type-sharers',
+  // Tinder Wall (CR 509.1g): "target creature it's blocking", before `noun.target-permanent` would stop at "target creature".
+  'noun.target-creature-it-blocks',
   'noun.any-target',
   // Special Move (CR 115.3): "any other target", not the target of the slot before it.
   'noun.any-other-target',

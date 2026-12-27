@@ -71,6 +71,7 @@ import {
   buybackCostOf,
   entwineCostOf,
   escalateCostOf,
+  graveyardCountersOf,
   hasAftermath,
   hasModeCosts,
   kickerCostOf,
@@ -79,7 +80,6 @@ import {
   multikickerCostOf,
   namedAlternativeCostOf,
   squadCostOf,
-  graveyardCountersOf,
 } from './alt-costs';
 import { amountOf } from './amounts';
 import { becameTargetEvents } from './becomes-target';

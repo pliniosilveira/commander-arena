@@ -2302,6 +2302,8 @@ export interface IrBasePt extends IrNode {
   readonly ownManaValue?: true;
   /** "become equal to ~'s power and toughness" (CR 613.4b, 611.2c): the source's power and toughness as the effect resolves; `power` and `toughness` are 0 and are not read. */
   readonly fromSource?: true;
+  /** "base power becomes equal to the number of Towns you control" (CR 613.4b): only the base power, the `amount`; `power` and `toughness` are 0 and are not read. */
+  readonly powerOnly?: true;
 }
 
 /**

@@ -2936,6 +2936,8 @@ export function checkRef(
         }
       }
       break;
+    case 'unattachedFrom':
+      break;
     case 'removedFromCombat':
       // CR 608.2c (Illusionist's Gambit): the creatures the `removeFromCombat` effects before it in the sequence took out of combat.
       if (scope.removedAvailable !== true) {
@@ -17992,8 +17994,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.effect.effects.at(-1)?.kind === 'conditional' &&
         (e.effect.effects.at(-1) as { condition?: { kind?: string } }).condition?.kind ===
           'chosenAtLeast';
+      // Primal Amulet (CR 608.2d, 122.1, 701.27a): "you may remove those counters and transform it": the permanent's counters come off and it transforms, or neither. No "if you do" reads this offer.
+      const shedAndTransformOffer =
+        e.effect?.kind === 'sequence' &&
+        e.effect.effects.length === 2 &&
+        e.effect.effects[0]?.kind === 'removeCounters' &&
+        e.effect.effects[1]?.kind === 'transform';
       if (
         !choiceOffer &&
+        !shedAndTransformOffer &&
         !continuousOffer &&
         !zeroPayOffer &&
         !requirementOffer &&
@@ -18724,6 +18733,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.sources.controller !== 'you') {
         issue(out, `${path}.sources.controller`, "the sources are the controller's own ('you')");
       }
+      break;
+    case 'multiplyDamageToPlayer':
+      if (e.duration !== 'untilYourNextTurn') {
+        issue(out, `${path}.duration`, "this damage multiplier lasts 'untilYourNextTurn'");
+      }
+      if (!Number.isInteger(e.multiplier) || e.multiplier < 2) {
+        issue(out, `${path}.multiplier`, 'the multiplier is an integer of at least 2');
+      }
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      checkSinglePlayer(e.player, `${path}.player`, 'multiplyDamageToPlayer', out);
       break;
     case 'doubleNextCombatDamage':
       // Impulsive Maneuvers: the creature whose next combat damage is doubled, one object; until end of turn.

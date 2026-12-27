@@ -481,7 +481,14 @@ export const SET_PT: Lowering<IrClause, Effects> = {
     }
     // "base power and toughness X/X" (CR 107.3a, 613.4b): the X the ability announced, read as the effect resolves.
     let power: PtAmount = base.power;
-    let toughness: PtAmount = base.toughness;
+    let toughness: PtAmount | null = base.toughness;
+    // "base power becomes equal to the number of Towns you control" (CR 613.4b, 608.2h): the amount is read as the effect resolves; the toughness stays.
+    if (base.powerOnly === true && base.amount !== undefined) {
+      const amount = lowerAmount(base.amount, ctx, clause.rule);
+      if (!amount.ok) return amount;
+      power = amount.value;
+      toughness = null;
+    }
     if (base.x === true) {
       const x = lowerAmount({ kind: 'x', span: base.span }, ctx, clause.rule);
       if (!x.ok) return x;

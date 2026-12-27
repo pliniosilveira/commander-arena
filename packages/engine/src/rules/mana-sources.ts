@@ -35,11 +35,12 @@ import {
   manaExileCandidates,
   manaSacrificeCandidates,
   manaTapCandidates,
-  manaTapChoice,
+  manaTapChoices,
   outcomeColor,
   payManaAbilityCosts,
   removableCounters,
   removeAnyCounterOf,
+  tapCountOf,
   tapFilterOf,
   tierOfAbility,
 } from './mana-abilities';
@@ -248,7 +249,7 @@ function planWithout(
 /**
  * D-625 (CR 118.3, 605.3b): the sources of a plan whose cost taps another permanent ("{T}, Tap an untapped creature you control") that have none left to tap: the plan taps
  * every one of its sources, so those are not available, and a permanent tapped for one such cost is not available for another. Null when every such source has one,
- * else the keys (`object#abilityIndex`) of those that do not. The permanents are the engine's default choice (`manaTapChoice`), which is what `applyPaymentPlan` pays.
+ * else the keys (`object#abilityIndex`) of those that do not. The permanents are the engine's default choice (`manaTapChoices`), which is what `applyPaymentPlan` pays.
  */
 function tapConflicts(state: GameState, seat: SeatId, plan: PaymentPlan): Set<string> | null {
   const planned = new Set(plan.taps.map((t) => t.object));
@@ -261,16 +262,16 @@ function tapConflicts(state: GameState, seat: SeatId, plan: PaymentPlan): Set<st
         ? undefined
         : manaAbilitiesOf(state, obj).find((m) => m.abilityIndex === tap.abilityIndex)?.ability;
     if (ability === undefined || tapFilterOf(ability) === null) continue;
-    const given = manaTapChoice(
+    const given = manaTapChoices(
       state,
       seat,
       tap.object,
       ability,
-      undefined,
+      [],
       new Set([...planned, ...used]),
     );
     if (given === null) none.add(abilityKey(tap));
-    else used.add(given);
+    else for (const one of given) used.add(one);
   }
   return none.size === 0 ? null : none;
 }
@@ -411,7 +412,7 @@ export function payableSources(
           : additionalManaOptions(state, obj, ability, firstOwn);
       const sacrifices = {
         ...(gives.length > 1 ? { sacrifices: [...gives] } : {}),
-        ...(taps.length > 1 ? { tappables: [...taps] } : {}),
+        ...(taps.length > 1 && tapCountOf(ability) === 1 ? { tappables: [...taps] } : {}),
         // CR 118.3, 601.2b (Sunken Palace): the cards a cost "Exile seven cards from your graveyard" may exile, when there is a choice (more cards than it exiles).
         ...(exileCost !== null && exiles.length > exileCost.count
           ? { exileCandidates: [...exiles], exileCount: exileCost.count }

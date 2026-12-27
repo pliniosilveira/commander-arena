@@ -270,9 +270,11 @@ describe('what a mana ability may say (D-625)', () => {
     count,
   });
 
-  test('one permanent besides the source', () => {
+  test('a fixed number of permanents besides the source, one or more', () => {
     expect(messages(withManaCost([{ kind: 'tap' }, tap(1)]))).toBe('');
-    expect(messages(withManaCost([{ kind: 'tap' }, tap(2)]))).toMatch(/one permanent/);
+    // "Tap two untapped Foods you control" (The Cabbage Merchant): the player names both.
+    expect(messages(withManaCost([{ kind: 'tap' }, tap(2)]))).toBe('');
+    expect(messages(withManaCost([{ kind: 'tap' }, tap(0)]))).toMatch(/fixed number/);
   });
 
   test('not with a sacrifice: two choices to name', () => {

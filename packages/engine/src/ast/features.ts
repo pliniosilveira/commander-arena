@@ -935,6 +935,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'redirectDamageTo',
     // CR 614.1a, 614.5 (Isengard Unleashed): "if a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead" (`multiplyDamageThisTurn`).
     'multiplyDamageThisTurn',
+    // CR 614.1a, 611.2a (Lightning, Army of One): double damage to one player and their permanents until your next turn.
+    'multiplyDamageToPlayer',
     // D-120: regenerate (CR 701.19), "you may pay [cost]. If you do" (Extort) and Cascade (CR 702.85a).
     'regenerate',
     'mayPay',
@@ -1967,6 +1969,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileFromGraveyard',
     // "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network, CR 118.3, 122.1, 605.3b): the number is chosen by the player.
     'removeCountersAnyNumber',
+    // Food Chain (CR 605.3b, 406.1): "Exile a creature you control: Add X mana ..." (with `perExiledManaValue`).
+    'exilePermanent',
     // "Exile this card from your hand: Add {R}." (Simian Spirit Guide, CR 113.6b, 118.3, 605.3): only a mana ability that works from the hand (`ManaAbility.functionsIn`).
     'exileThis',
   ],
@@ -2001,6 +2005,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'perCounterRemoved',
     // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): the mana once for each point of mana value of the permanent the cost sacrificed (`perSacrificedManaValue`).
     'perSacrificedManaValue',
+    // CR 605.3b, 202.3, 406.1 (Food Chain): one color, `plus` more than the mana value of the permanent the cost exiled (`perExiledManaValue`).
+    'perExiledManaValue',
     // "For each color among permanents you control, add one mana of that color." (`eachColorAmong`)
     'eachColorAmong',
     // "Add one mana of any type that land produced." (`producedType`, a triggered mana ability)
@@ -2462,6 +2468,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putCountersOn',
     // CR 608.2c (Illusionist's Gambit): "remove all attacking creatures from combat and untap them" (`ObjectRef` `removedFromCombat`).
     'removedFromCombat',
+    // CR 701.3d, 608.2c (Akiri, Fearless Voyager): "tap that creature" after unattaching (`ObjectRef` `unattachedFrom`).
+    'unattachedFrom',
     // "All creatures blocking or blocked by target creature" (`ObjectRef` `combatPartners`).
     'combatPartners',
     // CR 608.2c, 701.26a (Urge to Feed): "put a +1/+1 counter on each of those Vampires" after a tap of a chosen set (`ObjectRef` `tappedThisWay`).
@@ -4740,6 +4748,8 @@ export const SELECTOR_KINDS = [
   'putCountersOn',
   /** "Remove all attacking creatures from combat and untap them" (CR 608.2c): the engine's `removedFromCombat`. */
   'removedFromCombat',
+  /** "Unattach an Equipment from a creature you control. If you do, tap that creature": the engine's `unattachedFrom`. */
+  'unattachedFrom',
   /** "All creatures blocking or blocked by target creature" (CR 509.1g): the engine's `combatPartners`. */
   'combatPartners',
   /** "Put a +1/+1 counter on each of those Vampires" after tapping a chosen set (CR 608.2c): the engine's `tappedThisWay`. */
@@ -6957,6 +6967,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   preventDamage: true,
   redirectDamageTo: true,
   multiplyDamageThisTurn: true,
+  multiplyDamageToPlayer: true,
   regenerate: true,
   mayPay: true,
   cascade: true,
@@ -7549,6 +7560,7 @@ const MANA_PRODUCTION_TABLE: KindTable<ManaProduction['kind']> = {
   anyOneColorSacrificed: true,
   perCounterRemoved: true,
   perSacrificedManaValue: true,
+  perExiledManaValue: true,
   eachColorAmong: true,
   producedType: true,
 };

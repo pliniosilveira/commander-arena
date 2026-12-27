@@ -28,12 +28,12 @@ import { controllerOf } from './control';
 import { countersOfKind } from './counters-of-kind';
 import { basePtOf } from './derive-layers';
 import { typeViewOf } from './derive-view';
-import { attachmentsOf } from './modified';
 import { devotionOf } from './devotion';
 import { effectsOn } from './effects-on';
 import { type FilterSubject, matchesFilterWith } from './filter-match';
 import { hasLostAbilities } from './lost-abilities';
 import { cardsOf } from './melded';
+import { attachmentsOf } from './modified';
 import { partySizeOf } from './party';
 import { textValuesOf } from './text-change';
 

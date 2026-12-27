@@ -800,7 +800,7 @@ const LOYALTY_OF =
   };
 
 const MANA_VALUE_OF_HEAD =
-  /(its|that (?:creature|permanent|card|spell|enchantment|saga|artifact|land|planeswalker)['’]s|the sacrificed (?:creature|permanent|artifact|enchantment)['’]s|the discarded card['’]s) mana value(?![\p{L}\p{N}])/iu;
+  /(its|that (?:creature|permanent|card|spell|enchantment|saga|artifact|land|planeswalker)['’]s|the sacrificed (?:creature|permanent|artifact|enchantment)['’]s|the discarded card['’]s|the exiled creature['’]s) mana value(?![\p{L}\p{N}])/iu;
 
 /** "its mana value", "that card's mana value" (CR 202.3). */
 const MANA_VALUE_OF =
@@ -872,6 +872,24 @@ const MANA_VALUE_OF =
     const head = m.value[1] ?? '';
     // "The sacrificed permanent's mana value" (Boast, CR 202.3, 602.2c, 113.7a): what the cost of the ability sacrificed, as it last was.
     // "The discarded card's mana value" (Mercurial Chemister, CR 602.2b, 701.9a): what the cost of the ability discarded.
+    // "The exiled creature's mana value" (Food Chain, CR 202.3, 113.7a): the creature the cost of the mana ability exiled; only that lowering reads it (and the reflexive ones).
+    if (head.toLowerCase().startsWith('the exiled creature')) {
+      const creature: IrNoun = {
+        kind: 'noun',
+        det: 'exiledCreature',
+        filter: { raw: head.slice(0, head.length - 2) },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: { start: pos, end: pos + head.length - 2 },
+        rule,
+      };
+      return {
+        ok: true,
+        value: { kind: 'manaValueOf', of: creature, span: { start: pos, end: m.pos } },
+        pos: m.pos,
+      };
+    }
     const of: IrNoun =
       head.toLowerCase().startsWith('the sacrificed') ||
       head.toLowerCase().startsWith('the discarded')
