@@ -313,8 +313,8 @@ const IT_ID = 'effect.it-becomes-land-creature-keywords';
 /**
  * `effect.it-becomes-land-creature-keywords`: "It becomes an 8/8 Elemental creature with trample and haste until end of turn. It's still a land." (issue 345, Silvanus's Invoker; CR
  * 613.1d, 613.1f, 613.4b, 205.1b, 611.2a): the land the instruction before it named ("Untap target land you control.") is also a creature until the end of the turn, with the base power and
- * toughness, the creature types and the keywords the text says and its colors unchanged. "It's still a land" says its types are added to, not replaced. Only "it", with no colors. Not
- * read: another duration, another subject, a color, no creature type, no keyword, no base power and toughness, the second sentence left out, "that's still a land".
+ * toughness, the creature types and the keywords the text says and its colors unchanged. "It's still a land" says its types are added to, not replaced; "that's still a land" with no duration lasts for good. Only "it", with no colors. Not
+ * read: another duration, another subject, a color, no creature type, no keyword, no base power and toughness, the second sentence left out.
  */
 export const EFFECT_IT_BECOMES_LAND_CREATURE_KEYWORDS = defineRule<Clauses>({
   id: IT_ID,
@@ -330,6 +330,7 @@ export const EFFECT_IT_BECOMES_LAND_CREATURE_KEYWORDS = defineRule<Clauses>({
   examples: [
     "it becomes an 8/8 Elemental creature with trample and haste until end of turn. It's still a land",
     'It becomes a 3/3 Elemental creature with haste until end of turn. It’s still a land',
+    "it becomes a 0/0 Elemental creature with vigilance and haste that's still a land",
   ],
   rejects: [
     'it becomes an 8/8 Elemental creature with trample and haste until end of turn.',
@@ -350,7 +351,9 @@ export const EFFECT_IT_BECOMES_LAND_CREATURE_KEYWORDS = defineRule<Clauses>({
       spanned(CREATURE_TYPE_LIST),
       literal(' creature with '),
       spanned(KEYWORD_WORDS),
-      choice<IrDuration>(
+      choice<IrDuration | null>(
+        // Nissa, Who Shakes the World (CR 611.2a): "... with vigilance and haste that's still a land", no duration: it lasts as long as the land stays on the battlefield.
+        map(pattern(/ that['’]s still a land(?![\p{L}\p{N}])/iu), () => null),
         map(
           sequence(
             literal(' '),
@@ -383,18 +386,33 @@ export const EFFECT_IT_BECOMES_LAND_CREATURE_KEYWORDS = defineRule<Clauses>({
       span: types.span,
       rule: IT_ID,
     };
+    const lasting = duration === null ? {} : { duration };
     const clauses: IrClause[] = [
       {
         ...makeClause(IT_ID, 'becomes', { objects: subject, types: typeList, basePt }, types.span),
-        duration,
+        ...lasting,
         connector: 'and' as const,
       },
     ];
     keywords.value.forEach((name, i) => {
       const keyword = { kind: 'keywordName' as const, name, span: keywords.span, rule: IT_ID };
       clauses.push({
-        ...makeClause(IT_ID, 'grantKeyword', { objects: subject, keyword }, keywords.span),
-        duration,
+        // With no duration the keyword is given for good, which the lowering takes only when the sentence says so.
+        ...makeClause(
+          IT_ID,
+          'grantKeyword',
+          {
+            objects: subject,
+            keyword,
+            ...(duration === null
+              ? {
+                  forGood: { kind: 'flag' as const, value: true, span: keywords.span, rule: IT_ID },
+                }
+              : {}),
+          },
+          keywords.span,
+        ),
+        ...lasting,
         ...(i < keywords.value.length - 1 ? { connector: 'and' as const } : {}),
       });
     });

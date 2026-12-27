@@ -373,3 +373,66 @@ describe('Ugin, the Spirit Dragon', () => {
     expect(seatOf(g, 0).hand.length).toBe(1 + 5);
   });
 });
+
+describe('Nissa, Who Shakes the World', () => {
+  const NISSA = real('Nissa, Who Shakes the World');
+  const SHOCK = synthetic({
+    name: 'SYNTHETIC Growth',
+    manaCost: '{G}{G}',
+    typeLine: 'Instant',
+    oracleText: 'You gain 1 life.',
+  });
+  const RAZE = synthetic({
+    name: 'SYNTHETIC Raze',
+    manaCost: '{R}',
+    typeLine: 'Instant',
+    oracleText: 'Destroy target land.',
+  });
+
+  test('a Forest you tap gives {G} more; +1 makes a land a 3/3 creature for good', () => {
+    const g = table([NISSA, SHOCK], (b) =>
+      b.seat(0).battlefield(NISSA.name, 'Forest', 'Plains').hand(SHOCK.name),
+    );
+    g.act(0).cast(SHOCK.name, { pay: true });
+    settle(g);
+    expect(seatOf(g, 0).life).toBe(41);
+    g.expect.tapped({ name: 'Plains', zone: 'battlefield' }, false);
+    g.act(0).activate(NISSA.name, { ability: 1, targets: ['Forest'] });
+    settle(g);
+    g.expect.tapped('Forest', false);
+    g.expect.pt('Forest', 3, 3);
+    g.expect.derived('Forest', {
+      types: ['land', 'creature'],
+      keywords: ['vigilance', 'haste'],
+    });
+    g.advanceTo('upkeep');
+    g.expect.pt('Forest', 3, 3);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('-8 gives an emblem that keeps lands from being destroyed and fetches all Forests', () => {
+    const g = table([NISSA, RAZE], (b) =>
+      b
+        .seat(0)
+        .battlefield(NISSA.name, { counters: { loyalty: 8 } })
+        .library('Forest', 'Plains', 'Forest')
+        .seat(1)
+        .battlefield('Mountain')
+        .hand(RAZE.name),
+    );
+    g.act(0).activate(NISSA.name, { ability: 2 });
+    g.passAll();
+    g.act(0).chooseCards('Forest[0]', 'Forest[1]');
+    settle(g);
+    expect(g.state.battlefield.length).toBe(3);
+    g.expect.tapped({ name: 'Forest', zone: 'battlefield', nth: 0 }, true);
+    g.act(0).pass();
+    g.act(1).cast(RAZE.name, {
+      targets: [{ name: 'Forest', zone: 'battlefield', nth: 0 }],
+      pay: true,
+    });
+    settle(g);
+    // Indestructible: both Forests are still there.
+    expect(g.state.battlefield.length).toBe(3);
+  });
+});

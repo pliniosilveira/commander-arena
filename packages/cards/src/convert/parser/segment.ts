@@ -4190,6 +4190,9 @@ export function splitSentences(text: string, start: number, end: number): Span[]
           /^\s+the tokens? (?:is|are) goaded for the rest of the game\.?$/iu.test(
             text.slice(i + 1, end),
           ) ||
+          // Nissa, Who Shakes the World: `You get an emblem with "Lands you control have indestructible." Search your library ...`: the emblem's quote ends the sentence.
+          (/(?:^|\s)you get an emblem with ["“][^"”]*$/iu.test(text.slice(from, i)) &&
+            /^\s+[A-Z]/u.test(text.slice(i + 1, end))) ||
           // The same after "it becomes an Aura with "enchant creature put onto the battlefield with ~."" (Necromancy, CR 303.4, 702.5a).
           (/\s(?:gains|becomes an aura with) "enchant [^"]*$/iu.test(text.slice(from, i)) &&
             /^\s+\S/u.test(text.slice(i + 1, end))))
