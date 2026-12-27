@@ -118,6 +118,7 @@ export const EFFECT_CAST_SPELLS_AMONG_THEM = defineRule<Clauses>({
     'until end of turn, you may cast spells from among those cards',
     'you may cast spells from among those cards for as long as they remain exiled, and mana of any type can be spent to cast them',
     'you may cast spells from among them for as long as they remain exiled',
+    'you may cast spells from among those cards this turn, and mana of any type can be spent to cast them',
     // The "you may" of a triggered ability's sentence is read before the clauses.
     'cast spells from among those cards for as long as they remain exiled, and mana of any type can be spent to cast them',
   ],
@@ -137,20 +138,22 @@ export const EFFECT_CAST_SPELLS_AMONG_THEM = defineRule<Clauses>({
     const r = spanned(
       pattern(
         new RegExp(
-          `(?:(until end of turn), )?(?:you may )?cast spells from among (?:them|those cards)( for as long as (?:they|those cards) remain exiled)?(, and mana of any type can be spent to cast (?:them|those spells))?${BOUNDARY}(?!,| and\\b| then\\b)`,
+          `(?:(until end of turn), )?(?:you may )?cast spells from among (?:them|those cards)( this turn| for as long as (?:they|those cards) remain exiled)?(, and mana of any type can be spent to cast (?:them|those spells))?${BOUNDARY}(?!,| and\\b| then\\b)`,
           'iu',
         ),
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, until, whileExiled, anyType] = r.value.value;
-    // Exactly one length, and the rider of any type of mana only with "for as long as they remain exiled" (Dead Man's Chest).
-    if ((until === undefined) === (whileExiled === undefined)) return fail(ctx, pos);
-    if (anyType !== undefined && whileExiled === undefined) return fail(ctx, pos);
+    const [, until, after, anyType] = r.value.value;
+    const thisTurn = after?.toLowerCase() === ' this turn';
+    const whileExiled = after !== undefined && !thisTurn;
+    // Exactly one length, and the rider of any type of mana only with "for as long as they remain exiled" (Dead Man's Chest) or "this turn" (Mnemonic Betrayal).
+    if ((until === undefined) === (after === undefined)) return fail(ctx, pos);
+    if (anyType !== undefined && after === undefined) return fail(ctx, pos);
     const { span } = r.value;
     const duration: IrDuration = {
       kind: 'duration',
-      scope: until === undefined ? 'whileExiled' : 'untilEndOfTurn',
+      scope: whileExiled ? 'whileExiled' : 'untilEndOfTurn',
       span,
       rule: id,
     };

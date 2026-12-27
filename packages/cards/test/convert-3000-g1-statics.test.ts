@@ -1,6 +1,6 @@
 // Ranks 2,500 to 3,000, group 1: static abilities. Real card text from the golden corpus, played through applyAction.
 import { describe, expect, test } from 'vitest';
-import { creature, made, real, settle, table } from './convert-2500-g2-helpers';
+import { creature, made, real, settle, table, zoneNames } from './convert-2500-g2-helpers';
 
 const ZAP = made({
   name: 'SYNTHETIC Zap',
@@ -230,5 +230,46 @@ describe('Gandalf the White', () => {
     g.act(0).cast(ZAP.name, { targets: [PLAIN.name], pay: true });
     settle(g);
     g.expect.life(0, 42);
+  });
+});
+
+describe('Mnemonic Betrayal', () => {
+  const BETRAYAL = real('Mnemonic Betrayal');
+  const BEAR = creature('Bear', '', 2, 2, '{1}{G}');
+  const OGRE = creature('Ogre', '', 3, 3, '{2}{R}');
+  const OWN = creature('Own', '', 1, 1);
+
+  const board = () =>
+    table(
+      [BETRAYAL, BEAR, OGRE, OWN],
+      (b) =>
+        b
+          .seat(0)
+          .hand(BETRAYAL.name)
+          .graveyard(OWN.name)
+          .battlefield('Island', 'Swamp', 'Swamp', 'Plains', 'Plains')
+          .seat(1)
+          .graveyard(BEAR.name)
+          .seat(2)
+          .graveyard(OGRE.name, 'Plains'),
+      3,
+    );
+
+  test("exiles the opponents' graveyards, lets the caster cast from them with any mana, and returns the rest", () => {
+    const g = board();
+    g.act(0).cast(BETRAYAL.name, { pay: true });
+    settle(g);
+    expect(zoneNames(g, g.state.seats[0]?.graveyard ?? [])).toEqual([OWN.name]);
+    expect(g.state.seats[1]?.graveyard).toEqual([]);
+    expect(g.state.seats[2]?.graveyard).toEqual([]);
+    g.expect.zone(BETRAYAL.name, 'exile');
+    g.act(0).cast({ name: BEAR.name, seat: 1 }, { pay: true });
+    settle(g);
+    g.expect.zone(BEAR.name, 'battlefield');
+    g.advanceTo('end');
+    settle(g);
+    expect(zoneNames(g, g.state.seats[2]?.graveyard ?? []).sort()).toEqual(['Plains', OGRE.name]);
+    expect(g.state.seats[1]?.graveyard).toEqual([]);
+    g.expect.invariants();
   });
 });

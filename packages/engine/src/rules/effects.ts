@@ -4715,6 +4715,16 @@ function runEffect(
         const ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'exile');
         if (ids.length === 0) return done(state);
         baked = { ...inner, objects: { kind: 'boundObjects', ids, zone: 'exile' } };
+      } else if (
+        inner.kind === 'moveToZone' &&
+        inner.to === 'graveyard' &&
+        inner.objects.kind === 'moved'
+      ) {
+        // Mnemonic Betrayal (CR 603.7c, 400.7): "if any of those cards remain exiled, return them to their owners' graveyards": the cards exiled, bound as they are now; one that
+        // left exile since is a new object and is not found. With none in exile there is nothing to wait for.
+        const ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'exile');
+        if (ids.length === 0) return done(state);
+        baked = { ...inner, objects: { kind: 'boundObjects', ids, zone: 'exile' } };
       } else if (inner.kind === 'createToken') {
         // CR 603.7c, 608.2c (The Eagles Are Coming!): "At the beginning of the next upkeep, create a token for each creature returned to your hand this way": how many is what the effect
         // before it counted as it resolved (`thisWay`), fixed now, when the delayed ability is created; a token returned to the hand still counts.

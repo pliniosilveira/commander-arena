@@ -353,6 +353,8 @@ export function checkDelayedTrigger(
     ) {
       return;
     }
+    // Mnemonic Betrayal (CR 603.7c, 400.7): "if any of those cards remain exiled, return them to their owners' graveyards", the cards an earlier exile of the sequence moved.
+    if (move.to === 'graveyard' && exiledAvailable && kindOf(move.objects) === 'moved') return;
     const movedObject = exiledAvailable && kindOf(move.objects) === 'moved';
     // D-657 (Ghoulish Impetus, CR 603.7c, 400.7): "When enchanted creature dies, return this card to the battlefield at the beginning of the next end step": the card the Aura
     // that has the ability became in the graveyard (`thisCard`).
