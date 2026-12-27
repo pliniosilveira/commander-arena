@@ -95,6 +95,16 @@ function itemParser(plural: boolean): Parser<Item> {
   );
   // Only one creature gets the pump and the ability in quotes: a group's are not read here.
   if (plural) return choice(gains, attack, assign);
+  // CR 510.1a (Ophidian): "~ assigns no combat damage this turn": the creature itself, for the turn.
+  const none = map(
+    spanned(pattern(new RegExp(`assigns no combat damage( this turn)?${END}`, 'iu'))),
+    ({ value, span }): Item => ({
+      kind: 'rule',
+      restriction: 'assignsNoCombatDamage',
+      thisTurn: value[1] !== undefined,
+      span,
+    }),
+  );
   const pump = map(
     sequence(pattern(/gets /iu), ptChange(RULE)),
     ([, pt]): Item => ({ kind: 'pump', pt, span: pt.span }),
@@ -111,7 +121,7 @@ function itemParser(plural: boolean): Parser<Item> {
       pos: quoted.pos,
     };
   };
-  return choice(gains, grant, pump, attack, assign);
+  return choice(gains, grant, pump, attack, assign, none);
 }
 
 /** Between the items of one sentence: "gains haste, can attack ..., and assigns ...". */
@@ -185,7 +195,8 @@ function clausesOf(
 }
 
 /** The words of the two rule changes, looked for before anything is read, so that a sentence without them fails here and the diagnostic of another rule is not moved. */
-const RULE_WORDS = /(?:can attack(?: this turn)? as though|assigns? combat damage equal to)/iu;
+const RULE_WORDS =
+  /(?:can attack(?: this turn)? as though|assigns? combat damage equal to|assigns no combat damage)/iu;
 
 const parseSentence: Parser<Clauses> = (ctx, pos) => {
   if (!RULE_WORDS.test(ctx.text.slice(pos))) return fail(ctx, pos);
@@ -247,6 +258,11 @@ export const EFFECT_COMBAT_RULE_CHANGE = defineRule<Clauses>({
     "~ can attack this turn as though it didn't have defender",
     "it can attack this turn as though it didn't have defender",
     "until end of turn, ~ gains haste and can attack as though it didn't have defender",
+    // CR 510.1a (Ophidian, Laccolith Whelp, Farrel's Zealot): the creature itself assigns no combat damage this turn (the rest of the card is an optional effect and "if you do").
+    '~ assigns no combat damage this turn',
+    'it assigns no combat damage this turn',
+    'target creature assigns no combat damage this turn',
+    'until end of turn, ~ assigns no combat damage',
     // Issue 1126 (The Pride of Hull Clade, CR 611.2a, 613.1f, 613.4c): a pump and a triggered ability in quotes beside the rule change.
     'Until end of turn, target creature you control gets +1/+0, gains "Whenever ~ deals combat damage to a player, draw cards equal to its toughness," and can attack as though it didn\'t have defender',
   ],
@@ -272,6 +288,11 @@ export const EFFECT_COMBAT_RULE_CHANGE = defineRule<Clauses>({
     'until end of turn, target creature you control gets +1/+0 and gains "Whenever ~ deals combat damage to a player, draw a card."',
     'until end of turn, target creature you control gets +1/+0, gains "{T}: Draw a card," and can attack as though it didn\'t have defender',
     "until end of turn, creatures you control get +1/+0 and can attack as though they didn't have defender",
+    '~ assigns no combat damage',
+    '~ assigns no combat damage this turn and draw a card',
+    'creatures you control assign no combat damage this turn',
+    '~ assigns no combat damage until your next turn',
+    'until end of turn, ~ assigns no combat damage this turn',
   ],
   parse: parseSentence,
 });

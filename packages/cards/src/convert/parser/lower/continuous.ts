@@ -258,7 +258,9 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
       restriction !== 'mustBlock' &&
       // CR 609.4, 702.3b, 510.1a: "can attack this turn as though it didn't have defender", "assigns combat damage equal to its toughness rather than its power".
       restriction !== 'canAttackAsThoughNoDefender' &&
-      restriction !== 'assignsDamageByToughness'
+      restriction !== 'assignsDamageByToughness' &&
+      // CR 510.1a: "~ assigns no combat damage this turn" (Ophidian).
+      restriction !== 'assignsNoCombatDamage'
     ) {
       return failure(clause);
     }

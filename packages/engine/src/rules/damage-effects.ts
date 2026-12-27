@@ -246,7 +246,12 @@ function dealPlainDamage(
   next = gained.state;
   events.push(...gained.events);
   const thisWay = damageThisWay(events, excess);
-  return { ...done(next, events), ...(thisWay === undefined ? {} : { thisWay }) };
+  return {
+    ...done(next, events),
+    ...(thisWay === undefined ? {} : { thisWay }),
+    // CR 608.2c: "you may have it deal damage to target creature. If you do, ...": doing it is carrying the instruction out on a recipient, even if prevention stops the damage.
+    ...(seats.length + objects.length > 0 ? { performed: 1 } : {}),
+  };
 }
 
 /**

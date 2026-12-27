@@ -12471,6 +12471,8 @@ export type Trigger =
  *   its damage: its damage all goes to the blockers by the usual rules, or all to what it attacks (no split, no matter how many creatures block it);
  * - `assignsDamageByToughness`: it assigns combat damage equal to its toughness rather than its power (CR 510.1a, 609.4: "Each creature you control assigns combat damage equal to its toughness
  *   rather than its power"); it changes only the amount assigned, never the creature's power, so every other rule reads the real values;
+ * - `assignsNoCombatDamage`: it assigns no combat damage (CR 510.1a, 510.1b: "Whenever this creature attacks and isn't blocked, you may draw a card. If you do, this creature assigns no combat damage this turn"); it
+ *   changes only the damage it assigns (as if its power were 0 for the assignment), so its power, other damage it deals and every other rule read the real values;
  * - `cantBeBlockedExceptByThreeOrMore`: it can't be blocked except by three or more creatures (CR 509.1b, the way menace, CR 702.111b, asks two: a lone blocker, or two, is not a legal block;
  *   with `cantBeBlockedByMoreThanOne` nothing can block it);
  * - `cantBeBlockedExceptBySixOrMore`: the same with six blockers (CR 509.1b; "can't be blocked except by six or more creatures", Hexmark Destroyer);
@@ -12516,6 +12518,7 @@ export type Restriction =
   | 'canAttackAsThoughNoDefender'
   | 'canAttackAsThoughNoDefenderVsLastTurnAttackers'
   | 'assignsDamageByToughness'
+  | 'assignsNoCombatDamage'
   | 'mayAssignDamageAsUnblocked'
   | 'cantBeBlockedByMoreThanOne'
   | 'canBlockAdditionalCreature'

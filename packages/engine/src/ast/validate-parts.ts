@@ -10038,6 +10038,8 @@ export const MAY_EFFECT_KINDS = [
   // Capricopian (CR 508.7, 608.2d): "then you may reselect which player ~ is attacking": the question is the instruction; no "if you do" is read after it (choosing the player already attacked changes nothing).
   'reselectAttack', // Scuzzback Scrounger (CR 701.68a, 608.2c): "you may blight 1. If you do, create a Treasure token.": counters really put on a creature are something done (`performed`).
   'blight',
+  // Laccolith Whelp (CR 120.3, 608.2c): "you may have it deal damage equal to its power to target creature. If you do, ...": damage is done when it had a recipient, prevented or not (`performed`).
+  'dealDamage',
 ];
 
 /**
