@@ -4259,6 +4259,11 @@ export type IrStaticEffect =
       readonly count: number;
     }
   /**
+   * "You may return an Island you control to its owner's hand rather than pay ~'s mana cost." (Daze, CR 118.9, 118.3, 601.2h): an alternative cost of the face that pays no mana and returns one
+   * permanent `what` describes to its owner's hand. The subject is `~`.
+   */
+  | { readonly kind: 'returnAlternative'; readonly what: IrNoun }
+  /**
    * "You don't lose unspent red mana as steps and phases end." (stage P34, D-152, CR 500.5, 106.4): mana of these colors (letters, `C` colorless) in
    * the controller's pool does not empty as a step or a phase ends. The subject is `you`.
    */

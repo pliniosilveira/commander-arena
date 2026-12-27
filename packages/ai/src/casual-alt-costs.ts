@@ -132,6 +132,9 @@ export function chooseNamedAlternative(
   // D-149: "pay {W} and tap four untapped creatures with flying": chosen when the ordinary cast cannot be paid; the creatures it
   // taps are chosen like any permanents tapped for a cost (`choosePermanentToTap`).
   if (offered.has('tapPermanents') && !ordinary) return 'tapPermanents';
+  // CR 702.188a (Web-slinging) and CR 118.9 (Daze): a cost that returns a permanent to hand, chosen only when the ordinary cast cannot be paid (the permanent returned is a tempo lost).
+  if (offered.has('webSlinging') && !ordinary) return 'webSlinging';
+  if (offered.has('returnPermanents') && !ordinary) return 'returnPermanents';
   // CR 118.9, 118.4 (Snuff Out): paying life rather than the mana cost, chosen when the ordinary cast cannot be paid and the life stays above `PAY_LIFE_ABOVE` (as for any life paid).
   if (offered.has('payLife') && !ordinary) {
     const life = card.alternativeCosts?.find((a) => a.kind === 'payLife')?.life ?? 0;

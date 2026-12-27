@@ -65,6 +65,10 @@ export const ALTERNATIVE_NAMES: Readonly<Record<NamedAlternative, string>> = {
   blitz: 'Blitz',
   // Sneak (rule number unverified): cast in the declare blockers step of your turn, returning an unblocked attacker you control to its owner's hand.
   sneak: 'Sneak',
+  // CR 118.9 (Daze): "You may return an Island you control to its owner's hand rather than pay this spell's mana cost".
+  returnPermanents: 'Return a permanent',
+  // CR 702.188a: cast by paying the web-slinging cost and returning a tapped creature you control to its owner's hand.
+  webSlinging: 'Web-slinging',
   // CR 118.9: "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value" (Marshland Bloodcaster).
   lifeForMana: 'Pay life',
   // Issue 105 (CR 118.9, 107.14, Nissa, Worldsoul Speaker): "You may pay eight {E} rather than pay the mana cost for permanent spells you cast." Tlincalli Hunter: "you may pay {0} rather than pay the mana cost for a creature spell you cast from exile" (no energy).
@@ -86,6 +90,8 @@ export function alternativeLogWords(kind: NamedAlternative): string {
   if (kind === 'tapPermanents') return 'by tapping creatures';
   if (kind === 'sacrificeFromGraveyard') return 'from the graveyard by sacrificing creatures';
   if (kind === 'sacrificePermanents') return 'by sacrificing creatures';
+  if (kind === 'returnPermanents') return 'by returning a permanent to hand';
+  if (kind === 'webSlinging') return 'for its web-slinging cost';
   // CR 118.9, 118.4: the life is the card's own number, which the cast event does not carry.
   if (kind === 'payLife') return 'by paying life rather than mana';
   // CR 118.9: the cost is the card's own, which the cast event does not carry.

@@ -79,6 +79,7 @@ import {
 } from './own-flash';
 import { hasGrantedFlashCasting } from './player-flash';
 import { preparedPermanentOf } from './prepare';
+import { returnFilterOfAlternative } from './return-cost';
 import { controlledCandidates, tapCandidates } from './sacrifice';
 import { legalTargets, matchesFilter } from './select';
 import { sneakCandidates, sneakTimingAllows } from './sneak';
@@ -1306,6 +1307,11 @@ export function canCast(
         );
   if (!timing.allowed) return false;
   if (alternative === 'sneak' && sneakCandidates(state, seat, obj.id).length === 0) return false;
+  // CR 118.3, 601.2h (Daze, web-slinging): a cost that returns a permanent can be paid only with one to return.
+  if (alternative === 'returnPermanents' || alternative === 'webSlinging') {
+    const back = returnFilterOfAlternative(faceOf(state, obj), alternative);
+    if (back !== null && controlledCandidates(state, seat, obj.id, back).length === 0) return false;
+  }
   // CR 702.196 (Beam me up), 601.2h: a flashback cost that returns a permanent can be paid only with one to return.
   if (alternative === 'flashback') {
     const back = flashbackCostOf(faceOf(state, obj))?.find((c) => c.kind === 'returnToHand');

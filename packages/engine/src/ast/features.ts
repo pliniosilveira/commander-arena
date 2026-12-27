@@ -3786,6 +3786,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'awaken',
     // Sneak (rule number UNVERIFIED: the CR text is not in the repository).
     'sneak',
+    // CR 118.9 (Daze) and CR 702.188a (Web-slinging): a permanent the caster controls is returned to its owner's hand as part of the cost.
+    'returnPermanents',
+    'webSlinging',
     // D-128: Madness (CR 702.35) and Foretell (CR 702.143).
     'madness',
     // D-274: Miracle (CR 702.94).
@@ -6458,6 +6461,8 @@ export const CAST_ALTERNATIVE_KINDS = [
   'blitz',
   'awaken',
   'sneak',
+  'returnPermanents',
+  'webSlinging',
   // "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value": granted by an effect, not listed on a face.
   'lifeForMana',
   // Issue 105 (Nissa, Worldsoul Speaker): energy rather than the mana cost, granted by a static ability of a permanent.

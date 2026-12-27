@@ -1334,6 +1334,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'tapAlternative':
     case 'graveyardSacrificeAlternative':
     case 'sacrificeAlternative':
+    case 'returnAlternative':
       return [];
     case 'playerHexproof':
       return ['static:playerHexproof'];

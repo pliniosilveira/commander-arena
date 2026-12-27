@@ -177,12 +177,15 @@ export const NOUN_TARGET_INSTANT_SORCERY_SPELL_OR_ABILITY = defineRule<IrNoun>({
     'CR 701.6a (Counter)',
     'CR 115.1 (Targets)',
   ],
-  examples: ['target instant spell, sorcery spell, activated ability, or triggered ability'],
+  examples: [
+    'target instant spell, sorcery spell, activated ability, or triggered ability',
+    'target instant spell, sorcery spell, or triggered ability',
+  ],
   rejects: [
     'target instant spells, sorcery spells, activated abilities, or triggered abilities',
     'target instant or sorcery spell, activated ability, or triggered ability',
     'target sorcery spell, instant spell, activated ability, or triggered ability',
-    'target instant spell, sorcery spell, or triggered ability',
+    'target instant spell, sorcery spell, or activated ability',
     'target instant spell, sorcery spell, activated ability, or triggered',
     'target instant spell, sorcery spell, activated ability and triggered ability',
     'target creature spell, sorcery spell, activated ability, or triggered ability',
@@ -192,7 +195,7 @@ export const NOUN_TARGET_INSTANT_SORCERY_SPELL_OR_ABILITY = defineRule<IrNoun>({
     INSTANT_SORCERY_OR_ABILITY_ID,
     map(
       pattern(
-        /target instant spell, sorcery spell, activated ability, or triggered ability(?![\p{L}\p{N}])/u,
+        /target instant spell, sorcery spell, (?:activated ability, )?or triggered ability(?![\p{L}\p{N}])/u,
       ),
       (m): Bare => ({
         kind: 'noun',
@@ -203,7 +206,10 @@ export const NOUN_TARGET_INSTANT_SORCERY_SPELL_OR_ABILITY = defineRule<IrNoun>({
           anyOf: [
             { stackKind: 'spell', types: ['instant'], raw: 'instant spell' },
             { stackKind: 'spell', types: ['sorcery'], raw: 'sorcery spell' },
-            { stackKind: 'ability', raw: 'activated ability, or triggered ability' },
+            // Spider-Sense names triggered abilities only; Sister of Silence, both kinds.
+            m[0].includes('activated')
+              ? { stackKind: 'ability', raw: 'activated ability, or triggered ability' }
+              : { stackKind: 'triggeredAbility', raw: 'triggered ability' },
           ],
         },
         upTo: false,

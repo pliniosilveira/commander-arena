@@ -3936,6 +3936,10 @@ export type NamedAlternativeKind =
   | 'tapPermanents'
   | 'sacrificeFromGraveyard'
   | 'sacrificePermanents'
+  // CR 118.9 (Daze): the `cost` is paid instead of the mana cost and the caster also returns a permanent they control to its owner's hand.
+  | 'returnPermanents'
+  // CR 702.188a (Web-slinging): the `cost` is paid instead of the mana cost and the caster also returns a tapped creature they control to its owner's hand.
+  | 'webSlinging'
   | 'payLife'
   | 'payMana'
   | 'impending'
@@ -4074,6 +4078,7 @@ export type AlternativeCost =
         | 'tapPermanents'
         | 'sacrificeFromGraveyard'
         | 'sacrificePermanents'
+        | 'returnPermanents'
         | 'payLife'
         | 'impending'
         | 'awaken'
@@ -4118,6 +4123,13 @@ export type AlternativeCost =
        * face-down permanent itself is never one of them. The cost can be paid only while the player controls that many. The morph `cost` is then {0}; not with `turnUpSacrifice` or `megamorph`.
        */
       readonly turnUpReturn?: { readonly filter: ObjectFilter; readonly count: number };
+      readonly condition?: Condition;
+    }
+  | {
+      /** "You may return an Island you control to its owner's hand rather than pay this spell's mana cost." (CR 118.9, 118.3, 601.2h): the permanent returned is one the caster controls that matches. */
+      readonly kind: 'returnPermanents';
+      readonly cost: readonly Cost[];
+      readonly filter: ObjectFilter;
       readonly condition?: Condition;
     }
   | {

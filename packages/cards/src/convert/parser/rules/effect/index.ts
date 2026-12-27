@@ -2309,6 +2309,7 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
     'counter target spell or ability that targets you or a creature you control',
     'counter target spell, activated ability, or triggered ability',
     'counter target instant spell, sorcery spell, activated ability, or triggered ability',
+    'counter target instant spell, sorcery spell, or triggered ability',
     // Summary Dismissal (CR 701.6a): every activated and triggered ability on the stack.
     'counter all abilities',
     // Reverse the Polarity (CR 701.6a): every other spell.
