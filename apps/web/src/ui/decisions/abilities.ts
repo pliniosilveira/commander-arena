@@ -196,9 +196,11 @@ export function menuItems(decision: PriorityDecision, id: ObjectId, index?: Inde
           ? `${base}, sacrificing ${index === undefined ? 'it' : nameOf(index, o.sacrifice)}`
           : o.tapped !== undefined
             ? `${base}, tapping ${index === undefined ? 'it' : nameOf(index, o.tapped)}`
-            : base;
+            : o.tappedMany !== undefined && o.combination === undefined
+              ? `${base}, tapping ${o.tappedMany.map((t) => (index === undefined ? 'it' : nameOf(index, t))).join(' and ')}`
+              : base;
     items.push({
-      key: `mana-${o.abilityIndex}-${o.combination?.join('') ?? o.color ?? 'x'}${o.extraColors === undefined ? '' : `+${o.extraColors.join('')}`}${o.sacrifice === undefined ? '' : `-${o.sacrifice}`}${o.tapped === undefined ? '' : `-t${o.tapped}`}${o.removed === undefined ? '' : `-r${o.removed}`}${o.sacrificedMany === undefined ? '' : `-x${o.sacrificedMany.length}`}${o.forPlayer === undefined ? '' : `-p${o.forPlayer}`}`,
+      key: `mana-${o.abilityIndex}-${o.combination?.join('') ?? o.color ?? 'x'}${o.extraColors === undefined ? '' : `+${o.extraColors.join('')}`}${o.sacrifice === undefined ? '' : `-${o.sacrifice}`}${o.tapped === undefined ? '' : `-t${o.tapped}`}${o.tappedMany === undefined ? '' : `-m${o.tappedMany.join('.')}`}${o.removed === undefined ? '' : `-r${o.removed}`}${o.sacrificedMany === undefined ? '' : `-x${o.sacrificedMany.length}`}${o.forPlayer === undefined ? '' : `-p${o.forPlayer}`}`,
       label: `${life === '' ? what : `${what} (${life.toLowerCase()})`}${o.discardsHand === true ? ' (discard your hand)' : ''}`,
       action: manaAction(id, o),
     });

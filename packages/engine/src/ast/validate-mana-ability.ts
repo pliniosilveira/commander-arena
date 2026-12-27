@@ -105,11 +105,11 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         'a mana ability takes counters off its own permanent: no "from among" (Federation Fleet group D)',
       );
     }
-    if (c?.kind === 'tapPermanents' && c.count !== 1) {
+    if (c?.kind === 'tapPermanents' && !(Number.isSafeInteger(c.count) && c.count >= 1)) {
       issue(
         out,
         `${path}.cost[${i}].count`,
-        'a mana ability taps one permanent besides its source (D-625)',
+        'a mana ability taps a fixed number of permanents besides its source (D-625)',
       );
     }
     if (c?.kind === 'tapPermanents' && (a.cost ?? []).some((o) => o?.kind === 'sacrifice')) {

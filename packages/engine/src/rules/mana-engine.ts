@@ -44,6 +44,7 @@ import {
   sacrificeFilterOf,
   sacrificeXFilterOf,
   showCost,
+  tapCountOf,
   tapFilterOf,
   tapXFilterOf,
   withProducedMana,
@@ -333,13 +334,25 @@ export function activateManaAbility(
     }
   }
   // CR 601.2b, 605.3b (D-625): the player chooses the permanent a cost "Tap an untapped creature you control" taps, as for a sacrifice.
+  // With two or more to tap ("Tap two untapped Foods you control") the player names them all (`tappedMany`); left out, the engine takes its default, as the payment planner does.
+  const tapsMany = tapCountOf(found.ability) > 1;
   if (tapFilterOf(found.ability) !== null) {
     const legal = manaTapCandidates(state, seat, source, found.ability);
-    if (tapped !== undefined && !legal.includes(tapped)) {
+    if (tapped !== undefined && (tapsMany || !legal.includes(tapped))) {
       return refuse(`${name} cannot tap that permanent`);
     }
-    if (tapped === undefined && legal.length > 1) {
+    if (!tapsMany && tapped === undefined && legal.length > 1) {
       return refuse(`Choose which permanent to tap for ${name}`);
+    }
+    const named = tappedMany ?? [];
+    if (tapsMany && named.length > 0) {
+      const count = tapCountOf(found.ability);
+      if (named.length !== count || new Set(named).size !== count) {
+        return refuse(`${name} taps exactly ${count} different permanents`);
+      }
+      if (!named.every((id) => legal.includes(id))) {
+        return refuse(`${name} cannot tap those permanents`);
+      }
     }
   }
   // CR 118.3, 601.2b, 605.3b (Sunken Palace): the player chooses the cards a cost "Exile seven cards from your graveyard" exiles: exactly that many, distinct, of the cards the cost may exile.
@@ -398,7 +411,7 @@ export function activateManaAbility(
   // CR 107.3, 601.2b, 605.3b (Hazel of the Rootbloom): "Tap X untapped tokens you control: Add X mana in any combination of colors": the player chooses X as the ability is
   // activated by naming the permanents they tap, and the color of each mana the ability adds; both are checked against the game as it is now.
   const tapX = tapXFilterOf(found.ability) !== null;
-  if (!tapX && tappedMany !== undefined && tappedMany.length > 0) {
+  if (!tapX && !tapsMany && tappedMany !== undefined && tappedMany.length > 0) {
     return refuse(`${name} taps no number of permanents`);
   }
   let xChosen: ManaColor[] | null = null;

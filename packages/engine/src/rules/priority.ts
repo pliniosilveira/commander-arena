@@ -34,6 +34,8 @@ import {
   manaTapCandidates,
   removableCounters,
   sacrificeXFilterOf,
+  tapChoiceSets,
+  tapCountOf,
   tapXFilterOf,
 } from './mana-abilities';
 import { canActivateManaAbility, manaAbilitiesOf } from './mana-engine';
@@ -262,7 +264,19 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
               ...exileInfo,
             });
           }
-        } else if (taps.length >= 2) {
+        } else if (tapCountOf(ability) > 1 && taps.length > tapCountOf(ability)) {
+          // CR 601.2b: "Tap two untapped Foods you control": one option for each way to choose them that differs.
+          for (const tappedMany of tapChoiceSets(state, taps, tapCountOf(ability))) {
+            options.push({
+              kind: 'activateAbility',
+              source: id,
+              abilityIndex,
+              ...choice,
+              tappedMany: [...tappedMany],
+              ...exileInfo,
+            });
+          }
+        } else if (tapCountOf(ability) === 1 && taps.length >= 2) {
           for (const tapped of taps) {
             options.push({
               kind: 'activateAbility',

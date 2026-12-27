@@ -252,20 +252,27 @@ export function manaTapCandidates(
   );
 }
 
+/** How many permanents the cost of a mana ability that taps a kind of permanent taps ("Tap two untapped Foods you control", CR 118.3): 0 for an ability that taps none. */
+export function tapCountOf(ability: ManaAbility): number {
+  for (const c of ability.cost) if (c.kind === 'tapPermanents') return c.count;
+  return 0;
+}
+
 /**
- * The permanent a mana ability taps as its cost (D-625): `preferred` when it is a legal choice, otherwise the engine picks the one the player would tap first: a creature
- * that makes no mana of its own, then the weakest, then the oldest. That default is what the payment planner uses (a player who taps by hand names the permanent).
+ * The permanents a mana ability taps as its cost (D-625, CR 118.3): as many as the cost says, the `preferred` ones that are legal first, the rest picked by the engine as the
+ * player would tap them: a creature that makes no mana of its own, then the weakest, then the oldest. Null when there are fewer than the cost needs. That default is what
+ * the payment planner uses (a player who taps by hand names the permanents).
  */
-export function manaTapChoice(
+export function manaTapChoices(
   state: GameState,
   seat: SeatId,
   source: ObjectId,
   ability: ManaAbility,
-  preferred?: ObjectId,
+  preferred: readonly ObjectId[] = [],
   reserved: ReadonlySet<ObjectId> = new Set(),
-): ObjectId | null {
+): readonly ObjectId[] | null {
+  const count = tapCountOf(ability);
   const candidates = manaTapCandidates(state, seat, source, ability, reserved);
-  if (preferred !== undefined && candidates.includes(preferred)) return preferred;
   const rank = (id: ObjectId): [number, number] => {
     const obj = state.objects[id];
     if (obj === undefined) return [2, 0];
@@ -276,7 +283,45 @@ export function manaTapChoice(
   const sorted = candidates
     .map((id, index) => ({ id, index, rank: rank(id) }))
     .sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.index - b.index);
-  return sorted[0]?.id ?? null;
+  const named = preferred.filter((id) => candidates.includes(id));
+  const chosen = [...new Set([...named, ...sorted.map((s) => s.id)])].slice(0, count);
+  return chosen.length === count ? chosen : null;
+}
+
+/** How many ways to tap the permanents a priority option lists, at most (the engine accepts any other way the activation names). */
+const TAP_WAYS_LISTED = 24;
+
+/**
+ * The sets of `count` permanents a priority option offers for "Tap two untapped Foods you control" (CR 601.2b, 605.3b): permanents that look the same (same name, token or
+ * card, power and counters) are not listed twice over, so four Food tokens are one way and a Food creature makes a second.
+ */
+export function tapChoiceSets(
+  state: GameState,
+  candidates: readonly ObjectId[],
+  count: number,
+): readonly (readonly ObjectId[])[] {
+  const kindOf = (id: ObjectId): string => {
+    const obj = state.objects[id];
+    if (obj === undefined) return '';
+    const d = derive(state, obj);
+    return JSON.stringify([d.name, obj.token !== null, d.power, d.toughness, obj.counters]);
+  };
+  const kinds = candidates.map(kindOf);
+  const seen = new Set<string>();
+  const out: ObjectId[][] = [];
+  const walk = (from: number, picked: number[]): void => {
+    if (out.length >= TAP_WAYS_LISTED) return;
+    if (picked.length === count) {
+      const key = JSON.stringify(picked.map((i) => kinds[i]).sort());
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(picked.map((i) => candidates[i] as ObjectId));
+      return;
+    }
+    for (let i = from; i < candidates.length; i += 1) walk(i + 1, [...picked, i]);
+  };
+  walk(0, []);
+  return out;
 }
 
 /** The symbols of the mana part of the ability's cost ("{1}" of "{1}, {T}"), empty when it has none. */
@@ -552,9 +597,9 @@ export function physicalRefusal(
   // CR 118.3 (D-625): "Tap an untapped creature you control" needs one besides the source.
   if (
     tapFilterOf(ability) !== null &&
-    manaTapCandidates(state, seat, obj.id, ability).length === 0
+    manaTapCandidates(state, seat, obj.id, ability).length < tapCountOf(ability)
   ) {
-    return `you control no untapped permanent to tap for ${name}`;
+    return `you control too few untapped permanents to tap for ${name}`;
   }
   if (!activationAllowed(state, obj, ability))
     return `${name} can be activated only if its condition holds`;
@@ -608,11 +653,12 @@ export function payManaAbilityCosts(
   }
   // CR 701.26a (D-625): the permanent tapped as a cost is tapped, not tapped for mana.
   if (tapFilterOf(ability) !== null) {
-    const given = manaTapChoice(next, seat, id, ability, tapped, reserved);
-    if (given !== null) {
-      next = unmaskBeforeTap(next, [given], events);
-      next = patchObject(next, given, { tapped: true });
-      events.push({ kind: 'tapped', object: given, by: seat });
+    const named = tapped !== undefined ? [tapped] : (tappedMany ?? []);
+    const given = manaTapChoices(next, seat, id, ability, named, reserved) ?? [];
+    next = unmaskBeforeTap(next, given, events);
+    for (const one of given) {
+      next = patchObject(next, one, { tapped: true });
+      events.push({ kind: 'tapped', object: one, by: seat });
     }
   }
   // CR 701.26a (Hazel of the Rootbloom): the X permanents tapped as a cost are tapped, not tapped for mana.

@@ -1,6 +1,7 @@
 // The last cards of the top 2,500, group 6: mana, transform and miscellaneous. Each card is the real text of the golden corpus, played through applyAction.
+import { getView } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
-import { describe, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { real } from './agatha-helpers';
 import { parsed } from './convert-grammar-helpers';
 
@@ -32,5 +33,94 @@ describe("Urza's Workshop", () => {
     g.act(0).tapForMana(WORKSHOP.name, { ability: 1 });
     g.expect.pool(0, { C: 3 });
     g.expect.invariants();
+  });
+});
+
+// The Cabbage Merchant: "Tap two untapped Foods you control: Add one mana of any color."
+// Pins: CR 118.3, 605.3b (two permanents as the cost of a mana ability), CR 701.21a (the Food of the second ability is not the Food's own).
+describe('The Cabbage Merchant', () => {
+  const CABBAGE = real('The Cabbage Merchant');
+  const roll = parsed('SYNTHETIC Food Card', 'Artifact — Food', '');
+  const golem = parsed('SYNTHETIC Food Golem', 'Artifact Creature — Food Golem', '', {
+    power: '2',
+    toughness: '2',
+  });
+  const build = () =>
+    scenario({ seats: 3 })
+      .define(CABBAGE)
+      .define(roll)
+      .define(golem)
+      .seat(0)
+      .library('Swamp', { count: 4 })
+      .battlefield(CABBAGE.name, roll.name, roll.name, roll.name, golem.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .seat(2)
+      .library('Island', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  const options = (g: ReturnType<typeof build>) =>
+    g.legalActions(0).filter((a) => a.kind === 'activateAbility');
+
+  test('the player is offered each different pair once, and taps the two they name', () => {
+    const g = build();
+    const merchant = options(g).filter((a) => a.tappedMany !== undefined && a.color === 'G');
+    // Two Food cards, or one Food card with the Food creature.
+    expect(merchant.map((a) => a.tappedMany?.length)).toEqual([2, 2]);
+    const chosen = merchant[1];
+    if (chosen === undefined) throw new Error('no option');
+    g.act(0).choose(chosen);
+    g.expect.pool(0, { G: 1 });
+    const view = getView(g.state, 0).battlefield;
+    expect(
+      view
+        .filter((o) => o.tapped)
+        .map((o) => o.id)
+        .sort(),
+    ).toEqual([...(chosen.tappedMany ?? [])].sort());
+    g.expect.tapped(CABBAGE.name, false);
+    g.expect.invariants();
+  });
+
+  test('the payment planner taps two Foods for a spell', () => {
+    const bear = parsed('SYNTHETIC Green Bear', 'Creature — Bear', '', {
+      manaCost: '{G}',
+      power: '2',
+      toughness: '2',
+    });
+    const g = scenario()
+      .define(CABBAGE)
+      .define(roll)
+      .define(bear)
+      .seat(0)
+      .library('Swamp', { count: 4 })
+      .battlefield(CABBAGE.name, roll.name, roll.name)
+      .hand(bear.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(bear.name, { pay: true });
+    g.passAll();
+    expect(
+      getView(g.state, 0).battlefield.filter((o) => o.name === roll.name && o.tapped),
+    ).toHaveLength(2);
+    g.expect.zone(bear.name, 'battlefield');
+    g.expect.invariants();
+  });
+
+  test('one untapped Food is not enough', () => {
+    const g = scenario()
+      .define(CABBAGE)
+      .define(roll)
+      .seat(0)
+      .library('Swamp', { count: 4 })
+      .battlefield(CABBAGE.name, roll.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    expect(options(g)).toEqual([]);
   });
 });

@@ -902,8 +902,7 @@ function lowerManaAbility(
     sacrifices.length <= 1 &&
     tapsOther.length <= 1 &&
     tapsXs.length <= 1 &&
-    (tapsOther.length === 0 ||
-      (sacrifices.length === 0 && tapsOther.every((c) => c.count === 1))) &&
+    (tapsOther.length === 0 || sacrifices.length === 0) &&
     (tapsXs.length === 0 || (sacrifices.length === 0 && tapsOther.length === 0)) &&
     selfOnly &&
     taps +

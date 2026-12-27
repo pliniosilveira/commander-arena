@@ -19,7 +19,13 @@ export interface TapManyAsk {
 /** The ability of `id` that taps X permanents, as the priority options list it (one option taps all of them), or null. */
 export function tapManyOf(decision: PriorityDecision, id: ObjectId): TapManyAsk | null {
   for (const o of decision.options) {
-    if (o.kind === 'activateAbility' && o.source === id && o.tappedMany !== undefined) {
+    // A fixed count of permanents ("Tap two untapped Foods") also names them, but has no combination to choose: it is a menu item (`abilities.ts`).
+    if (
+      o.kind === 'activateAbility' &&
+      o.source === id &&
+      o.tappedMany !== undefined &&
+      o.combination !== undefined
+    ) {
       return { source: id, abilityIndex: o.abilityIndex, candidates: o.tappedMany };
     }
   }
