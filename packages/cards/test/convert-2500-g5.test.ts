@@ -402,7 +402,7 @@ describe('Rise of the Witch-king', () => {
     g.act(0).cast(RISE.name, { pay: true });
     g.passAll();
     const d = g.state.pending;
-    if (d?.kind === 'choosePermanents') g.act(d.seat).choosePermanents(bear.name);
+    if (d?.kind === 'choosePermanent') g.act(d.seat).choosePermanents(bear.name);
     const choice = g.state.pending;
     expect(choice?.kind).toBe('chooseCards');
     if (choice?.kind !== 'chooseCards') return;
@@ -542,6 +542,8 @@ describe('Kozilek, the Broken Reality', () => {
     if (d?.kind !== 'chooseCards') return;
     expect(d.seat).toBe(1);
     expect(d.max).toBe(2);
+    expect(d.min).toBe(2);
+    expect(d.prompt).toBe('Choose 2 cards from your hand to manifest');
     g.act(1).chooseCards(bear.name, ogre.name);
     settle(g);
     const faceDown = (seat: number) =>

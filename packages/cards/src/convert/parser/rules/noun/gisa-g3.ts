@@ -58,7 +58,6 @@ export const NOUN_TWO_TARGET_PLAYERS = defineRule<IrNoun>({
     'two target opponents each',
     'two players each',
     'three target players each',
-    'up to two target players each',
     'two other target players each',
     'two target players each other',
   ],
