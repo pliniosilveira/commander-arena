@@ -12,6 +12,7 @@ import { alternativeBadge } from '../../game/alt-cost';
 import { chosenLabel } from '../../game/chosen';
 import { faceDownBadgeTitle, isFaceDownPermanent } from '../../game/face-down-text';
 import { loreBadge } from '../../game/saga';
+import { sectorBadge } from '../../game/sector-text';
 import {
   type TypeChange,
   typeChangeMark,
@@ -83,6 +84,8 @@ function ariaLabel(
   if (o.suspected === true) parts.push('suspected');
   if (o.monstrous === true) parts.push('monstrous');
   if (o.renowned === true) parts.push('renowned');
+  const inSector = sectorBadge(o);
+  if (inSector !== null) parts.push(inSector.words);
   if (o.pairedWith !== undefined) parts.push('paired with another creature');
   else if (o.pairedPhasedOut === true)
     parts.push('paired, on hold while one of the two is phased out');
@@ -134,6 +137,7 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
   const lore = loreBadge(o);
   const alternative = alternativeBadge(o);
   const chosen = chosenLabel(o);
+  const sector = sectorBadge(o);
   const framed = !isFaceDownPermanent(o) && o.support !== 'unsupported';
   const style = {
     '--w': `${w}px`,
@@ -439,6 +443,15 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
             {o.support === 'unsupported' && (
               <span className="board-flag board-flag-warn" title="Unsupported card">
                 !
+              </span>
+            )}
+            {sector !== null && (
+              <span
+                className="board-flag board-flag-sector"
+                title={`This creature is ${sector.words}`}
+                data-sector={o.sector}
+              >
+                {sector.text}
               </span>
             )}
             {chosen !== null && (

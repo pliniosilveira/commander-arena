@@ -11,6 +11,7 @@ import type {
   ObjectFilter,
   PermanentAlternativeKind,
   Restriction,
+  Sector,
   TokenDefinition,
 } from './ast/types';
 import type { CardLayout } from './cards/definition';
@@ -130,6 +131,8 @@ export interface ObjectView {
    * with the designation. Public. Absent otherwise.
    */
   readonly ringBearer?: SeatId;
+  /** The sector a permanent on the battlefield is in (Space sculptor: alpha, beta or gamma). Public. Absent while it is in none. */
+  readonly sector?: Sector;
   /**
    * For a goaded creature on the battlefield (CR 701.15): the players that goaded it, by an effect whose time has not ended (CR 701.15a) or by a static ability such as
    * an Aura's (issue 201). It attacks each combat if able, and a player other than each of them if able (CR 701.15b). Public: goaded is a designation every player
@@ -1083,6 +1086,7 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
     summoningSick: obj.zone === 'battlefield' && isSummoningSick(state, obj),
     ...controlEndsOf(state, obj),
     ...(bearerSeat === null ? {} : { ringBearer: bearerSeat }),
+    ...(obj.zone === 'battlefield' && obj.sector !== undefined ? { sector: obj.sector } : {}),
     ...(goaders.length === 0 ? {} : { goadedBy: goaders }),
     ...(obj.zone !== 'battlefield' || d.affectedBy.length === 0
       ? {}
