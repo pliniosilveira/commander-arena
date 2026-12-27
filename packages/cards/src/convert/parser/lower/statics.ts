@@ -1337,6 +1337,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:noCreatureEntryFromGraveyardOrLibrary'];
     case 'noCastFromGraveyardOrLibrary':
       return ['static:noCastFromGraveyardOrLibrary'];
+    case 'everythingIsColorless':
+      return ['static:everythingIsColorless'];
     case 'damageCantBePrevented':
       return ['static:damageCantBePrevented'];
     case 'roomAbilitiesTriggerAgain':

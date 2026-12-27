@@ -3418,6 +3418,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'giveChosenCreatureType',
     // "Land cards you own that aren't on the battlefield are Deserts in addition to their other types." (CR 613.1d, 205.1b).
     'giveTypesToCardsOffBattlefield',
+    // Mycosynth Lattice (CR 105.2, 613.1e): everything, in every zone, is colorless.
+    'everythingIsColorless',
     // "Permanent spells you control are enchantments in addition to their other types." (CR 613.1d, 205.1b).
     'giveTypesToPermanentSpells',
     // "... its name and creature type are the last chosen name and creature type." (Psychic Paper, CR 612.8, 613.1d).
@@ -6019,6 +6021,8 @@ export const STATIC_KINDS = [
   'giveChosenCreatureType',
   /** "Land cards you own that aren't on the battlefield are Deserts in addition to their other types" (CR 613.1d, 205.1b, Dune Chanter): the engine's `giveTypesToCardsOffBattlefield`. */
   'giveTypesToCardsOffBattlefield',
+  /** "All cards that aren't on the battlefield, spells, and permanents are colorless" (CR 105.2, 613.1e). */
+  'everythingIsColorless',
   /** "Nonland permanents you control and permanent spells you control are enchantments in addition to their other types" (CR 613.1d, 205.1b, Secret Arcade): the engine's `giveTypesToPermanentSpells`. */
   'giveTypesToPermanentSpells',
   /** "Its name and creature type are the last chosen name and creature type" (CR 612.8, 613.1d, 607.2d, Psychic Paper): the engine's `nameAndTypeAsChosen`. */

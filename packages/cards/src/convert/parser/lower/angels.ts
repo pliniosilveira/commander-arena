@@ -76,6 +76,7 @@ export type AngelStaticEffect = Extract<
       | 'radiationGainsLife'
       | 'cantGainLife'
       | 'damageCantBePrevented'
+      | 'everythingIsColorless'
       | 'noCreatureEntryFromGraveyardOrLibrary'
       | 'noCastFromGraveyardOrLibrary'
       | 'damageAsThoughWither'
@@ -118,6 +119,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'radiationGainsLife' ||
     effect.kind === 'cantGainLife' ||
     effect.kind === 'damageCantBePrevented' ||
+    effect.kind === 'everythingIsColorless' ||
     effect.kind === 'noCreatureEntryFromGraveyardOrLibrary' ||
     effect.kind === 'noCastFromGraveyardOrLibrary' ||
     effect.kind === 'damageAsThoughWither' ||
@@ -457,6 +459,7 @@ export function lowerAngelStatic(
         break;
       }
       case 'damageCantBePrevented':
+      case 'everythingIsColorless':
       case 'noCreatureEntryFromGraveyardOrLibrary':
       case 'noCastFromGraveyardOrLibrary':
       case 'damageAsThoughWither':
@@ -877,6 +880,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:radiationGainsLife',
   'static:cantGainLife',
   'static:damageCantBePrevented',
+  'static:everythingIsColorless',
   'static:noCreatureEntryFromGraveyardOrLibrary',
   'static:noCastFromGraveyardOrLibrary',
   'static:damageAsThoughWither',

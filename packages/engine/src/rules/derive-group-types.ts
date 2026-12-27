@@ -68,6 +68,11 @@ interface OffBattlefieldTypes {
   readonly types: readonly CardType[];
 }
 
+/** "All cards that aren't on the battlefield, spells, and permanents are colorless." (CR 105.2, 613.1e). */
+interface EverythingColorless {
+  readonly kind: 'colorless';
+}
+
 interface PermanentSpellTypes {
   readonly kind: 'permanentSpells';
   readonly types: readonly CardType[];
@@ -97,6 +102,7 @@ interface TypeSource {
     | AllCreatureTypes
     | OffBattlefieldTypes
     | PermanentSpellTypes
+    | EverythingColorless
     | ChosenCreatureType
     | ChosenNameAndType;
   /** "As long as ..." (D-151, Celebration): a condition that reads no characteristic, read each time the effects are looked at (CR 611.3a). */
@@ -167,6 +173,7 @@ const TYPE_AND_COLOR_KINDS: ReadonlySet<StaticEffect['kind']> = new Set<StaticEf
   'giveChosenCreatureType',
   'giveTypesToCardsOffBattlefield',
   'giveTypesToPermanentSpells',
+  'everythingIsColorless',
   'setTypes',
   'loseTypes',
   'setColors',
@@ -269,6 +276,13 @@ function scan(state: GameState): Index {
             subtypes: s.subtypes ?? [],
             types: s.types ?? [],
           },
+          ...condition,
+        });
+      } else if (s.kind === 'everythingIsColorless') {
+        sources.push({
+          object,
+          subject: { kind: 'filter', filter: {} },
+          what: { kind: 'colorless' },
           ...condition,
         });
       } else if (s.kind === 'giveTypesToPermanentSpells') {
@@ -682,6 +696,8 @@ export function groupTypeEffects(
       ) {
         continue;
       }
+    } else if (src.what.kind === 'colorless') {
+      // CR 105.2: every card, spell and permanent; nothing to test.
     } else if (src.what.kind === 'permanentSpells') {
       // CR 110.4a, 205.1b: a permanent spell is an artifact, creature, enchantment, planeswalker or battle spell; its controller is the player who cast it.
       if (target.zone !== 'stack' || target.stack?.kind !== 'spell') continue;
@@ -744,6 +760,10 @@ export function groupTypeEffects(
           ...(src.what.types.length === 0 ? {} : { types: src.what.types }),
         },
       });
+      continue;
+    }
+    if (src.what.kind === 'colorless') {
+      out.push({ ...base, change: { kind: 'setColors', colors: [] } });
       continue;
     }
     if (src.what.kind === 'permanentSpells') {

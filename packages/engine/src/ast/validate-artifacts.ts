@@ -480,6 +480,9 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
       if (s.abilitiesOf !== undefined) {
         checkDescribing(s.abilitiesOf, `${path}.abilitiesOf`, out);
       }
+      if (s.players !== undefined && s.players !== true) {
+        issue(out, `${path}.players`, 'players is true or absent');
+      }
       return true;
     case 'abilitiesPayAsAnyColor':
       // Manascape Refractor (CR 609.4b): the permanent's own ability, with nothing to say besides its kind.

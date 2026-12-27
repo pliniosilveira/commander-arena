@@ -17416,12 +17416,16 @@ export type StaticEffect =
    * abilities is paid (`rules/ability-any-color.ts`); it is the ability of the permanent itself, not of a group.
    */
   | { readonly kind: 'abilitiesPayAsAnyColor' }
+  /** "All cards that aren't on the battlefield, spells, and permanents are colorless." (CR 105.2, 613.1e): a layer 5 effect on every card, spell and permanent. */
+  | { readonly kind: 'everythingIsColorless' }
   /**
    * "You may spend mana as though it were mana of any color." (Chromatic Orrery; CR 609.4b, 604.1): while the permanent has the ability, every mana its controller spends,
    * colorless mana included, pays a colored symbol of any color of any cost they pay. {C} is still paid only with colorless mana, and what was spent does not change.
    */
   | {
       readonly kind: 'spendManaAsAnyColor';
+      /** "Players may spend mana as though it were mana of any color." (Mycosynth Lattice): every player has the permission, not only the controller. */
+      readonly players?: true;
       /**
        * "... of any color to activate abilities of creatures you control." (Agatha's Soul Cauldron): the permission holds only for the activation costs of abilities of the
        * permanents the filter describes, as its controller activates them. Absent: every cost its controller pays.

@@ -164,6 +164,39 @@ export const STATIC_NO_CAST_FROM_YARD = defineRule<IrStatic>({
   },
 });
 
+/** `static.everything-is-colorless`: "All cards that aren't on the battlefield, spells, and permanents are colorless." (Mycosynth Lattice; CR 105.2, 613.1e). */
+export const STATIC_EVERYTHING_IS_COLORLESS = defineRule<IrStatic>({
+  id: 'static.everything-is-colorless',
+  family: 'static',
+  leading: ['all'],
+  cites: ['CR 105.2 (Colors)', 'CR 613.1e (Interaction of Continuous Effects)'],
+  examples: ["All cards that aren't on the battlefield, spells, and permanents are colorless."],
+  rejects: [
+    "All cards that aren't on the battlefield, spells, and permanents are colorless",
+    "All cards that aren't on the battlefield are colorless.",
+    'All permanents are colorless.',
+    "All cards that aren't on the battlefield, spells, and permanents are blue.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(
+        pattern(
+          /all cards that aren['’]t on the battlefield, spells, and permanents are colorless/iu,
+        ),
+      ),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [read] = r.value;
+    const id = 'static.everything-is-colorless';
+    return {
+      ok: true,
+      value: staticOf(id, damageNoun(read.span, id), [{ kind: 'everythingIsColorless' }], pos, r.pos),
+      pos: r.pos,
+    };
+  },
+});
+
 /** `static.all-damage-as-though-wither`: "All damage is dealt as though its source had wither." (CR 702.80a, 120.3d, 604.1). */
 export const STATIC_ALL_DAMAGE_AS_THOUGH_WITHER = defineRule<IrStatic>({
   id: 'static.all-damage-as-though-wither',
@@ -549,6 +582,7 @@ export const WORLD_RULES_STATIC_RULES = [
   STATIC_DAMAGE_CANT_BE_PREVENTED,
   STATIC_NO_CREATURE_ENTRY_FROM_YARD,
   STATIC_NO_CAST_FROM_YARD,
+  STATIC_EVERYTHING_IS_COLORLESS,
   STATIC_ALL_DAMAGE_AS_THOUGH_WITHER,
   STATIC_ACTIVATED_ABILITIES_OF_CHOSEN_NAME,
   STATIC_PLAYERS_CANT_ACTIVATE_LOYALTY,

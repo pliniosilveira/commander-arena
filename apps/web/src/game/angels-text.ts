@@ -173,6 +173,8 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
       return "Creature cards in graveyards and libraries can't enter the battlefield";
     case 'noCastFromGraveyardOrLibrary':
       return "Players can't cast spells from graveyards or libraries";
+    case 'everythingIsColorless':
+      return "All cards that aren't on the battlefield, spells, and permanents are colorless";
     case 'damageNoLifeLoss':
       return "Damage doesn't cause you to lose life";
     case 'damageAsThoughWither':
