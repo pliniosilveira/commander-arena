@@ -909,6 +909,12 @@ export type Amount =
    */
   | { readonly kind: 'greatestManaValueCast'; readonly ofTypes?: readonly CardType[] }
   /**
+   * "The total mana value of other spells you've cast this turn" (Call Forth the Tempest; CR 202.3, 202.3e, 601.2i, 707.10): the sum of the mana values of the spells the
+   * controller has cast this turn, each as it was cast (`TurnLog.castSpells`), read as the instruction runs; `otherThanThis` leaves out the spell that is resolving. A copy is
+   * not cast and adds nothing. Not valid in a static ability.
+   */
+  | { readonly kind: 'totalManaValueCast'; readonly otherThanThis?: true }
+  /**
    * "Create X tapped 2/2 black Zombie Druid creature tokens, where X is the number of cards that were put into your graveyard from your hand or library this turn" (issue 102, Welcome the
    * Dead; CR 404.1, 400.3, 603.2): how many cards the controller of the spell or ability owns that went to a graveyard this turn from one of these zones (`TurnLog.graveyardEntries`: a
    * card that was put there from the zone, whether or not it is still there; a token is not a card), read as the instruction runs. Not valid in a static ability: nothing refreshes a

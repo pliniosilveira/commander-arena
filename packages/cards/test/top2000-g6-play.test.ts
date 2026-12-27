@@ -167,3 +167,42 @@ describe('Fomori Vault', () => {
     expect(seatOf(g, 0).library.length).toBe(25);
   });
 });
+
+describe('Call Forth the Tempest', () => {
+  const TEMPEST = real('Call Forth the Tempest');
+  const OX = creature('SYNTHETIC Ox', 'Creature — Ox', '1', '5');
+  const MOUNTAINS = Array.from({ length: 12 }, () => 'Mountain');
+
+  test('damage to opposing creatures is the mana value of the other spells cast this turn, cascades included', () => {
+    const g = table([TEMPEST, BEAR, ELF, OX], (b) =>
+      b
+        .seat(0)
+        .battlefield(BEAR.name, ...MOUNTAINS, 'Forest', 'Forest')
+        .hand(ELF.name, TEMPEST.name)
+        .library(ELF.name)
+        .seat(1)
+        .battlefield(OX.name)
+        .seat(2)
+        .battlefield(OX.name),
+    );
+    g.act(0).cast(ELF.name);
+    settle(g);
+    g.act(0).cast(TEMPEST.name);
+    // Two cascade triggers: the first finds the Elf in the library (mana value 2), cast for free.
+    for (let i = 0; i < 40; i += 1) {
+      const d = g.state.pending;
+      if (d?.kind === 'payMana') g.act(d.seat).payAuto();
+      else if (d?.kind === 'confirmOptional') g.act(d.seat).accept();
+      else if (d?.kind === 'priority' && g.state.stack.length > 0) g.passAll();
+      else break;
+    }
+    // Elf (2) + cascaded Elf (2) = 4 damage to each opposing creature; the caster's creatures are spared.
+    expect(g.state.pending?.kind).toBe('priority');
+    for (const id of g.state.battlefield) {
+      const obj = g.state.objects[id];
+      if (obj?.controller !== 0) expect(obj?.damage ?? 0).toBe(4);
+    }
+    g.expect.zone(BEAR.name, 'battlefield');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});

@@ -803,6 +803,19 @@ export function lowerAmount(
         rule,
       };
     }
+    case 'totalManaValueCast': {
+      // CR 202.3, 601.2i (Call Forth the Tempest): the sum over the spells cast this turn, counted as the instruction runs; `validateCard` refuses it in a static ability.
+      const blocked = needs('totalManaValueCast');
+      if (blocked !== null) return blocked;
+      return {
+        ok: true,
+        value: {
+          kind: 'totalManaValueCast',
+          ...(amount.otherThanThis === true ? { otherThanThis: true as const } : {}),
+        },
+        rule,
+      };
+    }
     case 'countOf': {
       const blocked = needs('countOf');
       if (blocked !== null) return blocked;
@@ -2306,6 +2319,7 @@ export const AMOUNT_NEEDS = [
   'amount:greatestNoted',
   'amount:spellsCastThisTurn',
   'amount:greatestManaValueCast',
+  'amount:totalManaValueCast',
   'amount:cardsToGraveyardThisTurn',
   'amount:exiledAsCost',
   'amount:times',

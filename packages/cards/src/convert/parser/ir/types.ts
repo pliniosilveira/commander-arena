@@ -1000,6 +1000,8 @@ export type IrAmount =
       readonly ofTypes?: readonly string[];
       readonly span: Span;
     }
+  // "the total mana value of other spells you've cast this turn" (Call Forth the Tempest, CR 202.3, 601.2i).
+  | { readonly kind: 'totalManaValueCast'; readonly otherThanThis?: true; readonly span: Span }
   // "the number of cards that were put into your graveyard from your hand or library this turn" (issue 102, Welcome the Dead, CR 404.1): the cards the controller owns that went to a graveyard
   // from the zones named this turn.
   | {
@@ -4669,6 +4671,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'greatestNoted',
   'spellsCastThisTurn',
   'greatestManaValueCast',
+  'totalManaValueCast',
   'cardsToGraveyardThisTurn',
   'toughnessOf',
   'countersOn',

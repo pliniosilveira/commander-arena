@@ -843,6 +843,8 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
     "~ deals damage to target spell's controller equal to that spell's mana value",
     // River Song: its own power, to "that player".
     '~ deals damage to that player equal to its power',
+    // Call Forth the Tempest.
+    "~ deals damage to each creature your opponents control equal to the total mana value of other spells you've cast this turn",
   ],
   rejects: [
     '~ deals damage to that creature equal to the total mana value of those cards',
@@ -879,6 +881,8 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
               noun.rule === 'noun.target-spells-controller' ||
               // Lorehold group 2: "each opponent" is one number for every opponent, read only with the milled value (a count would be counted again for each, below).
               noun.det === 'eachOpponent' ||
+              // Call Forth the Tempest: "each creature your opponents control", for one number that does not depend on the recipient (below).
+              noun.det === 'each' ||
               (noun.det === 'anaphor' && noun.rule === 'noun.that-player')) &&
             noun.count === undefined,
         ),
@@ -893,6 +897,11 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
           satisfy(
             family<IrArg>('amount', { only: ['amount.equal-to'] }),
             (a) => a.kind === 'countersOn' && a.of.det === 'self' && a.counter !== undefined,
+          ),
+          // Call Forth the Tempest (CR 202.3, 601.2i): the total mana value of the spells cast this turn is one number whoever is dealt the damage.
+          satisfy(
+            family<IrArg>('amount', { only: ['amount.equal-to'] }),
+            (a) => a.kind === 'totalManaValueCast',
           ),
           family<IrArg>('amount', {
             only: [
@@ -911,7 +920,9 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
       ([, to, , amount]) =>
         (amount.kind !== 'cardsInHandOfAffected' || to.rule === 'noun.that-player') &&
         (amount.kind !== 'powerOf' || to.rule === 'noun.that-player') &&
+        (to.det !== 'each' || amount.kind === 'totalManaValueCast') &&
         (to.det !== 'eachOpponent' ||
+          amount.kind === 'totalManaValueCast' ||
           (amount.kind === 'thisWay' && amount.what === 'milledValue')) &&
         // The mana value is that of the target spell of "target spell's controller", and only that recipient reads it.
         (to.rule === 'noun.target-spells-controller') ===

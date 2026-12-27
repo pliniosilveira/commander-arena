@@ -5054,6 +5054,17 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         }
       }
       break;
+    case 'totalManaValueCast':
+      // CR 601.2i: the sum over the controller's spells of the turn; `otherThanThis` is a flag.
+      if ('otherThanThis' in a && a.otherThanThis !== true) {
+        issue(out, `${path}.otherThanThis`, 'otherThanThis is true or absent');
+      }
+      for (const key of Object.keys(a)) {
+        if (key !== 'kind' && key !== 'otherThanThis') {
+          issue(out, `${path}.${key}`, 'the total mana value cast reads only whether to leave out this spell');
+        }
+      }
+      break;
     case 'greatestManaValueCast':
     case 'spellsCastThisTurn':
       // D-638 (CR 601.2i): the controller's own count of the spells cast this turn, by card type when `ofTypes` names some (statics refuse it in `checkStateAmount`).
