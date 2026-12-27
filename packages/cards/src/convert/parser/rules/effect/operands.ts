@@ -23,7 +23,7 @@ export const LIST_SEPARATOR = choice(
   // (Rapid Augmenter: "put a +1/+1 counter on ~ and ~ can't be blocked this turn"), which only the verbs of a restriction make a clause of its own.
   map(
     pattern(
-      / and (?!it (?:can['’]t|gains?|gets?|has|have|attacks?|must|becomes)(?![\p{L}\p{N}]))(?!~ (?:can['’]t|attacks?|must)(?![\p{L}\p{N}]))/iu,
+      / and (?!it (?:can['’]t|doesn['’]t|gains?|gets?|has|have|attacks?|must|becomes)(?![\p{L}\p{N}]))(?!~ (?:can['’]t|attacks?|must)(?![\p{L}\p{N}]))/iu,
     ),
     () => ' and ',
   ),
