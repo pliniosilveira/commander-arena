@@ -167,7 +167,10 @@ export function checkStaticSubject(
       if (
         filterSome(
           s.filter,
-          (f) => f.noManaAbilities !== undefined || f.hasManaAbility !== undefined,
+          (f) =>
+            f.noManaAbilities !== undefined ||
+            f.hasManaAbility !== undefined ||
+            f.hasTapAbility !== undefined,
         )
       ) {
         issue(

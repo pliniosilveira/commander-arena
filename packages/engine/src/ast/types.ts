@@ -1895,6 +1895,12 @@ export interface ObjectFilter {
    * same way, from the abilities `derive` gives it (those printed on a card in a library). Like it, it depends on layer 6, so `validateCard` refuses it in a static ability's subject.
    */
   readonly hasManaAbility?: true;
+  /**
+   * "Target creature that has an activated ability with {T} in its cost" (Magewright's Stone; CR 602.1a): the object has an activated ability, a mana ability included, with the tap symbol
+   * in its cost, read like `hasManaAbility` from the abilities `derive` gives it (granted ones count). A cost that taps other permanents ("tap an untapped creature you control") has no
+   * symbol and does not count. Like it, it depends on layer 6, so `validateCard` refuses it in a static ability's subject.
+   */
+  readonly hasTapAbility?: true;
   readonly controller?: ControllerFilter;
   /**
    * Only cards whose owner the selector names ("target player's graveyard" is

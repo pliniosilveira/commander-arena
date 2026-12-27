@@ -1021,6 +1021,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.notLandwalks !== undefined ||
             f.noManaAbilities !== undefined ||
             f.hasManaAbility !== undefined ||
+            f.hasTapAbility !== undefined ||
             f.targetsObject !== undefined ||
             f.abilitySource !== undefined ||
             readsCombatOrSource(f),
@@ -1143,6 +1144,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.notLandwalks !== undefined ||
             f.noManaAbilities !== undefined ||
             f.hasManaAbility !== undefined ||
+            f.hasTapAbility !== undefined ||
             f.targetsObject !== undefined ||
             readsCombatOrSource(f),
         )

@@ -66,6 +66,8 @@ export interface FilterSubject {
   readonly noAbilities?: boolean;
   /** Whether the object has no mana ability (`noManaAbilities`, CR 605.1); left out where the caller does not know, which fails the test closed, as `noAbilities`. */
   readonly noManaAbilities?: boolean;
+  /** Whether an activated ability of the object has {T} in its cost (`hasTapAbility`, CR 602.1a); left out where the caller does not know, which fails the test. */
+  readonly tapAbility?: boolean;
   /**
    * Whether the object is a commander card (`commander`, D-145). Left out where the caller does not know it: the test then reads it from the object (CR 903.3: a card its owner
    * designated, which no layer changes, D-443), so a static ability's subject ("commander creatures you control") finds it without the view a caller built for the layers.
@@ -775,6 +777,7 @@ export function matchesFilterWith(
   if (filter.noManaAbilities === true && d.noManaAbilities !== true) return false;
   // CR 605.1 (Moonsilver Key): "with a mana ability", the opposite; unknown (left out) fails closed too.
   if (filter.hasManaAbility === true && d.noManaAbilities !== false) return false;
+  if (filter.hasTapAbility === true && d.tapAbility !== true) return false;
   if (filter.colors && !filter.colors.every((c) => d.colors.includes(c))) return false;
   if (!compares(filter.power, d.power)) return false;
   // "Each creature with power of the chosen quality" (Zimone's Hypothesis): the power now is odd or even; 0 is even and so is any multiple of 2, negative or not.

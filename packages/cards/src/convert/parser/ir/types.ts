@@ -373,6 +373,8 @@ export interface IrFilter {
   readonly noManaAbilities?: true;
   /** "an artifact card with a mana ability" (Moonsilver Key, CR 605.1): the object has a mana ability; the engine's `ObjectFilter.hasManaAbility`. */
   readonly hasManaAbility?: true;
+  /** "that has an activated ability with {T} in its cost" (Magewright's Stone, CR 602.1a): the engine's `ObjectFilter.hasTapAbility`. */
+  readonly hasTapAbility?: true;
   /** "foretold card you own in exile" (Niko Defies Destiny, CR 702.143c-d): a card in exile that became foretold; the engine's `ObjectFilter.foretold`. */
   readonly foretold?: true;
   /** "card with foretell" (Niko Defies Destiny, CR 702.143a): the card lists a foretell cost; the engine's `ObjectFilter.hasForetell`. */

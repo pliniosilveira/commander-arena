@@ -55,7 +55,7 @@ import { manaValueOfCost } from './mana-value';
 import { commanderCardOf, successorsOf } from './melded';
 import { isModified } from './modified';
 import { MUTATE_TARGET_ID } from './mutate-target';
-import { hasNoAbilities, hasNoManaAbilities } from './no-abilities';
+import { hasNoAbilities, hasNoManaAbilities, hasTapAbility } from './no-abilities';
 import { partnerOf } from './pairing';
 import { playerCanBeTargetedBy } from './player-protection';
 import { playerStatOf } from './player-stat';
@@ -236,6 +236,9 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         get noManaAbilities() {
           return hasNoManaAbilities(lki.abilities);
         },
+        get tapAbility() {
+          return hasTapAbility(lki.abilities);
+        },
         get commander() {
           return isCommanderObject(state, lki.object);
         },
@@ -282,6 +285,10 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
     // CR 605.1: only a filter that says "without mana abilities" reads it.
     get noManaAbilities() {
       return hasNoManaAbilities(d.abilities);
+    },
+    // CR 602.1a: only a filter that asks about the tap symbol reads it.
+    get tapAbility() {
+      return hasTapAbility(d.abilities);
     },
     get commander() {
       return isCommanderObject(state, obj);

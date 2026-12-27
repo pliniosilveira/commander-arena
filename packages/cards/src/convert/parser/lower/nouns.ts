@@ -152,6 +152,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:hasCycling',
   // Midnight Hunt Commander deck (Moonsilver Key): "an artifact card with a mana ability", the engine's `ObjectFilter.hasManaAbility`.
   'selector:hasManaAbility',
+  // Magewright's Stone: "that has an activated ability with {T} in its cost", the engine's `ObjectFilter.hasTapAbility`.
+  'selector:hasTapAbility',
   'selector:triggerPlayer',
   'selector:triggerAttackedPlayer',
   'selector:triggerDamagedPlayers',
@@ -468,6 +470,8 @@ function lowerFilterAt(
   if (filter.hasCycling === true) parts.push('selector:hasCycling');
   // CR 605.1 (Moonsilver Key): "with a mana ability".
   if (filter.hasManaAbility === true) parts.push('selector:hasManaAbility');
+  // CR 602.1a (Magewright's Stone): "an activated ability with {T} in its cost".
+  if (filter.hasTapAbility === true) parts.push('selector:hasTapAbility');
   // D-139 (stage P31): "attacking creatures" (CR 508.1k), a number of colors (CR 105.2).
   if (filter.attacking === true) parts.push('selector:attacking');
   if (filter.notAttacking === true) parts.push('selector:notAttacking');
@@ -1046,6 +1050,7 @@ function lowerFilterAt(
     ...(filter.noAbilities === true ? { noAbilities: true as const } : {}),
     ...(filter.noManaAbilities === true ? { noManaAbilities: true as const } : {}),
     ...(filter.hasManaAbility === true ? { hasManaAbility: true as const } : {}),
+    ...(filter.hasTapAbility === true ? { hasTapAbility: true as const } : {}),
     ...(filter.foretold === true ? { foretold: true as const } : {}),
     ...(filter.hasForetell === true ? { hasForetell: true as const } : {}),
     ...(filter.hasMutate === true ? { hasMutate: true as const } : {}),
