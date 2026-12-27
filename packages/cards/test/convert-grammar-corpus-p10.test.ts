@@ -66,8 +66,8 @@ const SCRY: readonly Line[] = [
   {
     kind: 'instant',
     text: 'Target player scries 2.',
-    expect: no('scries 2.', 'effect.player'),
-    note: "SYNTHETIC; another player's scry is not an engine node",
+    expect: OK,
+    note: "SYNTHETIC; a target player's scry (Kozilek's Command)",
   },
   {
     kind: 'instant',

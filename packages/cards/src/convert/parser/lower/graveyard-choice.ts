@@ -1,5 +1,5 @@
 import type { IrClause } from '../ir/types';
-import { type Effects, failure, operand } from './clauses';
+import { arg, type Effects, failure, operand } from './clauses';
 import { lowerFilter, playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
@@ -8,9 +8,13 @@ export const GRAVEYARD_CHOICE_LOWERINGS: readonly Lowering<IrClause, Effects>[] 
     head: 'sacrificedReturnAnother',
     id: 'lower.sacrificed-return-another',
     needs: ['effect:moveToZone', 'effect:conditional', 'condition:thisWayAtLeast'],
-    lower(clause) {
+    lower(clause, ctx) {
       const noun = operand(clause, 'objects');
       if (noun?.kind !== 'noun') return failure(clause);
+      // "If you sacrificed a creature this way" (Rise of the Witch-king, CR 608.2c): the sacrifice before it took creatures, so what you sacrificed was one.
+      if (arg(clause, 'creature') !== undefined && ctx.lastEffectKind !== 'sacrifice') {
+        return failure(clause);
+      }
       const filter = lowerFilter(noun);
       if (!filter.ok) return filter;
       const move = {
@@ -21,7 +25,8 @@ export const GRAVEYARD_CHOICE_LOWERINGS: readonly Lowering<IrClause, Effects>[] 
           optional: true as const,
           exceptSacrificed: true as const,
         },
-        to: 'hand' as const,
+        // CR 110.2a: a card put onto the battlefield by an effect enters under the control of the effect's controller, who here owns it.
+        to: arg(clause, 'battlefield') === undefined ? ('hand' as const) : ('battlefield' as const),
       };
       return {
         ok: true,

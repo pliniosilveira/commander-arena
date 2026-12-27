@@ -15,9 +15,9 @@ const NEW_TARGETS = quiet(
 );
 
 /**
- * `effect.copy-ability-artifact-source`: "copy target activated or triggered ability you control from an artifact source", with or without "You may choose new targets for the copy."
+ * `effect.copy-ability-artifact-source`: "copy target activated or triggered ability you control from an artifact source" or "from an enchantment source" (Weaver of Harmony), with or without "You may choose new targets for the copy."
  * (CR 707.10, 707.10c, 113.7a). The engine's `copySpell` of a target slot of the stack filter `stackKind: 'ability'` (a mana ability never uses the stack, CR 605.3b) controlled by the
- * player, whose source is an artifact (a permanent, a spell or a card in any zone, CR 113.7a), as it is or as it last was. Not read: a plural, another order, another card type, a
+ * player, whose source is an artifact or an enchantment (a permanent, a spell or a card in any zone, so a channel ability counts, CR 113.7a), as it is or as it last was. Not read: a plural, another order, another card type, a
  * spell as well.
  */
 export const EFFECT_COPY_ABILITY_ARTIFACT_SOURCE = defineRule<Clauses>({
@@ -35,6 +35,7 @@ export const EFFECT_COPY_ABILITY_ARTIFACT_SOURCE = defineRule<Clauses>({
   examples: [
     'copy target activated or triggered ability you control from an artifact source. you may choose new targets for the copy',
     'copy target activated or triggered ability you control from an artifact source',
+    'copy target activated or triggered ability you control from an enchantment source. you may choose new targets for the copy',
   ],
   rejects: [
     'copy target activated or triggered abilities you control from an artifact source',
@@ -54,7 +55,7 @@ export const EFFECT_COPY_ABILITY_ARTIFACT_SOURCE = defineRule<Clauses>({
         spanned(
           pattern(
             new RegExp(
-              `target activated or triggered ability you control from an artifact source${BOUNDARY}`,
+              `target activated or triggered ability you control from an (?:artifact|enchantment) source${BOUNDARY}`,
               'iu',
             ),
           ),
@@ -73,7 +74,9 @@ export const EFFECT_COPY_ABILITY_ARTIFACT_SOURCE = defineRule<Clauses>({
         zone: 'stack',
         stackKind: 'ability',
         controller: 'you',
-        abilitySource: { types: ['artifact'], anyZone: true, raw: 'artifact' },
+        abilitySource: / enchantment source$/iu.test(word.value[0])
+          ? { types: ['enchantment'], anyZone: true, raw: 'enchantment' }
+          : { types: ['artifact'], anyZone: true, raw: 'artifact' },
         raw: word.value[0],
       },
       upTo: false,

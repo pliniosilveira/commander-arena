@@ -2876,7 +2876,10 @@ function runEffect(
               ...(effect.to === 'battlefield'
                 ? {
                     tapped: effect.tapped ?? false,
-                    controller: effect.controller ?? ('you' as const),
+                    // CR 110.2a (Kozilek, the Broken Reality): a player who manifests a card from their own hand is the one it enters under.
+                    controller:
+                      effect.controller ??
+                      (choosers === undefined ? ('you' as const) : ('owner' as const)),
                     ...(effect.withCounters === undefined
                       ? {}
                       : { withCounters: effect.withCounters }),

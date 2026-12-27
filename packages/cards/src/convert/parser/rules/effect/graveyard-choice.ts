@@ -62,20 +62,24 @@ export const SACRIFICED_RETURN_ANOTHER = defineRule<Clauses>({
   examples: [
     'if you sacrificed a permanent this way, you may return another permanent card from your graveyard to your hand',
     'if you sacrificed a permanent this way, you may return another creature card from your graveyard to your hand',
+    'if you sacrificed a creature this way, you may return another permanent card from your graveyard to the battlefield',
   ],
   rejects: [
     'if an opponent sacrificed a permanent this way, you may return another permanent card from your graveyard to your hand',
-    'if you sacrificed a creature this way, you may return another permanent card from your graveyard to your hand',
+    'if you sacrificed an artifact this way, you may return another permanent card from your graveyard to your hand',
     'if you sacrificed a permanent this way, you may return another permanent card from a graveyard to your hand',
   ],
   parse: single(
     'effect.sacrificed-return-another',
     sequence(
-      literal('if you sacrificed a permanent this way, you may return another '),
+      pattern(/if you sacrificed a (permanent|creature) this way, you may return another /iu),
       CARD,
-      literal(' to your hand'),
+      choice(
+        map(literal(' to your hand'), () => 'hand' as const),
+        map(literal(' to the battlefield'), () => 'battlefield' as const),
+      ),
     ),
-    ([, card]) => ({
+    ([sacrificed, card, to]) => ({
       verb: 'sacrificedReturnAnother',
       args: {
         objects: cardNoun(
@@ -83,6 +87,26 @@ export const SACRIFICED_RETURN_ANOTHER = defineRule<Clauses>({
           card.span,
           'effect.sacrificed-return-another',
         ),
+        ...((sacrificed[1] ?? '').toLowerCase() === 'creature'
+          ? {
+              creature: {
+                kind: 'flag' as const,
+                value: true,
+                span: card.span,
+                rule: 'effect.sacrificed-return-another',
+              },
+            }
+          : {}),
+        ...(to === 'battlefield'
+          ? {
+              battlefield: {
+                kind: 'flag' as const,
+                value: true,
+                span: card.span,
+                rule: 'effect.sacrificed-return-another',
+              },
+            }
+          : {}),
       },
     }),
   ),

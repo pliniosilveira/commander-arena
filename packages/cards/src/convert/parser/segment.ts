@@ -4332,6 +4332,8 @@ export function splitSentences(text: string, start: number, end: number): Span[]
         (/^\s+(?:activate\b|this ability costs\b|this ability triggers only once each turn\b)/iu.test(
           text.slice(i + 1, end),
         ) ||
+          // Song of Totentanz (CR 608.2c): `... tokens with "This token can't block." Creatures you control gain haste until end of turn.`: the next sentence is another instruction.
+          /^\s+creatures you control gain\b/iu.test(text.slice(i + 1, end)) ||
           // Issue 81 (White Sun's Twilight): a token's quoted ability ends with its period and the next sentence is the condition on X: `... "This token can't block." If X is 5 or more, ...`.
           /^\s+if x is\b/iu.test(text.slice(i + 1, end)) ||
           // Issue 948 (Kuja, Genome Sorcerer): a token's quoted ability ends with its period and the next sentence is an instruction under a condition: `... "...each opponent." Then if you control four or more Wizards, transform ~.`.
@@ -4469,7 +4471,8 @@ function reflexiveModal(
 }
 
 /** "Lightning — ": the name of a chapter of a Saga, between its numeral and its text. */
-const CHAPTER_NAME = /^\p{Lu}[\p{L}']*(?: \p{Lu}[\p{L}']*)? — /u;
+// "Hall of Sorrow — " (Summon: Primal Odin): an "of" may join the two words.
+const CHAPTER_NAME = /^\p{Lu}[\p{L}']*(?: (?:of )?\p{Lu}[\p{L}']*)? — /u;
 
 /** "Boast — " before the cost of an activated ability (CR 702.142a). */
 const BOAST_PREFIX = /^Boast — /u;

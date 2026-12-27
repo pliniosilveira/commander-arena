@@ -371,6 +371,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-token-has-and-not-legendary': spell((e) => `Create ${e}.`),
   // Kiki-Jiki, Adagia (CR 707.9b): a token copy with haste, or that is legendary.
   'token.copy-except-has-haste': spell((e) => `Create ${e}.`),
+  'token.copy-except-has-haste-and-quoted': spell((e) => `Create ${e}.`),
   'token.copy-except-legendary': spell((e) => `Create ${e}.`),
   // Littjara Mirrorlake (CR 707.9b, 614.1c): a token copy that enters with an additional +1/+1 counter.
   'token.copy-enters-counter': spell((e) => `Create ${e}.`),

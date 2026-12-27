@@ -256,10 +256,12 @@ export function runChooseMove(
         [],
         held
           .filter((h) => h.cards.length > 0)
-          .map((h) => ({
+          .map((h, at) => ({
             ...single,
             seat: h.seat,
             chosen: h.cards,
+            // CR 608.2c, 400.7j: the cards every player chose are what "this way" counts, so only the first of the moves starts `lastMoved` again.
+            ...(at === 0 ? {} : { keepMoved: true as const }),
             ...(h.automatic ? { automatic: true as const } : {}),
           })),
       ),
@@ -396,7 +398,11 @@ export function runChooseMove(
             )
           : withAuraEntries(together.state, together.instructions)
         : together.instructions;
-    return { ...done(together.state, [event], entries), lastMoved: [], ...restart };
+    return {
+      ...done(together.state, [event], entries),
+      ...(instruction.keepMoved === true ? {} : { lastMoved: [] }),
+      ...restart,
+    };
   };
   if (instruction.chosen !== null) return run(instruction.chosen, instruction.automatic === true);
   const fromCards = isCardZoneChoice(instruction.filter);
@@ -621,7 +627,7 @@ export function runChooseMove(
         prompt:
           instruction.entersFaceDown === 'manifest'
             ? // CR 701.40a (Scroll of Fate): the card is put onto the battlefield face down, not revealed.
-              'Choose a card from your hand to manifest'
+              `Choose ${max === 1 ? 'a card' : `${max} cards`} from your hand to manifest`
             : instruction.permit !== undefined
               ? instruction.permit.cast !== undefined
                 ? 'Choose a card from your graveyard to cast this turn'

@@ -3847,6 +3847,7 @@ export type IrStaticEffect =
         | 'convoke'
         | 'improvise'
         | 'cascade'
+        | 'storm'
         | 'replicateAtManaCost'
         | 'casualty'
         | 'conspire'

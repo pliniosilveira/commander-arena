@@ -962,6 +962,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         s.keyword?.kind !== 'convoke' &&
         s.keyword?.kind !== 'improvise' &&
         s.keyword?.kind !== 'cascade' &&
+        s.keyword?.kind !== 'storm' &&
         s.keyword?.kind !== 'offspring' &&
         s.keyword?.kind !== 'replicate' &&
         s.keyword?.kind !== 'casualty' &&
@@ -975,7 +976,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         issue(
           out,
           `${path}.keyword`,
-          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, conspire, replicateAtManaCost, and split second or deathtouch to the spells you control) can be given to spells',
+          'only demonstrate and convoke (and improvise, cascade, storm, offspring, replicate, casualty, conspire, replicateAtManaCost, and split second or deathtouch to the spells you control) can be given to spells',
         );
       }
       // Samut, Tyrant of Naktamun (CR 702.61a, 707.10), Pestilent Spirit (CR 702.2b): "spells you control" is read only for split second and deathtouch, keywords a spell has while it is on the stack.

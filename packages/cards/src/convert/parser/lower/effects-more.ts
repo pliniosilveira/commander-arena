@@ -2,8 +2,8 @@
  * Clause lowerings of stage P2: "gets +N/+N until end of turn" and library search. Same contract
  * as effects.ts: each declares the engine features it needs, and is checked before it runs.
  */
-import type { Amount, PlayerSelector, SearchDestination } from '@commander-arena/engine';
-import { type IrClause, isIrAmount } from '../ir/types';
+import type { Amount, PlayerSelector, PtAmount, SearchDestination } from '@commander-arena/engine';
+import { type IrClause, type IrPtTerm, isIrAmount } from '../ir/types';
 import { withoutZone } from '../rules/noun/phrases';
 import { lowerAmount, lowerCountedPtStep, lowerPtTerm } from './amounts';
 import { arg, type Effects, eachObject, failure } from './clauses';
@@ -110,7 +110,7 @@ export const BECOME_CHOSEN_COLOR: Lowering<IrClause, Effects> = {
 
 /**
  * "Target creature gets +2/-2 or -2/+2 until end of turn" (CR 608.2d, 611.2a, 613.4c): one object, whose change the controller chooses as the effect resolves: the engine's `chooseOne` of the
- * two changes. Both are numbers.
+ * two changes. A change may be of X ("+X/+X or -X/-X, where X is the number of Swamps you control"), worked out as the chosen instruction runs, as the effect resolves (CR 608.2h).
  */
 export const PUMP_EITHER: Lowering<IrClause, Effects> = {
   head: 'modifyPtEither',
@@ -127,25 +127,32 @@ export const PUMP_EITHER: Lowering<IrClause, Effects> = {
     ) {
       return failure(clause);
     }
-    const changes: { power: number; toughness: number }[] = [];
+    const changes: { power: PtAmount; toughness: PtAmount; label: string }[] = [];
+    // "+2/-2", or "+X/+X" for a change of X: the words the player chooses between.
+    const signed = (term: IrPtTerm) =>
+      typeof term === 'number'
+        ? term < 0
+          ? `${term}`
+          : `+${term}`
+        : `${term.sign < 0 ? '-' : '+'}${term.factor ?? ''}X`;
     for (const pt of [first, second]) {
       const power = lowerPtTerm(pt.power, pt.span, ctx, pt.rule);
       if (!power.ok) return power;
       const toughness = lowerPtTerm(pt.toughness, pt.span, ctx, pt.rule);
       if (!toughness.ok) return toughness;
-      if (typeof power.value !== 'number' || typeof toughness.value !== 'number') {
-        return failure(clause);
-      }
-      changes.push({ power: power.value, toughness: toughness.value });
+      changes.push({
+        power: power.value,
+        toughness: toughness.value,
+        label: `${signed(pt.power)}/${signed(pt.toughness)}`,
+      });
     }
-    const signed = (n: number) => (n < 0 ? `${n}` : `+${n}`);
     return eachObject(
       clause,
       ctx,
       (objects) => ({
         kind: 'chooseOne',
-        options: changes.map(({ power, toughness }) => ({
-          label: `${signed(power)}/${signed(toughness)}`,
+        options: changes.map(({ power, toughness, label }) => ({
+          label,
           effect: {
             kind: 'modifyPt' as const,
             objects,

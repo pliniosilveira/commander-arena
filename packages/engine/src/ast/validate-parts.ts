@@ -14963,9 +14963,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           const sel = e.objects as ChooseSelector;
           // Fiend of the Shadows (CR 608.2d, 701.13, 402.3): "that player exiles a card from their hand": the one card zone a choosing player may choose from is their own hand, and the cards go to exile.
           const handToExile = sel.filter?.zone === 'hand' && e.to === 'exile';
+          // Kozilek, the Broken Reality (CR 701.40a, 608.2d): "target players each manifest two cards from their hands": each chooses their own cards, which enter face down.
+          const handToManifest =
+            sel.filter?.zone === 'hand' && e.to === 'battlefield' && e.faceDownAs === 'manifest';
           if (
-            (sel.filter?.zone !== undefined && sel.filter.zone !== 'battlefield' && !handToExile) ||
-            e.to === 'battlefield' ||
+            (sel.filter?.zone !== undefined &&
+              sel.filter.zone !== 'battlefield' &&
+              !handToExile &&
+              !handToManifest) ||
+            (e.to === 'battlefield' && !handToManifest) ||
             e.to === 'command' ||
             sel.optional !== undefined ||
             sel.chosenBy !== undefined ||
@@ -19128,10 +19134,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'scry':
     case 'surveil':
       // CR 701.22a, 701.25a: the player looks at their own library, which is hidden from everyone
-      // else. Only the controller is asked (another player's scry is not built).
+      // else. A scry may be a target player's ("target player scries X"); a surveil is only the controller's (another player's is not built).
       if (e.player !== undefined) {
         checkPlayerSelector(e.player, `${path}.player`, scope, out);
-        if (kindOf(e.player) !== 'you') {
+        const asked = kindOf(e.player);
+        if (asked !== 'you' && !(e.kind === 'scry' && asked === 'target')) {
           issue(
             out,
             `${path}.player`,
