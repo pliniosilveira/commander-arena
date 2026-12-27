@@ -1,5 +1,5 @@
 // Ranks 2,500 to 3,000, group 6: Vorpal Sword. Real card text from the golden corpus, played through applyAction.
-import { describe, expect, test } from 'vitest';
+import { describe, test } from 'vitest';
 import { creature, real, settle, table } from './convert-2500-g2-helpers';
 
 const SWORD = real('Vorpal Sword');
