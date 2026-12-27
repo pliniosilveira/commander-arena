@@ -98,7 +98,35 @@ function atEndStep(action: 'sacrifice' | 'exile'): Lowering<IrClause, Effects> {
           rule: clause.rule,
         };
       }
-      if (!aboutMadeTokens(ctx) && !(action === 'sacrifice' && ctx.searched !== null)) {
+      // CR 603.7c (Macabre Mockery, Kami of Industry): "it" or "them" are the objects an instruction before put onto the battlefield from a graveyard, the engine's `moved`; one that has
+      // left by then, or changed controller, is not sacrificed (CR 701.21a).
+      const putOnto =
+        action === 'sacrifice' &&
+        !aboutMadeTokens(ctx) &&
+        ctx.movedOnto !== null &&
+        ctx.movedOnto !== '*';
+      // CR 603.7c (Slave of Bolas, Fatal Frenzy): "Sacrifice it" after a spell of one target: the delayed ability is about that target only, bound as the spell resolves; the engine
+      // sacrifices it only if its controller is the one who controls the ability (CR 701.21a). Two targets would leave "it" a guess.
+      const onlyTarget =
+        arg(clause, 'it') !== undefined &&
+        ctx.targets.length === 1 &&
+        ctx.targets[0]?.what.kind === 'object'
+          ? ctx.targets[0]
+          : undefined;
+      if (action === 'sacrifice' && !aboutMadeTokens(ctx) && !putOnto && onlyTarget !== undefined) {
+        return {
+          ok: true,
+          value: [
+            {
+              kind: 'delayedTrigger',
+              at: { step: 'endStep', whose: 'each' },
+              effect: { kind: 'sacrifice', objects: { kind: 'target', id: onlyTarget.id } },
+            },
+          ],
+          rule: clause.rule,
+        };
+      }
+      if (!aboutMadeTokens(ctx) && !putOnto && !(action === 'sacrifice' && ctx.searched !== null)) {
         return failure(clause);
       }
       return {
