@@ -196,6 +196,23 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       );
     }
   }
+  // Food Chain (CR 406.1, 605.3b): the mana value of the exiled permanent and the cost that exiles one permanent need each other, and no other choice goes with them.
+  const exiles = (Array.isArray(a.cost) ? a.cost : []).filter((c) => c?.kind === 'exilePermanent');
+  if (
+    (a.production?.kind === 'perExiledManaValue') !== exiles.length > 0 ||
+    (exiles.length > 0 &&
+      (exiles.length > 1 ||
+        (a.cost ?? []).some((c) => c?.kind === 'sacrifice' || c?.kind === 'tapPermanents') ||
+        a.toChosenPlayer === true ||
+        a.instead !== undefined ||
+        a.putCounter !== undefined))
+  ) {
+    issue(
+      out,
+      `${path}.production`,
+      'mana for the mana value of the exiled permanent needs one cost that exiles a permanent, and no other choice',
+    );
+  }
   // CR 107.3, 605.3b (Hazel of the Rootbloom): the X of "Add X mana in any combination of colors" is the number of permanents the one "Tap X untapped ..." cost taps, so each
   // needs the other; that cost does not come with a choice of another kind (a sacrifice, a single permanent to tap, a counter) or a production that replaces its own.
   const tapsX = (Array.isArray(a.cost) ? a.cost : []).filter((c) => c?.kind === 'tapPermanentsX');

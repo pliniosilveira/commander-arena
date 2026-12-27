@@ -1941,6 +1941,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
   // D-099: "Pay N life" too (CR 119.4, 605.3), and the mana cost may use hybrid symbols (CR 107.4e).
   // D-625: `tapPermanents` ("{T}, Tap an untapped creature you control: Add one mana of any color"), one permanent, chosen as the ability is activated.
   manaAbilityCostKinds: [
+    // Food Chain (CR 605.3b, 406.1): "Exile a creature you control: Add X mana ..." (with `perExiledManaValue`).
+    'exilePermanent',
     'tap',
     'sacrifice',
     'mana',
@@ -1995,6 +1997,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'perCounterRemoved',
     // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): the mana once for each point of mana value of the permanent the cost sacrificed (`perSacrificedManaValue`).
     'perSacrificedManaValue',
+    // CR 605.3b, 202.3, 406.1 (Food Chain): one color, `plus` more than the mana value of the permanent the cost exiled (`perExiledManaValue`).
+    'perExiledManaValue',
     // "For each color among permanents you control, add one mana of that color." (`eachColorAmong`)
     'eachColorAmong',
     // "Add one mana of any type that land produced." (`producedType`, a triggered mana ability)
@@ -7536,6 +7540,7 @@ const MANA_PRODUCTION_TABLE: KindTable<ManaProduction['kind']> = {
   anyOneColorSacrificed: true,
   perCounterRemoved: true,
   perSacrificedManaValue: true,
+  perExiledManaValue: true,
   eachColorAmong: true,
   producedType: true,
 };

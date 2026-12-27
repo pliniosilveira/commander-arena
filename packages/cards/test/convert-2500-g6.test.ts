@@ -429,3 +429,57 @@ describe('Primal Amulet // Primal Wellspring', () => {
     expect(getView(g.state, 0).battlefield[0]?.name).toBe('Primal Wellspring');
   });
 });
+
+// Food Chain: "Exile a creature you control: Add X mana of any one color, where X is 1 plus the exiled creature's mana value. Spend this mana only to cast creature spells."
+// Pins: CR 605.3b (a mana ability, costs paid as it is activated), CR 202.3 (mana value as the creature last was), CR 106.6 (the restriction on spending).
+describe('Food Chain', () => {
+  const CHAIN = real('Food Chain');
+  const bear = parsed('SYNTHETIC Bear', 'Creature — Bear', '', {
+    manaCost: '{1}{G}',
+    power: '2',
+    toughness: '2',
+  });
+  const giant = parsed('SYNTHETIC Giant', 'Creature — Giant', '', {
+    manaCost: '{2}{G}',
+    power: '3',
+    toughness: '3',
+  });
+  const zap = parsed('SYNTHETIC Zap', 'Instant', 'You gain 1 life.', { manaCost: '{G}' });
+  const build = (creatures: string[]) =>
+    scenario()
+      .define(CHAIN)
+      .define(bear)
+      .define(giant)
+      .define(zap)
+      .seat(0)
+      .library('Forest', { count: 4 })
+      .hand(giant.name, zap.name)
+      .battlefield(CHAIN.name, ...creatures)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+  const activations = (g: ReturnType<typeof build>) =>
+    g.legalActions(0).filter((a) => a.kind === 'activateAbility');
+
+  test('exiling a creature adds one more than its mana value, for creature spells only', () => {
+    const g = build([bear.name]);
+    const green = activations(g).find((a) => a.color === 'G');
+    expect(activations(g)).toHaveLength(5);
+    if (green === undefined) throw new Error('no green play');
+    g.act(0).choose(green);
+    g.expect.pool(0, { G: 3 });
+    // The restricted mana pays for the Giant and not for the instant.
+    const casts = g.legalActions(0).filter((a) => a.kind === 'castSpell');
+    expect(casts).toEqual([{ kind: 'castSpell', object: g.state.seats[0]?.hand[0] }]);
+    g.act(0).cast(giant.name).pay();
+    g.passAll();
+    expect(getView(g.state, 0).battlefield.map((o) => o.name)).toContain(giant.name);
+    g.expect.invariants();
+  });
+
+  test('with two creatures there is a play for each and each color; with none there is none', () => {
+    expect(activations(build([bear.name, giant.name]))).toHaveLength(10);
+    expect(activations(build([]))).toHaveLength(0);
+  });
+});

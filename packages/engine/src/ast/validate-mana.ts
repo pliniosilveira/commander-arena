@@ -130,6 +130,11 @@ export function checkManaProduction(mp: ManaProduction, path: string, out: Out):
         issue(out, `${path}.mana`, `unknown mana color ${JSON.stringify(mp.mana)}`);
       }
       break;
+    case 'perExiledManaValue': // paired with the cost that exiles a permanent (validate-mana-ability.ts)
+      if (!Number.isSafeInteger(mp.plus) || mp.plus < 0) {
+        issue(out, `${path}.plus`, 'plus is a whole number, 0 or more');
+      }
+      break;
     case 'anyOneColorSacrificed': // paired with the cost that sacrifices X permanents (validate-mana-ability.ts)
       break;
     case 'perCounterRemoved': // paired with the cost that removes any number of counters (validate-mana-ability.ts)

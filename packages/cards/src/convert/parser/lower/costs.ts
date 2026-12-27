@@ -329,8 +329,9 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         : filter;
     }
     case 'exilePermanent': {
-      // "Exile a face-down permanent you control face up" (Primordial Mist, CR 118.3, 406.3, 708.9): the engine's `exilePermanent`, a cost of an ordinary activated ability.
-      if (options.ordinary !== true) return failure(cost);
+      // "Exile a face-down permanent you control face up" (Primordial Mist, CR 118.3, 406.3, 708.9): the engine's `exilePermanent`, a cost of an ordinary activated ability, or of a
+      // mana ability (Food Chain, CR 605.3b).
+      if (options.ordinary !== true && options.mana !== true) return failure(cost);
       const filter = lowerFilter(cost.what);
       return filter.ok ? ok({ kind: 'exilePermanent', filter: filter.value }) : filter;
     }

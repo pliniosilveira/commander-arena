@@ -29,6 +29,7 @@ import {
   discardsHand,
   exileCostOf,
   manaExileCandidates,
+  manaExiledPermanentCandidates,
   manaSacrificeCandidates,
   manaSacrificeXCandidates,
   manaTapCandidates,
@@ -222,6 +223,21 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
               color: null,
               combination,
               removed,
+            });
+          }
+        }
+        continue;
+      }
+      // Food Chain (CR 605.3b, 406.1): one play for each permanent that may be exiled and each color.
+      if (ability.production.kind === 'perExiledManaValue') {
+        for (const given of manaExiledPermanentCandidates(state, seat, id, ability)) {
+          for (const color of ['W', 'U', 'B', 'R', 'G'] as const) {
+            options.push({
+              kind: 'activateAbility',
+              source: id,
+              abilityIndex,
+              color,
+              exiled: [given],
             });
           }
         }

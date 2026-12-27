@@ -36,7 +36,12 @@ import { millCards } from './mill';
 import { activationLockedByName } from './name-locks';
 import { lifeLossIsLocked } from './player-lock';
 import { hasRestriction } from './restrictions';
-import { sacrificeCandidates, sacrificePermanent, tapCandidates } from './sacrifice';
+import {
+  controlledCandidates,
+  sacrificeCandidates,
+  sacrificePermanent,
+  tapCandidates,
+} from './sacrifice';
 import { cantBeSacrificed } from './sacrifice-prevention';
 import { matchesFilter } from './select';
 import { activationLockedByType } from './typed-activation-lock';
@@ -382,6 +387,23 @@ export function removableCounters(obj: GameObject, ability: ManaAbility): number
  * The cost "Exile seven cards from your graveyard" of a mana ability (Sunken Palace, CR 118.3, 605.3b, 406.1): the kind of card and how many, or null when the cost has none.
  * A mana ability has at most one such cost (`validateCard`), always a fixed number of cards.
  */
+/** Food Chain (CR 605.3b, 406.1): the kind of permanent the cost of a mana ability exiles, or null. */
+export function exiledPermanentFilterOf(ability: ManaAbility): ObjectFilter | null {
+  for (const c of ability.cost) if (c.kind === 'exilePermanent') return c.filter;
+  return null;
+}
+
+/** The permanents the player may exile for that cost: the ones they control that match (CR 118.3). Empty when the ability has no such cost. */
+export function manaExiledPermanentCandidates(
+  state: GameState,
+  seat: SeatId,
+  source: ObjectId,
+  ability: ManaAbility,
+): readonly ObjectId[] {
+  const filter = exiledPermanentFilterOf(ability);
+  return filter === null ? [] : controlledCandidates(state, seat, source, filter);
+}
+
 export function exileCostOf(
   ability: ManaAbility,
 ): { readonly filter: ObjectFilter; readonly count: number } | null {
@@ -567,6 +589,12 @@ export function physicalRefusal(
   if (mill > getSeat(state, seat).library.length)
     return `you have fewer than ${mill} cards in your library to mill`;
   // CR 118.3, 406.1 (Sunken Palace): "Exile seven cards from your graveyard" cannot be paid with fewer cards in the graveyard.
+  if (
+    exiledPermanentFilterOf(ability) !== null &&
+    manaExiledPermanentCandidates(state, seat, obj.id, ability).length === 0
+  ) {
+    return `you control nothing to exile for ${name}`;
+  }
   const exile = exileCostOf(ability);
   if (exile !== null && manaExileCandidates(state, seat, obj.id, ability).length < exile.count) {
     return `you have fewer than ${exile.count} cards in your graveyard to exile`;
@@ -717,6 +745,15 @@ export function payManaAbilityCosts(
   if (exileChoice.length > 0) {
     const moved = exileChosen(next, exileChoice);
     if (moved !== null) {
+      next = moved.state;
+      events.push(...moved.events);
+    }
+  }
+  // Food Chain (CR 605.3b, 406.1): the permanent the cost exiles, the one the player named (checked by the caller) or the only one there is.
+  if (exiledPermanentFilterOf(ability) !== null) {
+    const given = exiled?.[0] ?? manaExiledPermanentCandidates(next, seat, id, ability)[0];
+    const moved = given === undefined ? null : moveObject(next, { object: given, to: 'exile' });
+    if (moved?.kind === 'done') {
       next = moved.state;
       events.push(...moved.events);
     }

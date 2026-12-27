@@ -11040,6 +11040,12 @@ export type ManaProduction =
    */
   | { readonly kind: 'perSacrificedManaValue'; readonly mana: ManaColor }
   /**
+   * "Exile a creature you control: Add X mana of any one color, where X is 1 plus the exiled creature's mana value" (Food Chain; CR 106.1b, 202.3, 605.3b): `plus` more than the mana
+   * value of the permanent the one `exilePermanent` cost exiles, all of one color the player chooses. The activation names the permanent when there is more than one (`Action.exiled`)
+   * and the color (`Action.color`). Only a mana ability with that cost (`validateCard`); the payment planner never uses it (the player pays by hand).
+   */
+  | { readonly kind: 'perExiledManaValue'; readonly plus: number }
+  /**
    * "{T}: For each color among permanents you control, add one mana of that color." (Faeburrow Elder; CR 105.2, 106.1b, 605.3b): one mana of each of the colors the permanents
    * `filter` matches on the battlefield have between them (the `colorsAmong` count, colorless is no color), read as the ability is activated for its controller with its permanent as
    * "this" (a mana ability resolves at once). Nothing is chosen: the mana is one fixed list, empty when no permanent has a color. Only a mana ability (`validateCard`), and not with

@@ -47,6 +47,8 @@ export function manaAction(
     ...(o.tappedMany === undefined ? {} : { tappedMany: o.tappedMany }),
     // CR 107.3 (Springjack Pasture): the permanents a cost "Sacrifice X Goats" sacrifices.
     ...(o.sacrificedMany === undefined ? {} : { sacrificedMany: o.sacrificedMany }),
+    // Food Chain (CR 605.3b): the permanent a cost "Exile a creature you control" exiles.
+    ...(o.exiled === undefined ? {} : { exiled: o.exiled }),
   };
 }
 
@@ -196,11 +198,13 @@ export function menuItems(decision: PriorityDecision, id: ObjectId, index?: Inde
           ? `${base}, sacrificing ${index === undefined ? 'it' : nameOf(index, o.sacrifice)}`
           : o.tapped !== undefined
             ? `${base}, tapping ${index === undefined ? 'it' : nameOf(index, o.tapped)}`
-            : o.tappedMany !== undefined && o.combination === undefined
-              ? `${base}, tapping ${o.tappedMany.map((t) => (index === undefined ? 'it' : nameOf(index, t))).join(' and ')}`
-              : base;
+            : o.exiled !== undefined
+              ? `${base}, exiling ${o.exiled.map((e) => (index === undefined ? 'it' : nameOf(index, e))).join(' and ')}`
+              : o.tappedMany !== undefined && o.combination === undefined
+                ? `${base}, tapping ${o.tappedMany.map((t) => (index === undefined ? 'it' : nameOf(index, t))).join(' and ')}`
+                : base;
     items.push({
-      key: `mana-${o.abilityIndex}-${o.combination?.join('') ?? o.color ?? 'x'}${o.extraColors === undefined ? '' : `+${o.extraColors.join('')}`}${o.sacrifice === undefined ? '' : `-${o.sacrifice}`}${o.tapped === undefined ? '' : `-t${o.tapped}`}${o.tappedMany === undefined ? '' : `-m${o.tappedMany.join('.')}`}${o.removed === undefined ? '' : `-r${o.removed}`}${o.sacrificedMany === undefined ? '' : `-x${o.sacrificedMany.length}`}${o.forPlayer === undefined ? '' : `-p${o.forPlayer}`}`,
+      key: `mana-${o.abilityIndex}-${o.combination?.join('') ?? o.color ?? 'x'}${o.extraColors === undefined ? '' : `+${o.extraColors.join('')}`}${o.sacrifice === undefined ? '' : `-${o.sacrifice}`}${o.tapped === undefined ? '' : `-t${o.tapped}`}${o.tappedMany === undefined ? '' : `-m${o.tappedMany.join('.')}`}${o.removed === undefined ? '' : `-r${o.removed}`}${o.sacrificedMany === undefined ? '' : `-x${o.sacrificedMany.length}`}${o.exiled === undefined ? '' : `-e${o.exiled.join('.')}`}${o.forPlayer === undefined ? '' : `-p${o.forPlayer}`}`,
       label: `${life === '' ? what : `${what} (${life.toLowerCase()})`}${o.discardsHand === true ? ' (discard your hand)' : ''}`,
       action: manaAction(id, o),
     });
