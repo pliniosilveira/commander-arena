@@ -28,6 +28,7 @@
  * this module asks for it itself. Mana in the payer's pool counts; mana restricted to spells does
  * not (CR 106.6: the payment is not for a spell).
  */
+
 import type { Cost, ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
@@ -42,6 +43,7 @@ import { discardCostDecision, discardObjects } from './discard-cost';
 import { loseEnergy } from './energy';
 import { lifeOf } from './enters';
 import { applyPaymentPlan, payableSources, planFor } from './mana-engine';
+import { unmaskBeforeTap } from './masked';
 import { type ManualTap, payByTapping } from './pay-manual';
 import { lifeLossIsLocked } from './player-lock';
 import { sacrificeCandidates, sacrificePermanent } from './sacrifice';
@@ -306,10 +308,14 @@ function waterbendChoices(state: GameState, payer: SeatId, cost: readonly Cost[]
 /** The mana still to pay for the cost, the state with the permanents chosen for waterbend tapped, and the events of those taps. */
 function unlessPayment(state: GameState, head: UnlessInstruction, payer: SeatId) {
   const taps = head.waterbent ?? [];
+  const events: GameEvent[] = [];
+  // CR 614.1: a chosen creature that Illusionary Mask cast face down is turned face up instead of tapping masked.
+  const unmasked = unmaskBeforeTap(state, taps, events);
+  events.push(...taps.map((object): GameEvent => ({ kind: 'tapped', object, by: payer })));
   return {
-    tapped: tappedFor(state, taps),
+    tapped: tappedFor(unmasked, taps),
     symbols: manaAfterWaterbend(unlessMana(head.cost), taps.length),
-    events: taps.map((object): GameEvent => ({ kind: 'tapped', object, by: payer })),
+    events,
   };
 }
 
