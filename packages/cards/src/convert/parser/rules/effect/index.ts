@@ -550,6 +550,7 @@ import { SEARCH_RULES } from './search';
 import { SEARCH_BARGAIN_CAST_EFFECT_RULES } from './search-bargain-cast';
 import { SEARCH_CONTROLLED_RULES } from './search-controlled';
 import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
+import { SEARCH_INSTEAD_CONDITION_EFFECT_RULES } from './search-instead-condition';
 import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
 import { SEARCH_KICKED_EFFECT_RULES } from './search-kicked';
 import { SEARCH_OPPONENT_LIBRARY_EFFECT_RULES } from './search-opponent-library';
@@ -2779,6 +2780,7 @@ export const EFFECT_RULES = [
   ...REPEAT_UNLESS_EFFECT_RULES,
   ...PAY_IF_ATTACHED_EFFECT_RULES,
   ...SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES,
+  ...SEARCH_INSTEAD_CONDITION_EFFECT_RULES,
   ...SEARCH_KICKED_EFFECT_RULES,
   ...REVEAL_CHOSEN_TYPE_EFFECT_RULES,
   ...PAY_OR_CANT_ATTACK_EFFECT_RULES,

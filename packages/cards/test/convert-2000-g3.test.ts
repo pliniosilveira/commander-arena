@@ -163,3 +163,49 @@ describe('Varragoth, Bloodsky Sire', () => {
     g.expect.invariants();
   });
 });
+
+// Demonic Counsel: "Search your library for a Demon card, reveal it, put it into your hand, then shuffle. Delirium — If there are four or more card types among cards in your
+// graveyard, instead search your library for any card, put it into your hand, then shuffle."
+// Pins: CR 608.2c (the condition is read as the spell resolves), CR 701.23b (a quality may be failed), CR 701.23d (any card must be found), CR 207.2c (delirium is an ability word).
+describe('Demonic Counsel', () => {
+  const COUNSEL = real('Demonic Counsel');
+  const demon = parsed('SYNTHETIC Demon', 'Creature — Demon', '', { power: '1', toughness: '1' });
+  const bolt = parsed('SYNTHETIC Jolt', 'Instant', 'You gain 1 life.');
+  const hex = parsed('SYNTHETIC Rite', 'Sorcery', 'You gain 1 life.');
+  const board = (graveyard: string[]) =>
+    scenario()
+      .define(COUNSEL)
+      .define(demon)
+      .define(bolt)
+      .define(hex)
+      .seat(0)
+      .library('Swamp', 'Grizzly Bears', demon.name)
+      .graveyard(...graveyard)
+      .battlefield('Swamp', 'Swamp')
+      .hand(COUNSEL.name)
+      .seat(1)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('with fewer than four card types only a Demon card can be found', () => {
+    const g = board(['Forest', 'Grizzly Bears', bolt.name]);
+    g.act(0).cast(COUNSEL.name, { pay: true });
+    g.passAll();
+    expect(() => g.act(0).chooseCards('Grizzly Bears')).toThrow();
+    g.act(0).chooseCards(demon.name);
+    g.passAll();
+    g.expect.zone(demon.name, 'hand', { seat: 0 });
+  });
+
+  test('with four card types any card can be found, and one must be', () => {
+    const g = board(['Forest', 'Grizzly Bears', bolt.name, hex.name]);
+    g.act(0).cast(COUNSEL.name, { pay: true });
+    g.passAll();
+    expect(g.state.pending?.kind).toBe('chooseCards');
+    expect(() => g.act(0).chooseCards()).toThrow();
+    g.act(0).chooseCards('Swamp');
+    g.passAll();
+    g.expect.zone('Swamp', 'hand', { seat: 0 });
+    g.expect.invariants();
+  });
+});

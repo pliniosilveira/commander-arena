@@ -416,6 +416,7 @@ import { RIDERS_B_LOWERINGS } from './riders-b';
 import { ROLL_DICE_COUNT_LOWERINGS } from './roll-dice-count';
 import { SAME_COUNTERS_LOWERINGS } from './same-counters';
 import { SEARCH_BARGAIN_CAST_LOWERINGS } from './search-bargain-cast';
+import { SEARCH_INSTEAD_CONDITION_LOWERINGS } from './search-instead-condition';
 import { SEARCH_INSTEAD_EVIDENCE_LOWERINGS } from './search-instead-evidence';
 import { SEARCH_KICKED_LOWERINGS } from './search-kicked';
 import { SEARCH_OPPONENT_LIBRARY_LOWERINGS } from './search-opponent-library';
@@ -5622,6 +5623,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...SEARCH_BARGAIN_CAST_LOWERINGS,
   ...REPEAT_UNLESS_LOWERINGS,
   ...SEARCH_INSTEAD_EVIDENCE_LOWERINGS,
+  ...SEARCH_INSTEAD_CONDITION_LOWERINGS,
   ...SEARCH_KICKED_LOWERINGS,
   ...REVEAL_CHOSEN_TYPE_LOWERINGS,
   ...RETURNED_LAND_LOWERINGS,
