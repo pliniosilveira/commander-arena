@@ -658,12 +658,13 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     toSeat = old.owner;
     position = 'bottom';
   }
-  // CR 101.2 (Grafdigger's Cage): a creature card of a graveyard or a library can't enter the battlefield: it stays where it is.
+  // CR 101.2 (Grafdigger's Cage): a creature card of a graveyard or a library can't enter the battlefield: it stays where it is. Nor can any card of those zones enter face down
+  // (manifest, cloak): it would enter as a creature (CR 701.40f, 708.3).
   if (
     to === 'battlefield' &&
     (old.zone === 'graveyard' || old.zone === 'library') &&
     creatureCardsBarredFromEntering(state) &&
-    derive(state, old).types.includes('creature')
+    (request.entersFaceDown !== undefined || derive(state, old).types.includes('creature'))
   ) {
     return { kind: 'done', state, events: [], newObject: null };
   }

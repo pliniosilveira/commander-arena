@@ -96,4 +96,12 @@ describe("Grafdigger's Cage", () => {
     const free = table(CARDS, (b) => b.seat(0).graveyard(GROUND.name).battlefield(RUINS.name));
     free.act(0).playLand(GROUND.name);
   });
+
+  test('no card is manifested from the library, a land included', () => {
+    const g = table(CARDS, (b) => b.seat(0).hand(MAKE.name).battlefield(CAGE.name));
+    g.act(0).cast(MAKE.name, { pay: true });
+    settle(g);
+    expect(g.state.battlefield).toHaveLength(1);
+    expect(g.state.seats[0]?.library).toHaveLength(10);
+  });
 });
