@@ -1023,6 +1023,7 @@ export type GameEvent =
         | 'color'
         | 'cardType'
         | 'planeswalkerType'
+        | 'basicLandType'
         | 'lifePaid'
         | 'player'
         | 'cardName'

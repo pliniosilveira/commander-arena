@@ -715,33 +715,38 @@ export const CONDITION_ITS_MANA_VALUE = defineRule<IrCondition>({
 
 /**
  * `condition.gift-promised`: "the gift was promised" (CR 702.174k: a spell was cast with its gift cost paid, or the permanent came
- * from such a spell; the opponent was chosen as it was cast). The engine's `giftPromised`, which needs the keyword Gift on the face.
+ * from such a spell; the opponent was chosen as it was cast). The engine's `giftPromised`, which needs the keyword Gift on the face. "The gift wasn't promised" (Parting Gust) is its
+ * negation.
  */
 export const CONDITION_GIFT_PROMISED = defineRule<IrCondition>({
   id: 'condition.gift-promised',
   family: 'condition',
   leading: ['the'],
   cites: ['CR 702.174k (Gift)', 'CR 702.174a (Gift)', 'CR 603.4 (Handling Triggered Abilities)'],
-  examples: ['the gift was promised', 'The gift was promised'],
+  examples: ['the gift was promised', 'The gift was promised', "the gift wasn't promised"],
   rejects: [
     'the gift was not promised',
-    "the gift wasn't promised",
     'the gift is promised',
     'its gift cost was paid',
     'the gift was promised to you',
     'a gift was promised',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/the gift was promised(?![\p{L}\p{N}])/iu)(ctx, pos);
+    const r = pattern(/the gift was(n['’]t)? promised(?![\p{L}\p{N}])/iu)(ctx, pos);
     if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const promised: IrCondition = {
+      kind: 'condition',
+      test: { kind: 'giftPromised' },
+      span,
+      rule: 'condition.gift-promised',
+    };
     return {
       ok: true,
-      value: {
-        kind: 'condition',
-        test: { kind: 'giftPromised' },
-        span: { start: pos, end: r.pos },
-        rule: 'condition.gift-promised',
-      },
+      value:
+        r.value[1] === undefined
+          ? promised
+          : { ...promised, test: { kind: 'not', term: promised } },
       pos: r.pos,
     };
   },

@@ -13,7 +13,7 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrAmount, IrArg, IrDuration, IrFlag, IrToken, Span } from '../../ir/types';
+import type { IrAmount, IrArg, IrDuration, IrFlag, IrNoun, IrToken, Span } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { FOR_EACH_TAIL, scaled } from '../amount/scaled';
 import { defineRule, quietly, spanned } from '../registry';
@@ -101,6 +101,63 @@ export const EFFECT_EXILE_TOP = defineRule<Clauses>({
       ok: true,
       value: [makeClause(id, 'exileTop', { count }, { start: pos, end: each.pos })],
       pos: each.pos,
+    };
+  },
+});
+
+const TARGET_HALF_LIBRARY = new RegExp(
+  `target (opponent|player) exiles the top half of their library, rounded (up|down)${BOUNDARY}`,
+  'iu',
+);
+
+/**
+ * `effect.target-player-exiles-half-library`: "target opponent exiles the top half of their library, rounded up" (Ulamog, the Defiler; CR 701.13, 401.1, 107.1a): the player
+ * the ability targets exiles that many cards from the top of their own library, the half counted as the instruction runs. Not read: a player who is not a target, another share, a
+ * rounding that is not said, cards put face down.
+ */
+export const EFFECT_TARGET_EXILES_HALF_LIBRARY = defineRule<Clauses>({
+  id: 'effect.target-player-exiles-half-library',
+  family: 'effect',
+  leading: ['target'],
+  cites: ['CR 701.13 (Exile)', 'CR 401.1 (Library)', 'CR 107.1a (Numbers and Symbols)'],
+  examples: [
+    'target opponent exiles the top half of their library, rounded up',
+    'target player exiles the top half of their library, rounded down',
+  ],
+  rejects: [
+    'target opponent exiles the top half of their library',
+    'target opponent exiles the top third of their library, rounded up',
+    'each opponent exiles the top half of their library, rounded up',
+    'exile the top half of your library, rounded up',
+    'target opponent exiles the top half of their library, rounded sideways',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.target-player-exiles-half-library';
+    const r = spanned(pattern(TARGET_HALF_LIBRARY))(ctx, pos);
+    if (!r.ok) return r;
+    const wanted = (r.value.value[1] ?? '').toLowerCase();
+    const word = `target ${wanted}`;
+    const span = { start: pos, end: r.pos };
+    const player: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: { player: wanted === 'opponent' ? 'opponent' : 'any', raw: word },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + word.length },
+      rule: id,
+    };
+    const count: IrAmount = {
+      kind: 'half',
+      of: { kind: 'cardsInLibraryOf', of: player, span },
+      round: (r.value.value[2] ?? '').toLowerCase() as 'down' | 'up',
+      span,
+    };
+    return {
+      ok: true,
+      value: [makeClause(id, 'exileTop', { count, from: player }, span)],
+      pos: r.pos,
     };
   },
 });
@@ -735,6 +792,7 @@ export const DRAGON_EFFECT_RULES = [
   EFFECT_ONLY_CHOSEN_ATTACK,
   EFFECT_EXILE_UNTIL_CAST_BY_POWER,
   EFFECT_EXILE_TOP,
+  EFFECT_TARGET_EXILES_HALF_LIBRARY,
   EFFECT_MAY_PLAY,
   EFFECT_EXTRA_COMBAT,
   EFFECT_EXTRA_COMBAT_THEN_MAIN,

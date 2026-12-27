@@ -48,6 +48,7 @@ import {
   EXILE_INSTEAD_RETURN_SPELL,
 } from './segment-exile-instead-return';
 import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
+import { EXTRA_TURN_PAIR_JOINS } from './segment-extra-turn';
 import { FACELESS_MENACE_PAIR_JOINS } from './segment-faceless-menace';
 import { FLICKER_WITH_AURAS_TRIPLE_JOINS } from './segment-flickerform';
 import { FORETELL_PAIR_JOINS, FORETELL_TRIPLE_JOINS } from './segment-foretell';
@@ -82,6 +83,7 @@ import { SEARCH_OPPONENT_PAIR_JOINS } from './segment-search-opponent';
 import { SEARCH_PUT_BOTH_PAIR_JOINS } from './segment-search-put-both';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SEARCH_SET_PT_PAIR_JOINS } from './segment-search-set-pt';
+import { SEARCH_TOP_PAIR_JOINS } from './segment-search-top';
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
 import { SEIZE_CONTROL_PAIR_JOINS } from './segment-seize-control';
 import {
@@ -364,6 +366,18 @@ function insideManaValueList(text: string, at: number): boolean {
 }
 
 /**
+ * Whether the comma at `at` is inside "with mana value, power, or toughness equal to" (Talion, the Kindly Lord; CR 202.3, 208.1): the list of the statistics a spell is compared by.
+ */
+function insideStatList(text: string, at: number): boolean {
+  const before = text.slice(Math.max(0, at - 40), at);
+  const after = text.slice(at, at + 40);
+  return (
+    (/with mana value$/u.test(before) && /^, power, or toughness equal to /u.test(after)) ||
+    (/with mana value, power$/u.test(before) && /^, or toughness equal to /u.test(after))
+  );
+}
+
+/**
  * Whether the comma at `at` separates two excluded card types of the card a discard names ("Whenever you discard a noncreature, nonland card, draw a card."; Bone Miser, CR 701.9a,
  * 205.2): the words before it are the discard and the first "non" word, and a second "non" word and "card" or "cards" follow it. The comma after "card" ends the trigger condition.
  */
@@ -454,6 +468,8 @@ function topLevelCommas(text: string, start: number, end: number): number[] {
       !insideSpellTypeList(text, i) &&
       // Kozilek's Unsealing (CR 202.3): "with mana value 4, 5, or 6, ...": a comma between the numbers of the list.
       !insideManaValueList(text, i) &&
+      // Talion: "with mana value, power, or toughness equal to the chosen number".
+      !insideStatList(text, i) &&
       // CR 205.3m: "Whenever a Hamster, Mouse, Rat, or Squirrel you control enters, ...": a comma between the creature types of the subject.
       !insideSubjectTypeList(text, i) &&
       // Bone Miser (CR 701.9a): "Whenever you discard a noncreature, nonland card, ...": a comma between the excluded types of the card.
@@ -1107,6 +1123,15 @@ const OTHERWISE_DESTROY_MOST_VOTED =
  * "Roll X six-sided dice, where X is the number of Bobbleheads you control. Create a tapped Treasure token for each even result. If you rolled 6 exactly seven times, you win the game."
  * (Luck Bobblehead, CR 706.1, 706.2): three sentences, one instruction (`effect.roll-dice-treasure-per-even-win`).
  */
+/**
+ * "Choose target creature you control, then roll a d20. If the result is 1 to 14, create ... that token ... If the result is 15 to 20, create one of those tokens. You may roll again."
+ * (Delina, Wild Mage, CR 706.2, 706.3a): four sentences of one table, one instruction (`effect.roll-for-copy-token`).
+ */
+const CHOOSE_THEN_ROLL_D20 = /(?:^|, )choose target creature you control, then roll a d20\.$/i;
+// The period inside the quoted ability does not end a sentence, so the two rows are one piece.
+const DELINA_ROWS =
+  /^if the result is 1 to 14, create a tapped and attacking token [^\n]* if the result is 15 to 20, create one of those tokens\.$/i;
+const YOU_MAY_ROLL_AGAIN = /^you may roll again\.$/i;
 const ROLL_X_DICE_WHERE_X = /^roll x [a-z]+-sided dice, where x is .+\.$/i;
 const TAPPED_TREASURE_PER_EVEN_RESULT = /^create a tapped treasure token for each even result\.$/i;
 const IF_ROLLED_EXACTLY_TIMES_WIN = /^if you rolled \d+ exactly [a-z]+ times, you win the game\.$/i;
@@ -2645,6 +2670,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 1;
       continue;
     }
+    // Delina: the choice and the roll, the two rows and the offer to roll again.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, CHOOSE_THEN_ROLL_D20) &&
+      said(b, DELINA_ROWS) &&
+      said(c, YOU_MAY_ROLL_AGAIN)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
     // Luck Bobblehead: the roll of X dice, a tapped Treasure for each even result and the win for a count of one result.
     if (
       a !== undefined &&
@@ -3721,12 +3758,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...SEARCH_OPPONENT_PAIR_JOINS,
           ...SEARCH_PUT_BOTH_PAIR_JOINS,
+          ...SEARCH_TOP_PAIR_JOINS,
           ...BARGAIN_CAST_PAIR_JOINS,
           ...SEARCH_SET_PT_PAIR_JOINS,
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...ENTROPIC_PAIR_JOINS,
           ...FACELESS_MENACE_PAIR_JOINS,
           ...SEIZE_CONTROL_PAIR_JOINS,
+          // Final Fortune (CR 603.7, 500.7).
+          ...EXTRA_TURN_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
           ...POWER_HUNGRY_PAIR_JOINS,
@@ -4193,10 +4233,17 @@ export function splitSentences(text: string, start: number, end: number): Span[]
           /^\s+if x is\b/iu.test(text.slice(i + 1, end)) ||
           // Issue 948 (Kuja, Genome Sorcerer): a token's quoted ability ends with its period and the next sentence is an instruction under a condition: `... "...each opponent." Then if you control four or more Wizards, transform ~.`.
           /^\s+then if\b/iu.test(text.slice(i + 1, end)) ||
+          // Jaxis, the Troublemaker (CR 603.7): the token's quoted ability ends the sentence and the next one says when the token is sacrificed: `... "When ~ dies, draw a card." Sacrifice it ...`.
+          /^\s+sacrifice (?:it|them) at the beginning of the next end step\b/iu.test(
+            text.slice(i + 1, end),
+          ) ||
           // Issue 138 (Nettling Nuisance): a token's quoted ability ends with its period and the next sentence goads it for good: `... "This token can't block." The token is goaded for the rest of the game.`.
           /^\s+the tokens? (?:is|are) goaded for the rest of the game\.?$/iu.test(
             text.slice(i + 1, end),
           ) ||
+          // Nissa, Who Shakes the World: `You get an emblem with "Lands you control have indestructible." Search your library ...`: the emblem's quote ends the sentence.
+          (/(?:^|\s)you get an emblem with ["“][^"”]*$/iu.test(text.slice(from, i)) &&
+            /^\s+[A-Z]/u.test(text.slice(i + 1, end))) ||
           // The same after "it becomes an Aura with "enchant creature put onto the battlefield with ~."" (Necromancy, CR 303.4, 702.5a).
           (/\s(?:gains|becomes an aura with) "enchant [^"]*$/iu.test(text.slice(from, i)) &&
             /^\s+\S/u.test(text.slice(i + 1, end))))
@@ -4664,6 +4711,11 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
   // Cosmic Intervention (CR 611.2a, 614.1a): "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it ...": the replacement is
   // made by the spell for the turn, so the text is a spell of two sentences (`effect.exile-instead-this-turn-return`).
   if (EXILE_INSTEAD_RETURN_SPELL.test(text)) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
+  // Angel's Grace (CR 611.2a, 614.1a): "Until end of turn, damage that would reduce your life total ..." is the effect of a spell for the turn, not a replacement effect of a permanent.
+  if (/(?:^|\. )until end of turn, damage that would reduce your life total /iu.test(text)) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 

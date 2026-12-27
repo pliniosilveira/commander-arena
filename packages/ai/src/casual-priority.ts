@@ -48,6 +48,7 @@ import {
   ownGraveyardCreatures,
 } from './casual-costs';
 import { exchangesSpell, exchangeWorthCasting } from './casual-exchange';
+import { isLastTurnSpell, lastTurnWorthCasting } from './casual-extra-turn';
 import { chooseTurnFaceUp } from './casual-face-down';
 import { fightWorthCasting } from './casual-fight';
 import { creaturesToHelp, isHelpfulSpell } from './casual-helpful';
@@ -161,6 +162,8 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
   }
   if (!isNonPermanentSpell(spell)) return championWorthCasting(view, spell);
   if (isPreventionSpell(spell)) return worthCastingPrevention(view, spell);
+  // Final Fortune: an extra turn that ends in losing the game is cast only when it wins.
+  if (isLastTurnSpell(spell)) return lastTurnWorthCasting(view);
   // High Tide: only when the extra mana pays for something the agent wants (`casual-turn-mana.ts`).
   const tide = turnManaWorthCasting(view, spell, (other) => worthCasting(view, other));
   if (tide !== null) return tide;

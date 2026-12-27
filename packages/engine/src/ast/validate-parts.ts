@@ -194,6 +194,8 @@ export interface Scope {
   readonly convokers?: boolean;
   /** True in the effect of a triggered ability about the cards that left a graveyard (`becomeCopyOfCard`, D-232). */
   readonly triggerCards?: boolean;
+  /** The effect is that of a `diesBatch` trigger (`diedBatchTotalPower`). */
+  readonly diedBatch?: boolean;
   /** True in the effect of an activated ability whose cost exiles cards from the graveyard (`splitCostExiled`, D-232). */
   readonly exiledCost?: boolean;
   /**
@@ -669,6 +671,8 @@ export function checkFilter(
     'nameChosenBySource',
     'sharesColorWithTriggerMana',
     'powerAboveBase',
+    'sameNameAsLinkedExile',
+    'manaSpentFromSource',
     'toughnessAbovePower',
     'powerDiffersFromBase',
     'putFromBattlefieldThisTurn',
@@ -1813,6 +1817,7 @@ const READS_NO_OBJECT: ReadonlySet<string> = new Set([
   'blockersOfTriggerSubject',
   'triggerDamagedPlayerCount',
   'cardTypesAmongTriggerCards',
+  'diedBatchTotalPower',
   'dieResult',
   'otherDieResult',
   'votesFor',
@@ -4049,6 +4054,8 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
     ];
   if (e?.kind === 'mill') return ['milledValue', 'milledCreature', 'milledLand'];
   if (e?.kind === 'dealDamage') return ['damageDealt', 'excessDamageDealt', 'objectsDamaged'];
+  // CR 120.10 (The Last Agni Kai): one fight produces the excess damage dealt to the creature it was against.
+  if (e?.kind === 'fight' && e.pairing === undefined) return ['excessDamageDealt'];
   // Federation Fleet group D (CR 122.6, 608.2c): "If you put two or more +1/+1 counters on creatures this way".
   if (e?.kind === 'addCounters') return ['countersPut'];
   // "You may reveal the top card of your library. Draw a card if it's an artifact card": what the effect done for a card of the kind produced.
@@ -5052,6 +5059,21 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         }
       }
       break;
+    case 'totalManaValueCast':
+      // CR 601.2i: the sum over the controller's spells of the turn; `otherThanThis` is a flag.
+      if ('otherThanThis' in a && a.otherThanThis !== true) {
+        issue(out, `${path}.otherThanThis`, 'otherThanThis is true or absent');
+      }
+      for (const key of Object.keys(a)) {
+        if (key !== 'kind' && key !== 'otherThanThis') {
+          issue(
+            out,
+            `${path}.${key}`,
+            'the total mana value cast reads only whether to leave out this spell',
+          );
+        }
+      }
+      break;
     case 'greatestManaValueCast':
     case 'spellsCastThisTurn':
       // D-638 (CR 601.2i): the controller's own count of the spells cast this turn, by card type when `ofTypes` names some (statics refuse it in `checkStateAmount`).
@@ -5521,6 +5543,12 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           path,
           "'cardTypesAmongTriggerCards' needs a trigger about a batch of cards (a batch putIntoGraveyard, leftGraveyard or batch discarded trigger)",
         );
+      }
+      break;
+    case 'diedBatchTotalPower':
+      // CR 603.10a: the creatures of the batch that died.
+      if (scope.diedBatch !== true) {
+        issue(out, path, "'diedBatchTotalPower' needs a diesBatch trigger");
       }
       break;
     case 'triggerTargetCount':
@@ -6073,6 +6101,13 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 201.2 (Mirror Box): "for each other creature you control with the same name as that creature": plain (+N/+N) only, read for the creature each effect affects.
+  if (amount?.kind === 'sameNameAsAffected') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not names of the object');
+    }
+    return;
+  }
   // CR 105.2 (Knight of New Alara): "for each of its colors": plain (+N/+N) only, read for the creature each effect affects.
   if (amount?.kind === 'colorsOfAffected') {
     if (!plain) {
@@ -6251,6 +6286,13 @@ export function checkCost(
       checkManaSymbols(cost.symbols, `${path}.symbols`, out);
       if (cost.onlyChosenColor !== undefined && cost.onlyChosenColor !== true) {
         issue(out, `${path}.onlyChosenColor`, 'onlyChosenColor must be true when present');
+      }
+      if (cost.asAnyColor !== undefined) {
+        issue(
+          out,
+          `${path}.asAnyColor`,
+          'asAnyColor is given by a static ability to the abilities it grants, a card does not write it',
+        );
       }
       if (cost.blueAsAnyColor !== undefined) {
         issue(
@@ -7652,6 +7694,14 @@ export function checkCondition(
         'triggerPlayerControlsAtLeast reads the player the event of a trigger is about: it is only valid in a conditional effect or the intervening "if" of such a trigger, not as a static condition or the condition of another trigger',
       );
       break;
+    case 'triggerPlayerHasMost':
+      // Battle Angels of Tyr: only in a conditional effect of a trigger about a player (`checkEffectCondition`).
+      issue(
+        out,
+        path,
+        'triggerPlayerHasMost is only valid in a conditional effect of a triggered ability whose event is about a player',
+      );
+      break;
     case 'triggerPlayerStat':
       // CR 603.4, 402.1 (Ghirapur Orrery): "if that player has no cards in hand", the intervening "if" of a trigger about a player, read as the ability triggers and as it resolves.
       if (scope.triggerPlayer === true) {
@@ -7966,6 +8016,15 @@ export function checkCondition(
         issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
       }
       break;
+    case 'yourNoncombatDamageThisTurn':
+      // CR 120.3 (Temple of Power): the turn's noncombat damage of your sources of one color.
+      if (!['W', 'U', 'B', 'R', 'G'].includes(c.color)) {
+        issue(out, `${path}.color`, 'color is one of the five');
+      }
+      if (!isCount(c.atLeast) || c.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
+      }
+      break;
     case 'thisAndOthersAttackedThisCombat':
       // CR 508.1 (Kytheon): the permanent the ability belongs to and `others` more of the combat's attackers.
       if (!isCount(c.others) || c.others < 1) {
@@ -8156,6 +8215,8 @@ export function checkCondition(
       }
       checkConditionPlayers(c.player, `${path}.player`, out);
       break;
+    case 'sourceHasAnyCounter':
+      break;
     case 'sourceHasCounter':
       if (typeof c.counter !== 'string' || c.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
@@ -8216,6 +8277,8 @@ function movesObjects(e: Effect): boolean {
     e?.kind === 'createCopies' ||
     // Wildfire Devils (CR 701.13): the card a player exiled from their graveyard is "that card" (`copyCardAndCast` of `moved`).
     e?.kind === 'exileOwnGraveyardCard' ||
+    // Malcolm: a `discard` with `remember` names the card discarded.
+    (e?.kind === 'discard' && e.remember === true) ||
     // Arcane Artisan (CR 400.7j): the card a player exiled from their hand is "that card" (a token that's a copy of it, "if a creature card is exiled this way").
     e?.kind === 'exileOwnHandCard' ||
     e?.kind === 'populate' ||
@@ -10530,6 +10593,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
     case 'triggerPlayerIsOpponent':
     case 'triggerPlayerControlsCommander':
     case 'triggerPlayerStat':
+    case 'triggerPlayerHasMost':
       // CR 603.2b, 402.1, 608.2c (Fevered Visions): "if the player is your opponent and has four or more cards in hand": the player the event is about.
       if (scope.triggerPlayer !== true) {
         issue(
@@ -10537,6 +10601,9 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           path,
           `${c.kind} reads the player the event is about: it needs a triggered ability whose event is about a player`,
         );
+      }
+      if (c.kind === 'triggerPlayerHasMost' && !isOneOf(c.stat, PLAYER_STATS)) {
+        issue(out, `${path}.stat`, `unknown stat ${String(c.stat)}`);
       }
       if (c.kind === 'triggerPlayerStat') {
         if (!isOneOf(c.stat, PLAYER_STATS))
@@ -11930,6 +11997,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         typeof last.effect.objects.count === 'number' &&
         last.effect.objects.count >= 1 &&
         e.effects.slice(0, -1).every((child) => REPEATABLE_BEFORE_OFFER.includes(child?.kind));
+      // Cultivator Colossus (CR 608.2c): or one "you may put a land card from your hand onto the battlefield", repeated while the player did: each pass takes a land card out of the hand.
+      const offered = last?.kind === 'may' ? last.effect : last;
+      const landOffer =
+        e.effects.length === 1 &&
+        offered?.kind === 'moveToZone' &&
+        offered.to === 'battlefield' &&
+        offered.objects?.kind === 'choose' &&
+        offered.objects.filter?.zone === 'hand' &&
+        offered.objects.filter.controller === 'you' &&
+        offered.objects.filter.types?.join() === 'land' &&
+        offered.objects.anyNumber === undefined &&
+        offered.objects.count === undefined &&
+        (last?.kind === 'may' || offered.objects.optional === true);
       // CR 705.2 (Yusri, Squee's Revenge): or a bounded process of coin flips, run at most `limit` times, stopping earlier when the flip is lost if the test says so.
       const boundedFlips =
         e.limit !== undefined &&
@@ -11966,7 +12046,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else if (e.condition === undefined) {
         issue(out, `${path}.condition`, 'a repeated process without a limit needs a test');
       }
-      if (last?.kind !== 'mill' && !clashes && !exileOffer && !flipsUntilLose && !boundedFlips) {
+      if (
+        last?.kind !== 'mill' &&
+        !clashes &&
+        !exileOffer &&
+        !landOffer &&
+        !flipsUntilLose &&
+        !boundedFlips
+      ) {
         issue(
           out,
           `${path}.effects`,
@@ -11979,14 +12066,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         movedAvailable: true,
         ...(clashes ? { clashed: true } : {}),
         ...(flipsUntilLose || boundedFlips ? { flipped: true } : {}),
-        ...(exileOffer ? { mayAvailable: true } : {}),
+        ...(exileOffer || landOffer ? { mayAvailable: true } : {}),
       };
       if (e.condition !== undefined) {
         checkEffectCondition(e.condition, `${path}.condition`, after, out);
       }
       if (boundedFlips) {
         // The bound and the test were checked above.
-      } else if (exileOffer) {
+      } else if (exileOffer || landOffer) {
         if (e.condition?.kind !== 'didPrevious') {
           issue(
             out,
@@ -12294,6 +12381,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'playerKeepsUnspentMana':
+      // CR 500.5, 106.4: players named by a selector keep mana of the colors named until end of turn.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'this player effect lasts until end of turn');
+      }
+      if (!Array.isArray(e.colors) || e.colors.length === 0) {
+        issue(out, `${path}.colors`, 'needs at least one color');
+      } else {
+        checkEnumList(out, `${path}.colors`, e.colors, ['W', 'U', 'B', 'R', 'G', 'C'], 'color');
+      }
+      break;
+    case 'playerDamageLifeFloor':
+      // CR 614.1a, 120.3a: players named by a selector, until end of turn.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'this player effect lasts until end of turn');
+      }
+      break;
     case 'playerCantGainLife':
       // CR 119.7: the players named can't gain life for the rest of the turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
@@ -13652,6 +13758,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'extraTurn':
       // CR 500.7: each player the selector names takes an extra turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      // CR 603.7: the one thing a turn does at its end step that is run: its controller loses the game (Final Fortune).
+      if (
+        e.atEndStep !== undefined &&
+        (e.atEndStep.kind !== 'loseGame' || e.atEndStep.player.kind !== 'you')
+      ) {
+        issue(out, `${path}.atEndStep`, 'the controller of the effect loses the game');
+      }
       break;
     case 'reverseTurnOrder':
       // Aeon Engine: no operands.
@@ -13670,6 +13783,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 723.1: one player is controlled, and one player controls them.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       checkSinglePlayer(e.player, `${path}.player`, 'controlled player', out);
+      if (e.thenExtraTurn !== undefined && e.thenExtraTurn !== true) {
+        issue(out, `${path}.thenExtraTurn`, 'thenExtraTurn is true or absent');
+      }
       if (e.by !== undefined) {
         checkPlayerSelector(e.by, `${path}.by`, scope, out);
         checkSinglePlayer(e.by, `${path}.by`, 'controlling player', out);
@@ -17705,7 +17821,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       });
       if (e.filter.zone !== undefined && e.filter.zone !== 'battlefield')
         issue(out, `${path}.filter`, 'attachChosen chooses among permanents on the battlefield');
-      checkRef(e.to, 'object', `${path}.to`, scope, out);
+      // Ardenn: a target may be a permanent or a player (CR 303.4c), so only a reference that is not a target must be an object.
+      checkRef(e.to, kindOf(e.to) === 'target' ? 'any' : 'object', `${path}.to`, scope, out);
       break;
     case 'attachToRandomOpponent':
       // CR 701.3, 303.4m (Maddening Hex): the Aura is named by reference ("this"); `other` is true when present.
@@ -17966,6 +18083,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (e.ifMovedMatches !== undefined) {
           checkFilter(e.ifMovedMatches, `${path}.ifMovedMatches`, out);
         }
+      } else if (e.afterRoll !== undefined) {
+        // CR 603.12, 706.2: "Roll a d20. When you do, ...": the roll of the same sequence is what makes the ability.
+        if (e.afterRoll !== true)
+          issue(out, `${path}.afterRoll`, 'afterRoll must be true when present');
+        if (scope.dieSides === undefined) {
+          issue(
+            out,
+            `${path}.afterRoll`,
+            'a reflexive trigger after a roll needs a rollDie before it',
+          );
+        }
       } else if (scope.mayAvailable !== true && e.perThisWay !== true) {
         issue(
           out,
@@ -18025,8 +18153,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.interveningIf !== undefined)
         checkCondition(e.interveningIf, `${path}.interveningIf`, out);
       // CR 603.12, 603.3d, 601.2d (Blaster Hulk): a reflexive ability is put on the stack as a triggered ability is, announcing a division with its targets.
+      // The limit that reads the roll is fixed to a number as the ability is created (`rules/may-effects.ts`): validated as that number.
+      const declared =
+        e.afterRoll === true
+          ? e.targets?.map((t: TargetSpec) =>
+              kindOf(t.totalManaValueAtMost) === 'dieResult'
+                ? { ...t, totalManaValueAtMost: 0 }
+                : t,
+            )
+          : e.targets;
       const own = declareTargets(
-        e.targets,
+        declared,
         `${path}.targets`,
         out,
         e.carriesMovedFrom === true ? 'moved' : true,
@@ -18515,6 +18652,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.duration`, 'a cast permission lasts until end of turn');
       }
       // Whispersteel Dagger (CR 601.2, 609.4b): the graveyard of the player the trigger is about, any color of mana, one spell.
+      for (const flag of ['anyGraveyard', 'exileInstead'] as const) {
+        if (e[flag] !== undefined && e[flag] !== true) {
+          issue(out, `${path}.${flag}`, `${flag} must be true when present`);
+        }
+      }
+      if (e.anyGraveyard !== undefined && (e.graveyardOf !== undefined || e.lands !== undefined)) {
+        issue(out, `${path}.anyGraveyard`, 'anyGraveyard goes with no graveyardOf or lands');
+      }
       if (e.graveyardOf !== undefined) {
         if (e.graveyardOf.kind !== 'triggerPlayer') {
           issue(
@@ -19052,6 +19197,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.opponentPicks`,
             'an opponent picks among the revealed cards you found, for a numbered first destination',
+          );
+        }
+      }
+      // Winds of Abandon (CR 608.2c): the controller of each creature exiled this way searches, once for each; not a "may".
+      if (e.perExiledCreature !== undefined) {
+        if (
+          e.perExiledCreature !== true ||
+          e.perDestroyedLand !== undefined ||
+          e.perSacrificedLand !== undefined ||
+          kindOf(e.player) !== 'eachPlayer' ||
+          e.optional !== undefined ||
+          e.max !== 1 ||
+          e.maxAmount !== undefined ||
+          e.anyNumber !== undefined ||
+          e.totalManaValue !== undefined ||
+          e.zones !== undefined ||
+          e.byController !== undefined ||
+          e.controlledBy !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.perExiledCreature`,
+            'a search for each creature exiled is a search of each player for one card a creature, with nothing else that sets how many',
           );
         }
       }

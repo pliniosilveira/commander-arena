@@ -39,8 +39,33 @@ const SEARCH_TARGET_LIBRARY_PUT_BATTLEFIELD: Lowering<IrClause, Effects> = {
   },
 };
 
+/** Praetor's Grasp (CR 701.23a, 406.3): the engine's `search` with `byController` that exiles the card face down, so only the controller may look at it. */
+const SEARCH_TARGET_LIBRARY_EXILE_FACE_DOWN: Lowering<IrClause, Effects> = {
+  head: 'searchTargetLibraryExileFaceDown',
+  id: 'lower.search-target-library-exile-face-down',
+  needs: ['effect:search', 'selector:target'],
+  lower(clause, ctx) {
+    const who = arg(clause, 'who');
+    if (who?.kind !== 'noun' || who.det !== 'target') return failure(clause);
+    const player = playerSelectorOf(who, ctx);
+    if (!player.ok) return player;
+    const effect: Effect = {
+      kind: 'search',
+      player: player.value,
+      filter: {},
+      max: 1,
+      byController: true,
+      destinations: [{ zone: 'exile', unrevealed: true, count: 1 }],
+      reveal: false,
+      shuffle: true,
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
 export const SEARCH_OPPONENT_LIBRARY_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SEARCH_TARGET_LIBRARY_PUT_BATTLEFIELD,
+  SEARCH_TARGET_LIBRARY_EXILE_FACE_DOWN,
 ];
 
 /** Features the lowerings of this file can name, for the dimension test. */

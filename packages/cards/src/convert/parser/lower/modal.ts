@@ -122,8 +122,15 @@ export function lowerModes(
   if (choose.widenTo !== undefined && (widened <= max || widened > count)) return refuse(modal);
   const blocked = missingFeatures(MODAL_NEEDS);
   if (blocked.length > 0) return refuse(modal, blocked);
+  // CR 700.2i: the symbols of a pawprint bullet are what the mode takes of the choice, not a cost.
+  let pawprints: number[] | undefined;
+  if (choose.pawprints === true) {
+    if (!allowModeCosts || !repeatable || modal.costs?.length !== count) return refuse(modal);
+    if (modal.costs.some((symbols) => symbols.some((s) => s !== 'P'))) return refuse(modal);
+    pawprints = modal.costs.map((symbols) => symbols.length);
+  }
   // Tiered (D-433, CR 702.183a, 700.2h): the cost of each mode is an additional cost of the spell, mana only, one mode chosen (the engine's `SpellMode.cost`).
-  if (modal.costs !== undefined) {
+  if (modal.costs !== undefined && choose.pawprints !== true) {
     if (!allowModeCosts || modal.costs.length !== count) return refuse(modal);
     const unrunnable = missingFeatures(MODE_COST_NEEDS);
     if (unrunnable.length > 0) return refuse(modal, unrunnable);
@@ -164,7 +171,7 @@ export function lowerModes(
     const effect: Effect =
       lowered.value.length === 1 ? only : { kind: 'sequence', effects: [...lowered.value] };
     usesX = usesX || mode.usesX;
-    const cost = modal.costs?.[i];
+    const cost = choose.pawprints === true ? undefined : modal.costs?.[i];
     modes.push({
       text: textOf(modal.texts[i] ?? '', ctx),
       ...(cost === undefined ? {} : { cost: [{ kind: 'mana' as const, symbols: [...cost] }] }),
@@ -183,6 +190,7 @@ export function lowerModes(
     ...(repeatable ? { repeatable: true as const } : {}),
     // "Choose X" (CR 107.3): the number of modes is the X of a spell's cost.
     ...(choose.countIsX === true ? { countIsX: true as const } : {}),
+    ...(pawprints === undefined ? {} : { pawprints }),
     ...(choose.allOrNone === true ? { allOrNone: true as const } : {}),
     ...(choose.random === true ? { random: true as const } : {}),
     ...(choose.randomUnlessDiscarded === true ? { randomUnlessDiscarded: true as const } : {}),

@@ -54,6 +54,63 @@ export const EFFECT_GAINS_TRIGGERED_ABILITY_PERMANENTLY = defineRule<Clauses>({
   ),
 });
 
+const WITH_HASTE_ID = 'effect.it-gains-haste-and-triggered-ability';
+
+/**
+ * `effect.it-gains-haste-and-triggered-ability`: "It gains haste and \"When ~ dies, draw a card.\"" after the instruction that made a token (Jaxis, the Troublemaker; CR 608.2c, 611.2a,
+ * 613.1f, 702.10, 111.1): the token made gets haste and the one triggered ability for good. Both are read only as about the token made (the lowering of "it gains haste" after a token);
+ * "it" elsewhere is not lowered. Not read: another keyword, a duration, an activated or a mana ability, another subject, the ability first.
+ */
+export const EFFECT_IT_GAINS_HASTE_AND_TRIGGERED_ABILITY = defineRule<Clauses>({
+  id: WITH_HASTE_ID,
+  family: 'effect',
+  leading: ['it'],
+  cites: [
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 702.10 (Haste)',
+  ],
+  examples: ['it gains haste and "When ~ dies, draw a card."'],
+  rejects: [
+    'it gains haste and "When ~ dies, draw a card." until end of turn',
+    'it gains flying and "When ~ dies, draw a card."',
+    'it gains haste and "{T}: Add {G}."',
+    'it gains haste and "{T}: Draw a card."',
+    'it has haste and "When ~ dies, draw a card."',
+    'it gains haste and "When ~ dies, draw a card',
+    'they gain haste and "When ~ dies, draw a card."',
+    'target creature gains haste and "When ~ dies, draw a card."',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<IrNoun>('noun', { only: ['noun.it'] }),
+      literal(' gains '),
+      spanned(literal('haste')),
+      literal(' and '),
+      TRIGGERED_QUOTE,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [objects, , haste, , ability] = r.value;
+    const keyword: IrArg = {
+      kind: 'keywordName',
+      name: 'haste',
+      span: haste.span,
+      rule: WITH_HASTE_ID,
+    };
+    return {
+      ok: true,
+      value: [
+        {
+          ...makeClause(WITH_HASTE_ID, 'grantKeywordToMade', { keyword }, haste.span),
+          connector: 'and' as const,
+        },
+        makeClause(WITH_HASTE_ID, 'grantAbilityPermanently', { objects, ability }, ability.span),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 /** A quoted activated or mana ability: a triggered one is `effect.gains-triggered-ability-permanently`'s. */
 const ACTIVATED_QUOTE: Parser<IrQuotedAbility> = (ctx, pos) => {
   const read = readQuotedAbility(ctx, pos, { mana: true });
@@ -288,6 +345,7 @@ export const EFFECT_LEAD_GRANTS_IT_TRIGGERED_ABILITY = defineRule<Clauses>({
 
 export const GRANT_PERMANENTLY_EFFECT_RULES = [
   EFFECT_GAINS_TRIGGERED_ABILITY_PERMANENTLY,
+  EFFECT_IT_GAINS_HASTE_AND_TRIGGERED_ABILITY,
   EFFECT_GAINS_ACTIVATED_ABILITY_PERMANENTLY,
   EFFECT_LEAD_GRANTS_IT_TRIGGERED_ABILITY,
   EFFECT_GAINS_CANT_BE_SACRIFICED,

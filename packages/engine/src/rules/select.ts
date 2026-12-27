@@ -500,6 +500,10 @@ export function matchesFilter(
     ...(filter.sameNameAsSource === true && ctx.source !== null
       ? sourceNameOf(state, ctx.source)
       : {}),
+    // CR 201.2, 607.2a (Extraplanar Lens): the names of the cards the source exiled that are still in exile.
+    ...(filter.sameNameAsLinkedExile === true && ctx.source !== null
+      ? { linkedExileNames: linkedExileNamesOf(state, ctx.source) }
+      : {}),
     attackersOfYou: attackersOfPlayer(state, ctx.controller),
     ...(filter.attackingYou === 'orPlaneswalkers' ||
     (filter.anyOf?.some((m) => m.attackingYou === 'orPlaneswalkers') ?? false)
@@ -652,6 +656,15 @@ export function matchesFilter(
   return matchesFilterWith(state, obj, () => describeObject(state, obj), filter, reading);
 }
 
+/** The names of the cards in the linked exile of the source that are still in exile (CR 607.2a). */
+function linkedExileNamesOf(state: GameState, id: ObjectId): readonly string[] {
+  return (state.objects[id]?.linkedExile ?? []).flatMap((card) => {
+    const obj = state.objects[card];
+    const name = obj?.zone === 'exile' ? describeObject(state, obj).name : undefined;
+    return name === undefined ? [] : [name];
+  });
+}
+
 /** Whether the filter, or one of its `anyOf` members, reads the combat or the source's power (D-120). */
 /** The name of the source of the ability being read, as it is now or as it last was (CR 201.2, 113.7a), for `sameNameAsSource`. */
 function sourceNameOf(state: GameState, id: ObjectId): { readonly sourceName?: string } {
@@ -675,6 +688,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.manaValueBelow !== undefined ||
     f.manaValueAbove !== undefined ||
     f.sameNameAsSource === true ||
+    f.sameNameAsLinkedExile === true ||
     f.powerLessThanSource === true ||
     f.powerAtMostSource === true ||
     f.powerGreaterThanSource === true ||

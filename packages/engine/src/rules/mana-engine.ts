@@ -633,6 +633,8 @@ export function applyPaymentPlan(
   spentColors: readonly ManaColor[];
   /** `PaymentPlan.spentSnowUnits`, in the order of `spentColors`. */
   spentSnowUnits: readonly boolean[];
+  /** The permanents (or other sources) whose mana was spent, in whole or in part, each once (CR 601.2h; "mana produced by ~"). */
+  spentSources: readonly ObjectId[];
 } {
   const events: GameEvent[] = [];
   const riders: ManaRider[] = [];
@@ -641,6 +643,11 @@ export function applyPaymentPlan(
     if (spent.has(i) && m.rider !== undefined) riders.push(m.rider);
   }
   let next = state;
+  const spentSources = new Set<ObjectId>(
+    getSeat(state, seat)
+      .manaPool.filter((_, i) => spent.has(i))
+      .map((m) => m.source),
+  );
   const pool = getSeat(next, seat).manaPool.filter((_, i) => !spent.has(i));
   next = patchSeat(next, seat, { manaPool: addToPool(pool, plan.leftover) });
   for (const tap of plan.taps) {
@@ -681,6 +688,11 @@ export function applyPaymentPlan(
         (obj === undefined ? undefined : productionOutcomes(next, obj, ability)[tap.outcome]) ?? [],
       ),
     );
+    const made =
+      (obj === undefined ? undefined : productionOutcomes(next, obj, ability)[tap.outcome]) ?? [];
+    if (made.length > plan.leftover.filter((m) => m.source === tap.object).length) {
+      spentSources.add(tap.object);
+    }
     // D-151: mana of a source that was tapped for this payment and not left over was spent on it, with what it carries.
     const rider = spentRiderOf(ability, tap.object);
     if (rider !== null && !plan.leftover.some((m) => m.source === tap.object)) riders.push(rider);
@@ -712,6 +724,7 @@ export function applyPaymentPlan(
     spentSnow: plan.spentSnow,
     spentColors: plan.spentColors,
     spentSnowUnits: plan.spentSnowUnits ?? [],
+    spentSources: [...spentSources],
   };
 }
 
@@ -725,8 +738,18 @@ const STEPS_BEFORE_END_OF_COMBAT: readonly StepId[] = [
 ];
 
 /** The colors of mana that stay in the pool of `seat` as a step or phase ends (D-151: "You don't lose unspent red mana as steps and phases end"). */
-function colorsThatStay(state: GameState, seat: SeatId): ReadonlySet<ManaColor> {
+function colorsThatStay(
+  state: GameState,
+  seat: SeatId,
+  endOfTurn: boolean,
+): ReadonlySet<ManaColor> {
   const keep = new Set<ManaColor>();
+  // The Last Agni Kai: a player effect of the turn (it is gone once the turn's cleanup ends it).
+  for (const e of endOfTurn ? [] : state.continuousEffects) {
+    if (e.change.kind === 'playerKeepsUnspentMana' && (e.players ?? []).includes(seat)) {
+      for (const c of e.change.colors) keep.add(c);
+    }
+  }
   for (const id of state.battlefield) {
     const obj = state.objects[id];
     if (obj === undefined || controllerOf(state, obj) !== seat) continue;
@@ -775,7 +798,7 @@ export function emptyManaPools(
       next = patchSeat(next, seat.id, { manaPool: colorless });
       continue;
     }
-    const keep = colorsThatStay(state, seat.id);
+    const keep = colorsThatStay(state, seat.id, endOfTurn);
     // CR 500.5a, 702.189a (Firebending): "until end of combat" lasts through the steps of the combat phase and ends with the end of combat step.
     const inCombat = STEPS_BEFORE_END_OF_COMBAT.includes(state.turn.step);
     const kept = seat.manaPool.filter(

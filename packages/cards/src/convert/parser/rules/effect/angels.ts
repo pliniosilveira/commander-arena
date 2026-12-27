@@ -493,6 +493,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
   cites: ['CR 106.6 (Mana)', 'CR 106.4 (Mana)', 'CR 605.1a (Mana Abilities)'],
   examples: [
     'spend this mana only to cast an Angel spell',
+    'spend this mana only to cast a Dragon spell or an Omen spell',
     'spend this mana only to cast creature spells',
     'spend this mana only to cast an artifact or creature spell',
     'spend this mana only to cast a creature spell',
@@ -562,6 +563,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only on an Angel spell',
     'spend this mana only to activate abilities',
     'spend this mana only to cast Angel spell',
+    'spend this mana only to cast a Dragon spell or an Omen spells',
     'spend this mana only to cast an Angel spells',
     'spend this mana only to cast an Angel spell and draw a card',
     'spend this mana only to cast a spell with flying',
@@ -614,8 +616,22 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
             ? andOrList
             : spanned(spellPhrase(!article.ok))(ctx, article.ok ? article.pos : head.pos);
     if (!phrase.ok) return phrase;
+    // "a Dragon spell or an Omen spell" (Maelstrom of the Spirit Dragon): two subtypes, each with its own article and "spell"; the spell is of either.
+    const second = article.ok
+      ? sequence(pattern(/ or an? /iu), spanned(spellPhrase(false)))(ctx, phrase.pos)
+      : null;
+    const other = second?.ok === true ? second.value[1].value : null;
+    const either = (f: IrFilter): readonly string[] | null =>
+      f.types === undefined && f.anyOf === undefined ? (f.subtypes ?? null) : null;
+    const first = either(phrase.value.value);
+    const rest = other === null ? null : either(other);
     // A spell is named by its card types or its creature types: a color, a quality or a count says more than the engine's restriction.
-    const filter: IrFilter = phrase.value.value;
+    const filter: IrFilter =
+      first !== null && rest !== null
+        ? { ...phrase.value.value, subtypes: [...first, ...rest] }
+        : phrase.value.value;
+    const phraseEnd =
+      first !== null && rest !== null && second?.ok === true ? second.pos : phrase.pos;
     // "spells" with no type says nothing a restriction could use.
     if (
       filter.types === undefined &&
@@ -632,7 +648,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
       filter.chosen === 'type'
         ? pattern(
             / or activate an ability of a creature source of the chosen type(?![\p{L}\p{N}])/iu,
-          )(ctx, phrase.pos)
+          )(ctx, phraseEnd)
         : null;
     if (chosenAbilities?.ok === true) {
       const end = chosenAbilities.pos;
@@ -652,7 +668,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
           makeClause(
             id,
             'spendOnly',
-            { spells: noun, alsoAbilities: flag(id, { start: phrase.pos, end }) },
+            { spells: noun, alsoAbilities: flag(id, { start: phraseEnd, end }) },
             { start: pos, end },
           ),
         ],
@@ -666,7 +682,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
       if (filter.outlaw === true) {
         const o = pattern(
           /(?: or activate abilities of outlaw sources| or activate an ability of an outlaw source)(?![\p{L}\p{N}])/iu,
-        )(ctx, phrase.pos);
+        )(ctx, phraseEnd);
         return o.ok ? o.pos : null;
       }
       // CR 106.6, 109.2 (Ambulatory Reactor): "an artifact spell or activate an ability of an artifact source": one card type, the ability of any source of that type (a card in
@@ -680,7 +696,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
         onlyTypes
           ? /(?: or (?:to )?activate abilities of ([\p{L}]+) sources| or (?:to )?activate an ability of an? ([\p{L}]+) source)(?![\p{L}\p{N}])/iu
           : /(?: or (?:to )?activate abilities of ([\p{L}]+) sources| or (?:to )?activate an ability of an? ([\p{L}]+)(?: source)?)(?![\p{L}\p{N}])/iu,
-      )(ctx, phrase.pos);
+      )(ctx, phraseEnd);
       if (!m.ok) return null;
       const word = (m.value[1] ?? m.value[2] ?? '').toLowerCase();
       return word === only[0]?.toLowerCase() ? m.pos : null;
@@ -702,7 +718,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
           makeClause(
             id,
             'spendOnly',
-            { spells: noun, alsoAbilities: flag(id, { start: phrase.pos, end: sourcesEnd }) },
+            { spells: noun, alsoAbilities: flag(id, { start: phraseEnd, end: sourcesEnd }) },
             { start: pos, end: sourcesEnd },
           ),
         ],
@@ -718,8 +734,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
       (filter.anyOf?.length ?? 0) > 1 &&
       filter.anyOf?.every((m) => m.subtypes !== undefined && m.types === undefined) === true
     ) {
-      const said = ctx.text.slice(article.pos, phrase.pos).replace(/ spell$/iu, '');
-      const again = literal(' or activate an ability of ')(ctx, phrase.pos);
+      const said = ctx.text.slice(article.pos, phraseEnd).replace(/ spell$/iu, '');
+      const again = literal(' or activate an ability of ')(ctx, phraseEnd);
       const second = again.ok ? pattern(/an? /iu)(ctx, again.pos) : again;
       const same = second.ok ? literal(said)(ctx, second.pos) : second;
       if (same.ok && ctx.text.slice(same.pos).trim().replace(/\.$/u, '') === '') {
@@ -734,7 +750,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
           span: phrase.value.span,
           rule: id,
         };
-        const at = { start: phrase.pos, end };
+        const at = { start: phraseEnd, end };
         return {
           ok: true,
           value: [
@@ -761,8 +777,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
       filter.chosen === undefined &&
       filter.outlaw !== true;
     const anyAbility = reversed
-      ? ({ ok: true, pos: phrase.pos } as const)
-      : pattern(/ or (?:to )?activate an ability(?! of )(?![\p{L}\p{N}])/iu)(ctx, phrase.pos);
+      ? ({ ok: true, pos: phraseEnd } as const)
+      : pattern(/ or (?:to )?activate an ability(?! of )(?![\p{L}\p{N}])/iu)(ctx, phraseEnd);
     if (reversed && !typesOnly) return fail(ctx, pos);
     if (typesOnly && anyAbility.ok) {
       const end = anyAbility.pos;
@@ -782,7 +798,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
           makeClause(
             id,
             'spendOnly',
-            { spells: noun, alsoAnyAbility: flag(id, { start: phrase.pos, end }) },
+            { spells: noun, alsoAnyAbility: flag(id, { start: phraseEnd, end }) },
             { start: pos, end },
           ),
         ],
@@ -797,7 +813,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
         ? null
         : pattern(
             new RegExp(` or activate an ability of an? ${one}(?! source)(?![\\p{L}\\p{N}])`, 'iu'),
-          )(ctx, phrase.pos);
+          )(ctx, phraseEnd);
     if (oneAbility?.ok === true) {
       const end = oneAbility.pos;
       const noun: IrNoun = {
@@ -816,7 +832,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
           makeClause(
             id,
             'spendOnly',
-            { spells: noun, alsoAbilities: flag(id, { start: phrase.pos, end }) },
+            { spells: noun, alsoAbilities: flag(id, { start: phraseEnd, end }) },
             { start: pos, end },
           ),
         ],
@@ -829,7 +845,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
         spanned(map(permanentPhrase(true, 'all'), withoutZone)),
       ),
       null,
-    )(ctx, phrase.pos);
+    )(ctx, phraseEnd);
     if (!abilities.ok) return abilities;
     const named = abilities.value?.[1];
     if (named !== undefined) {
@@ -861,7 +877,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
           'spendOnly',
           {
             spells: noun,
-            ...(named === undefined ? {} : { alsoAbilities: flag(id, { start: phrase.pos, end }) }),
+            ...(named === undefined ? {} : { alsoAbilities: flag(id, { start: phraseEnd, end }) }),
           },
           { start: pos, end },
         ),

@@ -121,6 +121,7 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     one: "can't be blocked unless it's attacking its owner or a permanent its owner controls",
     many: "can't be blocked unless they're attacking their owner or a permanent their owner controls",
   },
+  cantBeAttacked: { one: "can't be attacked", many: "can't be attacked" },
   cantBeBlockedByMoreThanOne: {
     one: "can't be blocked by more than one creature",
     many: "can't be blocked by more than one creature",
@@ -601,6 +602,8 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
     return what === null ? null : `If ${what} would enter and it wasn't cast, exile it instead`;
   }
   if (replacement.kind === 'asEntersChoose') {
+    if (replacement.what === 'basicLandType')
+      return `As this ${noun} enters, choose a basic land type`;
     // CR 119.4, 614.12: "As this artifact enters, pay any amount of life".
     if (replacement.what === 'lifePaid') return `As this ${noun} enters, pay any amount of life`;
     // Corrupted Shapeshifter (CR 614.12a, 613.2a): each option is a form the permanent becomes.

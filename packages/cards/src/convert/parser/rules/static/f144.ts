@@ -662,6 +662,73 @@ export const STATIC_SELF_DIFFERENTLY_NAMED_CREATURE_ABILITIES = defineRule<IrSta
 });
 
 /**
+ * `static.self-opponents-creature-abilities`: "~ has all activated abilities of all creatures your opponents control. You may spend mana as though it were mana of any color to
+ * activate those abilities." (Drana and Linvala; CR 613.1f, 609.4b). The engine's `grantActivatedAbilitiesOfLinkedExile` with `onBattlefield` and `spendAnyColor`. Not read: another
+ * subject, another group, "all abilities", "any type", the second sentence alone.
+ */
+export const STATIC_SELF_OPPONENTS_CREATURE_ABILITIES = defineRule<IrStatic>({
+  id: 'static.self-opponents-creature-abilities',
+  family: 'static',
+  leading: ['~'],
+  cites: [
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 609.4b (Effects That Modify Costs and Payment)',
+  ],
+  examples: [
+    '~ has all activated abilities of all creatures your opponents control. You may spend mana as though it were mana of any color to activate those abilities.',
+  ],
+  rejects: [
+    '~ has all activated abilities of all creatures your opponents control. You may spend mana as though it were mana of any type to activate those abilities.',
+    '~ has all abilities of all creatures your opponents control. You may spend mana as though it were mana of any color to activate those abilities.',
+    '~ has all activated abilities of all creatures your opponents control. You may spend blue mana as though it were mana of any color to activate those abilities.',
+    'Creatures you control have all activated abilities of all creatures your opponents control. You may spend mana as though it were mana of any color to activate those abilities.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.self-opponents-creature-abilities';
+    const r = sequence(
+      spanned(literal('~')),
+      pattern(
+        / has all activated abilities of all creatures your opponents control\. You may spend mana as though it were mana of any color to activate those abilities\./u,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [who] = r.value;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: who.span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'grantActivatedAbilitiesOfLinkedExile',
+            from: {
+              types: ['creature'],
+              controller: 'opponent',
+              raw: 'creatures your opponents control',
+            },
+            onBattlefield: true,
+            spendAnyColor: true,
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.self-abilities-any-color`: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities." (Manascape Refractor; CR 609.4b: mana of any
  * color pays a colored symbol, 602.2b: the cost of an activated ability is paid as a cost is, 113.6: the permission works while the permanent is on the battlefield). The engine's
  * `abilitiesPayAsAnyColor`. Not read: another permanent than `~`, "any type" (CR 609.4b names colorless mana too), another group of abilities ("abilities of lands"), casting spells,
@@ -733,5 +800,6 @@ export const F144_STATIC_RULES = [
   STATIC_SELF_OWNED_COUNTER_EXILE_ABILITIES,
   STATIC_SELF_BATTLEFIELD_ABILITIES,
   STATIC_SELF_DIFFERENTLY_NAMED_CREATURE_ABILITIES,
+  STATIC_SELF_OPPONENTS_CREATURE_ABILITIES,
   STATIC_SELF_ABILITIES_ANY_COLOR,
 ].map(quietly);

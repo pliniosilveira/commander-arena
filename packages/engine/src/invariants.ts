@@ -3,7 +3,7 @@
  * list of violations; an empty list means the state is consistent. Not used by the engine itself.
  */
 
-import { CARD_TYPES, COLORS } from './characteristics';
+import { BASIC_LAND_TYPES, CARD_TYPES, COLORS } from './characteristics';
 import { CREATURE_TYPES } from './data/creature-types';
 import { PLANESWALKER_TYPES } from './data/planeswalker-types';
 import type { ObjectId } from './ids';
@@ -548,6 +548,14 @@ export function checkInvariants(state: GameState): string[] {
       // D-376: a chosen card type is one of `CARD_TYPES` that its card asks for.
       if (cardType !== undefined && (!CARD_TYPES.includes(cardType) || !kinds.has('cardType'))) {
         problems.push(`${id} chose card type ${cardType}, which it cannot have`);
+      }
+      // CR 305.6: a chosen basic land type is one of the five and its card asks for it.
+      const basic = obj.chosen.basicLandType;
+      if (
+        basic !== undefined &&
+        (!Object.hasOwn(BASIC_LAND_TYPES, basic) || !kinds.has('basicLandType'))
+      ) {
+        problems.push(`${id} chose basic land type ${basic}, which it cannot have`);
       }
       // CR 205.3j: a chosen planeswalker type is one of `PLANESWALKER_TYPES` that its card asks for.
       if (

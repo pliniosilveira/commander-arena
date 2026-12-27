@@ -101,6 +101,8 @@ function reduction(): Parser<IrAmount> {
         only: [
           'amount.for-each',
           'amount.for-each-counter',
+          // Emrakul, the Promised End (CR 205.2a): "costs {1} less to cast for each card type among cards in your graveyard".
+          'amount.for-each-card-type',
           'amount.for-each-this-way',
           // Eris, Roar of the Storm (issue 121): "costs {2} less to cast for each different mana value among ...".
           'amount.for-each-different-mana-value',
@@ -1919,6 +1921,7 @@ export const STATIC_EXILE_HAND_ALT_COST = defineRule<IrStatic>({
     "You may pay 1 life and exile a blue card from your hand rather than pay ~'s mana cost.",
     "If it's not your turn, you may exile a blue card from your hand rather than pay ~'s mana cost.",
     "You may exile a red card from your hand rather than pay ~'s mana cost.",
+    "You may exile two blue cards from your hand rather than pay ~'s mana cost.",
   ],
   rejects: [
     "You may pay 1 life and exile a blue card from your hand rather than pay ~'s mana cost",
@@ -1935,15 +1938,22 @@ export const STATIC_EXILE_HAND_ALT_COST = defineRule<IrStatic>({
   parse: (ctx, pos) => {
     const id = 'static.exile-hand-alt-cost';
     const r = pattern(
-      /(?:(if it['’]s not your turn), )?you may (?:pay (\d+) life and )?exile a (white|blue|black|red|green) card from your hand rather than pay ~['’]s mana cost\./iu,
+      /(?:(if it['’]s not your turn), )?you may (?:pay (\d+) life and )?exile (a|two) (white|blue|black|red|green) cards? from your hand rather than pay ~['’]s mana cost\./iu,
     )(ctx, pos);
     if (!r.ok) return r;
+    const two = (r.value[3] ?? '').toLowerCase() === 'two';
+    // Commandeer: "two blue cards", with no life and no condition; "a cards" and "two card" are no wording.
+    const plural = / cards from your hand/iu.test(r.value[0] ?? '');
+    if (two !== plural || (two && (r.value[1] !== undefined || r.value[2] !== undefined))) {
+      return fail(ctx, pos);
+    }
     const life = r.value[2] === undefined ? undefined : Number(r.value[2]);
     if (life !== undefined && life < 1) return fail(ctx, pos);
     const selfAt = ctx.text.indexOf('~', pos);
     const effect = {
       kind: 'exileHandAlternative' as const,
-      color: (r.value[3] ?? '').toLowerCase(),
+      color: (r.value[4] ?? '').toLowerCase(),
+      ...(two ? { count: 2 as const } : {}),
       ...(life === undefined ? {} : { life }),
       ...(r.value[1] === undefined ? {} : { notYourTurn: true as const }),
     };

@@ -13,7 +13,9 @@ export function attackTargets(state: GameState, seat: SeatId): AttackTarget[] {
     targets.push({ kind: 'player', seat: opponent });
     for (const id of state.battlefield) {
       const obj = getObject(state, id);
-      const types = derive(state, obj).types;
+      const { types, restrictions } = derive(state, obj);
+      // The Aetherspark (CR 506.3): "can't be attacked".
+      if (restrictions.includes('cantBeAttacked')) continue;
       if (types.includes('planeswalker') && controllerOf(state, obj) === opponent) {
         targets.push({ kind: 'permanent', object: id });
       } else if (types.includes('battle') && obj.protector === opponent) {

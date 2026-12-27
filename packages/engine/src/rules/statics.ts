@@ -6,7 +6,7 @@
  */
 import type { StaticEffect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
-import { getObject, getSeat } from '../state/ops';
+import { getObject, getSeat, opponentsOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
@@ -45,54 +45,67 @@ export function keepsCounters(state: GameState, obj: GameObject): boolean {
  */
 export function maximumHandSizeOf(state: GameState, seat: SeatId): number | null {
   const s = getSeat(state, seat);
-  // The latest effect so far: its timestamp and the size it says (null: no maximum hand size).
-  let latest: { readonly at: number; readonly size: number | null } | null =
-    s.noMaximumHandSize === true ? { at: s.noMaximumHandSizeAt ?? 0, size: null } : null;
+  // CR 613.11: every effect on the maximum hand size, applied in timestamp order (equal timestamps in the order they are found here).
+  const changes: { readonly at: number; readonly change: HandSizeChange }[] = [];
+  if (s.noMaximumHandSize === true) {
+    changes.push({ at: s.noMaximumHandSizeAt ?? 0, change: { set: null } });
+  }
   // CR 402.2, 611.2a: "You have no maximum hand size until your next turn" (`playerNoMaxHandSize`), stamped when the effect was made.
   for (const effect of state.continuousEffects) {
     if (effect.change.kind !== 'playerNoMaxHandSize' || !(effect.players ?? []).includes(seat)) {
       continue;
     }
-    if (latest === null || effect.timestamp >= latest.at) {
-      latest = { at: effect.timestamp, size: null };
-    }
+    changes.push({ at: effect.timestamp, change: { set: null } });
   }
   // CR 402.2, 613.1f (Nerd Rage): a permanent may have the ability from an Aura that gives it, which only its derived abilities show.
   const granted = anyGrantsStatic(state, 'noMaximumHandSize');
   for (const id of state.battlefield) {
     const obj = getObject(state, id);
-    const theirs = controllerOf(state, obj) === seat;
+    const controller = controllerOf(state, obj);
+    const theirs = controller === seat;
     const none = mayHaveStatic(state, obj, 'noMaximumHandSize') || granted;
     const sized = theirs && mayHaveStatic(state, obj, 'maximumHandSize');
-    if (!none && !sized) continue;
-    if (latest !== null && obj.timestamp < latest.at) continue;
+    const reduces = !theirs && mayHaveStatic(state, obj, 'opponentsMaximumHandSizeReduced');
+    if (!none && !sized && !reduces) continue;
     for (const a of derive(state, obj).abilities) {
       if (a.kind !== 'static') continue;
       // "Players have no maximum hand size" (CR 402.2) is every player's; "You ..." and "Your maximum hand size is ..." are the controller's.
       if (a.static.kind === 'noMaximumHandSize' && (theirs || a.static.everyPlayer === true))
-        latest = { at: obj.timestamp, size: null };
+        changes.push({ at: obj.timestamp, change: { set: null } });
       else if (theirs && a.static.kind === 'maximumHandSize') {
-        latest = { at: obj.timestamp, size: a.static.size };
+        changes.push({ at: obj.timestamp, change: { set: a.static.size } });
+      } else if (!theirs && a.static.kind === 'opponentsMaximumHandSizeReduced') {
+        // CR 102.2: an opponent of the controller, not a teammate and not a player who has left.
+        if (opponentsOf(state, controller).includes(seat)) {
+          changes.push({ at: obj.timestamp, change: { less: a.static.amount } });
+        }
       }
     }
   }
   // CR 114.4 (Mordenkainen): an emblem's static ability works from the command zone; the emblem is its owner's, in their command zone (CR 114.2), and has the timestamp it got as it
-  // was made (CR 613.7a), so the latest effect still decides (CR 613.11).
+  // was made (CR 613.7a).
   for (const id of emblemsOf(state)) {
     const obj = getObject(state, id);
     if (obj.owner !== seat) continue;
-    if (latest !== null && obj.timestamp < latest.at) continue;
     for (const a of printedAbilities(state, obj)) {
       if (a.kind !== 'static') continue;
-      if (a.static.kind === 'noMaximumHandSize') latest = { at: obj.timestamp, size: null };
-      else if (a.static.kind === 'maximumHandSize') {
-        latest = { at: obj.timestamp, size: a.static.size };
+      if (a.static.kind === 'noMaximumHandSize') {
+        changes.push({ at: obj.timestamp, change: { set: null } });
+      } else if (a.static.kind === 'maximumHandSize') {
+        changes.push({ at: obj.timestamp, change: { set: a.static.size } });
       }
     }
   }
-  if (latest !== null) return latest.size;
-  return s.handSizeMax ?? state.settings.maxHandSize;
+  let max: number | null = s.handSizeMax ?? state.settings.maxHandSize;
+  for (const { change } of changes.sort((a, b) => a.at - b.at)) {
+    if ('set' in change) max = change.set;
+    else if (max !== null) max = Math.max(0, max - change.less);
+  }
+  return max;
 }
+
+/** One effect on a maximum hand size (CR 402.2): a new maximum (null: none), or a smaller one. */
+type HandSizeChange = { readonly set: number | null } | { readonly less: number };
 
 /**
  * CR 305.2 (Lands), D-125: how many lands `seat` can play in a turn. One, plus what the effects of this turn

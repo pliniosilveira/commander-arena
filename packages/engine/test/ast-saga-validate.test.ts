@@ -83,7 +83,7 @@ describe('only a Saga has chapter abilities (CR 714.1, 714.2)', () => {
     ).toContain('a Saga is an enchantment (CR 714.1)');
   });
 
-  test('the front face of a transforming double-faced card may be a Saga; its back face may not (CR 714.1, 712.1)', () => {
+  test('either face of a transforming double-faced card may be a Saga, the back one reached by transforming (CR 714.1, 712.1)', () => {
     const front = RITE.faces[0] as CardFace;
     const { finalChapter: _none, ...plain } = front;
     const back: CardFace = {
@@ -101,9 +101,7 @@ describe('only a Saga has chapter abilities (CR 714.1, 714.2)', () => {
       ...transform,
       faces: [back, { ...front, name: 'SYNTHETIC Rite Back' }],
     };
-    expect(
-      validateCardStructure(sagaBack).filter((i) => i.message.includes('chapter')).length,
-    ).toBe(3);
+    expect(messages(sagaBack)).toEqual([]);
   });
 
   test('an unsupported Saga whose text was dropped is structurally valid', () => {

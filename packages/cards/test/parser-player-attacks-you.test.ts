@@ -96,7 +96,6 @@ describe('"Whenever a player attacks, if they aren\'t attacking you, that player
     "Whenever a player attacks, if they aren't attacking you, that player chooses a creature. It gets +2/+0 until end of turn.",
     "Whenever a player attacks, if they aren't attacking you, that player chooses an attacking creature you control. It gets +2/+0 until end of turn.",
     "Whenever a player attacks, if they aren't attacking you, that opponent chooses an attacking creature. It gets +2/+0 until end of turn.",
-    "Whenever a player attacks with two or more creatures, if they aren't attacking you, that player chooses an attacking creature. It gets +2/+0 until end of turn.",
   ])('is dropped, never half read (SYNTHETIC): %s', (text) => {
     expect(droppedCreature(text)).toBe(text);
   });

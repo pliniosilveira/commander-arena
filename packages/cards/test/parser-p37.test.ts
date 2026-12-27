@@ -384,7 +384,6 @@ describe('"target player or planeswalker" and "each creature that player control
   test.each([
     '~ deals 2 damage to target player or planeswalkers.',
     '~ deals 2 damage to target player and each other creature that player controls.',
-    '~ deals 2 damage to target player and each creature they control.',
   ])('"%s" is not read', (text) => {
     expect(drop(text, 'sorcery').reason).toBe('unrecognised');
   });

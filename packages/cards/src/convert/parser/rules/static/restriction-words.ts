@@ -317,6 +317,8 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       phrase("can['’]t be copied", 'cantBeCopied'),
       // CR 509.1c (Nacatl War-Pride): "~ must be blocked by exactly one creature if able", said of `~` itself.
       phrase('must be blocked by exactly one creature if able', 'mustBeBlockedByExactlyOne'),
+      // The Aetherspark (CR 506.3): "~ can't be attacked".
+      phrase("can['’]t be attacked", 'cantBeAttacked'),
       // CR 509.1c (Canopy Stalker): "~ must be blocked if able", said of `~` itself; the defending player must block it when any creature can.
       phrase('must be blocked if able', 'mustBeBlocked'),
     );
@@ -402,4 +404,4 @@ export const AND_THEY_RESTRICTION = /,\sand they (?=can['’]t )/i;
  * additional creature each combat" ends the list with what the creature can block.
  */
 export const AND_RESTRICTION =
-  /\sand (?=can['’]t |can attack as though |can block |attacks? |doesn['’]t |is goaded|must be blocked if able|must be blocked by an? |its activated abilities )|,\sand (?=can['’]t |can block |its activated abilities )|,\s(?=can['’]t |must be blocked if able)/i;
+  /\sand (?=can['’]t |can attack as though |can block |attacks? |doesn['’]t |is goaded|must be blocked if able|must be blocked by an? |its activated abilities )|,\sand (?=can['’]t |can block |attacks? |its activated abilities )|,\s(?=can['’]t |must be blocked if able)/i;

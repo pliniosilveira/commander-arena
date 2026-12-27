@@ -63,6 +63,7 @@ import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CANT_GAIN_LIFE_LOWERINGS } from './cant-gain-life';
 import { CARD_NAMES_LOWERINGS } from './card-names';
 import { CASE_LOWERINGS } from './case-solved';
+import { CAST_DISCARDED_LOWERINGS } from './cast-discarded';
 import { CAST_ELSEWHERE_LOWERINGS } from './cast-elsewhere';
 import { CAST_FREE_BOUNDED_LOWERINGS } from './cast-free-bounded';
 import { CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
@@ -478,7 +479,14 @@ import { WILDFIRE_DEVILS_LOWERINGS } from './wildfire-devils';
 import { WIN_GAME_LOWERINGS } from './win-game';
 import { revealTopBranchesLowering, WITHERBLOOM_A_LOWERINGS } from './witherbloom-a';
 import { WITHERBLOOM_C_LOWERINGS } from './witherbloom-c';
-import { EXILE_YOUR_CARDS_THIS_TURN, PLAY_AND_CAST_FROM_GRAVEYARD } from './yawgmoth-turn';
+import {
+  CAST_FROM_ANY_GRAVEYARD_AND_EXILE,
+  CAST_SPELLS_FROM_GRAVEYARD_THIS_TURN,
+  DESTROY_ALL_OF_CHOSEN_KIND,
+  EXILE_SELF_THEN_RETURN,
+  EXILE_YOUR_CARDS_THIS_TURN,
+  PLAY_AND_CAST_FROM_GRAVEYARD,
+} from './yawgmoth-turn';
 
 /**
  * "Untap ~", "exile ~", "return ~ to its owner's hand": the effect acts on the permanent the
@@ -2083,7 +2091,10 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
         amount.value.of.kind === 'triggerSubject';
       if (
         typeof amount.value !== 'object' ||
-        (amount.value.kind !== 'triggerDamage' && !subjectPower) ||
+        // Anticausal Vestige (CR 202.3): the number of lands the controller has, read as the effect runs.
+        (amount.value.kind !== 'triggerDamage' &&
+          amount.value.kind !== 'countOf' &&
+          !subjectPower) ||
         to?.zone !== 'battlefield'
       ) {
         return failure(clause);
@@ -3115,7 +3126,12 @@ function playerVerb(
         verb === 'draw'
           ? { kind: 'draw', player: player.value, count: amount.value }
           : verb === 'discard'
-            ? { kind: 'discard', player: player.value, count: amount.value }
+            ? {
+                kind: 'discard',
+                player: player.value,
+                count: amount.value,
+                ...(arg(clause, 'remember') === undefined ? {} : { remember: true as const }),
+              }
             : verb === 'mill'
               ? { kind: 'mill', player: player.value, count: amount.value }
               : verb === 'gainLife'
@@ -4799,7 +4815,7 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   // D-543 (CR 208.2a, 604.3): a token with no numbers has a characteristic-defining ability in its quotes that defines both ("Beau's power and toughness are each equal
   // to ..."); a token with numbers never has one (the star and the ability go together, `validateCard`).
   const definesPt =
-    token.ptAmount === true
+    token.ptAmount === true || token.ptFrom !== undefined
       ? false
       : (token.power === undefined) !== (token.toughness === undefined)
         ? null
@@ -4811,6 +4827,7 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     token.power === undefined &&
     token.toughness === undefined &&
     token.ptAmount !== true &&
+    token.ptFrom === undefined &&
     // Moira Brown (CR 702.6a): the equip ability of an Equipment token is the one keyword of a token that is no creature.
     // Nahiri, the Lithomancer (CR 702.12): an Equipment token may also be indestructible.
     (token.keywords ?? []).every(
@@ -4825,7 +4842,9 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     types.length === 1 &&
     types[0] === 'artifact' &&
     token.subtypes?.includes('Vehicle') === true &&
-    (token.ptAmount === true || (token.power !== undefined && token.toughness !== undefined));
+    (token.ptAmount === true ||
+      token.ptFrom !== undefined ||
+      (token.power !== undefined && token.toughness !== undefined));
   if (!vehicle && !noncreature && (!creature || definesPt === null)) {
     return { ok: false, needs: [], ...at };
   }
@@ -4962,8 +4981,12 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     types,
     subtypes,
     colors,
-    power: noncreature ? null : (token.power ?? (token.ptAmount === true ? 0 : '*')),
-    toughness: noncreature ? null : (token.toughness ?? (token.ptAmount === true ? 0 : '*')),
+    power: noncreature
+      ? null
+      : (token.power ?? (token.ptAmount === true || token.ptFrom !== undefined ? 0 : '*')),
+    toughness: noncreature
+      ? null
+      : (token.toughness ?? (token.ptAmount === true || token.ptFrom !== undefined ? 0 : '*')),
     loyalty: null,
     defense: null,
     // The words of the token's abilities, which the card face prints (CR 111.4): its keywords on one line, then each ability in
@@ -4972,7 +4995,11 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     abilities,
   };
   let ptAmount: Amount | undefined;
-  if (token.ptAmount === true) {
+  if (token.ptFrom !== undefined) {
+    const amount = lowerAmount(token.ptFrom, ctx, clause.rule);
+    if (!amount.ok) return amount;
+    ptAmount = amount.value;
+  } else if (token.ptAmount === true) {
     // Inscription of Insight (CR 111.2, 402.1, 608.2c): "Target player creates an X/X ... token, where X is the number of cards in their hand": "their" is the one player who creates
     // the token, so the count is made of that player's hand as the token is created.
     const creator = by.controller;
@@ -5518,6 +5545,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...BECOME_COPY_EXILED_LOWERINGS,
   ...OBSCURA_G2_LOWERINGS,
   ...VRONOS_LOWERINGS,
+  ...CAST_DISCARDED_LOWERINGS,
   ...DECOY_GAMBIT_LOWERINGS,
   // D-517, D-519: "Those creatures don't untap during ... next untap step", "Until your next turn, creatures ... enter tapped".
   ...HYLDA_G2_LOWERINGS,
@@ -5744,6 +5772,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_INSTEAD_THIS_TURN_RETURN,
   PLAY_AND_CAST_FROM_GRAVEYARD,
   EXILE_YOUR_CARDS_THIS_TURN,
+  CAST_FROM_ANY_GRAVEYARD_AND_EXILE,
+  CAST_SPELLS_FROM_GRAVEYARD_THIS_TURN,
+  EXILE_SELF_THEN_RETURN,
+  DESTROY_ALL_OF_CHOSEN_KIND,
   RETURN_COMBAT_PARTNERS,
   ...ETERNAL_BARGAIN_B_LOWERINGS,
   ...ADD_MANA_COMBINATION_LOWERINGS,
@@ -5809,7 +5841,11 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
     };
   }
   // Moon-Circuit Hacker (CR 400.7, 608.2c): "discard a card unless ~ entered this turn": the one instruction runs when the permanent did not enter this turn, checked as it comes up.
-  if (clause.condition?.rule === 'condition.unless-this-entered-this-turn') {
+  // Phelia (CR 603.7, 608.2c): the counter folded after a delayed return is put only if the returned card entered under your control, read as the instruction comes up.
+  if (
+    clause.condition?.rule === 'condition.unless-this-entered-this-turn' ||
+    clause.condition?.test.kind === 'movedEnteredUnderYourControl'
+  ) {
     const blocked = missingFeatures(['effect:conditional']);
     if (blocked.length > 0) return failure(clause, blocked);
     const test = lowerCondition(clause.condition, false, ctx);
@@ -5848,63 +5884,69 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
     const kind =
       test === 'control'
         ? 'controlsAtLeast'
-        : test === 'designation'
-          ? 'playerHasDesignation'
-          : test === 'opponentControls'
-            ? 'opponentControlsAtLeast'
-            : test === 'sameName'
-              ? 'sameNameAtLeast'
-              : test === 'attachedTo' ||
-                  test === 'putThisWay' ||
-                  test === 'exiledThisWay' ||
-                  test === 'dealtDamageThisWay' ||
-                  test === 'triggerSpellManaValue' ||
-                  test === 'milledThisWay'
-                ? 'objectMatches'
-                : test === 'subjectGreaterPower'
-                  ? 'subjectGreaterPt'
-                  : test === 'counterPutOnSelf'
-                    ? 'counterPutOnThisThisTurn'
-                    : test === 'subjectPowerLessThanSelf'
-                      ? 'subjectPowerLessThanThis'
-                      : test === 'subjectSharesName'
-                        ? 'subjectSharesNameWith'
-                        : test === 'discardedThisWay' ||
-                            test === 'putCountersThisWay' ||
-                            test === 'returnedOwnNontokenThisWay' ||
-                            test === 'discardedSpellThisWay' ||
-                            test === 'destroyedThisWay' ||
-                            test === 'searchedThisWay' ||
-                            test === 'excessDamageThisWay' ||
-                            test === 'notDrewThisWay' ||
-                            test === 'noCountersRemovedThisWay'
-                          ? 'thisWayAtLeast'
-                          : test === 'discardedGreatestThisWay'
-                            ? 'youDiscardedGreatestThisWay'
-                            : test === 'otherAttachedToHost' ||
-                                test === 'attachedCount' ||
-                                test === 'xAtLeast' ||
-                                test === 'xExactly'
-                              ? 'amountIs'
-                              : test === 'attackersAtYou'
-                                ? 'attackersAtYouAtLeast'
-                                : test === 'attackedHasMoreLife'
-                                  ? 'attackedHasMoreLifeThanOtherOpponent'
-                                  : test === 'spellCouldTargetOtherOpponent'
-                                    ? 'spellCouldTarget'
-                                    : test === 'controlsThat'
-                                      ? 'subjectControlledByYou'
-                                      : test === 'thatPlayersTurn'
-                                        ? 'triggerPlayerTurn'
-                                        : test === 'thatPlayerAttackedYouLastTurn'
-                                          ? 'triggerPlayerAttackedYouLastTurn'
-                                          : test === 'thatPlayerControlsAtLeast'
-                                            ? 'triggerPlayerControlsAtLeast'
-                                            : test === 'altCostPaid' ||
-                                                test === 'madnessCostPaid' ||
-                                                test === 'prowlCostPaid'
-                                              ? 'castForAlternative'
-                                              : test;
+        : test === 'thatPlayerHasMost'
+          ? 'triggerPlayerHasMost'
+          : test === 'itHadNoCounters'
+            ? 'sourceHasAnyCounter'
+            : test === 'itEnteredUnderYourControl'
+              ? 'objectMatches'
+              : test === 'designation'
+                ? 'playerHasDesignation'
+                : test === 'opponentControls'
+                  ? 'opponentControlsAtLeast'
+                  : test === 'sameName'
+                    ? 'sameNameAtLeast'
+                    : test === 'attachedTo' ||
+                        test === 'putThisWay' ||
+                        test === 'exiledThisWay' ||
+                        test === 'dealtDamageThisWay' ||
+                        test === 'triggerSpellManaValue' ||
+                        test === 'milledThisWay'
+                      ? 'objectMatches'
+                      : test === 'subjectGreaterPower'
+                        ? 'subjectGreaterPt'
+                        : test === 'counterPutOnSelf'
+                          ? 'counterPutOnThisThisTurn'
+                          : test === 'subjectPowerLessThanSelf'
+                            ? 'subjectPowerLessThanThis'
+                            : test === 'subjectSharesName'
+                              ? 'subjectSharesNameWith'
+                              : test === 'discardedThisWay' ||
+                                  test === 'putCountersThisWay' ||
+                                  test === 'returnedOwnNontokenThisWay' ||
+                                  test === 'discardedSpellThisWay' ||
+                                  test === 'destroyedThisWay' ||
+                                  test === 'searchedThisWay' ||
+                                  test === 'excessDamageThisWay' ||
+                                  test === 'notDrewThisWay' ||
+                                  test === 'noCountersRemovedThisWay'
+                                ? 'thisWayAtLeast'
+                                : test === 'discardedGreatestThisWay'
+                                  ? 'youDiscardedGreatestThisWay'
+                                  : test === 'otherAttachedToHost' ||
+                                      test === 'attachedCount' ||
+                                      test === 'xAtLeast' ||
+                                      test === 'xExactly'
+                                    ? 'amountIs'
+                                    : test === 'attackersAtYou'
+                                      ? 'attackersAtYouAtLeast'
+                                      : test === 'attackedHasMoreLife'
+                                        ? 'attackedHasMoreLifeThanOtherOpponent'
+                                        : test === 'spellCouldTargetOtherOpponent'
+                                          ? 'spellCouldTarget'
+                                          : test === 'controlsThat'
+                                            ? 'subjectControlledByYou'
+                                            : test === 'thatPlayersTurn'
+                                              ? 'triggerPlayerTurn'
+                                              : test === 'thatPlayerAttackedYouLastTurn'
+                                                ? 'triggerPlayerAttackedYouLastTurn'
+                                                : test === 'thatPlayerControlsAtLeast'
+                                                  ? 'triggerPlayerControlsAtLeast'
+                                                  : test === 'altCostPaid' ||
+                                                      test === 'madnessCostPaid' ||
+                                                      test === 'prowlCostPaid'
+                                                    ? 'castForAlternative'
+                                                    : test;
     return failure(
       clause,
       kind === 'raw' ||

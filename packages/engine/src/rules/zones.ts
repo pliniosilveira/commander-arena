@@ -148,6 +148,7 @@ import {
 import { timesKickedOf } from './kicks';
 import { isRoomDefinition } from './layouts';
 import { gainLife } from './life-gain';
+import { inSetLandGroup } from './lost-abilities-core';
 import { manaSpentOf } from './mana-spent';
 import { commanderCardOf, isCommanderCardId, meldPairIssue } from './melded';
 import { isModified } from './modified';
@@ -450,7 +451,12 @@ function enteringFace(
   const card = printedCard(old);
   if (card === null) return null;
   const face = definitionOf(state, card).faces[faceIndex];
-  return face === undefined ? null : { abilities: face.abilities };
+  if (face === undefined) return null;
+  // CR 614.12, 305.7: a land whose basic land types a static ability would set as it is on the battlefield ("Nonbasic lands are Mountains.") has none of its rules text as it enters.
+  if (face.types.includes('land') && inSetLandGroup(state, face.types, face.supertypes)) {
+    return { abilities: [] };
+  }
+  return { abilities: face.abilities };
 }
 
 /**
@@ -804,7 +810,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   const entersDown = to === 'battlefield' && request.entersFaceDown !== undefined;
   const ownEntering =
     to === 'battlefield' && printedCard(old) !== null && !entersDown
-      ? enteringFace(state, old, faceIndex)
+      ? enteringFace(before, old, faceIndex)
       : null;
   // CR 707.9, 614.12 (D-151): "As this enters, you may have it become a copy of any creature on the battlefield". Nothing has moved yet. It is asked first: what the permanent
   // is as it enters decides what else it asks (CR 614.12a, 707.9: "as this enters" and "enters with" abilities of what it copies work).
@@ -1358,7 +1364,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     // CR 707.9, 614.12a: a permanent that enters as a copy has the abilities of what it copies as it enters: its "enters tapped" and "enters with counters" apply.
     const abilities = withGrantedReadAhead(
       nextBefore,
-      copyAbilities ?? face?.abilities ?? [],
+      copyAbilities ?? enteringFace(nextBefore, old, faceIndex)?.abilities ?? [],
       readAheadView,
     );
     // CR 614.12: its conditions look at the battlefield without it, which is what `next` is.

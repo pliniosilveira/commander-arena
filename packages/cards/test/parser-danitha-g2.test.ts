@@ -209,7 +209,6 @@ describe('what is not read stays unsupported (a card is supported or unsupported
     'Mill four cards. You may put a land card from your graveyard into your hand.',
     // More than one card, "up to".
     'Mill four cards. You may put two land cards from among them into your hand.',
-    'Mill four cards. You may put up to two land cards from among them into your hand.',
     // "Them" after anything but the mill of your own library.
     'Exile the top four cards of your library. You may put a land card from among them into your hand.',
     'Target player mills four cards. You may put a land card from among them into your hand.',

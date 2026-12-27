@@ -182,10 +182,12 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
   examples: [
     'As ~ enters, choose a creature type.',
     'As ~ enters, choose a color.',
+    'As ~ enters, choose a basic land type.',
     'As ~ enters the battlefield, choose a creature type.',
     'as ~ enters, choose a color.',
     // Stage P34 (D-152): a choice among names the card gives.
     'As ~ enters, choose Khans or Dragons.',
+    'As ~ enters, choose a number between 1 and 10.',
     'As ~ enters, choose Khans, Dragons, or Wolves.',
     // Hashaton deck group 6 (D-376): a card type.
     'As ~ enters, choose a card type.',
@@ -234,7 +236,6 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
     'As ~ enters, choose a color other than blue or red.',
     'As ~ enters, choose two colors',
     'As ~ enters, choose three colors.',
-    'As ~ enters, choose a basic land type.',
     'As ~ enters, choose a card name.',
     'As ~ enters, choose a land card name.',
     'As ~ enters, choose a number.',
@@ -276,7 +277,7 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
       choice(
         // Hashaton deck group 6 (D-376, CR 205.2a): "choose a card type".
         pattern(
-          /, choose a (creature type|color|card type|planeswalker type|player|nonland card name)\./i,
+          /, choose a (creature type|color|card type|planeswalker type|player|nonland card name|basic land type)\./i,
         ),
         // Issue 184 (Thriving Isle, CR 614.12): "choose a color other than blue".
         pattern(/, choose a (color) other than (white|blue|black|red|green)\./i),
@@ -287,6 +288,8 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
         // Archangel of Strife (CR 101.4, 614.12a, 607.2d): every player chooses one of the card's two lowercase names.
         pattern(/, (each player) chooses ([a-z]+ or [a-z]+)\./),
         // Bitter Feud (CR 614.12a, 607.2d): "choose two players", kept as the permanent's chosen players.
+        // Talion (CR 614.12a, 607.2d): "choose a number between 1 and 10", each number one of the options.
+        pattern(/, choose a number between (1) and (10)\./i),
         pattern(/, choose (two players)\./i),
         // Seal of the Guildpact (CR 614.12a, 105.2): "choose two colors", two different ones.
         pattern(/, choose (two colors)\./i),
@@ -303,6 +306,9 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
     const kind = (tail[1] ?? '').toLowerCase();
     // "each player chooses war or peace": its two names are one capture.
     const eachNames = kind === 'each player' ? (tail[2] ?? '').split(' or ') : null;
+    // "A number between 1 and 10": the capture is the two bounds, and the options are the numbers in between.
+    const numbers =
+      kind === '1' && tail[2] === '10' ? Array.from({ length: 10 }, (_, i) => String(i + 1)) : null;
     if (eachNames !== null && eachNames[0] === eachNames[1]) return fail(ctx, pos);
     const plain =
       eachNames !== null ||
@@ -310,6 +316,7 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
       kind === 'creature type' ||
       kind === 'card type' ||
       kind === 'planeswalker type' ||
+      kind === 'basic land type' ||
       kind === 'player' ||
       kind === 'opponent' ||
       kind === 'left or right' ||
@@ -317,8 +324,8 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
       kind === 'two colors' ||
       kind === 'nonland card name';
     // Cloud Key: a choice among card types listed in lowercase (the capitalized names of Khans or Dragons are the card's own).
-    const types = plain ? null : cardTypeNames(tail[1] ?? '');
-    const names = plain || types !== null ? null : optionNames(tail[1] ?? '');
+    const types = plain || numbers !== null ? null : cardTypeNames(tail[1] ?? '');
+    const names = numbers ?? (plain || types !== null ? null : optionNames(tail[1] ?? ''));
     if (!plain && types === null && names === null) return fail(ctx, pos);
     const excluded =
       eachNames === null ? EXCLUDED_COLORS[(tail[2] ?? '').toLowerCase()] : undefined;
@@ -335,21 +342,23 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
                     ? 'color'
                     : kind === 'card type'
                       ? 'cardType'
-                      : kind === 'planeswalker type'
-                        ? 'planeswalkerType'
-                        : kind === 'opponent'
-                          ? 'secretOpponent'
-                          : kind === 'player'
-                            ? 'player'
-                            : kind === 'nonland card name'
-                              ? 'cardName'
-                              : kind === 'left or right'
-                                ? 'direction'
-                                : kind === 'two players'
-                                  ? 'twoPlayers'
-                                  : kind === 'two colors'
-                                    ? 'twoColors'
-                                    : 'creatureType',
+                      : kind === 'basic land type'
+                        ? 'basicLandType'
+                        : kind === 'planeswalker type'
+                          ? 'planeswalkerType'
+                          : kind === 'opponent'
+                            ? 'secretOpponent'
+                            : kind === 'player'
+                              ? 'player'
+                              : kind === 'nonland card name'
+                                ? 'cardName'
+                                : kind === 'left or right'
+                                  ? 'direction'
+                                  : kind === 'two players'
+                                    ? 'twoPlayers'
+                                    : kind === 'two colors'
+                                      ? 'twoColors'
+                                      : 'creatureType',
                 ...(excluded === undefined ? {} : { except: excluded }),
                 span,
                 rule: id,

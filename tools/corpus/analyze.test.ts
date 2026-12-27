@@ -10,7 +10,7 @@ import { coverageStats, reasonBreakdown, topByRank } from './coverage.ts';
 import { tempDir, writeForms } from './fixture-files.ts';
 import { renderBacklog, renderTemplatesJson } from './render-backlog.ts';
 import { renderCoverage } from './render-coverage.ts';
-import { card, rankedFiller, SHAPE_B, syntheticCards } from './synthetic.ts';
+import { card, SHAPE_B, syntheticCards } from './synthetic.ts';
 
 const A = 'Whenever SYNTHETIC glorp N, frobnicate target gizmo.';
 const B = 'SYNTHETIC wibble: zork each plinth.';
@@ -59,16 +59,21 @@ describe('analyzeFile over the synthetic corpus', () => {
   });
 
   test('the top lists cut at 1,500 and 2,000 by rank, lowest rank first', async () => {
-    // 2,200 ranked filler cards from rank 2000 on: the first 1,700 supported, the rest not.
-    const cards = [...syntheticCards(), ...rankedFiller(2200, 1700)];
-    const forms = await writeForms(cards);
-    const result = await analyzeFile(forms.jsonl);
-    const top = topByRank(result.cards, 1500);
+    // 2,200 ranked filler cards from rank 2000 on: the first 1,700 supported, the rest not. They are
+    // results, not cards to parse: the cut reads only name, rank and supported.
+    const forms = await writeForms(syntheticCards());
+    const filler = Array.from({ length: 2200 }, (_, i) => ({
+      name: `SYNTHETIC Filler ${String(i).padStart(4, '0')}`,
+      rank: 2000 + i,
+      supported: i < 1700,
+    }));
+    const cards = [...(await analyzeFile(forms.jsonl)).cards, ...filler];
+    const top = topByRank(cards, 1500);
     expect(top).toHaveLength(1500);
     expect(top.map((c) => c.rank)).toEqual(
       [...top.map((c) => c.rank)].sort((a, b) => (a ?? 0) - (b ?? 0)),
     );
-    const stats = coverageStats(result.cards);
+    const stats = coverageStats(cards);
     // The 21 ranked synthetic cards come first (ranks 2 to 1500), then filler from rank 2000.
     expect(stats.top1500.total).toBe(1500);
     expect(stats.top1500.supported).toBe(10 + (1500 - 21));

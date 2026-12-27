@@ -50,9 +50,14 @@ function increaseOf(ability: Static): LowerResult<IncreaseAbility> {
       kind: 'static',
       static: {
         kind: 'costIncrease',
-        spells: filter.value,
+        // CR 601.2a, 601.2f: the zone the spell is cast from, read as its cost is determined.
+        spells:
+          effect.fromGraveyardOrExile === true
+            ? { ...filter.value, anyOf: [{ castFromGraveyard: true }, { castFromExile: true }] }
+            : filter.value,
         amount: effect.amount,
         ...(effect.life === true ? { life: true as const } : {}),
+        ...(effect.exceptOnCastersTurn === true ? { exceptOnCastersTurn: true as const } : {}),
       },
     },
     rule: ability.rule,

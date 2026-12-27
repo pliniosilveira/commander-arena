@@ -115,6 +115,7 @@ import {
   permanentPhrase,
   spellPhrase,
   withAllColorsClause,
+  withColoredClause,
   withColorList,
 } from './phrases';
 import { PLANESWALKER_PARTY_NOUN_RULES } from './planeswalker-party';
@@ -1787,6 +1788,9 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each creature with toughness X or less',
     // Ajani Unrelenting (CR 111.1, 109.1): the nontoken creatures and the creatures an opponent controls.
     'each creature except for tokens you control',
+    // Ugin, the Spirit Dragon (CR 105.2c): the permanents that have a color.
+    "each permanent that's one or more colors",
+    "each permanent with mana value 3 or less that's one or more colors",
   ],
   rejects: [
     'each nonland permanent with mana value equal to the number of counters on target creature',
@@ -1833,7 +1837,9 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
             map(literal('other '), () => true),
             false,
           ),
-          withAllColorsClause(withSubtypeClause(permanentPhrase(false, 'all'), 'hasNot')),
+          withColoredClause(
+            withAllColorsClause(withSubtypeClause(permanentPhrase(false, 'all'), 'hasNot')),
+          ),
           // "that entered this turn" (CR 400.7): the permanents that entered the battlefield during this turn.
           optional(
             choice(

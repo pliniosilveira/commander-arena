@@ -79,7 +79,7 @@ const PERIOD = literal('.');
 
 /**
  * `static.prevent-damage-to-your-group`: "Prevent all combat damage that would be dealt to attacking artifact creatures you control." (Losheel, Clockwork Scholar; CR 615.1, 120.2, 611.2c,
- * 604.1): all the damage of the kind named whose recipient is a permanent the controller controls (this one too) that the words describe as the damage would be dealt, so "attacking" is read
+ * 604.1; "other creatures you control" of Crystal Barricade leaves this permanent out, `dealtToYourOther`): all the damage of the kind named whose recipient is a permanent the controller controls (this one too) that the words describe as the damage would be dealt, so "attacking" is read
  * then ("creature tokens you control" too, Emmara Tandris). The engine's `preventDamageAround` with `dealtToYour`. Not read: another controller, "you control" left out, a player, a number, a source, "this turn", a trailing word.
  */
 export const STATIC_PREVENT_DAMAGE_TO_YOUR_GROUP = defineRule<IrStatic>({
@@ -99,6 +99,8 @@ export const STATIC_PREVENT_DAMAGE_TO_YOUR_GROUP = defineRule<IrStatic>({
     'Prevent all noncombat damage that would be dealt to Dinosaurs you control.',
     // Emmara Tandris (issue 205): the recipients are tokens.
     'Prevent all damage that would be dealt to creature tokens you control.',
+    // Crystal Barricade (CR 615.1): the permanent itself is left out.
+    'Prevent all noncombat damage that would be dealt to other creatures you control.',
   ],
   rejects: [
     'Prevent all damage that would be dealt to creature tokens your opponents control.',
@@ -119,6 +121,7 @@ export const STATIC_PREVENT_DAMAGE_TO_YOUR_GROUP = defineRule<IrStatic>({
       spanned(
         sequence(
           optional(literal('attacking '), null),
+          optional(literal('other '), null),
           map(permanentPhrase(true, 'all', true), withoutZone),
         ),
       ),
@@ -126,7 +129,7 @@ export const STATIC_PREVENT_DAMAGE_TO_YOUR_GROUP = defineRule<IrStatic>({
     )(ctx, pos);
     if (!r.ok) return r;
     const [head, phrase] = r.value;
-    const [attacking, base] = phrase.value;
+    const [attacking, other, base] = phrase.value;
     if (base.controller !== 'you' || base.anyOf !== undefined) return fail(ctx, pos);
     // The controller is the event's to say (the permanent's controller, as the damage would be dealt), so the filter does not carry it.
     const { controller: _you, ...rest } = base;
@@ -140,7 +143,7 @@ export const STATIC_PREVENT_DAMAGE_TO_YOUR_GROUP = defineRule<IrStatic>({
           {
             kind: 'preventDamageAround',
             scope: scopeOf(head[1]),
-            events: 'dealtToYour',
+            events: other === null ? 'dealtToYour' : 'dealtToYourOther',
             recipients,
           },
         ],
