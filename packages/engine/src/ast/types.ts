@@ -12288,8 +12288,8 @@ export type Trigger =
       readonly mana?: ManaColor;
       /**
        * "Whenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color" (Caged Sun; CR 106.12, 605.1b, 607.2d): only when the mana
-       * the tapped permanent made includes the color the permanent with this ability chose as it entered (`GameObject.chosen.color`); with no choice it never triggers. Only with `by: 'you'`,
-       * without `mana`.
+       * the tapped permanent made includes the color the permanent with this ability chose as it entered (`GameObject.chosen.color`); with no choice it never triggers. With `by: 'tapper'`
+       * ("whenever a basic land is tapped for mana of the chosen color", Gauntlet of Power) it is anyone's permanent. Without `mana`.
        */
       readonly chosenColor?: true;
       /**

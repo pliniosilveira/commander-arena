@@ -451,3 +451,60 @@ describe('Greensleeves, Maro-Sorcerer: protection from planeswalkers and from Wi
     h.expect.invariants();
   });
 });
+
+describe('Gauntlet of Power: the basic lands of the chosen color make one more, for whoever taps them (CR 605.1b)', () => {
+  const gauntlet = real('Gauntlet of Power');
+  const dual = parsed('SYNTHETIC Hearth', 'Land', '{T}: Add {R}.', {});
+  const big = spell(
+    'SYNTHETIC Blaze',
+    '{1}{R}',
+    'R',
+    'SYNTHETIC Blaze deals 1 damage to any target.',
+  );
+  const board = () =>
+    table(gauntlet)
+      .define(dual)
+      .define(big)
+      .seat(0)
+      .hand(gauntlet.name)
+      .hand(big.name)
+      .battlefield(GOBLIN.name, { label: 'goblin' })
+      .battlefield(WOLF.name, { label: 'wolf' })
+      .battlefield('Forest', { label: 'f1' })
+      .battlefield('Forest', { label: 'f2' })
+      .battlefield('Forest', { label: 'f3' })
+      .battlefield('Forest', { label: 'f4' })
+      .battlefield('Forest', { label: 'f5' })
+      .battlefield('Mountain', { label: 'mine' })
+      .library(...FILLER)
+      .seat(1)
+      .battlefield('Mountain', { label: 'theirs' })
+      .battlefield(dual.name, { label: 'dual' })
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('red creatures get +1/+1; a basic Mountain of any player makes {R}{R}, a nonbasic land does not', () => {
+    const g = board();
+    g.act(0).cast(gauntlet.name).payManual(['f1', 'f2', 'f3', 'f4', 'f5']);
+    g.passAll();
+    g.act(0).chooseOption('R');
+    g.expect.pt('goblin', 3, 3);
+    g.expect.pt('wolf', 2, 2);
+    // {1}{R} from one Mountain: it makes two red mana.
+    g.act(0)
+      .cast(big.name, { targets: [{ player: 1 }] })
+      .payManual(['mine']);
+    g.expect.pool(0, []);
+    g.passAll();
+    g.expect.life(1, 39);
+    g.act(0).pass();
+    g.act(1).tapForMana('theirs');
+    g.expect.pool(1, 'RR');
+    g.act(1).tapForMana('dual');
+    g.expect.pool(1, 'RRR');
+    g.expect.invariants();
+  });
+});
