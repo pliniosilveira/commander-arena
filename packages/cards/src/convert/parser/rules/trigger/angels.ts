@@ -767,7 +767,42 @@ export const TRIGGER_PLAYER_ATTACKS_ONE_OR_MORE_OPPONENTS = defineRule<IrTrigger
   },
 });
 
+/**
+ * `trigger.counters-put`: "you put one or more counters on a permanent or player" (All Will Be One; CR 122.6, 603.2c): once for each permanent or player you put counters on in one
+ * event. The engine's `countersPut`. Not read: a kind of counter, another player putting them, one of the two recipients alone, another wording of the number.
+ */
+export const TRIGGER_COUNTERS_PUT = defineRule<IrTrigger>({
+  id: 'trigger.counters-put',
+  family: 'trigger',
+  leading: ['you'],
+  cites: ['CR 122.6 (Counters)', 'CR 603.2 (Handling Triggered Abilities)'],
+  examples: ['you put one or more counters on a permanent or player'],
+  rejects: [
+    'you put one or more +1/+1 counters on a permanent or player',
+    'you put a counter on a permanent or player',
+    'an opponent puts one or more counters on a permanent or player',
+    'you put one or more counters on a player',
+    'you put one or more counters on a permanent or a creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = literal('you put one or more counters on a permanent or player')(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'countersPut',
+        args: {},
+        span: { start: pos, end: r.pos },
+        rule: 'trigger.counters-put',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ANGEL_TRIGGER_RULES = [
+  TRIGGER_COUNTERS_PUT,
   TRIGGER_LIFE_GAINED,
   TRIGGER_INVESTIGATES,
   TRIGGER_LIFE_LOST,

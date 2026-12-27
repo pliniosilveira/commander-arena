@@ -38,6 +38,10 @@ const EACH_OF_TOKENS: readonly string[] = [
 /** The trigger kinds D-149 adds. True when `t` is one of them (it was checked here). */
 export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): boolean {
   switch (t?.kind) {
+    case 'countersPut':
+      // CR 122.6, 603.2c: "whenever you put one or more counters on a permanent or player".
+      if (t.by !== 'you') issue(out, `${path}.by`, 'countersPut is by "you"');
+      return true;
     case 'lifeGained':
     case 'investigated':
     case 'energyGained':

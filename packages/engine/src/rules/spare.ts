@@ -58,12 +58,14 @@ function markKept(
     if (!ins.players.includes(controllerOf(next, obj))) continue;
     if (!derive(next, obj).types.some((t) => ins.types.includes(t))) continue;
     if (blocks(next, blockers, obj, counter)) continue;
-    const put = bonusCounters(next, bonuses, obj, counter, 1, res.controller);
+    // CR 122.6: "each player puts a vow counter on a creature they control": each puts their own.
+    const putter = controllerOf(next, obj);
+    const put = bonusCounters(next, bonuses, obj, counter, 1, putter);
     if (put > 0) {
       next = patchObject(next, id, {
         counters: { ...obj.counters, [counter]: (obj.counters[counter] ?? 0) + put },
       });
-      events.push({ kind: 'counterAdded', object: id, counter, count: put, by: res.controller });
+      events.push({ kind: 'counterAdded', object: id, counter, count: put, by: putter });
     }
     if (ins.cantAttackYou !== true || controllerOf(next, obj) === res.controller) continue;
     const [timestamp, stamped] = allocateTimestamp(next);

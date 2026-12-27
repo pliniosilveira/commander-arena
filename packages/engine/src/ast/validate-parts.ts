@@ -2022,12 +2022,19 @@ export function declareTargets(
           issue(out, `${p}.what.player`, `unknown player filter ${JSON.stringify(what.player)}`);
         }
         checkFilter(what.filter, `${p}.what.filter`, out);
+        // All Will Be One: "target opponent, creature an opponent controls, or planeswalker an opponent controls": `anyOf` the two types, controlled by an opponent.
+        const theirs =
+          what.filter?.controller === 'opponent' &&
+          JSON.stringify(what.filter.anyOf) ===
+            '[{"types":["creature"]},{"types":["planeswalker"]}]' &&
+          Object.keys(what.filter).length === 2;
         const anyPermanent =
           typeof what.filter === 'object' &&
           what.filter !== null &&
           Object.keys(what.filter).length === 0;
         if (
           !anyPermanent &&
+          !theirs &&
           (!Array.isArray(what.filter?.types) ||
             what.filter.types.length === 0 ||
             what.filter.types.some((t) => t !== 'planeswalker' && t !== 'battle') ||
@@ -2036,7 +2043,7 @@ export function declareTargets(
           issue(
             out,
             `${p}.what.filter.types`,
-            'a target "player or ..." names planeswalkers, battles or both, or any permanent (an empty filter), and nothing else',
+            'a target "player or ..." names planeswalkers, battles or both, any permanent (an empty filter), or an opponent\'s creatures and planeswalkers, and nothing else',
           );
         }
         break;

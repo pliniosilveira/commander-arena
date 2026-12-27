@@ -165,10 +165,12 @@ function putChosen(state: GameState, ins: CounterPick): StepOutcome {
   return done(
     state,
     [],
-    kinds.map((counter) => ({
+    kinds.map((counter, i) => ({
       kind: 'effect' as const,
       effect: {
         kind: 'addCounters' as const,
+        // CR 603.2c: the counters picked are put at once, whatever their kinds.
+        ...(i === 0 ? {} : { together: true as const }),
         objects: {
           kind: 'boundObjects' as const,
           ids: added.filter((a) => a.counter === counter).map((a) => a.object),

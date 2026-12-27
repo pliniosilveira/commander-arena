@@ -382,7 +382,13 @@ describe('Captain America, Team Leader', () => {
             duration: 'untilEndOfTurn',
           },
           { kind: 'addCounters', objects: { kind: 'triggerSubject' }, counter: '+1/+1', count: 1 },
-          { kind: 'addCounters', objects: { kind: 'this' }, counter: '+1/+1', count: 1 },
+          {
+            kind: 'addCounters',
+            objects: { kind: 'this' },
+            counter: '+1/+1',
+            count: 1,
+            together: true,
+          },
         ],
       },
     });

@@ -5,6 +5,7 @@
  * zone other than the battlefield (CR 111.7), a state-based action (CR 704.5d, sba.ts) that runs
  * after the triggers of its zone change (so a token that dies still triggers "dies" abilities).
  */
+
 import type { TokenDefinition } from '../ast/types';
 import type { SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
@@ -13,6 +14,7 @@ import type { ChosenValues, GameObject, GameState } from '../state/types';
 import { amountOf, historyCount } from './amounts';
 import { evaluateCondition } from './conditions';
 import { entryCounters } from './counter-bonus';
+import { asOneEvent } from './counter-together';
 import { quietFlow } from './damage-order';
 import { commandersCastCount } from './derive-count';
 import { entersAsSaga, entersTapped, entersWithCounters } from './enters';
@@ -323,5 +325,5 @@ export function makeTokens(
       events.push({ kind: 'counterAdded', object: id, counter, count: n, by: seat });
     }
   }
-  return { state, events };
+  return { state, events: asOneEvent(events) };
 }

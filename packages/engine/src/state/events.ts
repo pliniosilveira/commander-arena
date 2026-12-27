@@ -599,6 +599,10 @@ export type GameEvent =
       readonly seat: SeatId;
       readonly from: number;
       readonly to: number;
+      /** The player who put the counters (CR 122.6), when `to` is more than `from`. */
+      readonly by?: SeatId;
+      /** These counters were put at the same time as the earlier ones `by` put on this player in the same run of events (CR 603.2c; `rules/counter-together.ts`). */
+      readonly together?: true;
     }
   /** `seat` had `from` experience counters and has `to` (CR 122.1): gained with "You get an experience counter" or by proliferating. */
   | {
@@ -606,6 +610,10 @@ export type GameEvent =
       readonly seat: SeatId;
       readonly from: number;
       readonly to: number;
+      /** The player who put the counters (CR 122.6), when `to` is more than `from`. */
+      readonly by?: SeatId;
+      /** These counters were put at the same time as the earlier ones `by` put on this player in the same run of events (CR 603.2c; `rules/counter-together.ts`). */
+      readonly together?: true;
     }
   /** `seat` had `from` rad counters and has `to` (CR 122.1i, 728.1): gained, removed by an effect or by the inherent triggered ability of rad counters, or proliferated. */
   | {
@@ -613,6 +621,10 @@ export type GameEvent =
       readonly seat: SeatId;
       readonly from: number;
       readonly to: number;
+      /** The player who put the counters (CR 122.6), when `to` is more than `from`. */
+      readonly by?: SeatId;
+      /** These counters were put at the same time as the earlier ones `by` put on this player in the same run of events (CR 603.2c; `rules/counter-together.ts`). */
+      readonly together?: true;
     }
   /** CR 722.3a, 722.3c (D-214): `object` became prepared and the copy of its prepare spell was made in exile. */
   | { readonly kind: 'prepared'; readonly object: ObjectId; readonly copy: ObjectId }
@@ -646,6 +658,10 @@ export type GameEvent =
       readonly seat: SeatId;
       readonly from: number;
       readonly to: number;
+      /** The player who put the counters (CR 122.6), when `to` is more than `from`. */
+      readonly by?: SeatId;
+      /** These counters were put at the same time as the earlier ones `by` put on this player in the same run of events (CR 603.2c; `rules/counter-together.ts`). */
+      readonly together?: true;
     }
   | {
       readonly kind: 'counterAdded';
@@ -654,6 +670,8 @@ export type GameEvent =
       readonly count: number;
       /** The player who put the counters (CR 122.6a; D-149), when one did: "whenever you put one or more +1/+1 counters on ~". */
       readonly by?: SeatId;
+      /** These counters were put at the same time as the earlier ones `by` put on this object in the same run of events (CR 603.2c; `rules/counter-together.ts`). */
+      readonly together?: true;
     }
   /** CR 701.37a (D-445): the permanent became monstrous (the monstrosity action; the `counterAdded` event of its counters comes first). */
   | { readonly kind: 'becameMonstrous'; readonly object: ObjectId }
