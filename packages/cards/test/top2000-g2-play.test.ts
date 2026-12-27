@@ -112,3 +112,30 @@ describe('Leyline of the Guildpact', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe('Allosaurus Shepherd', () => {
+  const SHEPHERD = real('Allosaurus Shepherd');
+  const PUMP = `${SHEPHERD.name}`;
+
+  test('Elves you control become 5/5 Dinosaurs as well until end of turn; others do not', () => {
+    const g = table([SHEPHERD, ELF, BEAR], (b) =>
+      b
+        .seat(0)
+        .battlefield(PUMP, ELF.name, BEAR.name, ...Array.from({ length: 6 }, () => 'Forest'))
+        .seat(1)
+        .battlefield(ELF.name),
+    );
+    g.act(0).activate(SHEPHERD.name, { pay: true });
+    settle(g);
+    g.expect.pt(`${ELF.name}[0]`, 5, 5);
+    g.expect.pt(SHEPHERD.name, 5, 5);
+    g.expect.pt(BEAR.name, 2, 2);
+    g.expect.pt(`${ELF.name}[1]`, 1, 1);
+    g.expect.derived(`${ELF.name}[0]`, { subtypes: ['Elf', 'Scout', 'Dinosaur'] });
+    g.expect.derived(`${ELF.name}[1]`, { subtypes: ['Elf', 'Scout'] });
+    g.advanceTo('upkeep');
+    g.expect.pt(`${ELF.name}[0]`, 1, 1);
+    g.expect.derived(`${ELF.name}[0]`, { subtypes: ['Elf', 'Scout'] });
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});
