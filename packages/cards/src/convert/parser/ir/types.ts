@@ -3135,6 +3135,8 @@ export type IrRestrictionKind =
   | 'cantBeCopied'
   // "can't be blocked by more than one creature" (stage P29, D-133, CR 509.1b)
   | 'cantBeBlockedByMoreThanOne'
+  // "~ can't be attacked" (The Aetherspark): only of `~` itself.
+  | 'cantBeAttacked'
   // "~ can't be blocked except by three or more creatures" (Hosts of Mordor deck, CR 509.1b): like menace, with three blockers.
   | 'cantBeBlockedExceptByThreeOrMore'
   // "~ can't be blocked except by six or more creatures" (Hexmark Destroyer, CR 509.1b).

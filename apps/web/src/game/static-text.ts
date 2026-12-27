@@ -121,6 +121,7 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     one: "can't be blocked unless it's attacking its owner or a permanent its owner controls",
     many: "can't be blocked unless they're attacking their owner or a permanent their owner controls",
   },
+  cantBeAttacked: { one: "can't be attacked", many: "can't be attacked" },
   cantBeBlockedByMoreThanOne: {
     one: "can't be blocked by more than one creature",
     many: "can't be blocked by more than one creature",

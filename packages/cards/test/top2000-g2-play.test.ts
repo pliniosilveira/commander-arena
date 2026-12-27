@@ -557,3 +557,46 @@ describe('Multiversal Passage under Blood Moon', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe('The Aetherspark', () => {
+  const SPARK = real('The Aetherspark');
+  const OGRE = creature('SYNTHETIC Ogre', 'Creature — Ogre', '3', '3', '');
+
+  test('attaches, cannot be attacked while attached and gains the damage as loyalty', () => {
+    const g = table([SPARK, OGRE], (b) =>
+      b.seat(0).battlefield(SPARK.name, OGRE.name).seat(1).battlefield(OGRE.name),
+    );
+    g.act(0).activate(SPARK.name, { ability: 2, targets: [{ name: OGRE.name, seat: 0 }] });
+    settle(g);
+    g.expect.counters(SPARK.name, { loyalty: 5 });
+    g.expect.pt({ name: OGRE.name, seat: 0 }, 4, 4);
+    g.playCombat({ attack: [{ attacker: { name: OGRE.name, seat: 0 }, target: { player: 1 } }] });
+    settle(g);
+    expect(seatOf(g, 1).life).toBe(36);
+    g.expect.counters(SPARK.name, { loyalty: 9 });
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test("an opponent's creature cannot attack it while it is attached, and can once it is not", () => {
+    const g = table([SPARK, OGRE], (b) =>
+      b.seat(0).battlefield(SPARK.name, OGRE.name).seat(1).battlefield(OGRE.name),
+    );
+    g.act(0).activate(SPARK.name, { ability: 2, targets: [{ name: OGRE.name, seat: 0 }] });
+    settle(g);
+    g.advanceTo('declareAttackers', { turn: 'next' });
+    expect(g.state.turn.activeSeat).toBe(1);
+    expect(() =>
+      g.act(1).attack([{ attacker: { name: OGRE.name, seat: 1 }, target: SPARK.name }]),
+    ).toThrow();
+    g.act(1).attack([{ attacker: { name: OGRE.name, seat: 1 }, target: { player: 0 } }]);
+  });
+
+  test('with no creature it can be attacked', () => {
+    const g = table([SPARK, OGRE], (b) =>
+      b.seat(0).battlefield(SPARK.name).seat(1).battlefield(OGRE.name),
+    );
+    g.advanceTo('declareAttackers', { turn: 'next' });
+    expect(g.state.turn.activeSeat).toBe(1);
+    g.act(1).attack([{ attacker: { name: OGRE.name, seat: 1 }, target: SPARK.name }]);
+  });
+});

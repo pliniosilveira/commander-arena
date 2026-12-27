@@ -995,7 +995,9 @@ function effectOf(
       // CR 113.6g: "can't be countered" is the spell's own ability, so its subject is `~`; `~` says
       // nothing else but restrictions (the grammar reads only those of it).
       if (
-        (effect.restriction === 'cantBeCountered' || effect.restriction === 'cantBeCopied') &&
+        (effect.restriction === 'cantBeCountered' ||
+          effect.restriction === 'cantBeCopied' ||
+          effect.restriction === 'cantBeAttacked') &&
         subject.kind !== 'this'
       ) {
         return failure(at);

@@ -12509,6 +12509,8 @@ export type Restriction =
   | 'cantBeBlockedUnlessAttackingOwner'
   | 'cantAttackOwner'
   | 'cantAttackPlayersAlreadyAttacked'
+  // "~ can't be attacked" (The Aetherspark, CR 506.3, 508.1a): no creature can be declared as attacking the planeswalker. An attack already made goes on. Only `this`.
+  | 'cantBeAttacked'
   | 'canBlockOnlyFlying'
   | 'canAttackAsThoughNoDefender'
   | 'canAttackAsThoughNoDefenderVsLastTurnAttackers'
