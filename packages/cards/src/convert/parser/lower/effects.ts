@@ -691,6 +691,32 @@ const GOAD_COUNTERED: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "... then double the number of +1/+1 counters on each creature that had a +1/+1 counter put on it this way." (Fangs of Kalonia, CR 701.10, 608.2c): the engine's `doubleCounters` of
+ * `putCountersOn`. The kind doubled is the kind put: only a +1/+1 counter is read, and only right after an `addCounters` of that kind.
+ */
+const DOUBLE_COUNTERS_PUT: Lowering<IrClause, Effects> = {
+  head: 'doubleCountersPut',
+  id: 'lower.double-counters-put',
+  needs: ['effect:doubleCounters', 'selector:putCountersOn'],
+  lower(clause, ctx) {
+    const counter = arg(clause, 'counter');
+    if (ctx.lastEffectKind !== 'addCounters') return failure(clause);
+    if (counter?.kind !== 'counterSpec' || counter.name !== '+1/+1') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'doubleCounters',
+          objects: { kind: 'putCountersOn', counter: counter.name },
+          counter: counter.name,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "If a player does, creatures that player controls can't attack you or planeswalkers you control until your next turn." (Orzhov Advokist, CR 508.1a, 506.3, 608.2c): the engine's
  * `creaturesCantAttackYou` for each player of `putCountersThisWay`, the controllers of the creatures the counters of the instruction before it really went on. Only right after an
  * `addCounters` (inside the offer to each player): after any other instruction "does" names nothing the engine tracks.
@@ -5448,6 +5474,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GOAD,
   END_GOAD,
   GOAD_COUNTERED,
+  DOUBLE_COUNTERS_PUT,
   PLAYERS_WHO_DID_CANT_ATTACK_YOU,
   THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS,
   GUESS_ARTIFACTS_CAST,

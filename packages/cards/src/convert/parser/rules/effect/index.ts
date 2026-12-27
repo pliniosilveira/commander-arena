@@ -264,6 +264,7 @@ import { FLAMESHAPE_EFFECT_RULES } from './flameshape';
 import { FLASH_PERMISSION_EFFECT_RULES } from './flash-permission';
 import { FLEET_E_EFFECT_RULES } from './fleet-e';
 import { FLICKER_RULES } from './flicker';
+import { EFFECT_FLICKER_END_STEP_CREATURE_COUNTER } from './flicker-counter';
 import { FLICKERFORM_EFFECT_RULES } from './flickerform';
 import { FLINT_RIDER_EFFECT_RULES } from './flint-riders';
 import { FLORIAN_EFFECT_RULES } from './florian';
@@ -2880,6 +2881,7 @@ export const EFFECT_RULES = [
   ...CHOOSE_LAND_SEARCH_SAME_NAME_EFFECT_RULES,
   // Planeswalker Party deck (Chandra, Awakened Inferno): the damage and the exile of what dies, before the plain damage, which would read the first sentence and leave the rest.
   ...PLANESWALKER_PARTY_EFFECT_RULES,
+  EFFECT_FLICKER_END_STEP_CREATURE_COUNTER,
   ...THEN_MAY_RETURN_EFFECT_RULES,
   ...PARTY_TIME_LIBRARY_EFFECT_RULES,
   ...DURNAN_EFFECT_RULES,

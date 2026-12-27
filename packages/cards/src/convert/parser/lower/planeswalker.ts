@@ -509,6 +509,36 @@ const EXILE_RETURN_NEXT_END_STEP_COUNTERS: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Exile target permanent you control. Return that card ... If it enters as a creature, it enters with an additional +1/+1 counter on it." (Teferi's Time Twist, CR 603.7c, 614.1c). */
+const EXILE_RETURN_NEXT_END_STEP_CREATURE_COUNTER: Lowering<IrClause, Effects> = {
+  head: 'exileReturnNextEndStepCreatureCounter',
+  id: 'lower.exile-return-next-end-step-creature-counter',
+  needs: ['effect:exile', 'effect:delayedTrigger', 'effect:moveToZone', 'selector:moved'],
+  lower(clause, ctx) {
+    const lowered = eachObject(clause, ctx, (objects) => ({ kind: 'exile', objects }));
+    if (!lowered.ok) return lowered;
+    if (lowered.value.length !== 1) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        ...lowered.value,
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'endStep', whose: 'each' },
+          effect: {
+            kind: 'moveToZone',
+            objects: { kind: 'moved' },
+            to: 'battlefield',
+            controller: 'owner',
+            withCounters: [{ counter: '+1/+1', count: 1, ifType: 'creature' }],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "For each planeswalker you control, you may activate one of its loyalty abilities once this turn as though none ... activated" (The Chain Veil; CR 606.3): the engine's `forgetLoyaltyActivations`. */
 const FORGET_LOYALTY_ACTIVATIONS: Lowering<IrClause, Effects> = {
   head: 'forgetLoyaltyActivations',
@@ -606,6 +636,7 @@ export const PLANESWALKER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ADD_ONE_OF_NONCREATURE_ONLY,
   FORGET_LOYALTY_ACTIVATIONS,
   EXILE_RETURN_NEXT_END_STEP_COUNTERS,
+  EXILE_RETURN_NEXT_END_STEP_CREATURE_COUNTER,
   CHOOSE_DIRECTION_ATTACK_NEAREST,
   CHOOSE_DIRECTION_ROTATE_CONTROL,
   EACH_PLAYER_GAINS_CHOSEN_FROM_RIGHT,
