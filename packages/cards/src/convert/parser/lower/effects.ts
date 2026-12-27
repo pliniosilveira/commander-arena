@@ -1730,6 +1730,32 @@ const RETURN: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // "Whenever equipped creature dies, return it to its owner's hand" (Sword of the Realms, CR 400.7, 603.10a): the card the creature became in the graveyard, not the permanent the
+    // Equipment was attached to, which is gone (and the Equipment is attached to nothing by the time the ability resolves). A token is no card, so it is not returned.
+    if (
+      ctx.diesTrigger &&
+      zone === 'hand' &&
+      chosen?.kind === 'noun' &&
+      (chosen.det === 'enchanted' || chosen.det === 'equipped') &&
+      (chosen.rule === 'noun.that-card' || chosen.rule === 'noun.it')
+    ) {
+      const blocked = missingFeatures(['selector:triggerCard', 'selector:triggerSubject']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'moveToZone',
+            objects:
+              ctx.triggerCardZones === undefined
+                ? { kind: 'triggerCard' }
+                : { kind: 'triggerCard', zones: [...ctx.triggerCardZones] },
+            to: 'hand',
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // "Return that nonland permanent card to the battlefield" (stage P33, D-150, CR 608.2c): the card an earlier instruction chose from a
     // graveyard; a pronoun for anything else (a permanent on the battlefield, a player) is not a card to return. D-362 (Victimize): "the chosen cards" the same.
     if (
