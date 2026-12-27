@@ -3959,6 +3959,8 @@ export type IrStaticEffect =
       readonly equipmentToo?: true;
       /** Issue 105 (Panharmonicon): with `causeEnters`, only a permanent that is one of these card types as it enters. */
       readonly causeEntersTypes?: readonly string[];
+      /** Traveling Chocobo: with `causeEnters`, only a permanent of the controller that is a land or has this creature type as it enters. */
+      readonly causeEntersLandOr?: string;
     }
   /** "You have hexproof." (stage P33, D-150, CR 702.11b): the controller can't be the target of spells or abilities their opponents control. */
   | { readonly kind: 'playerHexproof' }

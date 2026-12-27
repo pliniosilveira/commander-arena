@@ -17566,6 +17566,11 @@ export type StaticEffect =
              * one of these card types as it enters counts (the object whose entering caused the trigger). A batch trigger names no one object, so it is not doubled with this.
              */
             readonly entering?: readonly CardType[];
+            /**
+             * Traveling Chocobo (CR 603.2d, 603.6a): "If a land or Bird you control entering the battlefield causes a triggered ability of a permanent you control to trigger": only a
+             * permanent this filter matches as it enters counts ("you" is the doubler's controller). A batch trigger counts when one of the permanents it names matches. Not with `entering`.
+             */
+            readonly matching?: ObjectFilter;
           };
     }
   /**

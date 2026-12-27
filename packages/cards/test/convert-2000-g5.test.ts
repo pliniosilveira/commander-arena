@@ -1,0 +1,233 @@
+// The last cards of the top 2,000, group 5: statics, prevention, replacement and token copies. Each card is the real text of the golden corpus, played through applyAction.
+import { getView } from '@commander-arena/engine';
+import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { real } from './agatha-helpers';
+import { settle } from './convert-2000-g5-helpers';
+import { parsed } from './convert-grammar-helpers';
+
+const pt = (p: string) => ({ power: p, toughness: p });
+const bird = parsed(
+  'SYNTHETIC Bird',
+  'Creature — Bird',
+  'When this creature enters, you gain 1 life.',
+  {
+    ...pt('1'),
+    manaCost: '{1}',
+  },
+);
+const bear = parsed(
+  'SYNTHETIC Bear',
+  'Creature — Bear',
+  'When this creature enters, you gain 1 life.',
+  {
+    ...pt('1'),
+    manaCost: '{1}',
+  },
+);
+const landfall = parsed(
+  'SYNTHETIC Landfall Shrine',
+  'Enchantment',
+  'Whenever a land you control enters, you gain 1 life.',
+);
+const flock = parsed(
+  'SYNTHETIC Flock Watcher',
+  'Enchantment',
+  'Whenever one or more creatures you control enter, you gain 1 life.',
+);
+
+const life = (g: ScenarioGame, seat = 0) => g.state.seats[seat]?.life;
+
+// Starfield Vocalist: "If a permanent entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time."
+// Pins: CR 603.2d (an additional time; two such effects make three), CR 603.6a.
+describe('Starfield Vocalist', () => {
+  const VOCALIST = real('Starfield Vocalist');
+  const board = (...battlefield: string[]) =>
+    scenario({ seats: 3 })
+      .define(VOCALIST)
+      .define(bear)
+      .define(bird)
+      .seat(0)
+      .life(20)
+      .battlefield(...battlefield, 'Forest', 'Forest', 'Forest', 'Forest')
+      .hand(bear.name)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test("the entering permanent's own trigger happens twice", () => {
+    const g = board(VOCALIST.name);
+    g.act(0).cast(bear.name, { pay: true });
+    settle(g);
+    expect(life(g)).toBe(22);
+    g.expect.invariants();
+  });
+
+  test('two of them make three triggers, not four', () => {
+    const g = board(VOCALIST.name, VOCALIST.name);
+    g.act(0).cast(bear.name, { pay: true });
+    settle(g);
+    expect(life(g)).toBe(23);
+  });
+});
+
+// Traveling Chocobo: "You may look at the top card of your library any time. You may play lands and cast Bird spells from the top of your library. If a land or Bird you control
+// entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time."
+// Pins: CR 401.5, 601.3, 305.1 (the top card), CR 603.2d, 603.6a (only a land or a Bird of the controller is the cause).
+describe('Traveling Chocobo', () => {
+  const CHOCOBO = real('Traveling Chocobo');
+  const board = (top: string, hand: readonly string[] = [], extra: readonly string[] = []) =>
+    scenario({ seats: 3 })
+      .define(CHOCOBO)
+      .define(bear)
+      .define(bird)
+      .define(landfall)
+      .define(flock)
+      .seat(0)
+      .life(20)
+      .battlefield(CHOCOBO.name, ...extra, 'Forest', 'Forest', 'Forest', 'Forest')
+      .hand(...hand)
+      .library(top, 'Island', 'Island', 'Island', 'Island')
+      .seat(1)
+      .life(20)
+      .battlefield('Forest', 'Forest', 'Forest')
+      .hand(bear.name, 'Forest')
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('a land on top of the library is played from there, and its landfall trigger happens twice', () => {
+    const g = board('Forest', [], [landfall.name]);
+    g.act(0).playLand('Forest');
+    settle(g);
+    expect(life(g)).toBe(22);
+    g.expect.invariants();
+  });
+
+  test("a Bird is cast from the top, and its own enters trigger and another permanent's batch trigger each happen twice", () => {
+    const g = board(bird.name, [], [flock.name]);
+    g.act(0).cast(bird.name, { pay: true });
+    settle(g);
+    expect(life(g)).toBe(24);
+  });
+
+  test('a card that is not a Bird cannot be cast from the top', () => {
+    const g = board(bear.name);
+    expect(() => g.act(0).cast(bear.name, { pay: true })).toThrow();
+  });
+
+  test('a creature that is not a Bird is no cause', () => {
+    const g = board('Island', [bear.name], [flock.name]);
+    g.act(0).cast(bear.name, { pay: true });
+    settle(g);
+    expect(life(g)).toBe(22);
+  });
+});
+
+// Crystal Barricade: "You have hexproof. Prevent all noncombat damage that would be dealt to other creatures you control."
+// Pins: CR 615.1, 615.6 (prevented damage is never dealt), CR 510.2 (combat damage is not prevented); ruling: at the same time, the Barricade's own damage still happens.
+describe('Crystal Barricade', () => {
+  const BARRICADE = real('Crystal Barricade');
+  const storm = parsed('SYNTHETIC Storm', 'Sorcery', '~ deals 5 damage to each creature.', {
+    manaCost: '{1}',
+  });
+  const wall = parsed('SYNTHETIC Ogre', 'Creature — Ogre', '', { ...pt('3') });
+
+  test('other creatures of the controller are unharmed, the Barricade and the opponents creatures are not', () => {
+    const g = scenario({ seats: 3 })
+      .define(BARRICADE)
+      .define(storm)
+      .define(wall)
+      .seat(0)
+      .battlefield(BARRICADE.name, wall.name, 'Mountain')
+      .hand(storm.name)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .battlefield(wall.name)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .battlefield(wall.name)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(storm.name, { pay: true });
+    settle(g);
+    const names = g.state.battlefield.map((id) => {
+      const o = g.state.objects[id];
+      return `${o?.controller}`;
+    });
+    expect(g.state.battlefield).toHaveLength(2);
+    expect(names).toEqual(['0', '0']);
+    g.expect.invariants();
+  });
+
+  test('combat damage to another creature is not prevented', () => {
+    const g = scenario()
+      .define(BARRICADE)
+      .define(wall)
+      .seat(0)
+      .battlefield(BARRICADE.name, wall.name)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .battlefield(wall.name)
+      .library('Forest', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(wall.name);
+    g.advanceTo('declareBlockers');
+    g.act(1).declareBlockers([{ blocker: wall.name, attacker: wall.name }]);
+    g.advanceTo('postcombatMain');
+    // Both 3-power creatures die to combat damage; only the Barricade is left.
+    expect(g.state.battlefield).toHaveLength(1);
+  });
+});
+
+// Anticausal Vestige: "When this creature leaves the battlefield, draw a card, then you may put a permanent card with mana value less than or equal to the number of lands you
+// control from your hand onto the battlefield tapped." Pins: CR 603.6c (leaves the battlefield), CR 608.2d (the choice), CR 202.3, 608.2h (the lands counted as it resolves).
+describe('Anticausal Vestige', () => {
+  const VESTIGE = real('Anticausal Vestige');
+  const bolt = parsed('SYNTHETIC Zap', 'Instant', '~ deals 9 damage to target creature.', {
+    manaCost: '{1}',
+  });
+  const small = parsed('SYNTHETIC Small', 'Creature — Bear', '', { ...pt('1'), manaCost: '{3}' });
+  const big = parsed('SYNTHETIC Big', 'Creature — Bear', '', { ...pt('1'), manaCost: '{4}' });
+
+  test('after it leaves, a card is drawn and a permanent card up to the lands count may enter tapped', () => {
+    const g = scenario({ seats: 3 })
+      .define(VESTIGE)
+      .define(bolt)
+      .define(small)
+      .define(big)
+      .seat(0)
+      .battlefield(VESTIGE.name, 'Mountain', 'Mountain', 'Mountain')
+      .hand(bolt.name, small.name, big.name)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(bolt.name, { pay: true, targets: [VESTIGE.name] });
+    settle(g);
+    const d = g.state.pending;
+    expect(d?.kind).toBe('chooseCards');
+    const offered = d?.kind === 'chooseCards' ? (d.legal ?? []) : [];
+    // The four-drop is above the three lands; the three-drop and the drawn land are not.
+    const hand = getView(g.state, 0).seats[0]?.hand ?? [];
+    const names = hand.filter((o) => offered.includes(o.id)).map((o) => o.name);
+    expect(names).toEqual([small.name, 'Island']);
+    g.act(0).chooseCards(small.name);
+    settle(g);
+    const entered = getView(g.state, 0).battlefield.find((o) => o.name === small.name);
+    expect(entered?.tapped).toBe(true);
+    g.expect.invariants();
+  });
+});

@@ -1805,6 +1805,13 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             stat: 'counters',
             filter: group.value,
           };
+        } else if (dynamic.kind === 'countOf' && dynamic.of.filter.controller === 'you') {
+          // "with mana value less than or equal to the number of lands you control" (Anticausal Vestige, CR 202.3, 608.2h): the permanents of the controller of the effect, counted as it resolves.
+          const blockedCount = missingFeatures(['amount:countOf']);
+          if (blockedCount.length > 0) return failure(noun, blockedCount);
+          const counted = lowerFilter(dynamic.of);
+          if (!counted.ok) return counted;
+          atMost = { kind: 'countOf', filter: counted.value };
         } else {
           if (dynamic.kind !== 'countOf' || typeof dynamic.of.filter.controller !== 'object') {
             return failure(noun, []);

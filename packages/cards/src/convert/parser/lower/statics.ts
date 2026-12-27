@@ -2778,6 +2778,17 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
                 ...(first.causeEntersTypes === undefined
                   ? {}
                   : { entering: first.causeEntersTypes as CardType[] }),
+                ...(first.causeEntersLandOr === undefined
+                  ? {}
+                  : {
+                      matching: {
+                        controller: 'you' as const,
+                        anyOf: [
+                          { types: ['land' as const] },
+                          { subtypes: [first.causeEntersLandOr] },
+                        ],
+                      },
+                    }),
               },
             },
             ...linked,

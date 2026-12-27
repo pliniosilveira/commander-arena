@@ -504,6 +504,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-instant-sorcery-spell-or-ability': spell((e) => `Counter ${e}.`),
   'static.triggers-additional-time-entering-types': asIs,
   'static.triggers-additional-time-entering-land': asIs,
+  'static.triggers-additional-time-entering-land-or-type': asIs,
   'static.pay-energy-alt-cost-permanents': asIs,
   'static.pay-zero-alt-cost-creatures-from-exile': asIs,
   'static.pay-zero-alt-cost-colorless-from-hand': asIs,
