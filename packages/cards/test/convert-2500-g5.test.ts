@@ -371,3 +371,55 @@ describe('Ral, Crackling Wit', () => {
     g.expect.invariants();
   });
 });
+
+// Rise of the Witch-king: "Each player sacrifices a creature of their choice. If you sacrificed a creature this way, you may return another permanent card from your graveyard to the battlefield."
+// Pins: CR 101.4, 701.21a, 608.2c, 400.7; ruling: the creature sacrificed cannot be returned.
+describe('Rise of the Witch-king', () => {
+  const RISE = real('Rise of the Witch-king');
+  const shrine = parsed('SYNTHETIC Shrine', 'Enchantment', '', { manaCost: '{2}' });
+  const board = (mine: readonly string[]) =>
+    scenario({ seats: 3 })
+      .define(RISE)
+      .define(bear)
+      .define(ogre)
+      .define(shrine)
+      .seat(0)
+      .battlefield(...mine, 'Swamp', 'Swamp', 'Forest', 'Forest')
+      .hand(RISE.name)
+      .graveyard(shrine.name)
+      .library('Island', { count: 6 })
+      .seat(1)
+      .battlefield(bear.name)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .battlefield(ogre.name)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('each player sacrifices, and the caster returns another permanent card', () => {
+    const g = board([bear.name]);
+    g.act(0).cast(RISE.name, { pay: true });
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind === 'choosePermanents') g.act(d.seat).choosePermanents(bear.name);
+    const choice = g.state.pending;
+    expect(choice?.kind).toBe('chooseCards');
+    if (choice?.kind !== 'chooseCards') return;
+    expect(choice.legal).toHaveLength(1);
+    g.act(0).chooseCards(shrine.name);
+    settle(g);
+    expect(seen(g, shrine.name)).toHaveLength(1);
+    expect(seen(g, bear.name)).toHaveLength(0);
+    expect(seen(g, ogre.name)).toHaveLength(0);
+    g.expect.invariants();
+  });
+
+  test('a caster with no creature returns nothing', () => {
+    const g = board([]);
+    g.act(0).cast(RISE.name, { pay: true });
+    settle(g);
+    expect(seen(g, shrine.name)).toHaveLength(0);
+    expect(seen(g, ogre.name)).toHaveLength(0);
+  });
+});
