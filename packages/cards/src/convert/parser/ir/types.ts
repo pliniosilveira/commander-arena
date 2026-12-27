@@ -4073,6 +4073,8 @@ export type IrStaticEffect =
   | { readonly kind: 'firstEquipCostReplacement'; readonly everyTurn?: true }
   /** "Equipped creature has hexproof from monocolored." (Dragonfire Blade, CR 702.11d). */
   | { readonly kind: 'grantHexproofFromMonocolored' }
+  /** "Spells you cast have ripple 4." (Thrumming Stone, CR 702.60a). */
+  | { readonly kind: 'spellsHaveRipple'; readonly count: number }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /** "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn." (Leonin Arbiter, CR 116.2d): `ignore` is the mana symbols, absent with no such sentence. */

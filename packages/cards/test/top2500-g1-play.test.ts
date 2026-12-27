@@ -615,7 +615,7 @@ describe('Emrakul, the World Anew', () => {
     g.act(0).chooseTargets({ player: 1 });
     g.passAll();
     // Sacrificing Emrakul makes it leave: every creature its controller has goes, the stolen one too.
-    g.act(0).activate(ALTAR.name, { sacrifice: EMRAKUL.name });
+    g.act(0).activate(ALTAR.name);
     if (g.state.pending?.kind === 'choosePermanent') g.act(0).choosePermanents(EMRAKUL.name);
     g.passAll();
     g.expect.zone(BEAR.name, 'graveyard');
@@ -647,5 +647,40 @@ describe('Emrakul, the World Anew', () => {
     g.act(0).chooseTargets({ player: 1 });
     g.passAll();
     g.expect.zone(EMRAKUL.name, 'battlefield');
+  });
+});
+
+describe('Thrumming Stone', () => {
+  const STONE = real('Thrumming Stone');
+
+  test('casting a spell may reveal four and cast every card of the same name, the rest going under', () => {
+    const g = table([STONE, BEAR, ELF], (b) =>
+      b
+        .seat(0)
+        .hand(BEAR.name)
+        .battlefield(STONE.name, 'Forest', 'Forest')
+        .library(BEAR.name, ELF.name, BEAR.name, ELF.name),
+    );
+    g.act(0).cast(BEAR.name, { pay: true });
+    g.passAll();
+    const revealed = g.state.seats[0]?.library.slice(0, 4) ?? [];
+    g.act(0).accept();
+    // Both Bears among the four are cast, one question after the other.
+    g.act(0).choose({ kind: 'chooseCards', objects: revealed.slice(0, 1) });
+    g.act(0).choose({ kind: 'chooseCards', objects: revealed.slice(2, 3) });
+    // Each Bear cast that way ripples too; the two Elves left are put on the bottom in the order the player chooses.
+    for (let step = 0; step < 12; step += 1) {
+      const pending = g.state.pending;
+      if (pending?.kind === 'confirmOptional') g.act(0).accept();
+      else if (pending?.kind === 'arrangeCards') {
+        g.act(0).choose({ kind: 'arrangeCards', top: [], other: [...pending.cards] });
+      } else if (pending?.kind === 'orderTriggers') g.act(0).orderTriggers(0, 1);
+      else if (g.state.stack.length > 0) g.passAll();
+    }
+    expect(g.state.stack).toEqual([]);
+    expect(g.state.battlefield).toHaveLength(6);
+    const bottom = g.state.seats[0]?.library.slice(-4) ?? [];
+    expect(bottom).toHaveLength(4);
+    expect(checkInvariants(g.state)).toEqual([]);
   });
 });

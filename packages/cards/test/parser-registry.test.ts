@@ -2391,6 +2391,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pt-counters-on-source': asIs,
   'static.self-pt-counters-on-it': asIs,
   'static.pt-counters-on-affected': asIs,
+  'static.pt-attached-to-affected': asIs,
   'static.pt-same-name': asIs,
   'condition.not-declared-attacker': permanent(
     (e) => `Whenever a creature becomes tapped, if ${e}, you gain 1 life.`,
@@ -2564,6 +2565,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.equip-cost-reduced': asIs,
   // Belt of Giant Strength (issue 182): the equip line whose cost the power of its target reduces.
   'keyword.equip-cost-reduced-by-target-power': asIs,
+  'keyword.equip-cost-reduced-by-target-colors': asIs,
+  'keyword.madness-pay-colorless': asIs,
   'condition.you-have-few-cards-in-hand': permanent(
     (e) => `Equip {2}. This ability costs {2} less to activate if ${e}.`,
   ),
@@ -2856,6 +2859,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-enchanted': spell((e) => `Destroy ${e}.`),
   'noun.all-not-legendary': spell((e) => `Destroy ${e}.`),
   'static.equip-cost-reduction': asIs,
+  'static.equip-cost-reduction-all': asIs,
+  'static.cast-subtype-free': asIs,
+  'static.spells-have-ripple': asIs,
   'static.boast-ability-cost-reduction': asIs,
   'static.cycling-ability-cost-reduction': asIs,
   'static.ninjutsu-ability-cost-reduction': asIs,

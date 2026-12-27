@@ -839,6 +839,9 @@ function effectOf(
         toughness: per(effect.toughness),
       });
     }
+    case 'spellsHaveRipple':
+      // Lowered as a triggered ability before this switch; next to other effects it is not read.
+      return failure(at);
     case 'grantHexproofFromMonocolored':
       return ok({
         kind: 'grantKeyword',
@@ -1247,6 +1250,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:modifyPt', 'amount:attachedToAffected'];
     case 'grantHexproofFromMonocolored':
       return ['static:grantKeyword', 'keyword:hexproofFrom'];
+    case 'spellsHaveRipple':
+      return ['ability:triggered', 'effect:lookAtTop'];
     case 'loseAllAbilities':
       return ['static:loseAllAbilities'];
     case 'loseCreatureTypes':
@@ -3202,6 +3207,39 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     );
   }
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (Danitha group 3, D-428, CR 601.2f, 602.2b, 702.6a).
+  // "Spells you cast have ripple 4." (Thrumming Stone, CR 702.60a): ripple is a trigger of casting a spell, so the permanent has that trigger.
+  if (first.kind === 'spellsHaveRipple') {
+    const { statement } = ability;
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures(['ability:triggered', 'effect:lookAtTop']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'triggered',
+          trigger: { kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you' },
+          optional: true,
+          effect: {
+            kind: 'lookAtTop',
+            count: first.count,
+            revealAll: true,
+            take: {
+              filter: {},
+              max: 1,
+              to: 'castFree',
+              castAny: true,
+              sameNameAsSubject: true,
+            },
+            rest: 'bottomChosen',
+          },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
   if (first.kind === 'abilityCostReduction')
     return lowerAbilityCostReduction(ability, first, more.length, ctx);
   // "Boast abilities you activate cost {1} less to activate for each Dragon you control." (Draconic Destruction group 4, Dragonkin Berserker, CR 702.142a, 601.2f, 602.2b).

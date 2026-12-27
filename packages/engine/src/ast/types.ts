@@ -9938,6 +9938,15 @@ export type Effect =
          * without revealing it. Only with `to: 'battlefield'`, `hidden` and no `min`; the rest then go where `rest` says.
          */
         readonly elseAnyToHand?: true;
+        /**
+         * Ripple (CR 702.60a): with `to: 'castFree'`, "you may cast any of those cards": the controller is asked again after each spell until they stop or none can be cast. Without it, one.
+         */
+        readonly castAny?: true;
+        /**
+         * Ripple (CR 702.60a, 201.2): "with the same name as that spell": only cards with the name of the spell the trigger is about (`triggerSubject`), as it is or as it last was; a spell with no
+         * name matches nothing. Only with `to: 'castFree'`.
+         */
+        readonly sameNameAsSubject?: true;
 
         /**
          * "Put all land cards from among them onto the battlefield tapped" (CR 701.20, 608.2c, Animist's Awakening): every card of the cards looked at that the filter matches is taken, with no

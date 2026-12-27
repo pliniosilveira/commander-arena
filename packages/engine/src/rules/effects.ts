@@ -7760,6 +7760,9 @@ function runEffect(
             ...(effect.take.payLife === undefined ? {} : { payLife: effect.take.payLife }),
             // CR 608.2c: "If you don't, put a card from among them into your hand."
             ...(effect.take.elseAnyToHand === true ? { elseAnyToHand: true as const } : {}),
+            // CR 702.60a (Ripple): any number of the cards with the triggering spell's name.
+            ...(effect.take.castAny === true ? { castAny: true as const } : {}),
+            ...(effect.take.sameNameAsSubject === true ? { sameNameAsSubject: true as const } : {}),
             // CR 701.20, 608.2c: "Put all land cards from among them onto the battlefield tapped": no choice.
             ...(effect.take.all === true ? { all: true as const } : {}),
             // Bounty of Skemfar (CR 701.20, 608.2d): "... and up to one Elf card from among them into your hand".
