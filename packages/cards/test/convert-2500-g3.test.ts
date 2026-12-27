@@ -444,7 +444,8 @@ describe('Eladamri, Korvecdal', () => {
     g.act(0).activate(ELADAMRI.name, { ability: 2, pay: true });
     g.passAll();
     g.act(0).chooseOption(source);
-    g.expect.tapped(one.name).tapped(two.name);
+    g.expect.tapped(one.name);
+    g.expect.tapped(two.name);
   };
 
   test('the top card revealed enters if it is a creature card', () => {
