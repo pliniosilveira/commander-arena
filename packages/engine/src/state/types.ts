@@ -4494,6 +4494,8 @@ export type ContinuousChange =
   | { readonly kind: 'playerCantLose'; readonly what: readonly ('life' | 'game' | 'win')[] }
   /** Damage takes the life totals of the effect's players to 1 at the lowest (`playerDamageLifeFloor`): read by `lifeLostToDamage`. */
   | { readonly kind: 'playerDamageLifeFloor' }
+  /** Mana of these colors in the pools of the effect's players does not empty as steps and phases end (`playerKeepsUnspentMana`): read by `emptyManaPools`. */
+  | { readonly kind: 'playerKeepsUnspentMana'; readonly colors: readonly ManaColor[] }
   /** The players of the effect have no maximum hand size until the effect ends (`noMaxHandSizeUntilYourNextTurn`, CR 402.2, 514.1): read by `maximumHandSizeOf`, ordered by the effect's timestamp (CR 613.11). */
   | { readonly kind: 'playerNoMaxHandSize' }
   /**

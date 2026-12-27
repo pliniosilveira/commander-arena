@@ -806,6 +806,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerCantLose',
     // Angel's Grace: damage takes a life total down to 1 at the lowest (CR 614.1a, 120.3a).
     'playerDamageLifeFloor',
+    // The Last Agni Kai: unspent mana of a color stays in a pool for the turn (CR 500.5, 106.4).
+    'playerKeepsUnspentMana',
     // D-179: "Until your next turn, creatures your opponents control attack each combat if able and attack a player other than you if able".
     'requireAttack',
     // CR 508.1d, 701.26a: "choose an opponent at random that this creature didn't attack during your last combat ... attacks that player this combat if able".
@@ -6684,6 +6686,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   grantPlayerHexproof: true,
   playerCantLose: true,
   playerDamageLifeFloor: true,
+  playerKeepsUnspentMana: true,
   grantCastAsThoughFlash: true,
   grantInstantSpeedLoyalty: true,
   grantPlayFromLibraryTop: true,

@@ -8898,6 +8898,16 @@ export type Effect =
       readonly duration: 'untilEndOfTurn';
     }
   | {
+      /**
+       * "Until end of turn, you don't lose unspent red mana as steps and phases end." (CR 500.5, 106.4, 611.2a; The Last Agni Kai): until end of turn, mana of these colors in the pools
+       * of the players named does not empty as a step or a phase ends. The effect ends in the cleanup step, and the mana empties as that step ends.
+       */
+      readonly kind: 'playerKeepsUnspentMana';
+      readonly player: PlayerSelector;
+      readonly colors: readonly ManaColor[];
+      readonly duration: 'untilEndOfTurn';
+    }
+  | {
       readonly kind: 'playerCantGainLife';
       readonly player: PlayerSelector;
       readonly duration: 'untilEndOfTurn';

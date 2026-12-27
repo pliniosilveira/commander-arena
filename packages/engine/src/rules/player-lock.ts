@@ -246,8 +246,34 @@ export function runPlayerDamageLifeFloor(
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
 }
 
+/** "You don't lose unspent red mana as steps and phases end" (CR 500.5, 106.4, 514.2): until the end of the turn, for the players named. */
+export function runPlayerKeepsUnspentMana(
+  state: GameState,
+  node: Extract<Effect, { kind: 'playerKeepsUnspentMana' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const players = resolvePlayers(state, node.player, ctx, targets);
+  if (players.length === 0) return done(state);
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const made: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: [],
+    players: [...players],
+    until: 'endOfTurn',
+    change: { kind: 'playerKeepsUnspentMana', colors: node.colors },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
+}
+
 /** The life that damage takes from `seat`, when `life` is its total and the damage would take `lost`: an effect may stop it at 1 (CR 614.1a). */
-export function lifeLostToDamage(state: GameState, seat: SeatId, life: number, lost: number): number {
+export function lifeLostToDamage(
+  state: GameState,
+  seat: SeatId,
+  life: number,
+  lost: number,
+): number {
   const floored = state.continuousEffects.some(
     (e) => e.change.kind === 'playerDamageLifeFloor' && (e.players ?? []).includes(seat),
   );

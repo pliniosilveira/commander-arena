@@ -275,6 +275,7 @@ import {
   runPlayerCantGainLife,
   runPlayerCantLose,
   runPlayerDamageLifeFloor,
+  runPlayerKeepsUnspentMana,
   runPlayerLock,
   runPlayerProtectionFromChosen,
   runPlayerProtectionFromChosenColor,
@@ -7966,7 +7967,14 @@ function runEffect(
       if (a === undefined || b === undefined) return done(state);
       const r = fightOnce(state, a, b, flow);
       if ('decision' in r) return { state, events: [], front: [], needs: r.decision };
-      return { ...done(r.state, r.events), performed: r.fought ? 1 : 0 };
+      return {
+        ...done(r.state, r.events),
+        performed: r.fought ? 1 : 0,
+        // CR 120.10, 608.2c (The Last Agni Kai): "dealt excess damage this way" reads the excess dealt to the creature the fight was against.
+        ...(r.excess === undefined
+          ? {}
+          : { thisWay: { damageDealt: 0, excessDamageDealt: r.excess } }),
+      };
     }
 
     case 'revealUntil':
@@ -8980,6 +8988,10 @@ function runEffect(
     case 'playerDamageLifeFloor':
       // CR 614.1a, 120.3a, 611.2a (Angel's Grace): damage takes these players' life totals to 1 at the lowest this turn (`rules/damage.ts`).
       return runPlayerDamageLifeFloor(state, effect, ctx, targets);
+
+    case 'playerKeepsUnspentMana':
+      // CR 500.5, 106.4, 611.2a (The Last Agni Kai): read by `emptyManaPools` (`rules/mana-engine.ts`).
+      return runPlayerKeepsUnspentMana(state, effect, ctx, targets);
 
     case 'playerCantGainLife':
       // CR 119.7, 611.2a: the players can't gain life until end of turn (`rules/player-lock.ts`).

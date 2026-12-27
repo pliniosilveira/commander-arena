@@ -2026,6 +2026,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return effect.atRandom === true
         ? 'Choose one of the exiled cards at random and copy it. You may cast the copy without paying its mana cost'
         : 'Copy the exiled card. You may cast the copy without paying its mana cost';
+    case 'playerKeepsUnspentMana':
+      return `until end of turn, ${effect.colors.map((c) => `{${c}}`).join('')} mana isn't lost as steps and phases end`;
     case 'playerDamageLifeFloor':
       return `until end of turn, damage can't take ${effect.player.kind === 'you' ? 'you' : 'those players'} below 1 life`;
     case 'playerCantLose': {

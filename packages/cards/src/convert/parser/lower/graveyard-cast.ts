@@ -243,8 +243,42 @@ export const DAMAGE_LIFE_FLOOR_THIS_TURN: Lowering<IrClause, Effects> = {
   needs: ['effect:playerDamageLifeFloor'],
   lower: (clause) => ({
     ok: true,
+    value: [{ kind: 'playerDamageLifeFloor', player: { kind: 'you' }, duration: 'untilEndOfTurn' }],
+    rule: clause.rule,
+  }),
+};
+
+/** "If the creature the opponent controls is dealt excess damage this way, add that much {R}." (The Last Agni Kai, CR 120.10): after the fight, whose `thisWay` counts the excess. */
+export const ADD_RED_PER_EXCESS: Lowering<IrClause, Effects> = {
+  head: 'addRedPerExcess',
+  id: 'lower.add-red-per-excess',
+  needs: ['effect:addMana', 'amount:thisWay'],
+  lower: (clause) => ({
+    ok: true,
     value: [
-      { kind: 'playerDamageLifeFloor', player: { kind: 'you' }, duration: 'untilEndOfTurn' },
+      {
+        kind: 'addMana',
+        mana: { kind: 'fixed', mana: ['R'], times: { kind: 'thisWay', what: 'excessDamageDealt' } },
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
+/** "Until end of turn, you don't lose unspent red mana as steps and phases end." (CR 500.5, 106.4). */
+export const KEEP_UNSPENT_RED: Lowering<IrClause, Effects> = {
+  head: 'keepUnspentRed',
+  id: 'lower.keep-unspent-red',
+  needs: ['effect:playerKeepsUnspentMana'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'playerKeepsUnspentMana',
+        player: { kind: 'you' },
+        colors: ['R'],
+        duration: 'untilEndOfTurn',
+      },
     ],
     rule: clause.rule,
   }),
@@ -365,6 +399,8 @@ export const GRAVEYARD_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = 
   CANT_CAST_ADDITIONAL_SPELLS,
   OPPONENTS_CANT_CAST_SPELLS_THIS_TURN,
   TARGET_PLAYER_CANT_CAST_SPELLS_THIS_TURN,
+  ADD_RED_PER_EXCESS,
+  KEEP_UNSPENT_RED,
   YOU_CANT_LOSE_OPPONENTS_CANT_WIN,
   DAMAGE_LIFE_FLOOR_THIS_TURN,
   CREATURES_CANT_ATTACK_THIS_TURN,

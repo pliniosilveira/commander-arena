@@ -446,3 +446,37 @@ describe('Commandeer', () => {
     if (offered.length !== 0) throw new Error(JSON.stringify(offered));
   });
 });
+
+// CR 120.10 (Damage), 500.5 and 106.4 (Mana), 701.14 (Fight): The Last Agni Kai.
+describe('The Last Agni Kai', () => {
+  const KAI = real('The Last Agni Kai');
+
+  function fought(theirs: string, mine = 'Yargle, Glutton of Urborg'): ScenarioGame {
+    const b = withLibraries().define(KAI);
+    b.seat(0).hand(KAI.name).battlefield(mine).battlefield('Mountain', { count: 2 });
+    b.seat(1).battlefield(theirs);
+    const g = b.at('precombatMain', { active: 0, turn: 4 }).build();
+    g.act(0).cast(KAI.name, { targets: [mine, theirs], pay: true });
+    g.passAll();
+    return g;
+  }
+
+  const red = (g: ScenarioGame) =>
+    g.state.seats[0]?.manaPool.filter((m) => m.color === 'R').length ?? 0;
+
+  test('the excess damage comes back as red mana that stays until the turn ends', () => {
+    const g = fought('Grizzly Bears');
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 1 });
+    if (red(g) !== 7) throw new Error(`9 damage to a 2/2: ${red(g)}`);
+    g.advanceTo('end');
+    if (red(g) !== 7) throw new Error(`kept through the steps: ${red(g)}`);
+    g.advanceTo('upkeep', { turn: 'next' });
+    if (red(g) !== 0) throw new Error(`gone with the turn: ${red(g)}`);
+    g.expect.invariants();
+  });
+
+  test('no excess damage, no mana', () => {
+    const g = fought('Serra Angel', 'Grizzly Bears');
+    if (red(g) !== 0) throw new Error(`${red(g)}`);
+  });
+});

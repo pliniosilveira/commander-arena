@@ -583,7 +583,75 @@ export const EFFECT_DAMAGE_LIFE_FLOOR = defineRule<Clauses>({
   ),
 });
 
+const EXCESS_MANA = 'effect.excess-damage-add-that-much-red';
+
+/**
+ * `effect.excess-damage-add-that-much-red`: "if the creature the opponent controls is dealt excess damage this way, add that much {R}" (The Last Agni Kai; CR 120.10, 608.2c, 106.4):
+ * after a fight, one {R} for each point of excess damage dealt to the creature it was against. Not read: another creature, color or amount.
+ */
+export const EFFECT_EXCESS_DAMAGE_ADD_RED = defineRule<Clauses>({
+  id: EXCESS_MANA,
+  family: 'effect',
+  leading: ['if'],
+  cites: ['CR 120.10 (Damage)', 'CR 608.2c (Resolving Spells and Abilities)', 'CR 106.4 (Mana)'],
+  examples: [
+    'if the creature the opponent controls is dealt excess damage this way, add that much {R}',
+  ],
+  rejects: [
+    'if the creature you control is dealt excess damage this way, add that much {R}',
+    'if the creature the opponent controls is dealt damage this way, add that much {R}',
+    'if the creature the opponent controls is dealt excess damage this way, add that much {G}',
+    'if the creature the opponent controls is dealt excess damage this way, draw that many cards',
+  ],
+  parse: single(
+    EXCESS_MANA,
+    spanned(
+      pattern(
+        /if the creature the opponent controls is dealt excess damage this way, add that much \{R\}(?![\p{L}\p{N}])/iu,
+      ),
+    ),
+    () => ({ verb: 'addRedPerExcess', args: {} }),
+  ),
+});
+
+const KEEP_RED = 'effect.keep-unspent-red-mana-this-turn';
+
+/**
+ * `effect.keep-unspent-red-mana-this-turn`: "until end of turn, you don't lose unspent red mana as steps and phases end" (CR 500.5, 106.4, 611.2a): the engine's
+ * `playerKeepsUnspentMana`. Not read: another color, another duration, "this mana", another player.
+ */
+export const EFFECT_KEEP_UNSPENT_RED_THIS_TURN = defineRule<Clauses>({
+  id: KEEP_RED,
+  family: 'effect',
+  leading: ['until'],
+  cites: ['CR 500.5 (Turn Structure)', 'CR 106.4 (Mana)', 'CR 611.2a (Continuous Effects)'],
+  examples: [
+    "until end of turn, you don't lose unspent red mana as steps and phases end",
+    'until end of turn, you don’t lose unspent red mana as steps and phases end',
+  ],
+  rejects: [
+    "you don't lose unspent red mana as steps and phases end",
+    "until end of turn, you don't lose unspent green mana as steps and phases end",
+    "until end of turn, you don't lose this mana as steps and phases end",
+    "until end of turn, players don't lose unspent red mana as steps and phases end",
+  ],
+  parse: single(
+    KEEP_RED,
+    spanned(
+      pattern(
+        new RegExp(
+          `until end of turn, you don['’]t lose unspent red mana as steps and phases end${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    () => ({ verb: 'keepUnspentRed', args: {} }),
+  ),
+});
+
 export const GRAVEYARD_CAST_EFFECT_RULES = [
+  EFFECT_EXCESS_DAMAGE_ADD_RED,
+  EFFECT_KEEP_UNSPENT_RED_THIS_TURN,
   EFFECT_CANT_LOSE_AND_OPPONENTS_CANT_WIN,
   EFFECT_DAMAGE_LIFE_FLOOR,
   EFFECT_TARGET_PLAYER_CANT_CAST_SPELLS_THIS_TURN,
