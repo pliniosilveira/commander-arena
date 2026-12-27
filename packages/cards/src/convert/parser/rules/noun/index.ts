@@ -147,6 +147,7 @@ import { SQUIRRELED_G4_NOUN_RULES } from './squirreled-g4';
 import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stack-ability';
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { EXCEPT_FOR_SUBTYPES, withSubtypeClause } from './subtype-clause';
+import { TARGET_ATTACHED_TO_CREATURE_NOUN_RULES } from './target-attached-to-creature';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
 import { NOUN_TARGET_NAMED } from './target-named';
 import { TEN_MASTERS_NOUN_RULES } from './ten-masters';
@@ -2159,6 +2160,7 @@ export const NOUN_RULES = [
   ...ENCHANTED_BY_YOU_NOUN_RULES,
   // Long-Lost Lances: "creatures you control that are equipped", whose first words are those of `noun.plain-permanents`.
   ...CREATURES_THAT_ARE_EQUIPPED_NOUN_RULES,
+  ...TARGET_ATTACHED_TO_CREATURE_NOUN_RULES,
   // Issue 139 (Daybreak Coronet): "creature with another Aura attached to it", whose first word is that of `noun.bare-permanent`.
   ...VIRTUE_AURA_NOUN_RULES,
   // D-517 (Hylda deck, group 2): "all creatures target player controls", whose first words are those of `noun.all-permanents`.

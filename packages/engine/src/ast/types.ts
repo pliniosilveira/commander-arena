@@ -2327,6 +2327,10 @@ export interface ObjectFilter {
    */
   readonly notOwnedByYou?: true;
   /**
+   * "Whenever a player casts a spell they don't own" (Gonti, Night Minister, CR 108.3): the object's owner is not its own controller (the player who cast the spell).
+   */
+  readonly notOwnedByController?: true;
+  /**
    * "Target permanent you own" (CR 108.3, 115.1, Staff of Compleation): the object's owner (the player whose deck it started in, or who created it as a token) is the controller
    * of the ability that reads the filter, whoever controls it now. The reverse of `notOwnedByYou`; like it, it needs no target, so a target slot, a trigger and a count may use it.
    */
@@ -8492,6 +8496,20 @@ export type Effect =
       readonly random?: true;
     }
   /**
+   * "There is an additional end step after this step" (Y'shtola Rhul; CR 500.9): in an end step, one more begins as it ends, with "at the beginning of the end step" triggering again.
+   * Anywhere else nothing happens.
+   */
+  | { readonly kind: 'extraEndStep' }
+  /**
+   * "It endures X" (CR 701.63a): the permanent `objects` names (the trigger's subject, or a permanent) has its controller put `amount` +1/+1 counters on it or create an
+   * `amount`/`amount` white Spirit creature token, chosen as this resolves. A permanent that left, or that can't have the counters, leaves only the token; 0 does nothing (CR 701.63b).
+   */
+  | {
+      readonly kind: 'endure';
+      readonly objects: ObjectSelector;
+      readonly amount: Amount;
+    }
+  /**
    * "Double the number of +1/+1 counters on target creature you control" (CR 701.10 Double, CR 122.6): each object `objects` names that has
    * `counter` counters, as the effect resolves, gets as many more of them as it has (each its own count). Counters it can't have (CR 122.6,
    * 101.2) are not put; an object with none gets none. With no `counter` ("Double the number of each kind of counter on target creature", Ferrafor): every kind of counter
@@ -11433,6 +11451,15 @@ export type Trigger =
       readonly kind: 'entersCausesTrigger';
       readonly who: 'you' | 'opponent' | 'any';
       readonly what: ObjectFilter;
+    }
+  /**
+   * "Whenever a creature you control attacking causes a triggered ability of that creature to trigger" (Firebender Ascension, CR 603.2, 508.1m): a triggered ability of a creature
+   * that triggered because that creature was declared an attacker ("Whenever this creature attacks", firebending, an attack batch it is in), under the control of the player `who`
+   * names. The ability on the stack is the `triggerSubject`, as for `entersCausesTrigger`, and it goes on the stack before the ability it causes.
+   */
+  | {
+      readonly kind: 'attacksCausesTrigger';
+      readonly who: 'you' | 'opponent' | 'any';
     }
   /**
    * "Whenever an opponent activates an ability of a permanent that isn't a mana ability" (CR 602.2, 603.2, 605.1a, D-NEW): once each time the player `who`
@@ -14459,6 +14486,8 @@ export type Condition =
    * the condition's controller. Read where the condition is read; the stack empties before a phase ends (CR 117.4), so a spell resolving in a combat step is read in that phase.
    * `first` (Tifa, Martial Artist: "If it's the first combat phase of your turn"): it is also the first combat phase of this turn to have begun (`TurnLog.combatPhases`), an additional one counting as a combat phase.
    */
+  /** "If it's the first end step of the turn" (Y'shtola Rhul; CR 513.1, 500.9): the end step going on is the first this turn (`turn.endStepsBegun`). */
+  | { readonly kind: 'firstEndStep' }
   | { readonly kind: 'yourCombatPhase'; readonly first?: true; readonly anyTurn?: true }
   /**
    * "During your turn, equipped creature has flying." (CR 611.3a, 613.8, D-206): true while the active player is the controller of the ability

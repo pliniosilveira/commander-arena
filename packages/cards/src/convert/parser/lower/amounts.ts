@@ -898,7 +898,10 @@ export function lowerAmount(
             kind: 'countOf',
             filter: outside
               ? { ...plain.value, owner: named.value }
-              : { ...plain.value, controlledBy: named.value },
+              : // Generous Plunderer (CR 508.5): "the number of artifacts they control" of the defending player is the filter's own `controller`, as "defending player controls" is.
+                defending
+                ? { ...plain.value, controller: 'defendingPlayer' }
+                : { ...plain.value, controlledBy: named.value },
           },
           rule,
         };

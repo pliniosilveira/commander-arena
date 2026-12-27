@@ -129,7 +129,7 @@ export function checkStaticSubject(
         );
       }
       // D-422: `derive` reads the group before layers 6 and 7 with the view of each permanent alone: one attached to a permanent of a kind, or a permanent with another Aura attached, needs the view
-      // of another object, which only a count or a condition is given. "Enchanted creatures you control" (Syr Armont) and "creatures you control that are equipped" (Long-Lost Lances) are
+      // of another object, which only a count or a condition is given. "Enchanted creatures you control" (Syr Armont) and "creatures you control that are equipped" (Long-Lost Lances) and "enchanted or equipped" (Halvar) are
       // read from the attachments' copiable subtypes (`subjectAffects`), the way "modified" is.
       if (
         filterSome(
@@ -138,7 +138,6 @@ export function checkStaticSubject(
             f.enchantedByOther !== undefined ||
             f.hasAttached !== undefined ||
             f.enchantedByYou === true ||
-            f.enchantedOrEquipped === true ||
             // Umbra Mystic: a host named only by who controls it needs no view of it (`readsOnlyController`).
             (f.attachedTo?.kind === 'matching' && !readsOnlyController(f.attachedTo.filter)),
         )

@@ -241,6 +241,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:enchantedByYou',
   'selector:enchantedByOther',
   'selector:notOwnedByYou',
+  'selector:notOwnedByController',
   'selector:ownedByYou',
   'selector:hostOfSource',
   // D-437 (Feather group 3): "a spell that targets ~" and "that targets only ~" (CR 115.1, 115.9c).
@@ -921,6 +922,7 @@ function lowerFilterAt(
   }
   // CR 108.3: "you don't own", read where the filter is matched against an object.
   if (filter.notOwnedByYou === true) parts.push('selector:notOwnedByYou');
+  if (filter.notOwnedByController === true) parts.push('selector:notOwnedByController');
   // CR 108.3: "you own", read where the filter is matched against an object.
   if (filter.ownedByYou === true) parts.push('selector:ownedByYou');
   // D-647 (CR 303.4e): "enchanted by an Aura you control", a permanent on the battlefield, read where the filter is matched against the game.
@@ -1245,6 +1247,7 @@ function lowerFilterAt(
     ...(filter.enchantedByYou === true ? { enchantedByYou: true as const } : {}),
     ...(filter.enchantedByOther === true ? { enchantedByOther: true as const } : {}),
     ...(filter.notOwnedByYou === true ? { notOwnedByYou: true as const } : {}),
+    ...(filter.notOwnedByController === true ? { notOwnedByController: true as const } : {}),
     ...(filter.ownedByYou === true ? { ownedByYou: true as const } : {}),
     ...compared,
     ...chosen,

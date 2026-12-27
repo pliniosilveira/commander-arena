@@ -2549,6 +2549,11 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         );
       }
       break;
+    case 'attacksCausesTrigger':
+      // Firebender Ascension: who, and nothing else.
+      if (!['you', 'opponent', 'any'].includes(t.who))
+        issue(out, `${path}.who`, 'who is you, opponent or any');
+      break;
     case 'entersCausesTrigger':
       // Aboleth Spawn: the permanent that entered (a filter that names no zone) and its controller, relative to the controller of this ability.
       checkFilter(t.what, `${path}.what`, out);
@@ -3529,6 +3534,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'givesGift':
     case 'activatesAbility':
     case 'entersCausesTrigger':
+    case 'attacksCausesTrigger':
       return 'stack';
     case 'tokenCreated':
       return 'permanent';

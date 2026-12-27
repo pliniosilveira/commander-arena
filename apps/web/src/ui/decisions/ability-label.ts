@@ -436,7 +436,8 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       }
       if (
         ability.trigger?.kind === 'activatesAbility' ||
-        ability.trigger?.kind === 'entersCausesTrigger'
+        ability.trigger?.kind === 'entersCausesTrigger' ||
+        ability.trigger?.kind === 'attacksCausesTrigger'
       ) {
         return 'that ability';
       }
@@ -1471,6 +1472,10 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
             ? 'player'
             : null;
       const inner = effectText(effect.effect, ability, self, defs);
+      if (effect.runsAs === 'each' && effect.players.kind === 'controllerOf') {
+        // Gonti, Night Minister: the controller of the creature the trigger is about does it.
+        return inner === '' ? UNSAID : `Its controller does this: ${lower(inner)}`;
+      }
       if (effect.runsAs === 'each') {
         // Sail into the West: "Each player returns up to two cards from their graveyard to their hand": each does it themselves.
         return who !== 'player' || inner === '' ? UNSAID : `Each player does this: ${lower(inner)}`;
@@ -2430,6 +2435,12 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return 'You may exile one of them from your graveyard';
     case 'createToken':
       return tokenText(effect, ability, self, defs);
+    case 'extraEndStep':
+      // CR 500.9.
+      return 'There is an additional end step after this step';
+    case 'endure':
+      // CR 701.63a.
+      return `${capital(object(effect.objects))} endures ${defs.say(effect.amount, { self })}`;
     case 'conditional': {
       // CR 608.2c (D-131): "If you're the monarch, ...; otherwise, ...". A condition the words do not
       // cover leaves the instruction out, never guessed at.

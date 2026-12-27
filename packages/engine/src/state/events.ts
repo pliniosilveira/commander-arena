@@ -766,6 +766,11 @@ export type GameEvent =
        * (Aboleth Spawn, CR 603.2). Absent for any other cause.
        */
       readonly entered?: ObjectId;
+      /**
+       * The ability triggered because its source, `attacking`, was declared an attacker (CR 508.1m): what an `attacksCausesTrigger` trigger reads (Firebender Ascension). Absent for
+       * any other cause.
+       */
+      readonly attacking?: ObjectId;
     }
   /**
    * CR 603.3d: a triggered ability was removed as it was to be put on the stack, because a choice it

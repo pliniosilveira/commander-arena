@@ -749,6 +749,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'addMana',
     'addCounters',
     'doubleCounters',
+    // CR 701.63 (Warden of the Grove).
+    'endure',
     'modifyPt',
     'setPt',
     // CR 613.4d: "Switch this creature's power and toughness until end of turn" (`switchPt`).
@@ -1219,6 +1221,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'extraCombat',
     // D-356: "there is an additional beginning phase after this phase" (CR 500.8).
     'extraBeginningPhase',
+    // CR 500.9 (Y'shtola Rhul).
+    'extraEndStep',
     'enterAttacking',
     // CR 506.3, 509.1g (Brimaz): "create a token that's blocking that creature".
     'enterBlocking',
@@ -1422,6 +1426,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbility',
     // Aboleth Spawn: "Whenever a creature entering under an opponent's control causes a triggered ability of that creature to trigger" (CR 603.2, 603.6a).
     'entersCausesTrigger',
+    // Firebender Ascension.
+    'attacksCausesTrigger',
     // D-513: "Whenever you scry" (CR 701.22).
     'scries',
     // Widespread Panic (CR 701.24): a spell or ability making its controller shuffle.
@@ -2337,6 +2343,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enchantedByOther',
     // Don Andres: "each creature you control but don't own", "a noncreature spell you don't own" (`ObjectFilter.notOwnedByYou`).
     'notOwnedByYou',
+    // Gonti, Night Minister: "a spell they don't own".
+    'notOwnedByController',
     // Staff of Compleation: "target permanent you own" (`ObjectFilter.ownedByYou`).
     'ownedByYou',
     'hostOfSource',
@@ -2951,6 +2959,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'yourMainPhase',
     // Issue 144: "If it's your combat phase" (`yourCombatPhase`).
     'yourCombatPhase',
+    // Y'shtola Rhul: "if it's the first end step of the turn".
+    'firstEndStep',
     // D-206: "during your turn" (`yourTurn`), "if a card left your graveyard this turn", "if at least four mana was spent to cast it", "if this spell was cast from a graveyard".
     'yourTurn',
     // CR 513.1: "during each opponent's end step" (`opponentsEndStep`), the condition of a permission to cast as though with flash.
@@ -4824,6 +4834,8 @@ export const SELECTOR_KINDS = [
   'enchantedByOther',
   /** "You don't own" (`ObjectFilter.notOwnedByYou`): the object's owner is not the controller of the ability reading the filter. */
   'notOwnedByYou',
+  /** "They don't own": the object's owner is not its own controller. */
+  'notOwnedByController',
   /** "You own" (`ObjectFilter.ownedByYou`): the object's owner is the controller of the ability reading the filter. */
   'ownedByYou',
   /** "Enchanted creature" as the object another filter describes (CR 303.4b, D-422): the engine's `ObjectFilter.hostOfSource`. */
@@ -5494,6 +5506,8 @@ export const CONDITION_KINDS = [
   'yourMainPhase',
   /** "If it's your combat phase" (CR 506.1, issue 144): the engine's `yourCombatPhase`. */
   'yourCombatPhase',
+  /** "If it's the first end step of the turn" (CR 513.1): the engine's `firstEndStep`. */
+  'firstEndStep',
   /** "During your turn" (CR 611.3a, D-206): the engine's `yourTurn`. */
   'yourTurn',
   /** "During each opponent's end step" (CR 513.1): the engine's `opponentsEndStep`. */
@@ -6851,6 +6865,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   addMana: true,
   addCounters: true,
   doubleCounters: true,
+  endure: true,
   modifyPt: true,
   setPt: true,
   switchPt: true,
@@ -7098,6 +7113,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   becomePlotted: true,
   extraCombat: true,
   extraBeginningPhase: true,
+  extraEndStep: true,
   enterAttacking: true,
   enterBlocking: true,
   exileUntilCast: true,
@@ -7213,6 +7229,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   playsCard: true,
   activatesAbility: true,
   entersCausesTrigger: true,
+  attacksCausesTrigger: true,
   scries: true,
   ownShuffle: true,
   surveils: true,

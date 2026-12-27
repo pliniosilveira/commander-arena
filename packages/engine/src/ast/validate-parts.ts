@@ -851,6 +851,9 @@ export function checkFilter(
   if (f.hasAttached !== undefined && (typeof f.hasAttached !== 'string' || f.hasAttached === '')) {
     issue(out, `${path}.hasAttached`, 'hasAttached must be the subtype of the attached permanent');
   }
+  if (f.notOwnedByController !== undefined && f.notOwnedByController !== true) {
+    issue(out, `${path}.notOwnedByController`, 'notOwnedByController must be true');
+  }
   if (f.notOwnedByYou !== undefined && f.notOwnedByYou !== true) {
     issue(out, `${path}.notOwnedByYou`, 'notOwnedByYou must be true');
   }
@@ -7392,6 +7395,8 @@ export function checkCondition(
         }
       }
       break;
+    case 'firstEndStep':
+      break;
     case 'yourCombatPhase':
       // Issue 144: no parameters but `first` (Tifa, Martial Artist).
       if (c.first !== undefined && c.first !== true)
@@ -10122,6 +10127,10 @@ export const MAY_EFFECT_KINDS = [
   'moveToZone',
   'draw',
   'mill',
+  // Generous Plunderer (CR 603.12, 111.2): "you may create a Treasure token. When you do, ...": the tokens made are something done (`performed`).
+  // Firebender Ascension (CR 707.10): a copy of a triggered ability is made or not.
+  'copySpell',
+  'createToken',
   'tap',
   // CR 701.26a, 608.2c (issue 128, Innocuous Researcher): "you may untap all lands you control. If you do, ...".
   'untap',
@@ -19068,6 +19077,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // "Earthbend N": the land the objects name (a target land the controller controls, or "it") and a count.
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
       checkAmount(e.count, `${path}.count`, scope, out);
+      break;
+    case 'endure':
+      // CR 701.63a: a permanent and an amount.
+      checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
+      checkAmount(e.amount, `${path}.amount`, scope, out);
+      break;
+    case 'extraEndStep':
       break;
     case 'doubleCounters':
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);

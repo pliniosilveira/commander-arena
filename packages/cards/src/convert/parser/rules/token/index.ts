@@ -250,6 +250,12 @@ const TOXIC_WORD: Parser<string> = map(
   (m) => `toxic ${m[1] ?? ''}`,
 );
 
+/** "firebending 1" (CR 702.189a, Firebender Ascension): the keyword a token has of its own. */
+const FIREBENDING_WORD: Parser<string> = map(
+  pattern(/firebending ([1-9]\d*)(?![\p{L}\p{N}])/iu),
+  (m) => `firebending ${m[1] ?? ''}`,
+);
+
 /** "crew 2" (CR 702.122a, issue 105): the keyword of a Vehicle token; written "crew N" in the keywords of the token. */
 const CREW_WORD: Parser<string> = map(
   pattern(/crew ([1-9]\d*)(?![\p{L}\p{N}])/iu),
@@ -288,15 +294,16 @@ const TOKEN_KEYWORDS: Parser<string[]> = choice(
       sequence(
         TOKEN_KEYWORD_WORDS,
         literal(' and '),
-        choice(DEVOUR_WORD, TOXIC_WORD, CREW_WORD, VANISHING_WORD),
+        choice(DEVOUR_WORD, TOXIC_WORD, CREW_WORD, VANISHING_WORD, FIREBENDING_WORD),
       ),
       ([words]) => words.length === 1,
     ),
     ([words, , numbered]): string[] => [...words, numbered],
   ),
-  map(choice(DEVOUR_WORD, TOXIC_WORD, CREW_WORD, VANISHING_WORD), (numbered): string[] => [
-    numbered,
-  ]),
+  map(
+    choice(DEVOUR_WORD, TOXIC_WORD, CREW_WORD, VANISHING_WORD, FIREBENDING_WORD),
+    (numbered): string[] => [numbered],
+  ),
   TOKEN_KEYWORD_WORDS,
 );
 

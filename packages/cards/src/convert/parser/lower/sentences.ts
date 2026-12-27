@@ -2114,6 +2114,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'moveToZone',
   'draw',
   'mill',
+  // Generous Plunderer (CR 603.12): "you may create a Treasure token. When you do, ...".
+  'createToken',
   // D-151: "you may behold a Dragon. If you do, ..." (CR 701.4).
   'behold',
   // Merciful Mandate (CR 724.2): "If it's a combat phase, you may end the combat phase."
@@ -2851,6 +2853,35 @@ function lowerLoneMay(
   if (clause?.verb === 'takeOwnedArtifactFromExile' && clause.optional && more.length === 0) {
     if (sentence.condition !== undefined || sentence.instead === true) return refuse(sentence);
     return lowerClauses([{ ...clause, optional: false }], ctx);
+  }
+  // Firebender Ascension (CR 608.2c, 608.2d): "Then if it has four or more quest counters on it, you may copy that ability.": the engine's `may` of the copy, under the test of the counters.
+  if (
+    clause?.verb === 'copySpell' &&
+    clause.optional &&
+    more.length === 0 &&
+    sentence.condition?.test.kind === 'objectMatches' &&
+    sentence.instead !== true &&
+    sentence.where === undefined &&
+    sentence.reflexive !== true &&
+    sentence.delayed === undefined &&
+    clause.condition === undefined &&
+    clause.duration === undefined
+  ) {
+    const blockedCopy = missingFeatures(['effect:may', 'effect:conditional']);
+    if (blockedCopy.length > 0) return { ...refuse(sentence), needs: blockedCopy };
+    const guard = lowerCondition(sentence.condition, false, ctx);
+    if (!guard.ok) return guard;
+    const copy = lowerClauses([{ ...clause, optional: false }], ctx);
+    if (!copy.ok) return copy;
+    const [copyOnly, ...copyRest] = copy.value;
+    if (copyOnly?.kind !== 'copySpell' || copyRest.length > 0) return refuse(sentence);
+    return {
+      ok: true,
+      value: [
+        { kind: 'conditional', condition: guard.value, effect: { kind: 'may', effect: copyOnly } },
+      ],
+      rule: clause.rule,
+    };
   }
   // Issue 100 (CR 608.2g): "..., you may cast a spell ... without paying its mana cost": the free cast asks the controller itself (and may be declined), so the "you may" of the
   // trigger that made the clause optional is already said by the engine's `castFree`, not a `may` of its own (whose answer `didPrevious` could not read).

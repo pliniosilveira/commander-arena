@@ -171,6 +171,7 @@ import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
 import { beginEndingCombat } from './end-combat-phase';
 import { beginEndingTurn } from './end-turn';
+import { runEndure } from './endure';
 import { gainEnergy, loseEnergy } from './energy';
 import { enterAsAura } from './enter-as-aura';
 import { enterAsCreature } from './enter-as-creature';
@@ -5659,6 +5660,14 @@ function runEffect(
         },
       });
     }
+    case 'extraEndStep':
+      // CR 500.9: only an end step can be followed by another.
+      return state.turn.step === 'end'
+        ? done({
+            ...state,
+            turn: { ...state.turn, extraEndSteps: (state.turn.extraEndSteps ?? 0) + 1 },
+          })
+        : done(state);
     case 'extraBeginningPhase': {
       // CR 500.8 (D-356): a whole beginning phase directly after the phase that is going on; the most recently created one occurs first, so a second
       // one added in the same step goes before the first (both happen before the end step they were added in front of).
@@ -6382,6 +6391,10 @@ function runEffect(
       }
       return done(next, events);
     }
+
+    case 'endure':
+      // CR 701.63 (rules/endure.ts).
+      return runEndure(state, res, effect, ctx, targets);
 
     case 'doubleCounters': {
       // CR 701.10 (Double): "double the number of +1/+1 counters on it" puts that many more counters on each object, read as the effect

@@ -769,6 +769,11 @@ const MAY_CAST_THAT_CARD_ANY_TYPE =
  * "Look at the top two cards of target opponent's library. Exile one of them face down and put the other on the bottom of that library." (Siphon Insight, CR 401.2, 406.3): the second
  * sentence says what is done with the cards the first one looks at, so the two are one instruction (`effect.look-exile-face-down-one`).
  */
+const CONTROLLER_LOOKS_EXILES =
+  /(?:^|, )its controller looks at the top card of that opponent['’]s library and exiles it face down\.$/i;
+/** Gonti, Night Minister (CR 406.3, 609.4b): the permission and its rider for the card the first sentence exiled: one instruction (`effect.controller-look-exile-may-play`). */
+const THEY_MAY_PLAY_THAT_CARD = /^they may play that card for as long as it remains exiled\.$/i;
+const MANA_OF_ANY_TYPE_THIS_WAY = /^mana of any type can be spent to cast a spell this way\.$/i;
 const LOOK_TOP_TWO_TARGET_OPPONENT =
   /^look at the top two cards of target opponent['’]s library\.$/i;
 const EXILE_ONE_FACE_DOWN_OTHER_BOTTOM =
@@ -4076,6 +4081,16 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      c !== undefined &&
+      said(a, CONTROLLER_LOOKS_EXILES) &&
+      said(b, THEY_MAY_PLAY_THAT_CARD) &&
+      said(c, MANA_OF_ANY_TYPE_THIS_WAY)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
     } else if (
       a !== undefined &&
       b !== undefined &&

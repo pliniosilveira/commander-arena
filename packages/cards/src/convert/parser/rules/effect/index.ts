@@ -117,6 +117,7 @@ import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
 import { COMMAND_ZONE_EFFECT_RULES } from './command-zone';
 import { CHOOSE_ATTACKED_EFFECT_RULES, CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
+import { CONTROLLER_LOOK_EXILE_EFFECT_RULES } from './controller-look-exile';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
 import {
   EFFECT_CONVOKERS_COUNTER,
@@ -216,6 +217,7 @@ import { EMET_SELCH_EFFECT_RULES } from './emet-selch';
 import { ENCHANT_ONLY_RIDER_EFFECT_RULES } from './enchant-only-rider';
 import { ENCHANTED_PLAYER_EFFECT_RULES } from './enchanted-player';
 import { END_COMBAT_PHASE_EFFECT_RULES } from './end-combat-phase';
+import { ENDURE_EFFECT_RULES } from './endure';
 import { ENDURING_EFFECT_RULES } from './enduring';
 import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
@@ -247,6 +249,7 @@ import { EXILECAST1_EFFECT_RULES } from './exilecast1';
 import { EXILED_WITH_EFFECT_RULES } from './exiled-with';
 import { EXILEPLAY_EFFECT_RULES } from './exileplay';
 import { EXPAND_SPHERE_EFFECT_RULES } from './expand-sphere';
+import { EXTRA_END_STEP_EFFECT_RULES } from './extra-end-step';
 import { EXTRA_TURN_EFFECT_RULES } from './extra-turns';
 import { F144_EFFECT_RULES, F144_FIRST_EFFECT_RULES } from './f144';
 import { FAE_DOMINION_EFFECT_RULES } from './fae-dominion';
@@ -2995,6 +2998,9 @@ export const EFFECT_RULES = [
   ...GRAVECAST_EFFECT_RULES,
   ...GRAVEYARD_CAST_EFFECT_RULES,
   ...AIRBEND_EFFECT_RULES,
+  ...ENDURE_EFFECT_RULES,
+  ...CONTROLLER_LOOK_EXILE_EFFECT_RULES,
+  ...EXTRA_END_STEP_EFFECT_RULES,
   ...CANT_GAIN_LIFE_EFFECT_RULES,
   ...PLOTTED_EFFECT_RULES,
   ...ANIMATE_FOR_GOOD_EFFECT_RULES,
