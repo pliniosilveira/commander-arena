@@ -505,11 +505,6 @@ describe('diagnostics point at the clause that did not parse', () => {
       'or planeswalker.',
       'noun.target-permanent',
     ],
-    [
-      '~ deals X damage to target player and each creature they control.',
-      'they control.',
-      'noun.each-permanent',
-    ],
     ['Destroy target creature with flying or reach.', 'or reach.', 'noun.target-permanent'],
     // D-447 read "creature or Dragon"; a choice of three words joined by "or" is still unread.
     ['Destroy target creature or Dragon or Elf.', 'or Elf.', 'noun.target-permanent'],

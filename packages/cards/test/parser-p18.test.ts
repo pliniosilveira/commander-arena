@@ -794,13 +794,14 @@ describe('"unless that player pays {1}" (CR 118.12a)', () => {
     });
   });
 
-  test('a spell or an activated ability has no "unless that player pays" (only a trigger body)', () => {
+  test('a spell has no "unless that player pays"; an activated ability has "unless you pay"', () => {
     expect(dropped('Draw a card unless that player pays {1}.', 'instant')).toMatchObject({
       reason: 'unrecognised',
     });
-    expect(dropped('{T}: Draw a card unless you pay {1}.', 'artifact')).toMatchObject({
-      reason: 'unrecognised',
-    });
+    // An activated ability reads "unless you pay" (CR 118.12a).
+    expect(abilities('{T}: Draw a card unless you pay {1}.', 'artifact')).toMatchObject([
+      { kind: 'activated', effect: { kind: 'unlessPays' } },
+    ]);
   });
 
   test("an intervening if beside it is the ability's own and does not change it (CR 603.4)", () => {

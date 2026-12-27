@@ -106,8 +106,8 @@ const COPIES: readonly Line[] = [
   {
     kind: 'creature',
     text: "When ~ dies, create a token that's a copy of it.",
-    expect: { engine: 'cannot tell the type of' },
-    note: 'SYNTHETIC; after "dies" "it" is the trigger subject',
+    expect: OK,
+    note: 'SYNTHETIC; after "dies" "it" is the permanent itself (CR 603.10a)',
   },
   {
     kind: 'sorcery',
