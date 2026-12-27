@@ -558,21 +558,20 @@ describe('what the grammar reads but the engine cannot run is not lowered as som
 
   // This test pinned "{T}, Pay 1 life: Add {W} or {B}." as a cost the engine cannot pay for mana,
   // until the engine learned to (D-099, `manaCost:payLife`); that line is supported now (see
-  // convert-grammar-engine-p14.test.ts). Removing a counter is paid for mana since issue 245 (PR #280, `manaCost:removeCounters`); a discard is still a cost the engine pays only for
-  // an ordinary activation.
-  test('"Discard a card: Add {G}." names the cost the engine cannot pay for mana', () => {
+  // convert-grammar-engine-p14.test.ts). Removing a counter is paid for mana since issue 245 (PR #280, `manaCost:removeCounters`); discarding one card since Skirge Familiar; more than one
+  // card is still a cost the engine does not pay for mana.
+  test('"Discard two cards: Add {G}." is a cost the engine cannot pay for mana', () => {
     const imported = parseOnly(
       syntheticCard({
         name: 'SYNTHETIC Parsed Battery',
         manaCost: '{2}',
         typeLine: 'Artifact',
-        oracleText: 'Discard a card: Add {G}.',
+        oracleText: 'Discard two cards: Add {G}.',
       }),
     );
     expect(imported.support.status).toBe('unsupported');
     expect(imported.support.unparsed[0]).toMatchObject({
       reason: 'notRunnable',
-      needs: ['manaCost:discard'],
     });
   });
 });

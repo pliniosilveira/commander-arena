@@ -429,9 +429,8 @@ describe('cost.discard: "Ward—Discard a card." and "Discard a card: ..." (CR 7
       reason: 'notRunnable',
       closestRule: 'ability.activated',
     });
-    expect(dropped('{T}, Discard a card: Add {R}{R}.', 'artifact')).toMatchObject({
+    expect(dropped('{T}, Discard two cards: Add {R}{R}.', 'artifact')).toMatchObject({
       reason: 'notRunnable',
-      needs: ['manaCost:discard'],
     });
   });
 });

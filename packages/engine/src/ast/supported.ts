@@ -950,6 +950,17 @@ function walkAbility(
       for (const [i, c] of a.cost.entries()) {
         // CR 118.3: "Discard your hand" is the one discard a mana ability pays (`ability:manaDiscardHand`).
         if (c.kind === 'discard' && c.hand === true) continue;
+        // CR 118.3, 701.9: the other discard is of one card of the hand, any card (no filter, name or mana value).
+        if (
+          c.kind === 'discard' &&
+          (c.count !== 1 || Object.keys(c).some((k) => k !== 'kind' && k !== 'count'))
+        ) {
+          out.push({
+            path: `${path}.cost[${i}]`,
+            message: 'a mana ability discards one card of the hand, any card',
+          });
+          continue;
+        }
         if (!SUPPORTED_FEATURES.manaAbilityCostKinds.includes(c.kind)) {
           out.push({
             path: `${path}.cost[${i}]`,

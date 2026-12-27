@@ -287,6 +287,7 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
             ...(detailed && s.color !== undefined ? { color: a.color } : {}),
             ...(detailed && a.combination !== undefined ? { combination: a.combination } : {}),
             ...(a.sacrifice === undefined ? {} : { sacrifice: a.sacrifice }),
+            ...(a.discard === undefined ? {} : { discard: a.discard }),
             ...(a.tapped === undefined ? {} : { tapped: a.tapped }),
             ...(a.exiled === undefined ? {} : { exiled: a.exiled }),
             ...(a.removed === undefined ? {} : { removed: a.removed }),

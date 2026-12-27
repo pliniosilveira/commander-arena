@@ -268,12 +268,11 @@ const DISCARD: readonly Line[] = [
   },
   {
     kind: 'artifact',
-    text: '{T}, Discard a card: Add {R}{R}.',
-    expect: no('{T}, Discard a card: Add {R}{R}.', 'ability.activated', {
+    text: '{T}, Discard two cards: Add {R}{R}.',
+    expect: no('{T}, Discard two cards: Add {R}{R}.', 'ability.activated', {
       reason: 'notRunnable',
-      needs: ['manaCost:discard'],
     }),
-    note: 'SYNTHETIC; a mana ability pays no discard',
+    note: 'SYNTHETIC; a mana ability discards one card only',
   },
   {
     kind: 'creature',

@@ -38,6 +38,7 @@ export function manaAction(
     ...(o.combination === undefined ? {} : { combination: o.combination }),
     ...(o.extraColors === undefined ? {} : { extraColors: o.extraColors }),
     ...(o.sacrifice === undefined ? {} : { sacrifice: o.sacrifice }),
+    ...(o.discard === undefined ? {} : { discard: o.discard }),
     ...(o.tapped === undefined ? {} : { tapped: o.tapped }),
     // CR 605.1a, 608.2d (Victory Chimes, Spectral Searchlight): the player the mana is for.
     ...(o.forPlayer === undefined ? {} : { forPlayer: o.forPlayer }),
@@ -196,15 +197,17 @@ export function menuItems(decision: PriorityDecision, id: ObjectId, index?: Inde
         ? `${base}, sacrificing ${o.sacrificedMany.length} (${o.sacrificedMany.map((s) => (index === undefined ? 'it' : nameOf(index, s))).join(', ')})`
         : o.sacrifice !== undefined
           ? `${base}, sacrificing ${index === undefined ? 'it' : nameOf(index, o.sacrifice)}`
-          : o.tapped !== undefined
-            ? `${base}, tapping ${index === undefined ? 'it' : nameOf(index, o.tapped)}`
-            : o.exiled !== undefined
-              ? `${base}, exiling ${o.exiled.map((e) => (index === undefined ? 'it' : nameOf(index, e))).join(' and ')}`
-              : o.tappedMany !== undefined && o.combination === undefined
-                ? `${base}, tapping ${o.tappedMany.map((t) => (index === undefined ? 'it' : nameOf(index, t))).join(' and ')}`
-                : base;
+          : o.discard !== undefined
+            ? `${base}, discarding ${index === undefined ? 'a card' : nameOf(index, o.discard)}`
+            : o.tapped !== undefined
+              ? `${base}, tapping ${index === undefined ? 'it' : nameOf(index, o.tapped)}`
+              : o.exiled !== undefined
+                ? `${base}, exiling ${o.exiled.map((e) => (index === undefined ? 'it' : nameOf(index, e))).join(' and ')}`
+                : o.tappedMany !== undefined && o.combination === undefined
+                  ? `${base}, tapping ${o.tappedMany.map((t) => (index === undefined ? 'it' : nameOf(index, t))).join(' and ')}`
+                  : base;
     items.push({
-      key: `mana-${o.abilityIndex}-${o.combination?.join('') ?? o.color ?? 'x'}${o.extraColors === undefined ? '' : `+${o.extraColors.join('')}`}${o.sacrifice === undefined ? '' : `-${o.sacrifice}`}${o.tapped === undefined ? '' : `-t${o.tapped}`}${o.tappedMany === undefined ? '' : `-m${o.tappedMany.join('.')}`}${o.removed === undefined ? '' : `-r${o.removed}`}${o.sacrificedMany === undefined ? '' : `-x${o.sacrificedMany.length}`}${o.exiled === undefined ? '' : `-e${o.exiled.join('.')}`}${o.forPlayer === undefined ? '' : `-p${o.forPlayer}`}`,
+      key: `mana-${o.abilityIndex}-${o.combination?.join('') ?? o.color ?? 'x'}${o.extraColors === undefined ? '' : `+${o.extraColors.join('')}`}${o.sacrifice === undefined ? '' : `-${o.sacrifice}`}${o.discard === undefined ? '' : `-d${o.discard}`}${o.tapped === undefined ? '' : `-t${o.tapped}`}${o.tappedMany === undefined ? '' : `-m${o.tappedMany.join('.')}`}${o.removed === undefined ? '' : `-r${o.removed}`}${o.sacrificedMany === undefined ? '' : `-x${o.sacrificedMany.length}`}${o.exiled === undefined ? '' : `-e${o.exiled.join('.')}`}${o.forPlayer === undefined ? '' : `-p${o.forPlayer}`}`,
       label: `${life === '' ? what : `${what} (${life.toLowerCase()})`}${o.discardsHand === true ? ' (discard your hand)' : ''}`,
       action: manaAction(id, o),
     });

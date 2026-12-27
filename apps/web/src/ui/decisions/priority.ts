@@ -73,6 +73,9 @@ export interface AbilityChoice {
   /** The permanent this choice sacrifices ("Sacrifice a Spirit: Add {R}.", D-222), and its name for the button. */
   readonly sacrifice?: ObjectId;
   readonly sacrificeName?: string;
+  /** The card this choice discards ("Discard a card: Add {B}.", CR 701.9), and its name for the button. */
+  readonly discard?: ObjectId;
+  readonly discardName?: string;
   /** The permanent this choice taps besides the source ("{T}, Tap an untapped creature you control: Add ...", D-625), and its name for the button. */
   readonly tapped?: ObjectId;
   readonly tappedName?: string;
@@ -182,6 +185,12 @@ export function clickOutcome(
             sacrifice: o.sacrifice,
             sacrificeName: index === undefined ? 'it' : nameOf(index, o.sacrifice),
           }),
+      ...(o.discard === undefined
+        ? {}
+        : {
+            discard: o.discard,
+            discardName: index === undefined ? 'it' : nameOf(index, o.discard),
+          }),
       ...(o.tapped === undefined
         ? {}
         : {
@@ -196,7 +205,8 @@ export function clickOutcome(
   }
   const [only, ...more] = abilities;
   if (only === undefined) return { kind: 'none' };
-  return more.length === 0 && only.exileCandidates === undefined
+  // CR 701.9: a cost that discards a card is always asked about, so a stray click never discards.
+  return more.length === 0 && only.exileCandidates === undefined && only.discard === undefined
     ? { kind: 'act', action: only.action }
     : { kind: 'choose', choices: abilities };
 }

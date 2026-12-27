@@ -82,12 +82,12 @@ describe('the dimension test: every feature a lowering names exists', () => {
     expect(
       missingFeatures([
         'effect:draw',
-        'manaCost:discard',
+        'manaCost:exileHandCards',
         'duration:permanent',
-        'manaCost:discard',
+        'manaCost:exileHandCards',
       ]),
-    ).toEqual(['manaCost:discard', 'duration:permanent']);
-    expect(isRunnable('manaCost:discard')).toBe(false);
+    ).toEqual(['manaCost:exileHandCards', 'duration:permanent']);
+    expect(isRunnable('manaCost:exileHandCards')).toBe(false);
     expect(isRunnable('keyword:flying')).toBe(true);
   });
 

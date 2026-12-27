@@ -277,9 +277,10 @@ describe('mana abilities that sacrifice', () => {
       expect.stringContaining('no zone in the filter'),
     ]);
     expect(messages(mana([{ kind: 'tap' }, { kind: 'payLife', amount: 1 }]))).toEqual([]);
-    // A cost the engine does not pay on a mana ability is still named.
-    expect(messages(mana([{ kind: 'tap' }, { kind: 'discard', count: 1 }]))).toEqual([
-      expect.stringContaining('mana ability cost "discard"'),
+    // Discarding one card of the hand is paid (CR 701.9); a cost the engine does not pay on a mana ability is still named.
+    expect(messages(mana([{ kind: 'tap' }, { kind: 'discard', count: 1 }]))).toEqual([]);
+    expect(messages(mana([{ kind: 'tap' }, { kind: 'discard', count: 2 }]))).toEqual([
+      expect.stringContaining('a mana ability discards one card'),
     ]);
   });
 });

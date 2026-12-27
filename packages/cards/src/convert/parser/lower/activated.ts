@@ -880,9 +880,15 @@ function lowerManaAbility(
   const removals = costs.value.filter((c) => c.kind === 'removeCounters').length;
   // CR 118.3, 122.1 (Wall of Roots): "Put a -0/-1 counter on ~", one such cost, the permanent itself; it pays for the ability like a counter taken off it.
   const additions = costs.value.filter((c) => c.kind === 'putCounters').length;
-  // CR 701.9, 118.3 (Lion's Eye Diamond): "Discard your hand", once; the whole hand only.
+  // CR 701.9, 118.3 (Lion's Eye Diamond): "Discard your hand", once; or "Discard a card" (Skirge Familiar), one card of the hand, any card.
   const discards = costs.value.filter((c) => c.kind === 'discard');
-  if (discards.some((c) => c.kind !== 'discard' || c.hand !== true)) return failure(ability);
+  const plainCardDiscard = (c: (typeof discards)[number]): boolean =>
+    c.kind === 'discard' &&
+    c.count === 1 &&
+    Object.keys(c).every((k) => k === 'kind' || k === 'count');
+  if (discards.some((c) => c.kind !== 'discard' || (c.hand !== true && !plainCardDiscard(c)))) {
+    return failure(ability);
+  }
   // Issue 144 (Arena of Glory, CR 701.43a): "Exert ~", the permanent itself, once.
   const exerts = costs.value.filter((c) => c.kind === 'exert').length;
   const sacrifices = costs.value.filter((c) => c.kind === 'sacrifice');
@@ -910,6 +916,8 @@ function lowerManaAbility(
       // Relic of Legends (CR 605.3b): "Tap an untapped legendary creature you control: Add one mana of any color." needs no {T} of its own.
       tapsOther.length === 1 ||
       tapsXs.length === 1 ||
+      // Skirge Familiar (CR 605.1a): "Discard a card: Add {B}." needs no {T}.
+      (discards.length === 1 && discards.every(plainCardDiscard)) ||
       // Jeskai Devotee (CR 602.5b, 605.1a, 605.3a): "{1}: Add {U}, {R}, or {W}. Activate only once each turn." is paid by its mana cost alone, and the limit keeps it to one use a turn.
       (manas === 1 && restrictions.value.oncePerTurn === true)) &&
     manas <= 1 &&
@@ -2077,6 +2085,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:spendOnlyChosenColor',
   'manaCost:tap',
   'manaCost:mana',
+  'manaCost:discard',
   'manaCost:sacrifice',
   'manaCost:payLife',
   'manaCost:removeCounters',

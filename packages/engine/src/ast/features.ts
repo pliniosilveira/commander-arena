@@ -124,7 +124,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'oncePerTurn',
     // CR 605.3a: "Activate only as an instant." of a mana ability (`ManaAbility.asInstant`).
     'manaAsInstant',
-    // CR 701.9, 118.3: "Discard your hand" as a cost of a mana ability; a discard of a chosen card (`manaCost:discard`) is not paid for mana.
+    // CR 701.9, 118.3: "Discard your hand" as a cost of a mana ability; a discard of one chosen card is `manaCost:discard`.
     'manaDiscardHand',
     // CR 702.57: a forecast ability, activated from the hand, revealing its card (`revealThis.forecast`, `GameObject.shownInHand`).
     'forecast',
@@ -1952,6 +1952,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
   // D-625: `tapPermanents` ("{T}, Tap an untapped creature you control: Add one mana of any color"), one permanent, chosen as the ability is activated.
   manaAbilityCostKinds: [
     'tap',
+    // CR 701.9, 118.3 (Skirge Familiar): "Discard a card: Add {B}.", one card of the hand the player names (`Action.discard`). The payment planner never discards a card.
+    'discard',
     'sacrifice',
     'mana',
     'payLife',

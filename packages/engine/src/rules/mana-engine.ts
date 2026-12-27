@@ -31,6 +31,7 @@ import {
   isColorChoice,
   manaAbilitiesOf,
   manaCostSymbols,
+  manaDiscardCandidates,
   manaExileCandidates,
   manaExiledPermanentCandidates,
   manaSacrificeCandidates,
@@ -298,6 +299,8 @@ export function activateManaAbility(
   forPlayer?: SeatId,
   /** The permanents a cost "Sacrifice X Goats" sacrifices (Springjack Pasture): X of them, named by the player, none included; the color names all X mana. */
   sacrificedMany?: readonly ObjectId[],
+  /** The card a cost "Discard a card" discards (CR 601.2b, 701.9): required when the hand holds more than one. */
+  discard?: ObjectId,
 ): ActivationResult {
   // CR 605.1a, 605.3a (Channel): the mana ability an effect gave the player belongs to no permanent.
   if (isPlayerManaAbility(abilityIndex)) return activatePlayerMana(state, seat, source);
@@ -323,6 +326,14 @@ export function activateManaAbility(
   const theyChoose = recipient !== undefined && found.ability.production.kind === 'anyColor';
   if (theyChoose && color !== null) {
     return refuse(`${name} gives mana of a color that player chooses`);
+  }
+  // CR 601.2b, 605.3b, 701.9: the player chooses the card a cost "Discard a card" discards.
+  const inHand = manaDiscardCandidates(state, seat, found.ability);
+  if (discard !== undefined && !inHand.includes(discard)) {
+    return refuse(`${name} cannot discard that card`);
+  }
+  if (discard === undefined && inHand.length > 1) {
+    return refuse(`Choose which card to discard for ${name}`);
   }
   // CR 601.2b, 605.3b (D-222): the player chooses the permanent a cost "Sacrifice a Spirit" gives up. With one candidate there is no choice; with more the
   // activation must name one of them (the engine never picks for a player who is paying by hand).
@@ -582,6 +593,7 @@ export function activateManaAbility(
     exiled,
     removesAny ? removing : undefined,
     sacrificedMany,
+    discard,
   );
   // CR 605.4a (D-139): the triggered mana abilities of "whenever you tap a permanent for {C}" resolve at once, into the same pool.
   // Mana given to another player is not the tapping player's: the additional mana of those triggers is not asked for it (a limit, `docs/ROADMAP.md`).

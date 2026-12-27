@@ -28,6 +28,7 @@ import {
   activationChoices,
   discardsHand,
   exileCostOf,
+  manaDiscardCandidates,
   manaExileCandidates,
   manaExiledPermanentCandidates,
   manaSacrificeCandidates,
@@ -270,6 +271,16 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
         exileCost !== null && exiles.length > exileCost.count
           ? { exileCandidates: [...exiles], exileCount: exileCost.count }
           : {};
+      // CR 601.2b, 701.9: "Discard a card": one option for each card of the hand, each card being a different play.
+      const discards = manaDiscardCandidates(state, seat, ability);
+      if (discards.length > 0) {
+        for (const choice of activationChoices(state, obj, ability)) {
+          for (const discard of discards) {
+            options.push({ kind: 'activateAbility', source: id, abilityIndex, ...choice, discard });
+          }
+        }
+        continue;
+      }
       // CR 118.3: the option says when its cost discards the hand, so that a player or an agent does not do that unawares.
       const handInfo = discardsHand(ability) ? { discardsHand: true as const } : {};
       for (const choice of activationChoices(state, obj, ability)) {
