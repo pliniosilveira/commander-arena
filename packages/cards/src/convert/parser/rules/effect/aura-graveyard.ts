@@ -59,6 +59,8 @@ export const EFFECT_AURA_SWAPS_ENCHANT = defineRule<Clauses>({
   ),
 });
 
+const RETURN_ATTACH_ID = 'effect.return-enchanted-card-attach';
+
 /**
  * `effect.return-enchanted-card-attach`: "return enchanted creature card to the battlefield under your control and attach ~ to it" (CR 400.7, 110.2a, 303.4, 701.3): the Aura puts the
  * card it is attached to onto the battlefield under its controller's control, remembers that it did, and attaches itself to the permanent the card became. The engine's `moveToZone` of
@@ -88,12 +90,17 @@ export const EFFECT_RETURN_ENCHANTED_CARD_ATTACH = defineRule<Clauses>({
   ],
   parse: single(
     'effect.return-enchanted-card-attach',
-    pattern(
-      /(?:return enchanted creature card to the battlefield|put enchanted creature card onto the battlefield( tapped)) under your control and attach ~ to it(?![\p{L}\p{N}])(?!\s*(?:,|and\b|then\b))/iu,
+    spanned(
+      pattern(
+        /(?:return enchanted creature card to the battlefield|put enchanted creature card onto the battlefield( tapped)) under your control and attach ~ to it(?![\p{L}\p{N}])(?!\s*(?:,|and\b|then\b))/iu,
+      ),
     ),
-    (read) => ({
+    ({ value, span }) => ({
       verb: 'returnEnchantedCardAttach',
-      args: read[1] === undefined ? {} : { tapped: { kind: 'flag', value: true } },
+      args:
+        value[1] === undefined
+          ? {}
+          : { tapped: { kind: 'flag', value: true, span, rule: RETURN_ATTACH_ID } },
     }),
   ),
 });
@@ -325,7 +332,12 @@ export const EFFECT_THAT_PLAYER_MAY_PAY_UNTAP = defineRule<Clauses>({
           MAY_PAY_UNTAP_ID,
           'thatPlayerMayPayUntap',
           {
-            cost: { kind: 'costList', costs: [cost.value], span: cost.span },
+            cost: {
+              kind: 'costList',
+              costs: [cost.value],
+              span: cost.span,
+              rule: MAY_PAY_UNTAP_ID,
+            },
           },
           span,
         ),
