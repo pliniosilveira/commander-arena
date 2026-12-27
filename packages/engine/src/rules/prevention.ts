@@ -355,7 +355,7 @@ export function staticPreventions(
  * some sources only does not count, nor a prevention shield of a resolved spell; with "damage can't be prevented" (CR 615.12) none does.
  */
 export function allCombatDamagePrevented(state: GameState, id: ObjectId): boolean {
-  if (damageCantBePrevented(state)) return false;
+  if (damageCantBePrevented(state, true)) return false;
   return staticPreventions(state, { kind: 'object', id }, true).some(
     (p) => p.half !== true && p.keep === undefined && p.prevent === undefined,
   );

@@ -75,7 +75,7 @@ export function damageModifiers(
 ): readonly DamageModifier[] {
   const found = modifiersFor(state, event, used);
   // CR 615.12a: with "damage can't be prevented" in play, each prevention effect is applied to the event just once.
-  return damageCantBePrevented(state)
+  return damageCantBePrevented(state, event.combat)
     ? found.filter((m) => m.kind !== 'prevent' || !used.includes(m.key))
     : found;
 }
@@ -511,7 +511,7 @@ export function applyModifier(
     const receiver =
       player === undefined ? current.state.objects[origin.redirect.object] : undefined;
     const shielded =
-      !damageCantBePrevented(current.state) &&
+      !damageCantBePrevented(current.state, current.event.combat) &&
       (player === undefined
         ? receiver !== undefined && hasProtectionFrom(current.state, receiver, current.event.source)
         : playerHasProtectionFrom(current.state, player, current.event.source));
@@ -541,7 +541,7 @@ export function applyModifier(
       ],
     };
   }
-  if (damageCantBePrevented(current.state)) {
+  if (damageCantBePrevented(current.state, current.event.combat)) {
     // CR 615.12: the prevention effect is applied, prevents nothing and leaves a shield as it was, but its additional effects take place (the counter a static
     // prevention removes). CR 615.12a: it is applied to this event just once.
     const removal = origin.kind === 'static' ? counterRemoval(current, origin.prevention) : null;

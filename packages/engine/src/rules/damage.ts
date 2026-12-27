@@ -335,7 +335,7 @@ export function dealDamageAsking(
   // CR 702.16e (D-229): damage that would be dealt to a permanent with protection from a color (D-376: or a card type) of the source is prevented. It is applied before the
   // other prevention effects (CR 616.1: the affected player chooses the order; taking protection first keeps a shield for later and never costs them).
   // CR 615.12: with "damage can't be prevented" in play, protection prevents nothing.
-  if (damageCantBePrevented(input)) {
+  if (damageCantBePrevented(input, combat)) {
     // nothing is prevented
   } else if (wouldDealTo.kind === 'object') {
     const target = input.objects[wouldDealTo.id];

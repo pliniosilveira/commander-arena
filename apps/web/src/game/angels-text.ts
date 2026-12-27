@@ -166,7 +166,9 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
         ? "Players can't gain life"
         : "Your opponents can't gain life";
     case 'damageCantBePrevented':
-      return "Damage can't be prevented";
+      return effect.combatOnly === true
+        ? "Combat damage can't be prevented"
+        : "Damage can't be prevented";
     case 'damageNoLifeLoss':
       return "Damage doesn't cause you to lose life";
     case 'damageAsThoughWither':

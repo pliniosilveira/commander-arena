@@ -463,7 +463,14 @@ export function lowerAngelStatic(
         if (effects.length !== 1) return failure(ability);
         const blocked = missingFeatures(['ability:static', `static:${effect.kind}`]);
         if (blocked.length > 0) return failure(ability, blocked);
-        abilities.push({ kind: 'static', static: { kind: effect.kind } });
+        const combatOnly = effect.kind === 'damageCantBePrevented' && effect.combatOnly === true;
+        abilities.push({
+          kind: 'static',
+          static:
+            effect.kind === 'damageCantBePrevented' && combatOnly
+              ? { kind: effect.kind, combatOnly: true }
+              : { kind: effect.kind },
+        });
         break;
       }
       case 'creaturesEnteringDontTrigger': {

@@ -17554,7 +17554,7 @@ export type StaticEffect =
    * effects take place (a counter a static prevention removes); a shield is not reduced and none is reported as `damagePrevented`. Read from the abilities of the
    * permanents on the battlefield after the layers (`rules/global-statics.ts`); a permanent that lost its abilities does nothing. No condition.
    */
-  | { readonly kind: 'damageCantBePrevented' }
+  | { readonly kind: 'damageCantBePrevented'; readonly combatOnly?: true }
   /**
    * "All damage is dealt as though its source had wither." (CR 702.80a, 120.3d, 604.1; Everlasting Torment): while the permanent has the ability, all damage dealt to
    * a creature is -1/-1 counters its source's controller puts on it, not marked damage, as if each source had wither. Damage to a player, planeswalker or battle
