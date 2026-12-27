@@ -2461,6 +2461,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseLandType',
     // CR 110.4, 608.2d (Creeping Renaissance): `chooseCreatureType.permanentType`, "choose a permanent type".
     'choosePermanentType',
+    // CR 305.7, 608.2d (Tideshaper Mystic): `chooseCreatureType.basicLandType` and `setTypes.chosenBasicLandType`, "the basic land type of your choice".
+    'chooseBasicLandType',
     // CR 608.2d (Mirkwood Trapper): `chooseObjects.chooser`, "that player chooses an attacking creature".
     'chooseObjectsChooser',
     // CR 201.2, 608.2d (Battle for Bretagard): `chooseObjects.differentNames`, "any number of ... with different names".
@@ -4948,6 +4950,8 @@ export const SELECTOR_KINDS = [
   'chooseLandType',
   /** "Choose a permanent type" (CR 110.4, 608.2d, Creeping Renaissance): the engine's `chooseCreatureType.permanentType`. */
   'choosePermanentType',
+  /** "The basic land type of your choice" (CR 305.7, 608.2d, Tideshaper Mystic): the engine's `chooseCreatureType.basicLandType` and `setTypes.chosenBasicLandType`. */
+  'chooseBasicLandType',
   /** "That player chooses an attacking creature" (CR 608.2d, Mirkwood Trapper): the engine's `chooseObjects.chooser`. */
   'chooseObjectsChooser',
   /** "Put a flying counter on any creature you control" for each of several keywords (CR 608.2d, Kathril, Aspect Warper): the engine's `chooseObjects.automatic`, which asks nothing when the controller has no more creatures than the one to choose. */

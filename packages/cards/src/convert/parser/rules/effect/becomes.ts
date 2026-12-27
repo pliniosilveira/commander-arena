@@ -582,6 +582,58 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
 });
 
 /**
+ * `effect.becomes-chosen-basic-land-type`: "Target land becomes the basic land type of your choice until end of turn." (Tideshaper Mystic, Shimmering Mirage, Mystic Compass; CR 305.7,
+ * 608.2d, 611.2a): the controller chooses one of the five basic land types as the effect resolves, and the land is that type in place of its land types. One land, a target (or the
+ * source); the duration is the turn's end. Not read: another subject than a land, "a basic land type" with an article, "in addition to its other types", another duration, a creature.
+ */
+export const EFFECT_BECOMES_CHOSEN_BASIC_LAND_TYPE = defineRule<Clauses>({
+  id: 'effect.becomes-chosen-basic-land-type',
+  family: 'effect',
+  leading: ['target'],
+  cites: [
+    'CR 305.7 (Lands)',
+    'CR 205.3i (Subtypes)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 611.2a (Continuous Effects)',
+  ],
+  examples: [
+    'target land becomes the basic land type of your choice until end of turn',
+    'target land you control becomes the basic land type of your choice until end of turn',
+  ],
+  rejects: [
+    'target land becomes the basic land type of your choice',
+    'target land becomes the basic land type of your choice until your next turn',
+    'target land becomes a basic land type of your choice until end of turn',
+    'target land becomes the basic land type of an opponent\u2019s choice until end of turn',
+    'target creature becomes the basic land type of your choice until end of turn',
+    'target land becomes the basic land type of your choice in addition to its other types until end of turn',
+    'target lands become the basic land type of your choice until end of turn',
+    'target land becomes the color of your choice until end of turn',
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'effect.becomes-chosen-basic-land-type';
+    const r = sequence(
+      family<IrNoun>('noun', { only: SINGLE_SUBJECTS }),
+      spanned(literal(' becomes the basic land type of your choice')),
+      literal(' '),
+      family<IrDuration>('duration'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [subject, becomes, , duration] = r.value;
+    // CR 305.7: only a land can be set to a basic land type.
+    const types = subject.filter.types;
+    if (types?.length !== 1 || types[0] !== 'land') return fail(ctx, pos);
+    const clause = makeClause(
+      rule,
+      'becomesChosenBasicLandType',
+      { objects: subject },
+      becomes.span,
+    );
+    return { ok: true, value: [{ ...clause, duration }], pos: r.pos };
+  },
+});
+
+/**
  * `effect.base-pt`: "target creature has base power and toughness 4/4 until end of turn" (CR
  * 613.4b: layer 7b; counters and "+N/+N" effects still apply on top, CR 613.4c).
  */
@@ -1196,6 +1248,7 @@ export const BECOMES_RULES = [
   EFFECT_LOSES_ABILITIES,
   EFFECT_LEAD_LOSES_ABILITIES,
   EFFECT_BECOMES,
+  EFFECT_BECOMES_CHOSEN_BASIC_LAND_TYPE,
   EFFECT_EACH_BECOMES,
   EFFECT_GROUP_BECOME_CREATURES,
   EFFECT_BASE_PT,

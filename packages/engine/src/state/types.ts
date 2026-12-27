@@ -2109,6 +2109,8 @@ export type Instruction =
       readonly landType?: 'nonbasic';
       /** `chooseCreatureType.permanentType`: the options are the permanent types; the answer is kept as the card type `chosenCardType` reads. */
       readonly permanentType?: true;
+      /** `chooseCreatureType.basicLandType`: the options are the five basic land types. */
+      readonly basicLandType?: true;
       /** The player who chooses (`chooseCreatureType.players`): the controller when absent. Every chooser's answer is added to `ResolutionContext.chosenCreatureTypes`. */
       readonly seat?: SeatId;
       /** As `chooseColor.forAttach` (Psychic Paper). */

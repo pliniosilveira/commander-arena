@@ -636,6 +636,34 @@ export const BECOMES: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Target land becomes the basic land type of your choice until end of turn" (Tideshaper Mystic; CR 305.7, 608.2d, 611.2c): the engine's `chooseCreatureType` of `basicLandType` (asked as it
+ * resolves) and a `setTypes` with `chosenBasicLandType` for the land the subject names, until end of turn.
+ */
+export const BECOMES_CHOSEN_BASIC_LAND_TYPE: Lowering<IrClause, Effects> = {
+  head: 'becomesChosenBasicLandType',
+  id: 'lower.becomes-chosen-basic-land-type',
+  needs: ['effect:chooseCreatureType', 'selector:chooseBasicLandType', 'effect:setTypes'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    const subject = operand(clause, 'objects');
+    if (subject === undefined || !endsWithTurn(clause)) return failure(clause);
+    const items = itemsOf(subject);
+    const only = items.length === 1 ? items[0] : undefined;
+    if (only === undefined) return failure(clause);
+    const objects = objectSelectorOf(only, ctx, TRIGGER_SUBJECT);
+    if (!objects.ok) return objects;
+    return {
+      ok: true,
+      value: [
+        { kind: 'chooseCreatureType', basicLandType: true },
+        { kind: 'setTypes', objects: objects.value, chosenBasicLandType: true, duration: END },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Until end of turn, you may have ~ become an X/X Insect artifact creature with flying, where X is the result" (Ebony Fly; CR 611.2a, 613.1d, 613.1f, 613.4b, 608.2d): the engine's `may` of
  * the continuous effects `becomes` and a keyword grant make (`setTypes`, `setPt`, `grantKeyword`), asked as the effect resolves, after the roll whose result X is.
  */

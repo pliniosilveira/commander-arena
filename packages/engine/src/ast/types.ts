@@ -4821,6 +4821,11 @@ export type Effect =
        * `chosenCardType` of an object filter reads in the instructions after it, in the same resolution ("all cards of the chosen type"). Not with `players`, `planeswalker` or `landType`.
        */
       readonly permanentType?: true;
+      /**
+       * "The basic land type of your choice" (Tideshaper Mystic, CR 205.3i, 305.6, 608.2d): the options are the five basic land types, not the creature types. The type chosen is what a
+       * `setTypes` with `chosenBasicLandType` reads later in the same resolution. Not with `players`, `planeswalker`, `landType` or `permanentType`.
+       */
+      readonly basicLandType?: true;
     }
   /**
    * "Choose a number between 0 and 10" as the effect resolves (Expel the Interlopers, CR 608.2d, 107.1): the controller chooses a whole number from `min` to `max`, both
@@ -8490,6 +8495,11 @@ export type Effect =
   | {
       readonly kind: 'setTypes';
       readonly objects: ObjectSelector;
+      /**
+       * "Target land becomes the basic land type of your choice until end of turn" (Tideshaper Mystic, CR 305.7, 608.2d, 611.2c): the land type is the one a `chooseCreatureType` of
+       * `basicLandType` chose earlier in this resolution, fixed into the effect as `subtypes` when it runs (with none chosen nothing changes). Alone: no types, subtypes or additive.
+       */
+      readonly chosenBasicLandType?: true;
       /**
        * "Put four +1/+1 counters on each artifact that became a creature this way" (Rise and Shine, CR 608.2c): the objects the selector names as this runs are what `moved` names
        * afterwards, so a later instruction reads them even when the change made them no longer match (a noncreature artifact that is now a creature).
