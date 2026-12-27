@@ -273,7 +273,8 @@ export function runSearch(
   const shuffle: Instruction[] = search.shuffle ? [{ kind: 'shuffle', seat: libraryOf }] : [];
   // CR 701.23, 101.2 (`cantSearchLibraries`, Leonin Arbiter): a player who can't search looks in the other zones of the search, if any; with none, finds nothing.
   const zones = search.zones ?? ['library'];
-  const locked = zones.includes('library') && cantSearchLibraries(state, seat);
+  const cause = { controller: res.controller, libraryOf };
+  const locked = zones.includes('library') && cantSearchLibraries(state, seat, cause);
   if (locked && zones.length > 1) {
     const open = zones.filter((z) => z !== 'library');
     return runSearch(state, res, { ...instruction, search: { ...search, zones: open } });

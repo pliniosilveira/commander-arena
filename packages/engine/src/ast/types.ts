@@ -17732,6 +17732,11 @@ export type StaticEffect =
       readonly ignore?: readonly Cost[];
       /** "Your opponents can't search libraries." (Stranglehold, CR 102.2): only the opponents of the controller are locked; left out, every player is. */
       readonly opponents?: true;
+      /**
+       * "Spells and abilities your opponents control can't cause their controller to search their library." (Ashiok, Dream Render, CR 701.23, 101.2): with `opponents`, only a search of
+       * an opponent's own library by a spell or ability that opponent controls is stopped; a search someone else's effect has them make is not. Left out, any search is stopped.
+       */
+      readonly ownEffects?: true;
     }
   /**
    * "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5, 604.1): while an opponent of the permanent's controller searches their

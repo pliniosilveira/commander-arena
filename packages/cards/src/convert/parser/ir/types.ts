@@ -4101,6 +4101,8 @@ export type IrStaticEffect =
       readonly ignore?: readonly string[];
       /** "Your opponents can't search libraries." (Stranglehold): only the opponents of the controller. */
       readonly opponents?: true;
+      /** "... can't cause their controller to search their library." (Ashiok, Dream Render): only searches of their own library by their own spells and abilities. */
+      readonly ownEffects?: true;
     }
   /** "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5). */
   | { readonly kind: 'controlOpponentsSearching' }

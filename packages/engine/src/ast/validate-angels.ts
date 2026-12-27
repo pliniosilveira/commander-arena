@@ -1073,6 +1073,13 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       }
       return true;
     case 'cantSearchLibraries':
+      if (s.ownEffects !== undefined && (s.ownEffects !== true || s.opponents !== true)) {
+        issue(
+          out,
+          `${path}.ownEffects`,
+          'ownEffects is true when present, and only with opponents',
+        );
+      }
       if (
         s.ignore !== undefined &&
         (s.ignore.length === 0 || s.ignore.some((c) => c.kind !== 'mana'))

@@ -562,3 +562,70 @@ describe("Boseiju, Who Shelters All: an instant or sorcery paid with its mana ca
     g.expect.life(0, 38);
   });
 });
+
+describe("Ashiok, Dream Render: opponents can't search their own libraries with their own effects (CR 701.23, 101.2)", () => {
+  const ashiok = real('Ashiok, Dream Render');
+  const seek = parsed(
+    'SYNTHETIC Seek',
+    'Sorcery',
+    'Search your library for a basic land card, put it into your hand, then shuffle.',
+    { manaCost: '{0}' },
+  );
+  const lure = parsed(
+    'SYNTHETIC Lure',
+    'Sorcery',
+    'Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.',
+    { manaCost: '{0}' },
+  );
+  const board = (active: 0 | 1) =>
+    scenario({ seats: 3 })
+      .define(ashiok)
+      .define(seek)
+      .define(lure)
+      .define(GOBLIN)
+      .seat(0)
+      .hand(seek.name)
+      .hand(lure.name)
+      .battlefield(ashiok.name, { label: 'ashiok', counters: { loyalty: 5 } })
+      .library(...FILLER)
+      .seat(1)
+      .hand(seek.name)
+      .battlefield(GOBLIN.name, { label: 'goblin' })
+      .library(...FILLER)
+      .seat(2)
+      .graveyard('Island')
+      .library(...FILLER)
+      .at('precombatMain', { active })
+      .build();
+
+  test("an opponent's own search finds nothing", () => {
+    const g = board(1);
+    g.act(1).cast(seek.name, { pay: true });
+    g.passAll();
+    expect(g.state.pending?.kind).toBe('priority');
+    g.expect.zone('Forest', 'library', { seat: 1 });
+    g.expect.invariants();
+  });
+
+  test("its controller's own search and a search their effect causes still happen", () => {
+    const g = board(0);
+    g.act(0).cast(seek.name, { pay: true });
+    g.passAll();
+    expect(g.state.pending?.kind).toBe('chooseCards');
+    g.act(0).chooseCards('Forest');
+    g.act(0).cast(lure.name, { targets: ['goblin'], pay: true });
+    g.passAll();
+    expect(g.state.pending).toMatchObject({ seat: 1 });
+    expect(g.state.pending?.kind).not.toBe('priority');
+  });
+
+  test('−1: the target mills four and the opponents’ graveyards are exiled', () => {
+    const g = board(0);
+    g.act(0).activate('ashiok', { targets: [{ player: 1 }] });
+    g.passAll();
+    expect(g.state.seats[1]?.graveyard).toHaveLength(0);
+    expect(g.state.seats[1]?.library).toHaveLength(FILLER.length - 4);
+    expect(g.state.seats[2]?.graveyard).toHaveLength(0);
+    g.expect.invariants();
+  });
+});

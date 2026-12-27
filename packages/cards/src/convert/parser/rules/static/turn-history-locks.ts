@@ -148,6 +148,32 @@ export const STATIC_OPPONENTS_CANT_SEARCH = line(
 );
 
 /**
+ * `static.opponents-cant-cause-own-search`: "Spells and abilities your opponents control can't cause their controller to search their library." (Ashiok, Dream Render; CR 101.2,
+ * 701.23): the engine's `cantSearchLibraries` with `opponents` and `ownEffects`. A search of an opponent's own library by an effect that opponent controls finds nothing; a
+ * search someone else's effect has them make is not stopped. Not read: every player, another zone, a payment, a duration.
+ */
+export const STATIC_OPPONENTS_CANT_CAUSE_OWN_SEARCH = line(
+  'static.opponents-cant-cause-own-search',
+  'spells',
+  /spells and abilities your opponents control can['’]t cause their controller to search their library\./iu,
+  'you',
+  { kind: 'cantSearchLibraries', opponents: true, ownEffects: true },
+  {
+    cites: ['CR 101.2 (The Magic Golden Rules)', 'CR 701.23 (Search)'],
+    examples: [
+      "Spells and abilities your opponents control can't cause their controller to search their library.",
+    ],
+    rejects: [
+      "Spells and abilities your opponents control can't cause their controller to search their library",
+      "Spells and abilities can't cause their controller to search their library.",
+      "Spells and abilities your opponents control can't cause you to search your library.",
+      "Spells and abilities your opponents control can't cause their controller to draw cards.",
+      "Spells your opponents control can't cause their controller to search their library.",
+    ],
+  },
+);
+
+/**
  * `static.self-protection-chosen-color`: "~ has protection from the chosen color." (Voice of All; CR 702.16a, 607.2d): the color is the one the permanent chose as it entered
  * ("As ~ enters, choose a color", its own replacement). Not read: another subject, a protection from a quality other than the chosen color, a duration or a condition.
  */
@@ -198,6 +224,7 @@ export const TURN_HISTORY_LOCK_STATIC_RULES = [
   STATIC_OPPONENTS_WHO_ATTACKED_CANT_CAST,
   STATIC_PLAYERS_CANT_CAST_DURING_COMBAT,
   STATIC_OPPONENTS_CANT_SEARCH,
+  STATIC_OPPONENTS_CANT_CAUSE_OWN_SEARCH,
   STATIC_SELF_PROTECTION_CHOSEN_COLOR,
   STATIC_SELF_PROTECTION_CHOSEN_PLAYER,
 ].map(quietly);

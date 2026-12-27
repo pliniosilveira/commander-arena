@@ -451,6 +451,7 @@ export function lowerAngelStatic(
           static: {
             kind: 'cantSearchLibraries',
             ...(effect.opponents === true ? { opponents: true as const } : {}),
+            ...(effect.ownEffects === true ? { ownEffects: true as const } : {}),
             ...(effect.ignore === undefined
               ? {}
               : { ignore: [{ kind: 'mana', symbols: effect.ignore }] }),
