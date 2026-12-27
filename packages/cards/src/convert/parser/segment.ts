@@ -4205,6 +4205,10 @@ export function splitSentences(text: string, start: number, end: number): Span[]
           /^\s+if x is\b/iu.test(text.slice(i + 1, end)) ||
           // Issue 948 (Kuja, Genome Sorcerer): a token's quoted ability ends with its period and the next sentence is an instruction under a condition: `... "...each opponent." Then if you control four or more Wizards, transform ~.`.
           /^\s+then if\b/iu.test(text.slice(i + 1, end)) ||
+          // Jaxis, the Troublemaker (CR 603.7): the token's quoted ability ends the sentence and the next one says when the token is sacrificed: `... "When ~ dies, draw a card." Sacrifice it ...`.
+          /^\s+sacrifice (?:it|them) at the beginning of the next end step\b/iu.test(
+            text.slice(i + 1, end),
+          ) ||
           // Issue 138 (Nettling Nuisance): a token's quoted ability ends with its period and the next sentence goads it for good: `... "This token can't block." The token is goaded for the rest of the game.`.
           /^\s+the tokens? (?:is|are) goaded for the rest of the game\.?$/iu.test(
             text.slice(i + 1, end),

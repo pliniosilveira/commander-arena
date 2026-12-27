@@ -58,4 +58,49 @@ export const TRIGGER_ENCHANTED_TAPPED_FOR_MANA = defineRule<IrTrigger>({
   },
 });
 
-export const ENCHANTED_MANA_TRIGGER_RULES = [TRIGGER_ENCHANTED_TAPPED_FOR_MANA].map(quietly);
+const LINKED_ID = 'trigger.linked-name-tapped-for-mana';
+
+/**
+ * `trigger.linked-name-tapped-for-mana`: "a land with the same name as the exiled card is tapped for mana" (Extraplanar Lens; CR 106.12, 605.1b, 201.2, 607.2a): any player's land whose name
+ * is that of the card the permanent exiled with its linked ability. Not read: another permanent type, "cards", a name other than the exiled card's.
+ */
+export const TRIGGER_LINKED_NAME_TAPPED_FOR_MANA = defineRule<IrTrigger>({
+  id: LINKED_ID,
+  family: 'trigger',
+  leading: ['a'],
+  cites: ['CR 106.12 (Mana)', 'CR 201.2 (Name)', 'CR 607.2a (Linked Abilities)'],
+  examples: ['a land with the same name as the exiled card is tapped for mana'],
+  rejects: [
+    'a creature with the same name as the exiled card is tapped for mana',
+    'a land with the same name as ~ is tapped for mana',
+    'a land with the same name as the exiled card is tapped for {G}',
+    'a land with the same name as the exiled card enters',
+    'a land with the same name as the exiled cards is tapped for mana',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(pattern(/a land/iu)),
+      pattern(/ with the same name as the exiled card is tapped for mana(?![\p{L}\p{N}'’])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [land] = r.value;
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'tappedForMana',
+        subject: makeNoun(LINKED_ID, land.span, 'a', { raw: 'land', types: ['land'] }),
+        linkedNameTapped: true,
+        args: {},
+        span: { start: pos, end: r.pos },
+        rule: LINKED_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const ENCHANTED_MANA_TRIGGER_RULES = [
+  TRIGGER_ENCHANTED_TAPPED_FOR_MANA,
+  TRIGGER_LINKED_NAME_TAPPED_FOR_MANA,
+].map(quietly);

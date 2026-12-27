@@ -2083,7 +2083,10 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
         amount.value.of.kind === 'triggerSubject';
       if (
         typeof amount.value !== 'object' ||
-        (amount.value.kind !== 'triggerDamage' && !subjectPower) ||
+        // Anticausal Vestige (CR 202.3): the number of lands the controller has, read as the effect runs.
+        (amount.value.kind !== 'triggerDamage' &&
+          amount.value.kind !== 'countOf' &&
+          !subjectPower) ||
         to?.zone !== 'battlefield'
       ) {
         return failure(clause);

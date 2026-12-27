@@ -2250,6 +2250,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'firstCastNotFromHandThisTurn',
     // Most Wanted deck (Rain of Riches): "the first spell you cast each turn that mana from a Treasure was spent to cast" (`ObjectFilter.manaSpentFromSubtype`, `firstManaSpentFromSubtypeThisTurn`).
     'manaSpentFromSubtype',
+    'manaSpentFromSource',
     // Flint deck (Anje Falkenrath): "if it has madness" (`ObjectFilter.hasMadness`).
     'hasMadness',
     // CR 702.143c-d (Niko Defies Destiny): "foretold cards you own in exile" (`ObjectFilter.foretold`) and "a card with foretell" (`ObjectFilter.hasForetell`).
@@ -2593,6 +2594,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sameNameAs',
     // CR 201.2 (Mocking Doppelganger): `ObjectFilter.sameNameAsSource`, in the subject of a static ability.
     'sameNameAsSource',
+    // CR 201.2, 607.2a (Extraplanar Lens): `ObjectFilter.sameNameAsLinkedExile`.
+    'sameNameAsLinkedExile',
     // CR 608.2c (Legions to Ashes): `each.plus`, the target besides the tokens with its name.
     'eachPlus',
     // Radiance (CR 105.1): `each.sharingColorWith`, the creatures sharing a color with the target.
@@ -3564,6 +3567,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sharedCreatureTypes',
     // CR 105.2 (Knight of New Alara): "for each of its colors" (a static ability's +N/+N).
     'colorsOfAffected',
+    // CR 201.2 (Mirror Box): "for each other creature you control with the same name as that creature" (a static ability's +N/+N).
+    'sameNameAsAffected',
     // CR 402.1 (Righteous Authority): "for each card in its controller's hand" (a static ability's +N/+N).
     'affectedControllerHandSize',
     // Issue 81 (Omnath): "for each unspent mana you have" (a static ability's +N/+N).
@@ -4939,6 +4944,8 @@ export const SELECTOR_KINDS = [
   'firstCastNotFromHandThisTurn',
   /** "A spell that mana from a Treasure was spent to cast" (CR 601.2h, Rain of Riches): the engine's `ObjectFilter.manaSpentFromSubtype`. */
   'manaSpentFromSubtype',
+  /** "A spell using mana produced by ~" (CR 601.2h): the engine's `ObjectFilter.manaSpentFromSource`. */
+  'manaSpentFromSource',
   /** "If it has madness" (CR 702.35a, Anje Falkenrath): the engine's `ObjectFilter.hasMadness`. */
   'hasMadness',
   /** "Foretold cards you own in exile" (CR 702.143c-d, Niko Defies Destiny): the engine's `ObjectFilter.foretold`. */
@@ -5109,6 +5116,8 @@ export const SELECTOR_KINDS = [
   'sameNameAs',
   /** "Other creatures with the same name as this creature" (CR 201.2): the engine's `ObjectFilter.sameNameAsSource`, in the subject of a static ability. */
   'sameNameAsSource',
+  /** "With the same name as the exiled card" (CR 201.2, 607.2a): the engine's `ObjectFilter.sameNameAsLinkedExile`. */
+  'sameNameAsLinkedExile',
   /** "Target permanent and all tokens ... with the same name as that permanent" (CR 608.2c): the engine's `each.plus`. */
   'eachPlus',
   /** "Target creature and each other creature that shares a color with it" (radiance, CR 105.1): the engine's `each.sharingColorWith`. */
@@ -6180,6 +6189,8 @@ export const AMOUNT_KINDS = [
   'sharedCreatureTypes',
   /** "+1/+1 for each of its colors" (CR 105.2, Knight of New Alara): the engine's `colorsOfAffected`, a static ability's +N/+N. */
   'colorsOfAffected',
+  /** "+1/+1 for each other creature you control with the same name as that creature" (CR 201.2, Mirror Box): the engine's `sameNameAsAffected`, a static ability's +N/+N. */
+  'sameNameAsAffected',
   /** "For each card in its controller's hand" (CR 402.1, Righteous Authority): the engine's `affectedControllerHandSize`, a static ability's +N/+N. */
   'affectedControllerHandSize',
   /** "For each unspent mana you have" (CR 106.4, issue 81): the engine's `unspentMana`, a static ability's +N/+N. */

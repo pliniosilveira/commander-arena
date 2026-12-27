@@ -923,6 +923,9 @@ function linkExile(
     (a.kind === 'mana' && JSON.stringify(a.production).includes('"exiledWithSource":true')) ||
     ((a.kind === 'triggered' || a.kind === 'activated') &&
       (choosesFromLinkedExile(a.effect) ||
+        // Extraplanar Lens (CR 607.2a): the trigger names the exiled card's name.
+        (a.kind === 'triggered' &&
+          JSON.stringify(a.trigger).includes('"sameNameAsLinkedExile":true')) ||
         // Lorehold group 2 (CR 607.2a): "Choose target card exiled with ~": a target slot of the cards the permanent exiled.
         JSON.stringify(a.targets ?? null).includes('"exiledWithSource":true') ||
         // Azor's Gateway (CR 607.2a): "If cards with five or more different mana values are exiled with ~, ...": the ability that exiles reads the cards too.

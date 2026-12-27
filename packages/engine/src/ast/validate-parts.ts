@@ -671,6 +671,8 @@ export function checkFilter(
     'nameChosenBySource',
     'sharesColorWithTriggerMana',
     'powerAboveBase',
+    'sameNameAsLinkedExile',
+    'manaSpentFromSource',
     'toughnessAbovePower',
     'powerDiffersFromBase',
     'putFromBattlefieldThisTurn',
@@ -6081,6 +6083,13 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
   if (amount?.kind === 'sharedCreatureTypes') {
     if (!plain) {
       issue(out, path, 'a characteristic-defining ability counts objects, not shared types');
+    }
+    return;
+  }
+  // CR 201.2 (Mirror Box): "for each other creature you control with the same name as that creature": plain (+N/+N) only, read for the creature each effect affects.
+  if (amount?.kind === 'sameNameAsAffected') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not names of the object');
     }
     return;
   }

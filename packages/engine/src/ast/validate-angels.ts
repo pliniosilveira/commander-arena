@@ -1131,6 +1131,18 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           // Issue 81 (CR 603.2d): a creature attacking, no parameter. Issue 105: the entering permanent may be limited to card types.
           const entering = (s.cause as { entering?: unknown }).entering;
           const byYou = (s.cause as { byYou?: unknown }).byYou;
+          const matching = (s.cause as { matching?: unknown }).matching;
+          if (matching !== undefined) {
+            if (kindOf(s.cause) !== 'permanentEnters' || entering !== undefined) {
+              issue(
+                out,
+                `${path}.cause.matching`,
+                'matching is for permanentEnters, without entering',
+              );
+            } else {
+              checkEnteringFilter(matching as ObjectFilter, `${path}.cause.matching`, out);
+            }
+          }
           if (byYou !== undefined && (kindOf(s.cause) !== 'creatureAttacks' || byYou !== true)) {
             issue(out, `${path}.cause.byYou`, 'byYou is true, on the cause creatureAttacks only');
           }

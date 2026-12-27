@@ -1616,10 +1616,15 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     // The Defiler cycle (CR 110.4b): a spell that will be a permanent, of a color.
     'you cast a blue permanent spell',
     'you cast a permanent spell',
+    // Tecutlan, the Searing Rift (CR 601.2h): paid with mana the source of the ability made.
+    'you cast a permanent spell using mana produced by ~',
   ],
   rejects: [
     // CR 110.4b: "permanent" comes after a color, never after a card type.
     'you cast a creature permanent spell',
+    'an opponent casts a spell using mana produced by ~',
+    'you cast a spell using mana produced by a Treasure',
+    'you cast a spell that targets a creature using mana produced by ~',
     'the chosen player cast a spell',
     'the chosen players casts a spell',
     'the chosen opponent casts a spell',
@@ -1766,6 +1771,7 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
       optional(pattern(/ you don['’]t own(?![\p{L}\p{N}'’])/iu), null),
       // Issue 145 (Ancient Cornucopia, CR 105.2): "a spell that's one or more colors", a spell with at least one color.
       optional(pattern(/ that['’]s one or more colors(?![\p{L}\p{N}])/iu), null),
+      optional(pattern(/ using mana produced by (?:~|this land)(?![\p{L}\p{N}'’])/iu), null),
       // Folk Hero (CR 205.3m, 702.73a): "a spell that shares a creature type with ~", a spell that has a creature type the source of the ability has.
       optional(
         pattern(/ that shares a creature type with (?:~|this creature)(?![\p{L}\p{N}'’])/iu),
@@ -1786,7 +1792,18 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [actor, spell, below, unowned, colored, shares, aimed, alternative, otherKind] = r.value;
+    const [actor, spell, below, unowned, colored, produced, shares, aimed, alternative, otherKind] =
+      r.value;
+    // "Using mana produced by ~" (CR 601.2h): only the controller's own spell, with no other words after it.
+    if (
+      produced !== null &&
+      (actor.det !== 'you' ||
+        [below, unowned, colored, shares, aimed, alternative, otherKind].some((w) => w !== null) ||
+        spell.value[1].commander !== undefined ||
+        spell.value[1].modal === true)
+    ) {
+      return fail(ctx, pos);
+    }
     // "another <kind> spell" is read for the controller's own spells, with one plain kind of spell.
     const another = spell.value[0][0].trim().toLowerCase() === 'another';
     if (another && (actor.det !== 'you' || aimed !== null || alternative !== null)) {
@@ -1872,11 +1889,13 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
       return fail(ctx, pos);
     }
     const base: IrFilter =
-      shares !== null
-        ? { ...spellBase, sharesCreatureTypeWithSource: true }
-        : colored === null
-          ? spellBase
-          : { ...spellBase, colorCount: { cmp: 'atLeast', value: 1 } };
+      produced !== null
+        ? { ...spellBase, manaSpentFromSource: true }
+        : shares !== null
+          ? { ...spellBase, sharesCreatureTypeWithSource: true }
+          : colored === null
+            ? spellBase
+            : { ...spellBase, colorCount: { cmp: 'atLeast', value: 1 } };
     let filter: IrFilter;
     if (alternative !== null) {
       // The first kind of spell must be a plain description: no aim of its own, no choice of its own (the engine's disjunction is one level).

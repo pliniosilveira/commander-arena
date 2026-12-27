@@ -800,6 +800,15 @@ function effectOf(
         power: effect.power ? { kind: 'colorsOfAffected' } : 0,
         toughness: effect.toughness ? { kind: 'colorsOfAffected' } : 0,
       });
+    case 'ptSameNameAsAffected':
+      // CR 201.2, 613.4c (Mirror Box): +1/+1 for each other creature of the controller with the affected creature's name; only a group has "that creature" for each member.
+      if (subject.kind !== 'filter') return failure(at);
+      return ok({
+        kind: 'modifyPt',
+        subject,
+        power: { kind: 'sameNameAsAffected' },
+        toughness: { kind: 'sameNameAsAffected' },
+      });
     case 'ptCountersOnAffected': {
       // CR 122.1, 613.4c (Clamavus): +1 for each counter of the kind on the creature each effect affects, worked out as the characteristics are; only a group has "it" for each member.
       if (subject.kind !== 'filter') return failure(at);
@@ -1205,6 +1214,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:modifyPt', 'amount:sharedCreatureTypes'];
     case 'ptColorsOfAffected':
       return ['static:modifyPt', 'amount:colorsOfAffected'];
+    case 'ptSameNameAsAffected':
+      return ['static:modifyPt', 'amount:sameNameAsAffected'];
     case 'ptUnspentMana':
       return ['static:modifyPt', 'amount:unspentMana'];
     case 'ptCountersOnSource':
@@ -1712,6 +1723,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'ptTimesAttacked':
     case 'ptSharedCreatureTypes':
     case 'ptColorsOfAffected':
+    case 'ptSameNameAsAffected':
     case 'ptCountersOnSource':
     case 'grantKeyword':
     case 'grantEquip':
@@ -2780,6 +2792,17 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
                 ...(first.causeEntersTypes === undefined
                   ? {}
                   : { entering: first.causeEntersTypes as CardType[] }),
+                ...(first.causeEntersLandOr === undefined
+                  ? {}
+                  : {
+                      matching: {
+                        controller: 'you' as const,
+                        anyOf: [
+                          { types: ['land' as const] },
+                          { subtypes: [first.causeEntersLandOr] },
+                        ],
+                      },
+                    }),
               },
             },
             ...linked,

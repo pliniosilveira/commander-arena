@@ -2735,6 +2735,7 @@ export function answerPayment(
           applied.spentSnow,
           applied.spentColors,
           applied.spentSnowUnits,
+          applied.spentSources,
         ),
         casting,
         plan.lifePaid - (plan.permissionLifePaid ?? 0),
@@ -2755,6 +2756,7 @@ export function answerPayment(
         paid.spentSnow,
         paid.spentColors,
         paid.spentSnowUnits,
+        paid.spentSources,
       ),
       casting,
       paid.phyrexianLifePaid,
@@ -3024,6 +3026,18 @@ function withPhyrexianLife(
   return patchObject(state, casting.object, { stack: { ...stack, phyrexianLifePaid: life } });
 }
 
+/** Whether the permanent has a triggered ability about spells cast with its mana (`ObjectFilter.manaSpentFromSource`). */
+function asksForItsMana(state: GameState, id: ObjectId): boolean {
+  const obj = state.objects[id];
+  return (
+    obj?.zone === 'battlefield' &&
+    derive(state, obj).abilities.some(
+      (a) =>
+        a.kind === 'triggered' && JSON.stringify(a.trigger).includes('"manaSpentFromSource":true'),
+    )
+  );
+}
+
 /**
  * CR 601.2h (D-183): the spell remembers the mana spent to cast it, in all and by the card types of the sources that made it ("the amount of mana
  * spent to cast it", "for each mana from an artifact source spent to cast it", D-260: "for each {S} spent to cast this spell"). `spent` has one entry for each
@@ -3037,6 +3051,7 @@ function withManaSpent(
   spentSnow: number,
   spentColors: readonly ManaColor[],
   spentSnowUnits: readonly boolean[],
+  spentSources: readonly ObjectId[],
 ): GameState {
   const stack = state.objects[casting.object]?.stack;
   // CR 601.2h, 602.2b (Mr. House): the ability on the stack remembers the mana spent to activate it as a spell does.
@@ -3052,10 +3067,13 @@ function withManaSpent(
       into[type] = (into[type] ?? 0) + 1;
     }
   }
+  // "Mana produced by ~" (Tecutlan, the Searing Rift; CR 601.2h): only the sources with an ability that asks are remembered.
+  const fromSources = spentSources.filter((id) => asksForItsMana(state, id));
   return patchObject(state, casting.object, {
     stack: {
       ...stack,
       manaSpent: {
+        ...(fromSources.length > 0 ? { fromSources } : {}),
         total: spent.length,
         // Illusionary Mask (CR 107.3a): the mana spent on the {X} of an activated ability, one unit each, to tell which card it could pay for.
         ...(casting.activation !== null && stack.x !== null

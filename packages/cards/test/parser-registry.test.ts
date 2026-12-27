@@ -507,6 +507,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-instant-sorcery-spell-or-ability': spell((e) => `Counter ${e}.`),
   'static.triggers-additional-time-entering-types': asIs,
   'static.triggers-additional-time-entering-land': asIs,
+  'static.triggers-additional-time-entering-land-or-type': asIs,
   'static.pay-energy-alt-cost-permanents': asIs,
   'static.pay-zero-alt-cost-creatures-from-exile': asIs,
   'static.pay-zero-alt-cost-colorless-from-hand': asIs,
@@ -1565,6 +1566,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.becomes-blocked-by': whenever,
   'trigger.blocks-or-becomes-blocked-by': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
+  'trigger.linked-name-tapped-for-mana': whenever,
   'trigger.fortified-tapped-for-mana': whenever,
   // Lorwyn Eclipsed (Blight Curse deck): the conditions and the noun of the counter group.
   'condition.control-that-creature': permanent(
@@ -2293,6 +2295,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.reinforce': asIs,
   'token.equipment-named': permanent((e) => `When ~ enters, create ${e}.`),
   'token.land-named': permanent((e) => `When ~ enters, create ${e}.`),
+  'token.land-every-basic-type': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
@@ -2378,6 +2381,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pt-counters-on-source': asIs,
   'static.self-pt-counters-on-it': asIs,
   'static.pt-counters-on-affected': asIs,
+  'static.pt-same-name': asIs,
   'condition.not-declared-attacker': permanent(
     (e) => `Whenever a creature becomes tapped, if ${e}, you gain 1 life.`,
   ),

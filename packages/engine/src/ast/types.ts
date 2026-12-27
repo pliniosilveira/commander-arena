@@ -1285,6 +1285,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'colorsOfAffected' }
   /**
+   * "Each nontoken creature you control gets +1/+1 for each other creature you control with the same name as that creature" (Mirror Box; CR 201.2, 201.2a, 613.4c, 611.3a): the other
+   * creatures the controller of the permanent with the ability controls whose name is the name of the creature this static ability affects (a face-down creature has none, CR 708.2a),
+   * read through layers 1, 4 and 5 each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents, so "that creature" is each.
+   */
+  | { readonly kind: 'sameNameAsAffected' }
+  /**
    * "Equipped creature gets +1/+1 for each quest counter among permanents you control" (Moira Brown, Guide Author) and "~'s power is equal to the number of +1/+1 counters on lands you control"
    * (Toph, the Blind Bandit; CR 122.1, 604.3, 208.2a, 613.4c): the counters of the kind `counter` (every kind when it is left out) on the battlefield permanents `filter` matches, added
    * together, read each time the characteristics are worked out. The filter reads no power, toughness, combat, source power or keyword, and the permanents it matches are those after
@@ -1641,6 +1647,11 @@ export interface ObjectFilter {
    * cost is worked out before the mana is paid: not read there). A subtype name, as `subtypes` has them.
    */
   readonly manaSpentFromSubtype?: string;
+  /**
+   * "A permanent spell using mana produced by ~" (Tecutlan, the Searing Rift; CR 601.2h): mana the source of the ability made was spent to cast the spell (`StackData.manaSpent.fromSources`).
+   * Read only in the spell filter of a cast trigger of the source. A copy was not cast and has none. `true` only.
+   */
+  readonly manaSpentFromSource?: true;
   /**
    * "Whenever you discard a card, if it has madness" (Anje Falkenrath, CR 702.35a, 603.4): the card has madness: one of its faces lists a madness cost (`CardFace.alternativeCosts`). Read from
    * the card itself, so it also reads a card in a graveyard or in exile, where it has no permanent to have a keyword. `true` only.
@@ -2238,6 +2249,11 @@ export interface ObjectFilter {
    * source's name is not known and the filter matches nothing.
    */
   readonly sameNameAsSource?: true;
+  /**
+   * "A land with the same name as the exiled card" (Extraplanar Lens; CR 201.2, 607.2a): the object has the name of a card the source of the ability exiled with its linked ability and that
+   * is still in exile. With no such card (or one with no name) it matches nothing. Read where the source of the ability is known (the trigger's filter of a triggered mana ability).
+   */
+  readonly sameNameAsLinkedExile?: true;
   /**
    * "Of the chosen type" (D-100) or "of that type" after a resolving choice (D-566): the object has
    * the creature type the source permanent chose as it entered, or the resolving instruction chose
@@ -17637,6 +17653,11 @@ export type StaticEffect =
              * one of these card types as it enters counts (the object whose entering caused the trigger). A batch trigger names no one object, so it is not doubled with this.
              */
             readonly entering?: readonly CardType[];
+            /**
+             * Traveling Chocobo (CR 603.2d, 603.6a): "If a land or Bird you control entering the battlefield causes a triggered ability of a permanent you control to trigger": only a
+             * permanent this filter matches as it enters counts ("you" is the doubler's controller). A batch trigger counts when one of the permanents it names matches. Not with `entering`.
+             */
+            readonly matching?: ObjectFilter;
           };
     }
   /**

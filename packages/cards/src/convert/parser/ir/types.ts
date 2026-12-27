@@ -675,6 +675,8 @@ export interface IrFilter {
   readonly firstCastNotFromHandThisTurn?: true;
   /** "that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2h): the spell was paid in part with mana made by a source of this subtype (the engine's `manaSpentFromSubtype`). */
   readonly manaSpentFromSubtype?: string;
+  /** "using mana produced by ~" (Tecutlan, CR 601.2h): the engine's `manaSpentFromSource`. */
+  readonly manaSpentFromSource?: true;
   /** "the first spell you cast each turn that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2i): the first such spell the caster cast this turn (the engine's `firstManaSpentFromSubtypeThisTurn`). */
   readonly firstManaSpentFromSubtypeThisTurn?: true;
   /** "the second spell you cast each turn" (Alisaie Leveilleur, CR 601.2i), "the first" (Maelstrom Nexus): the spell is the nth (1 or more) its caster cast this turn (the engine's `nthSpellThisTurn`). */
@@ -2982,6 +2984,8 @@ export interface IrTrigger extends IrNode {
    * controls it, and the mana is theirs: the engine's `tappedForMana` with `by: 'tapper'` and `hostOfSource`.
    */
   readonly enchantedTapped?: true;
+  /** "a land with the same name as the exiled card is tapped for mana" (Extraplanar Lens, CR 607.2a): whoever taps it, for the lands named like the card the permanent exiled. */
+  readonly linkedNameTapped?: true;
   /**
    * 'tapsForMana' "Whenever fortified land is tapped for mana" (C.A.M.P., CR 106.12, 603.2): the permanent the Fortification is attached to (the `subject` says its kind) is tapped for mana by
    * whoever controls it: the engine's `tapsForMana` of any player with `hostOfSource`.
@@ -3215,6 +3219,8 @@ export type IrStaticEffect =
    * creature the effect affects has (the engine's `colorsOfAffected`).
    */
   | { readonly kind: 'ptColorsOfAffected'; readonly power: boolean; readonly toughness: boolean }
+  /** "+1/+1 for each other creature you control with the same name as that creature" (Mirror Box, CR 201.2). */
+  | { readonly kind: 'ptSameNameAsAffected' }
   /**
    * "Each creature you control gets +1/+1 for each +1/+1 counter on it." (Clamavus, CR 122.1, 613.4c): +1 to each stat whose flag is set, for each counter of the kind `counter` (any kind when
    * left out) on the creature the effect affects, each its own (the engine's `countersOnAffected`).
@@ -3979,6 +3985,8 @@ export type IrStaticEffect =
       readonly equipmentToo?: true;
       /** Issue 105 (Panharmonicon): with `causeEnters`, only a permanent that is one of these card types as it enters. */
       readonly causeEntersTypes?: readonly string[];
+      /** Traveling Chocobo: with `causeEnters`, only a permanent of the controller that is a land or has this creature type as it enters. */
+      readonly causeEntersLandOr?: string;
     }
   /** "You have hexproof." (stage P33, D-150, CR 702.11b): the controller can't be the target of spells or abilities their opponents control. */
   | { readonly kind: 'playerHexproof' }

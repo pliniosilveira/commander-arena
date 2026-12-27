@@ -60,16 +60,26 @@ const FOR_EACH_AHEAD = pattern(/(?= for each )/i);
  * point where "for each" is next, so that a plain "Draw a card." or "Gain a life." (which this is tried before) stops
  * where it always did, and a count that does not read reports its own stop.
  */
-function quantityForEach(head: Parser<unknown>, tail: Parser<unknown>): Parser<IrAmount> {
+function quantityForEach(
+  head: Parser<unknown>,
+  tail: Parser<unknown>,
+  count: Parser<IrAmount> = FOR_EACH,
+): Parser<IrAmount> {
   return (ctx, pos) => {
     const lead = quiet(sequence(head, QUANTITY, tail, FOR_EACH_AHEAD))(ctx, pos);
     if (!lead.ok) return lead;
-    const each = FOR_EACH(ctx, lead.pos);
+    const each = count(ctx, lead.pos);
     if (!each.ok) return each;
     const amount = scaled(lead.value[1], each.value);
     return amount === null ? fail(ctx, pos) : { ok: true, value: amount, pos: each.pos };
   };
 }
+
+/** " for each creature token you control", " for each token you control" (For the Common Good, CR 111.1): a count of tokens, for life only. */
+const FOR_EACH_TOKENS: Parser<IrAmount> = map(
+  sequence(literal(' '), family<IrAmount>('amount', { only: ['amount.for-each-token'] })),
+  ([, amount]) => amount,
+);
 
 /**
  * The amount and the card word of a draw or a mill: "a card", "two cards", "X cards", "a card for each creature you
@@ -365,7 +375,7 @@ export const lifeAction: Action = (subject, you, rule) => {
     map(
       spanned(
         choice(
-          quantityForEach(verbWord(base, you), LIFE),
+          quantityForEach(verbWord(base, you), LIFE, choice(FOR_EACH, FOR_EACH_TOKENS)),
           map(
             sequence(
               verbWord(base, you),
