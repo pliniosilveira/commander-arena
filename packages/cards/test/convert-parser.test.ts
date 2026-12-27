@@ -1972,6 +1972,7 @@ describe('unmatched abilities', () => {
       'effect.reveal-top-any-opponent-may',
       'effect.target-opponent-puts-graveyard-card',
       'effect.search-target-player-library-put-battlefield',
+      'effect.search-target-player-library-exile-face-down',
       'effect.opponents-reveal-share-type',
       'effect.reveal-any-permanents-x',
       'effect.reveal-any-artifacts-x',

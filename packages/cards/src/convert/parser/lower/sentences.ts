@@ -122,6 +122,17 @@ function noteRemoved(effects: readonly Effect[], ctx: LowerContext): void {
  */
 function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
   for (const effect of effects) {
+    // Praetor's Grasp, Hoarding Broodlord (CR 406.3): a card a search exiled face down is one the searcher may look at, and "you may play that card" names it.
+    if (
+      effect.kind === 'search' &&
+      effect.destinations.length === 1 &&
+      effect.destinations[0]?.unrevealed === true &&
+      effect.max === 1
+    ) {
+      ctx.exiled = 'cards';
+      ctx.exiledFaceDown = true;
+      ctx.exiledLookedAt = true;
+    }
     if (effect.kind !== 'moveToZone' && effect.kind !== 'destroy' && effect.kind !== 'exile') {
       continue;
     }

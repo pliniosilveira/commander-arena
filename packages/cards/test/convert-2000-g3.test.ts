@@ -463,3 +463,36 @@ describe('Parting Gust', () => {
     g.expect.invariants();
   });
 });
+
+// Praetor's Grasp: "Search target opponent's library for a card and exile it face down. Then that player shuffles. You may play that card for as long as it remains exiled."
+// Pins: CR 701.23a, 406.3 (face down, only the searcher may look), CR 601.2 (it is cast with its cost, from exile).
+describe("Praetor's Grasp", () => {
+  const GRASP = real("Praetor's Grasp");
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(GRASP)
+      .seat(0)
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Forest', 'Forest', 'Forest')
+      .hand(GRASP.name)
+      .seat(2)
+      .library('Island', 'Grizzly Bears', 'Forest')
+      .at('precombatMain', { active: 0 })
+      .build();
+  const exiled = (g: ReturnType<typeof board>, viewer: number) =>
+    getView(g.state, viewer).exile.map((o) => [o.name, o.owner]);
+
+  test('the card is found in the chosen library, hidden from the others, and can be cast later', () => {
+    const g = board();
+    g.act(0).cast(GRASP.name, { pay: true, targets: [{ player: 2 }] });
+    g.passAll();
+    g.act(0).chooseCards({ name: 'Grizzly Bears', seat: 2 });
+    expect(exiled(g, 0)).toEqual([['Grizzly Bears', 2]]);
+    expect(exiled(g, 1).map(([n]) => n)).not.toContain('Grizzly Bears');
+    expect(exiled(g, 2).map(([n]) => n)).not.toContain('Grizzly Bears');
+    g.act(0).cast({ name: 'Grizzly Bears', seat: 2 }, { pay: true });
+    g.passAll();
+    const bears = getView(g.state, 0).battlefield.find((o) => o.name === 'Grizzly Bears');
+    expect(bears?.controller).toBe(0);
+    g.expect.invariants();
+  });
+});
