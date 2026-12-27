@@ -119,6 +119,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costReducedIfTargets',
     // Belt of Giant Strength (CR 601.2c, 602.2b): "costs {X} less to activate, where X is the power of the creature it targets".
     'costReducedByTargetPower',
+    'costReducedByTargetColors',
     // D-139: "Activate only once each turn."
     'oncePerTurn',
     // CR 605.3a: "Activate only as an instant." of a mana ability (`ManaAbility.asInstant`).
@@ -3585,6 +3586,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countersOnSource',
     // CR 122.1 (Clamavus): "for each +1/+1 counter on it" of each creature a group static ability affects (a static ability's +N/+N).
     'countersOnAffected',
+    'attachedToAffected',
     // CR 119.1, 903.7 (Anya, Merciless Angel): "for each opponent whose life total is less than half their starting life total" (a static ability's +N/+N).
     'opponentsBelowHalfStartingLife',
     // CR 104.3, 800.4a (Rampant Frogantua): "for each player who has lost the game" (a static ability's +N/+N).
@@ -4022,6 +4024,8 @@ export const ABILITY_FEATURES = [
   'costReducedIfTargets',
   /** Belt of Giant Strength (CR 601.2c, 602.2b): `ActivatedAbility.costReducedByTargetPower`, a reduction by the power of the target. */
   'costReducedByTargetPower',
+  /** Dragonfire Blade: `ActivatedAbility.costReducedByTargetColors`, a reduction by the colors of the target. */
+  'costReducedByTargetColors',
   'oncePerTurn',
   /** CR 605.3a: `ManaAbility.asInstant`, a mana ability activated only with priority. */
   'manaAsInstant',
@@ -6220,6 +6224,8 @@ export const AMOUNT_KINDS = [
   'countersOnSource',
   /** "For each +1/+1 counter on it" of each creature a static ability affects (CR 122.1, 613.4c, Clamavus): the engine's `countersOnAffected`, a static ability's +N/+N. */
   'countersOnAffected',
+  /** "For each Equipment attached to it" of each creature a static ability affects (CR 301.5, 613.4c, Bruenor Battlehammer): the engine's `attachedToAffected`, a static ability's +N/+N. */
+  'attachedToAffected',
   /** "For each opponent whose life total is less than half their starting life total" (CR 119.1, 903.7): the engine's `opponentsBelowHalfStartingLife`, a static ability's +N/+N. */
   'opponentsBelowHalfStartingLife',
   /** "For each player who has lost the game" (CR 104.3, 800.4a): the engine's `playersLost`, a static ability's +N/+N. */
@@ -6486,6 +6492,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   costIncreasedBy: true,
   costReducedIfTargets: true,
   costReducedByTargetPower: true,
+  costReducedByTargetColors: true,
   oncePerTurn: true,
   manaAsInstant: true,
   manaDiscardHand: true,

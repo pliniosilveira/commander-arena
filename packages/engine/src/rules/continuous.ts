@@ -701,7 +701,7 @@ export function runRequireBlockOf(
     id: `ce${timestamp}`,
     timestamp,
     objects: blockers,
-    until: 'endOfTurn',
+    until: node.duration === 'thisCombat' ? 'endOfCombat' : 'endOfTurn',
     change: { kind: 'mustBlockAttacker', attacker },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });

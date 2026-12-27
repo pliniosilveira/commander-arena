@@ -652,6 +652,10 @@ export function matchesFilter(
                   : ctx.triggerSubject,
           )
         : {}),
+    // CR 205.2a, 607.2a (Semblance Anvil): "shares a card type with the exiled card", read from the cards the source exiled that are still in exile.
+    ...(filter.sharesCardTypeWith === 'linkedExile'
+      ? { subjectTypes: linkedExileTypes(state, ctx.source) }
+      : {}),
   };
   return matchesFilterWith(state, obj, () => describeObject(state, obj), filter, reading);
 }
@@ -808,6 +812,15 @@ function colorsOfMatching(
     }
   }
   return [...colors];
+}
+
+/** The card types of the cards in exile that `source` exiled with its linked ability (CR 205.2a, 607.2a). */
+function linkedExileTypes(state: GameState, source: ObjectId | null): readonly CardType[] {
+  const ids = source === null ? [] : (state.objects[source]?.linkedExile ?? []);
+  return ids.flatMap((id) => {
+    const card = state.objects[id];
+    return card?.zone === 'exile' ? describeObject(state, card).types : [];
+  });
 }
 
 /** The subtypes of the object a trigger is about, as it is or as it last was; none known when there is no such object. */
@@ -1165,7 +1178,13 @@ export function canBeTargetedBy(
   const from = abilities.flatMap((a) =>
     a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' ? a.keyword.colors : [],
   );
-  return from.length === 0 || !sourceColors(state, source).some((c) => from.includes(c));
+  const colors = sourceColors(state, source);
+  // Dragonfire Blade (CR 702.11d, 105.2a): a monocolored source has exactly one color.
+  const monocolored = abilities.some(
+    (a) => a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' && a.keyword.monocolored,
+  );
+  if (monocolored && colors.length === 1) return false;
+  return !colors.some((c) => from.includes(c));
 }
 
 /**

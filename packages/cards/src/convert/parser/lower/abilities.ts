@@ -417,7 +417,8 @@ function lowerCostedKeyword(
       ability.commanderOnly === true ||
       ability.legendaryOnly === true ||
       ability.costReducedIf !== undefined ||
-      ability.costReducedByTargetPower === true
+      ability.costReducedByTargetPower === true ||
+      ability.costReducedByTargetColors === true
     ) {
       return failure(ability);
     }
@@ -606,6 +607,14 @@ function lowerCostedKeyword(
     const power = gate(ability, ['ability:costReducedByTargetPower']);
     if (power !== null) return power;
   }
+  // Dragonfire Blade: the same for the colors of the creature it targets.
+  if (ability.costReducedByTargetColors === true) {
+    if (name !== 'equip' || cost.value.kind !== 'mana' || costReducedIf !== undefined) {
+      return failure(ability);
+    }
+    const colors = gate(ability, ['ability:costReducedByTargetColors']);
+    if (colors !== null) return colors;
+  }
   return {
     ok: true,
     value: [
@@ -616,6 +625,9 @@ function lowerCostedKeyword(
           cost: [cost.value],
           ...(costReducedIf === undefined ? {} : { costReducedIf }),
           ...(ability.costReducedByTargetPower === true ? { costReducedByTargetPower: true } : {}),
+          ...(ability.costReducedByTargetColors === true
+            ? { costReducedByTargetColors: true }
+            : {}),
           ...(ability.quality === undefined
             ? {}
             : { restriction: { subtypes: [ability.quality] } }),
@@ -995,6 +1007,15 @@ function lowerProtection(ability: IrKeyword): LowerResult<readonly Ability[]> {
     return {
       ok: true,
       value: [{ kind: 'keyword', keyword: { kind: 'protection', from: 'everything' } }],
+      rule: 'keyword.line',
+    };
+  }
+  if (ability.quality === 'spellsAndCastThisTurn' && ability.colors === undefined) {
+    const blockedSpells = gate(ability, ['ability:keyword', 'keyword:protection']);
+    if (blockedSpells !== null) return blockedSpells;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'protection', from: 'spellsAndCastThisTurn' } }],
       rule: 'keyword.line',
     };
   }

@@ -1370,12 +1370,13 @@ export function checkFilter(
     f.sharesCardTypeWith !== undefined &&
     f.sharesCardTypeWith !== 'triggerSubject' &&
     f.sharesCardTypeWith !== 'sacrificed' &&
-    f.sharesCardTypeWith !== 'target'
+    f.sharesCardTypeWith !== 'target' &&
+    f.sharesCardTypeWith !== 'linkedExile'
   ) {
     issue(
       out,
       `${path}.sharesCardTypeWith`,
-      "sharesCardTypeWith is 'triggerSubject', 'sacrificed' or 'target'",
+      "sharesCardTypeWith is 'triggerSubject', 'sacrificed', 'target' or 'linkedExile'",
     );
   } else if (f.sharesCardTypeWith === 'sacrificed' && where.afterSacrifice !== true) {
     issue(
@@ -6106,6 +6107,18 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     const negative = (a as { negative?: unknown }).negative;
     if (negative !== undefined && negative !== true) {
       issue(out, `${path}.negative`, 'countersOnAffected negative is true or left out');
+    }
+    return;
+  }
+  // CR 301.5, 303.4 (Bruenor Battlehammer): "for each Equipment attached to it": plain (+N/+N) only.
+  if (amount?.kind === 'attachedToAffected') {
+    if (!plain) issue(out, path, 'attachedToAffected is a +N/+N of a static ability');
+    const { subtype, factor } = a as { subtype?: unknown; factor?: unknown };
+    if (subtype !== 'Equipment' && subtype !== 'Aura') {
+      issue(out, `${path}.subtype`, "attachedToAffected counts 'Equipment' or 'Aura'");
+    }
+    if (factor !== undefined && (!Number.isInteger(factor) || (factor as number) < 1)) {
+      issue(out, `${path}.factor`, 'attachedToAffected factor is a whole number of 1 or more');
     }
     return;
   }
@@ -15803,6 +15816,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'a spell cast from among the cards looked at or revealed is one card (max 1), with no min, tapped, totalManaValue or hidden',
         );
       }
+      // Ripple (CR 702.60a): the two fields belong to a cast from among the cards revealed.
+      for (const field of ['castAny', 'sameNameAsSubject'] as const) {
+        const value = e.take?.[field];
+        if (value !== undefined && (value !== true || e.take?.to !== 'castFree')) {
+          issue(out, `${path}.take.${field}`, `${field} is true, with to 'castFree'`);
+        }
+      }
       if (
         e.take?.min !== undefined &&
         (!isCount(e.take.min) || e.take.min < 1 || e.take.min > e.take.max)
@@ -17716,8 +17736,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else {
         checkRef(e.attacker, 'object', `${path}.attacker`, scope, out);
       }
-      if (e.duration !== 'untilEndOfTurn') {
-        issue(out, `${path}.duration`, 'a block requirement lasts until end of turn');
+      if (e.duration !== 'untilEndOfTurn' && e.duration !== 'thisCombat') {
+        issue(
+          out,
+          `${path}.duration`,
+          'a block requirement lasts until end of turn or this combat',
+        );
       }
       break;
     case 'blockTaxThisTurn':

@@ -50,7 +50,7 @@ export function lowerAbilityCostReduction(
     more > 0 ||
     statement.condition !== undefined ||
     statement.also !== undefined ||
-    (effect.targetsSelf !== true && !ctx.faceSubtypes.includes('Aura'))
+    (effect.all !== true && effect.targetsSelf !== true && !ctx.faceSubtypes.includes('Aura'))
   ) {
     return failure(ability);
   }
@@ -58,7 +58,13 @@ export function lowerAbilityCostReduction(
   const blocked = missingFeatures([
     'ability:static',
     'static:abilityCostReduction',
-    effect.targetsSelf === true ? 'selector:isSource' : 'selector:hostOfSource',
+    ...(effect.all === true
+      ? []
+      : [
+          effect.targetsSelf === true
+            ? ('selector:isSource' as const)
+            : ('selector:hostOfSource' as const),
+        ]),
   ]);
   if (blocked.length > 0) return { ...failure(ability), needs: blocked };
   return {
@@ -69,7 +75,12 @@ export function lowerAbilityCostReduction(
         static: {
           kind: 'abilityCostReduction',
           abilities: 'equip',
-          targeting: effect.targetsSelf === true ? { isSource: true } : { hostOfSource: true },
+          ...(effect.all === true
+            ? {}
+            : {
+                targeting:
+                  effect.targetsSelf === true ? { isSource: true } : { hostOfSource: true },
+              }),
           amount: effect.amount,
         },
       },

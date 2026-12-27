@@ -116,10 +116,14 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
     }
     return runLookTake(state, res, { ...plain, chosen: all });
   }
+  // CR 702.60a, 201.2 (Ripple): the name of the spell the trigger is about, as it is or as it last was; with none, no card matches.
+  const sameName = ins.sameNameAsSubject === true ? subjectName(state, res.triggerSubject) : null;
   const legal = looked.filter((id) => {
     const card = state.objects[id];
     return (
       card !== undefined &&
+      (ins.sameNameAsSubject !== true ||
+        (sameName !== null && derive(state, card).name === sameName)) &&
       !picked.includes(id) &&
       matchesFilter(
         state,
@@ -167,6 +171,7 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
                 objects: { kind: 'choose' as const, filter: ins.filter },
                 play: false,
                 cards: legal,
+                ...(ins.castAny === true ? { remaining: 'any' as const } : {}),
                 chosen: null,
               },
             ]),
@@ -490,4 +495,12 @@ export function bottomInRandomOrder(
   const events: GameEvent[] =
     shuffled.length > 0 ? [{ kind: 'cardsBottomed', seat, count: shuffled.length }] : [];
   return done(next, events, moveInstructions(commanders, 'library', 'bottom'));
+}
+
+/** The name of the spell `id` (the triggering spell), as it is or as it last was (CR 113.7a); null when there is none. */
+function subjectName(state: GameState, id: ObjectId | null | undefined): string | null {
+  if (id === undefined || id === null) return null;
+  const live = state.objects[id];
+  const name = live !== undefined ? derive(state, live).name : state.lki[id]?.characteristics.name;
+  return name === undefined || name === '' ? null : name;
 }

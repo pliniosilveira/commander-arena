@@ -19,19 +19,23 @@ import { isCommanderCardId } from './melded';
 import { matchesFilter } from './select';
 import { staticConditionHolds } from './static-conditions';
 
-/** Whether `card`, in the zone it is in, is one the permission of `source` reaches. `otherwiseFromLibrary`: another ability lets `seat` cast it from the top of the library. */
+/** Whether `card`, in the zone it is in, is one the permission of `source` reaches. `otherwise`: another ability lets `seat` cast it from the top of the library, or from exile. */
 function reaches(
   state: GameState,
   seat: SeatId,
   card: GameObject,
   source: OnceCastSource,
-  otherwiseFromLibrary: boolean,
+  otherwise: boolean,
 ): boolean {
   if (card.zone === 'hand') return source.from === undefined || source.from.includes('hand');
   if (card.zone === 'library') {
     if (getSeat(state, seat).library[0] !== card.id) return false;
     // "from ... the top of your library" is itself the permission to cast the card from there; a permission that names no zone needs another one (CR 601.2a, 601.3).
-    return source.from === undefined ? otherwiseFromLibrary : source.from.includes('libraryTop');
+    return source.from === undefined ? otherwise : source.from.includes('libraryTop');
+  }
+  // Dracogenesis (CR 118.9, 601.3): a permission with no limit that names no zone gives the alternative cost to a card in exile the seat may already cast.
+  if (card.zone === 'exile') {
+    return source.unlimited === true && source.from === undefined && otherwise;
   }
   // CR 903.8: a commander is cast from the command zone by the rules of the format; a permission that names a zone does not reach it there.
   if (card.zone === 'command') {
@@ -60,7 +64,7 @@ export function isUnlimitedOnceCast(state: GameState, source: ObjectId): boolean
 }
 
 /**
- * The permanent whose unused `castOnceEachTurn` permission lets `seat` cast `card` (in its hand, on top of its library or in the command zone) as `spell` (the card as the spell it
+ * The permanent whose unused `castOnceEachTurn` permission lets `seat` cast `card` (in its hand, on top of its library, in exile or in the command zone) as `spell` (the card as the spell it
  * would be, `castAs`) for `alternative` now, or null: in the seat's own turn only ("during each of your turns"), for a card it owns, by a permanent it controls.
  */
 export function onceCastGrant(
@@ -69,7 +73,7 @@ export function onceCastGrant(
   card: GameObject,
   spell: GameObject,
   alternative: 'lifeForMana' | 'free',
-  otherwiseFromLibrary: boolean,
+  otherwise: boolean,
 ): ObjectId | null {
   const sources = onceCastSources(state);
   // Gwenom, Remorseless (CR 601.3, 118.9): an effect "until end of turn, ... you may play cards from the top of your library. If you cast a spell this way, pay life equal to its
@@ -77,7 +81,9 @@ export function onceCastGrant(
   const fromEffect =
     alternative === 'lifeForMana' ? libraryTopLifeCastSource(state, seat, card) : null;
   if (sources.length === 0) return fromEffect;
-  if (card.card === null || card.owner !== seat) return null;
+  if (card.card === null) return null;
+  // A card of another player is cast only from exile, by a permission that reaches it (`reaches`).
+  if (card.owner !== seat && card.zone !== 'exile') return null;
   if (card.copyOf !== undefined) return null;
   const used = state.turnLog.oncePerTurnGrants ?? [];
   let best: OnceCastSource | null = null;
@@ -91,7 +97,7 @@ export function onceCastGrant(
     ) {
       continue;
     }
-    if (!reaches(state, seat, card, source, otherwiseFromLibrary)) continue;
+    if (!reaches(state, seat, card, source, otherwise)) continue;
     if (
       source.condition !== undefined &&
       !staticConditionHolds(state, source.condition, source.object)

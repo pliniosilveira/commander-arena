@@ -566,7 +566,11 @@ export function lowerAngelStatic(
         if (blocked.length > 0) return failure(ability, blocked);
         abilities.push({
           kind: 'static',
-          static: { kind: 'firstEquipCostReplacement', cost: ['0'] },
+          static: {
+            kind: 'firstEquipCostReplacement',
+            cost: ['0'],
+            ...(effect.everyTurn === true ? { everyTurn: true as const } : {}),
+          },
         });
         break;
       }

@@ -2983,6 +2983,10 @@ export type Instruction =
       readonly payLife?: number;
       /** "If you don't, put a card from among them into your hand" (`take.elseAnyToHand`, CR 608.2c): when nothing was taken, one card of any kind goes to the hand, unrevealed. */
       readonly elseAnyToHand?: true;
+      /** `take.castAny` (Ripple): every card that matches may be cast, one question after another. */
+      readonly castAny?: true;
+      /** `take.sameNameAsSubject` (Ripple): only cards with the name of the triggering spell. */
+      readonly sameNameAsSubject?: true;
       /** Every card of the top is revealed to everyone (`revealAll`, D-396, CR 701.20a): "Reveal the top five cards of your library". */
       readonly revealAll?: true;
       /** `lookAtTop.movedIsRest`: the cards put into the graveyard are what `moved` names, not the cards taken. */

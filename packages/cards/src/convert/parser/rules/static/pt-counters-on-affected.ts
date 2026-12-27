@@ -100,6 +100,74 @@ export const STATIC_PT_COUNTERS_ON_AFFECTED = defineRule<IrStatic>({
 });
 
 /**
+ * `static.pt-attached-to-affected`: "Each creature you control gets +2/+0 for each Equipment attached to it." (Bruenor Battlehammer; CR 301.5, 303.4, 613.4c, 611.3a: each creature of the
+ * group counts the Equipment or Auras attached to it). The engine's `attachedToAffected`. Not read: a minus, another attachment ("on ~"), a duration, a subject that is not a group.
+ */
+export const STATIC_PT_ATTACHED_TO_AFFECTED = defineRule<IrStatic>({
+  id: 'static.pt-attached-to-affected',
+  family: 'static',
+  leading: [],
+  cites: [
+    'CR 301.5 (Artifacts)',
+    'CR 303.4 (Enchantments)',
+    'CR 613.4c (Interaction of Continuous Effects)',
+    'CR 611.3a (Continuous Effects)',
+  ],
+  examples: [
+    'Each creature you control gets +2/+0 for each Equipment attached to it.',
+    'Creatures you control get +1/+1 for each Aura attached to them.',
+  ],
+  rejects: [
+    'Each creature you control gets +2/+0 for each Equipment attached to it',
+    'Each creature you control gets +0/+0 for each Equipment attached to it.',
+    'Each creature you control gets -2/+0 for each Equipment attached to it.',
+    'Each creature you control gets +2/+0 for each Equipment attached to ~.',
+    'Each creature you control gets +2/+0 for each Equipment attached to them.',
+    'Each creature you control gets +2/+0 for each artifact attached to it.',
+    'Each creature you control gets +2/+0 for each Equipment attached to it until end of turn.',
+    '~ gets +2/+0 for each Equipment attached to it.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.pt-attached-to-affected';
+    const verb = (only: readonly string[], gets: string, it: string) =>
+      sequence(
+        quiet(family<IrNoun>('noun', { only })),
+        pattern(new RegExp(` ${gets} \\+(\\d)\\/\\+(\\d)(?![\\p{L}\\p{N}/])`, 'u')),
+        pattern(
+          new RegExp(` for each (Equipment|Aura) attached to ${it}(?![\\p{L}\\p{N}])\\.`, 'u'),
+        ),
+      );
+    const r = choice(
+      verb(['noun.each-permanent'], 'gets', 'it'),
+      verb(['noun.plain-permanents', 'noun.other-permanents'], 'get', 'them'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [subject, step, counted] = r.value;
+    const power = Number(step[1]);
+    const toughness = Number(step[2]);
+    if (power === 0 && toughness === 0) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subject,
+        [
+          {
+            kind: 'ptAttachedToAffected',
+            power,
+            toughness,
+            subtype: counted[1] === 'Aura' ? 'Aura' : 'Equipment',
+          },
+        ],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.pt-same-name`: "Each nontoken creature you control gets +1/+1 for each other creature you control with the same name as that creature." (Mirror Box; CR 201.2, 201.2a,
  * 613.4c, 611.3a: each creature of the group has its own count of the other creatures that share its name). The engine's `sameNameAsAffected`. Not read: another counted kind or
  * controller, a minus, a duration, a subject that is not a group.

@@ -2,8 +2,9 @@
  * Effect of the cards that counter a spell, exile it and let their controller cast it later: `effect.counter-exile-cast-while-exiled`.
  */
 import { literal, pattern, sequence } from '../../combinators';
-import type { IrNoun } from '../../ir/types';
-import { defineRule, family, quietly } from '../registry';
+import type { IrAmount, IrNoun } from '../../ir/types';
+import { positiveCount } from '../amount/index';
+import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, single } from './operands';
 
 /**
@@ -46,6 +47,51 @@ export const EFFECT_COUNTER_EXILE_CAST_WHILE_EXILED = defineRule<Clauses>({
       ),
     ),
     ([, objects]) => ({ verb: 'counterExileCastWhileExiled', args: { objects } }),
+  ),
+});
+
+/**
+ * `effect.counter-exile-time-counters`: "counter target spell. If the spell is countered this way, exile it with three time counters on it instead of putting it into its owner's graveyard. If it
+ * doesn't have suspend, it gains suspend." (Delay; CR 701.6a, 614.1a, 122.1, 702.62a). The engine's `counter` with `exileInstead`, then the counters and suspend on the card exiled. Not read:
+ * another counter, a count that is not a whole number, a sentence without the suspend clause.
+ */
+export const EFFECT_COUNTER_EXILE_TIME_SUSPEND = defineRule<Clauses>({
+  id: 'effect.counter-exile-time-counters',
+  family: 'effect',
+  leading: ['counter'],
+  cites: [
+    'CR 701.6a (Counter)',
+    'CR 614.1a (Replacement Effects)',
+    'CR 122.1 (Counters)',
+    'CR 702.62a (Suspend)',
+  ],
+  examples: [
+    "counter target spell. If the spell is countered this way, exile it with three time counters on it instead of putting it into its owner's graveyard. If it doesn't have suspend, it gains suspend",
+  ],
+  rejects: [
+    "counter target spell. If the spell is countered this way, exile it with three time counters on it instead of putting it into its owner's graveyard",
+    "counter target spell. If the spell is countered this way, exile it with three charge counters on it instead of putting it into its owner's graveyard. If it doesn't have suspend, it gains suspend",
+    'counter target spell',
+  ],
+  parse: single(
+    'effect.counter-exile-time-counters',
+    sequence(
+      literal('counter '),
+      family<IrNoun>('noun', {
+        only: ['noun.target-spell'],
+      }),
+      literal('. if the spell is countered this way, exile it with '),
+      spanned(positiveCount),
+      spanned(
+        pattern(
+          /\s*time counters? on it instead of putting it into its owner['’]s graveyard\. if it doesn['’]t have suspend, it gains suspend(?![\p{L}\p{N}])/iu,
+        ),
+      ),
+    ),
+    ([, objects, , count]) => {
+      const amount: IrAmount = { kind: 'number', value: count.value, span: count.span };
+      return { verb: 'counterExileTimeSuspend', args: { objects, count: amount } };
+    },
   ),
 });
 
@@ -152,9 +198,48 @@ export const EFFECT_COUNTER_TOP_OR_BOTTOM_INSTEAD = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.flip-for-spell-control`: "choose target spell, then flip a coin. If you win the flip, gain control of that spell and you may choose new targets for it. If you lose the flip,
+ * counter that spell." (Invert Polarity; CR 705.2, 112.2, 115.7d, 701.6a). Three sentences that `splitSentences` keeps together. Not read: another result of either flip, a different noun.
+ */
+export const EFFECT_FLIP_FOR_SPELL_CONTROL = defineRule<Clauses>({
+  id: 'effect.flip-for-spell-control',
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 705.2 (Flipping a Coin)',
+    'CR 112.2 (Spells)',
+    'CR 115.7d (Targets)',
+    'CR 701.6a (Counter)',
+  ],
+  examples: [
+    'choose target spell, then flip a coin. If you win the flip, gain control of that spell and you may choose new targets for it. If you lose the flip, counter that spell',
+  ],
+  rejects: [
+    'choose target spell, then flip a coin. If you win the flip, gain control of that spell. If you lose the flip, counter that spell',
+    'choose target spell, then flip a coin. If you win the flip, gain control of that spell and you may choose new targets for it',
+    'choose target spell, then flip a coin',
+  ],
+  parse: single(
+    'effect.flip-for-spell-control',
+    sequence(
+      literal('choose '),
+      family<IrNoun>('noun', {
+        only: ['noun.target-spell'],
+      }),
+      pattern(
+        /, then flip a coin\. if you win the flip, gain control of that spell and you may choose new targets for it\. if you lose the flip, counter that spell(?![\p{L}\p{N}])/iu,
+      ),
+    ),
+    ([, objects]) => ({ verb: 'flipForSpellControl', args: { objects } }),
+  ),
+});
+
 export const COUNTER_EXILE_CAST_WHILE_EXILED_EFFECT_RULES = [
   EFFECT_COUNTER_BOTTOM_INSTEAD,
   EFFECT_COUNTER_TOP_OR_BOTTOM_INSTEAD,
   EFFECT_COUNTER_EXILE_CAST_WHILE_EXILED,
+  EFFECT_COUNTER_EXILE_TIME_SUSPEND,
   EFFECT_COUNTER_EXILE_INSTEAD,
+  EFFECT_FLIP_FOR_SPELL_CONTROL,
 ].map(quietly);

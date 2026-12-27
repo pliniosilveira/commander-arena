@@ -536,12 +536,23 @@ const X_AT_MOST_PLAYERS = /^X can['’]t be greater than the number of players i
 const INSTEAD_LINE =
   /^(?:If [^\n]+?(?:, instead (?!of\b)|[^\n]* instead\.$|[^\n]+, search your library for up to \S+ [^\n.,]+ instead of \S+\.$)|~ deals [^\n.]+? damage instead if [^\n.]+\.$|Add [^\n.]+? instead if [^\n.]+\.$)/u;
 
+/**
+ * Nexus of Fate (CR 614.1a, 614.6): "If ~ would be put into a graveyard from anywhere, ... instead." is the card's own replacement effect, which works in every zone; it replaces
+ * nothing of the line before it.
+ */
+const OWN_GRAVEYARD_LINE = /^If ~ would be put into a graveyard from anywhere, /u;
+
 function joinInsteadLines(lines: readonly string[]): string[] {
   const out: string[] = [];
   for (const line of lines) {
     const last = out.length - 1;
     // The line before is a sentence of its own, ending in a period: a keyword line ("Kicker {2}") is not what the test replaces.
-    if (last >= 0 && INSTEAD_LINE.test(line) && /\.$/u.test(out[last] ?? '')) {
+    if (
+      last >= 0 &&
+      INSTEAD_LINE.test(line) &&
+      !OWN_GRAVEYARD_LINE.test(line) &&
+      /\.$/u.test(out[last] ?? '')
+    ) {
       out[last] = `${out[last]} ${line}`;
     } else out.push(line);
   }
@@ -911,6 +922,9 @@ function linkExile(
     (a.kind === 'static' &&
       // Issue 102 (Steward of the Harvest): "all activated abilities of all land cards exiled with ~" reads the cards too.
       (a.static.kind === 'takeFromLinkedExile' ||
+        // Semblance Anvil (CR 607.2a): "spells you cast that share a card type with the exiled card" reads the cards the permanent exiled.
+        (a.static.kind === 'costReduction' &&
+          JSON.stringify(a.static).includes('"sharesCardTypeWith":"linkedExile"')) ||
         // Drach'Nyen (CR 607.2a): "Equipped creature gets +X/+0, where X is the exiled card's power" reads the cards the permanent exiled.
         (a.static.kind === 'modifyPt' && JSON.stringify(a.static).includes('"linkedExilePower"')) ||
         // Idris (CR 607.2a): "gets +X/+X, where X is the exiled card's mana value" reads them too.

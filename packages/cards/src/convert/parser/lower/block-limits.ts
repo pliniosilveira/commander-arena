@@ -55,7 +55,38 @@ const REQUIRE_BLOCK_OF: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Up to one target creature blocks it this combat if able." (Fighter Class, CR 509.1c): in a trigger of an attack, "it" is the attacking creature the trigger is about.
+ */
+const BLOCKS_THE_ATTACKER: Lowering<IrClause, Effects> = {
+  head: 'blocksTheAttacker',
+  id: 'lower.blocks-the-attacker',
+  needs: ['effect:requireBlockOf', 'selector:triggerSubject'],
+  lower(clause, ctx) {
+    const objects = arg(clause, 'objects');
+    if (objects?.kind !== 'noun' || !ctx.attacksTrigger) return failure(clause);
+    const missing = missingFeatures(['effect:requireBlockOf', 'selector:triggerSubject']);
+    if (missing.length > 0) return failure(clause, missing);
+    const blockers = objectRefOf(objects, ctx, {});
+    if (!blockers.ok) return blockers;
+    if (blockers.value.kind !== 'target') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'requireBlockOf',
+          objects: blockers.value,
+          attacker: { kind: 'triggerSubject' },
+          duration: 'thisCombat',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const BLOCK_LIMIT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   LIMIT_BLOCKERS,
   REQUIRE_BLOCK_OF,
+  BLOCKS_THE_ATTACKER,
 ];

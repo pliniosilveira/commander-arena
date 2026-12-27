@@ -140,6 +140,11 @@ const PROTECTION_MULTICOLORED: Parser<RegExpExecArray> = pattern(
   /protection from multicolored(?![\p{L}\p{N}])/iu,
 );
 
+/** "protection from spells and from permanents that were cast this turn" (Emrakul, the World Anew; CR 702.16a). */
+const PROTECTION_SPELLS_AND_CAST_THIS_TURN: Parser<RegExpExecArray> = pattern(
+  /protection from spells and from permanents that were cast this turn(?![\p{L}\p{N}])/iu,
+);
+
 /** "protection from mana value 3 or greater", "... 2 or less", "... mana value 0" (CR 702.16a, 202.3). */
 const PROTECTION_MANA_VALUE: Parser<{ cmp: 'atLeast' | 'atMost' | 'equal'; value: number }> = (
   ctx,
@@ -187,6 +192,12 @@ export function protectionKeyword(rule: string): Parser<IrKeyword> {
       name: 'protection',
       params: [],
       quality: 'everything',
+    })),
+    node<RegExpExecArray, IrKeyword>(rule, PROTECTION_SPELLS_AND_CAST_THIS_TURN, () => ({
+      kind: 'keyword',
+      name: 'protection',
+      params: [],
+      quality: 'spellsAndCastThisTurn',
     })),
     node<RegExpExecArray, IrKeyword>(rule, PROTECTION_MULTICOLORED, () => ({
       kind: 'keyword',

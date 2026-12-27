@@ -21,6 +21,8 @@ export function readsTriggerSubject(ability: Ability): boolean {
   // CR 508.5, 603.3d (Elite Scaleguard): "tap target creature defending player controls" of a creature that is not this one attacking reads the player that creature attacks,
   // as the targets are chosen and again as the ability resolves.
   if (effects.includes('"defendingPlayer"')) return true;
+  // CR 702.60a (Ripple): "with the same name as that spell" reads the name of the spell that was cast as the ability resolves.
+  if (effects.includes('"sameNameAsSubject"')) return true;
   // CR 400.7, 603.10a (Puca's Covenant): "another target permanent card" leaves out the card the permanent that died became, read as the targets are chosen and checked again.
   if (effects.includes('"notTriggerCard"') || effects.includes('"otherThanTriggerSubject"'))
     return true;

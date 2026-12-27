@@ -28,6 +28,7 @@ import { controllerOf } from './control';
 import { countersOfKind } from './counters-of-kind';
 import { basePtOf } from './derive-layers';
 import { typeViewOf } from './derive-view';
+import { attachmentsOf } from './modified';
 import { devotionOf } from './devotion';
 import { effectsOn } from './effects-on';
 import { type FilterSubject, matchesFilterWith } from './filter-match';
@@ -670,6 +671,13 @@ export function staticAmountOf(
   // CR 122.1, 613.4c (Clamavus): the counters of the kind on the permanent each effect affects, one value for each creature of the group.
   if (amount.kind === 'countersOnAffected')
     return countersOfKind(recipient.counters, amount.counter) * (amount.negative === true ? -1 : 1);
+  // CR 301.5, 613.4c (Bruenor Battlehammer): the Equipment (or Auras) attached to the permanent each effect affects.
+  if (amount.kind === 'attachedToAffected') {
+    const attached = attachmentsOf(state, recipient.id).filter((o) =>
+      typeViewOf(state, o).subtypes.includes(amount.subtype),
+    );
+    return attached.length * (amount.factor ?? 1);
+  }
   // CR 119.1, 102.2, 903.7 (Anya, Merciless Angel): the opponents of the controller below half the starting life total, as the characteristics are worked out.
   if (amount.kind === 'opponentsBelowHalfStartingLife') {
     const you = controllerOf(state, source);

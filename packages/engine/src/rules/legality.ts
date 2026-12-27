@@ -956,7 +956,9 @@ export function castZone(
       return mayPlayFromExile(state, seat, obj, false, true) ||
         freeCastSlots(state, seat, obj, faceIndex).length > 0 ||
         // CR 702.170d: a plotted card is cast from exile without paying its mana cost.
-        mayCastPlotted(state, seat, obj)
+        mayCastPlotted(state, seat, obj) ||
+        // Dracogenesis (CR 118.9): a permission with no limit for a card the seat may cast from exile.
+        onceCastUse(state, seat, obj, faceIndex, 'free') !== null
         ? 'exile'
         : null;
     }
@@ -1166,7 +1168,14 @@ export function onceCastUse(
 ): ObjectId | null {
   if (alternative !== 'free' && alternative !== 'lifeForMana') return null;
   if (onceCastSources(state).length === 0 && !anyLibraryTopGrant(state)) return null;
-  if (obj.zone !== 'hand' && obj.zone !== 'command' && obj.zone !== 'library') return null;
+  if (
+    obj.zone !== 'hand' &&
+    obj.zone !== 'command' &&
+    obj.zone !== 'library' &&
+    obj.zone !== 'exile'
+  ) {
+    return null;
+  }
   if (obj.prepareOf !== undefined) return null;
   if (obj.zone !== 'library') {
     if (alternative === 'lifeForMana' && mayPayLifeForMana(state, seat)) return null;
@@ -1180,7 +1189,9 @@ export function onceCastUse(
     obj,
     castAs(obj, seat, face, alternative),
     alternative,
-    face === 0 && libraryCastPermission(state, seat, obj) !== null,
+    obj.zone === 'exile'
+      ? mayPlayFromExile(state, seat, obj)
+      : face === 0 && libraryCastPermission(state, seat, obj) !== null,
   );
 }
 
@@ -1705,6 +1716,18 @@ export function alternativeCastObjects(
     // `mayCastEachType`: the exiled cards a permission lets the seat cast without paying their mana costs.
     ...(kind === 'free'
       ? freeCastCards(state, seat).filter((id) => !freeFromExile.includes(id))
+      : []),
+    // Dracogenesis (CR 118.9): the cards in exile the seat may cast, for a permission with no limit that names no zone.
+    ...(kind === 'free' &&
+    onceCastSources(state).some((s) => s.unlimited === true && s.from === undefined)
+      ? state.exile.filter(
+          (id) =>
+            !onAdventure.includes(id) &&
+            !freeFromExile.includes(id) &&
+            !mayCastPlotted(state, seat, getObject(state, id)) &&
+            !freeCastCards(state, seat).includes(id) &&
+            mayPlayFromExile(state, seat, getObject(state, id)),
+        )
       : []),
     // Nashi (CR 118.9): the cards in exile a permission lets the seat cast by paying life equal to their mana value.
     ...(kind === 'lifeForMana'

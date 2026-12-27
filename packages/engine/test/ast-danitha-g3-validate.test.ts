@@ -280,13 +280,22 @@ describe('abilityCostReduction and the equip marker', () => {
     expect(messages(aura(equipReduction()))).toEqual([]);
   });
 
+  // Fighter Class: "Equip abilities you activate cost {2} less to activate" names no target.
+  test('a reduction of every Equip ability names no target filter', () => {
+    expect(messages(aura(equipReduction({ targeting: undefined })))).toEqual([]);
+  });
+
   test.each<[string, Record<string, unknown>, RegExp]>([
     [
       'another kind of ability',
       { abilities: 'crew' },
       /only Equip abilities or the abilities of some objects are named/,
     ],
-    ['no target filter', { targeting: undefined }, /needs a filter of what it targets/],
+    [
+      'no target filter on an ability that is not Equip',
+      { abilities: 'crew', targeting: undefined },
+      /needs a filter of what it targets/,
+    ],
     [
       'a target with a zone',
       { targeting: { zone: 'graveyard' } },

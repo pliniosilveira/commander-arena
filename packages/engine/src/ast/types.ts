@@ -1320,6 +1320,12 @@ export type StaticPtAmount =
       readonly negative?: true;
     }
   /**
+   * "Each creature you control gets +2/+0 for each Equipment attached to it." (Bruenor Battlehammer; CR 301.5, 303.4, 613.4c, 611.3a): the permanents with the subtype `subtype` attached to
+   * the permanent this static ability affects, each creature of a group its own, times `factor` (a whole number of 1 or more; 1 when left out). Read with the types layer 4 gives the
+   * attached permanents, each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents.
+   */
+  | { readonly kind: 'attachedToAffected'; readonly subtype: Subtype; readonly factor?: number }
+  /**
    * "Enchanted creature gets +1/+1 for each card in its controller's hand" (Righteous Authority; CR 402.1, 108.3, 613.4c, 611.3a): the cards in the hand of the controller of the permanent
    * this static ability affects (each member of a group has its own controller), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked
    * out so it follows each card drawn or played. A hand size is no layer 7 value (CR 613.8), so it cannot loop. Plain (+N/+N) only, in a `modifyPt`.
@@ -2335,8 +2341,10 @@ export interface ObjectFilter {
    * card type with the chosen card"), with the card types it has now; a target that is not a legal object any more shares nothing. Read in the filter of a `sacrifice`.
    * Also in the filter of a `revealUntil` (CR 608.2h, 113.7a; Reality Scramble: "a card that shares a card type with that permanent"): a target an earlier effect of the resolution moved
    * from the battlefield is a new object now, so its card types are those it last had there (an animated land counts as a creature, a token has its own types).
+   * `linkedExile` (CR 205.2a, 607.2a; Semblance Anvil): the card types of the cards still in exile that the source of the ability exiled with its linked ability; none when it
+   * exiled nothing or the cards have left. Read in the filter of a `costReduction`.
    */
-  readonly sharesCardTypeWith?: 'triggerSubject' | 'sacrificed' | 'target';
+  readonly sharesCardTypeWith?: 'triggerSubject' | 'sacrificed' | 'target' | 'linkedExile';
   /**
    * "A card that shares a color with a legendary creature you control" (CR 105.1, 105.2, 109.4, Ringsight): the object has at least one color that at least one permanent on
    * the battlefield matching this filter has, read now (so a colorless object shares none: colorless is no color, CR 105.2c). The filter names its own controller ("you control"); its
@@ -9223,13 +9231,14 @@ export type Effect =
   /**
    * "Target creature block it this turn if able." (CR 509.1c, 611.2a; Grappling Hook): each creature `objects` names is required to block the creature `attacker` names (read as the
    * effect runs: it keeps that creature whatever happens to what named it) at each declare blockers step this turn. A requirement, obeyed as far as CR 509.1c allows; it does nothing
-   * for a creature that can't block the attacker.
+   * for a creature that can't block the attacker. With `thisCombat` the requirement lasts this combat only.
    */
   | {
       readonly kind: 'requireBlockOf';
       readonly objects: ObjectSelector;
       readonly attacker: ObjectRef;
-      readonly duration: 'untilEndOfTurn';
+      /** `thisCombat` ("blocks it this combat if able", Fighter Class): it ends as the combat phase ends. */
+      readonly duration: 'untilEndOfTurn' | 'thisCombat';
     }
   /**
    * "Until your next turn, creatures can't attack you." (CR 508.1a, 611.2a, 611.2c, 500.1, Chronomantic Escape): a restriction on a group of creatures that is not a set fixed as the effect
@@ -9938,6 +9947,15 @@ export type Effect =
          * without revealing it. Only with `to: 'battlefield'`, `hidden` and no `min`; the rest then go where `rest` says.
          */
         readonly elseAnyToHand?: true;
+        /**
+         * Ripple (CR 702.60a): with `to: 'castFree'`, "you may cast any of those cards": the controller is asked again after each spell until they stop or none can be cast. Without it, one.
+         */
+        readonly castAny?: true;
+        /**
+         * Ripple (CR 702.60a, 201.2): "with the same name as that spell": only cards with the name of the spell the trigger is about (`triggerSubject`), as it is or as it last was; a spell with no
+         * name matches nothing. Only with `to: 'castFree'`.
+         */
+        readonly sameNameAsSubject?: true;
 
         /**
          * "Put all land cards from among them onto the battlefield tapped" (CR 701.20, 608.2c, Animist's Awakening): every card of the cards looked at that the filter matches is taken, with no
@@ -12672,6 +12690,8 @@ export type Keyword =
   | {
       readonly kind: 'hexproofFrom';
       readonly colors: readonly Color[];
+      /** "Hexproof from monocolored" (Dragonfire Blade; CR 702.11d, 105.2a): sources of exactly one color; `colors` is then empty. */
+      readonly monocolored?: true;
       /**
        * "... and hexproof from that color" (Skrelv; CR 608.2d): only in a `grantKeyword` effect after a `chooseColor` of the same resolution, whose color is fixed into `colors`
        * (then empty as written) as the effect is made. With no color chosen nothing is given.
@@ -12771,6 +12791,8 @@ export type Keyword =
        * reduction `Ability.costReducedByTargetPower` of the activated ability the keyword expands to.
        */
       readonly costReducedByTargetPower?: true;
+      /** "... costs {1} less to activate for each color of the creature it targets" (Dragonfire Blade): `Ability.costReducedByTargetColors`. */
+      readonly costReducedByTargetColors?: true;
     }
   /**
    * Fortify (CR 702.67a, UNVERIFIED: the CR text is not in the repository): "Fortify [cost]" means "[Cost]: Attach this permanent to target land you control. Activate only as a sorcery."
@@ -12914,6 +12936,11 @@ export type Keyword =
    * carry it.
    */
   | { readonly kind: 'protection'; readonly from: 'multicolored' }
+  /**
+   * "Protection from spells and from permanents that were cast this turn" (Emrakul, the World Anew; CR 702.16a, 702.16b): from every spell on the stack (copies included) and from every
+   * permanent that was a spell cast and entered this turn.
+   */
+  | { readonly kind: 'protection'; readonly from: 'spellsAndCastThisTurn' }
   /**
    * "Protection from everything" (CR 702.16j; Vexilus Praetor: "Commanders you control have protection from everything"): protection from every object, whatever its characteristics,
    * and from a damage source the engine knows nothing about. Read where protection is read (`rules/protection.ts`): nothing can target, block, enchant or equip it, and all
@@ -16379,6 +16406,8 @@ export type StaticEffect =
        * "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Bolas's Citadel;
        * CR 118.9, 119.4, 601.3, 401.5): with `from` `libraryTop` and `lifeForMana` the permission is every spell `spells` matches on top of the library, in any turn, and the spell is cast
        * for that alternative cost only. The permission to play lands from there is `playLandsFromTopOfLibrary`.
+       * "You may cast Dragon spells without paying their mana costs." (Dracogenesis; CR 118.9, 601.3): `free` with no `from`: every spell `spells` matches, from wherever its
+       * controller could cast it (the hand, the command zone, the top of the library or exile when something lets the card be cast from there).
        */
       readonly unlimited?: true;
     }
@@ -16682,6 +16711,12 @@ export type StaticEffect =
        */
       readonly exileCreatureCard?: true;
       /**
+       * "You may cast this card from your graveyard by removing six counters from among creatures you control in addition to paying its other costs." (Quilled Greatwurm; CR 601.2b,
+       * 601.2f-h, 118.8, 122.1): this many counters, of any kinds, come off creatures the caster controls as an additional cost when the card is cast from the graveyard through this
+       * ability (a whole number of 1 or more); with fewer it cannot be cast that way. Not with `using`.
+       */
+      readonly removeCounters?: number;
+      /**
        * "You may cast this card from your graveyard or from exile." (Squee, the Immortal; CR 113.6b, 601.2a): the permission works in exile as well: its owner may cast the card from there
        * (a card of exile, whoever it is exiled by), at the timing its type allows and paying its ordinary mana cost, as from the graveyard. Not with `using` or `cost`.
        */
@@ -16898,7 +16933,8 @@ export type StaticEffect =
   | {
       readonly kind: 'abilityCostReduction';
       readonly abilities: 'equip';
-      readonly targeting: ObjectFilter;
+      /** Left out ("Equip abilities you activate cost {2} less to activate", Fighter Class): every Equip ability, whatever it targets. */
+      readonly targeting?: ObjectFilter;
       readonly amount: Amount;
     }
   /**
@@ -17230,9 +17266,14 @@ export type StaticEffect =
   | { readonly kind: 'instantSpeedEquip' }
   /**
    * "You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns." (Forge Anew; CR 702.6a, 118.9): during its controller's
-   * turn, the first equip ability they activate costs no more than `cost`, in place of its whole printed cost.
+   * turn, the first equip ability they activate costs no more than `cost`, in place of its whole printed cost. With `everyTurn` ("... the first equip ability you activate each turn",
+   * Bruenor Battlehammer) the same in any player's turn, for the first of each turn.
    */
-  | { readonly kind: 'firstEquipCostReplacement'; readonly cost: readonly string[] }
+  | {
+      readonly kind: 'firstEquipCostReplacement';
+      readonly cost: readonly string[];
+      readonly everyTurn?: true;
+    }
   /**
    * "As long as there are fewer than eight cards in your graveyard, ~ isn't a creature" (D-229, CR 613.1d, 205.1a): in layer 4 the subject loses these card types
    * (with the permanent's timestamp). The subtypes correlated with a type that is removed go with it unless the object still has another type they belong to
@@ -18589,6 +18630,8 @@ export type Ability =
        * (never below zero, only the generic part). The question "may this be activated at all?" assumes the most favourable target. Only `mana` costs; the first slot is an object.
        */
       readonly costReducedByTargetPower?: true;
+      /** "... costs {1} less to activate for each color of the creature it targets" (Dragonfire Blade): `Ability.costReducedByTargetColors`. */
+      readonly costReducedByTargetColors?: true;
       /**
        * "Activate only once each turn." (CR 602.5b, D-139): once this ability of this object has been activated in a turn, it cannot be
        * activated again until the next turn begins. It is the object's own count: a permanent that left and came back is a new object

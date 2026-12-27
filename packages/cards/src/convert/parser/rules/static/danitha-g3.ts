@@ -87,4 +87,52 @@ export const STATIC_EQUIP_COST_REDUCTION = defineRule<IrStatic>({
   },
 });
 
-export const DANITHA_G3_STATIC_RULES = [STATIC_EQUIP_COST_REDUCTION];
+/**
+ * `static.equip-cost-reduction-all`: "Equip abilities you activate cost {2} less to activate." (Fighter Class; CR 702.6a, 601.2f, 118.7a): every Equip ability its controller activates.
+ */
+export const STATIC_EQUIP_COST_REDUCTION_ALL = defineRule<IrStatic>({
+  id: 'static.equip-cost-reduction-all',
+  family: 'static',
+  leading: ['equip'],
+  cites: ['CR 702.6a (Equip)', 'CR 601.2f (Casting Spells)', 'CR 118.7a (Cost)'],
+  examples: ['Equip abilities you activate cost {2} less to activate.'],
+  rejects: [
+    'Equip abilities you activate cost {2} more to activate.',
+    'Equip abilities your opponents activate cost {2} less to activate.',
+    'Equip abilities you activate cost {X} less to activate.',
+    'Equip abilities you activate cost {2} less to activate',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/equip abilities you activate cost \{([1-9]\d*)\} less to activate\./iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos },
+      rule: 'static.equip-cost-reduction-all',
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'abilityCostReduction', amount: Number(r.value[1]), all: true }],
+        span: { start: pos, end: r.pos },
+        rule: 'static.equip-cost-reduction-all',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const DANITHA_G3_STATIC_RULES = [
+  STATIC_EQUIP_COST_REDUCTION,
+  STATIC_EQUIP_COST_REDUCTION_ALL,
+];
