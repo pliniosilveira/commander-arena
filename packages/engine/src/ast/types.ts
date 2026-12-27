@@ -1048,6 +1048,8 @@ export type ThisWayKind =
   | 'discardedNonland'
   // Lord Windgrace (CR 608.2c, 701.9): "If a land card is discarded this way": the land cards `discard` effects discarded, read in the hand (one that a replacement effect exiles still counts).
   | 'discardedLand'
+  // CR 608.2c, 701.9 (Discard): "If an artifact card was discarded this way": the artifact cards `discard` effects discarded, read in the hand.
+  | 'discardedArtifact'
   // CR 202.3, 608.2c (Summon: Kujata): "that card's mana value": the total mana value of the cards `discard` effects discarded.
   | 'discardedValue'
   // Federation Fleet deck, group D (CR 122.6, 608.2c): "If you put two or more +1/+1 counters on creatures this way": the counters `addCounters` effects of this resolution put on objects.

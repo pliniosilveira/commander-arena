@@ -126,13 +126,13 @@ export const CONDITION_EACH_OPPONENT_DECLINES = defineRule<IrCondition>({
 });
 
 /**
- * `condition.discarded-this-way`: "a creature card was discarded this way", "a noncreature card was discarded this way", "a land card is discarded this way" (Lord Windgrace) (CR 608.2c,
+ * `condition.discarded-this-way`: "a creature card was discarded this way", "a noncreature card was discarded this way", "an artifact card was discarded this way", "a land card is discarded this way" (Lord Windgrace) (CR 608.2c,
  * 701.9). Not "nonland" or a plural.
  */
 export const CONDITION_DISCARDED_THIS_WAY = defineRule<IrCondition>({
   id: 'condition.discarded-this-way',
   family: 'condition',
-  leading: ['a'],
+  leading: ['a', 'an'],
   cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 701.9 (Discard)'],
   examples: [
     'a creature card was discarded this way',
@@ -141,6 +141,7 @@ export const CONDITION_DISCARDED_THIS_WAY = defineRule<IrCondition>({
     'a land card was discarded this way',
     // Lord Windgrace (CR 608.2c, 701.9): the same count, said in the present tense.
     'a land card is discarded this way',
+    'an artifact card was discarded this way',
     'a creature card is discarded this way',
   ],
   rejects: [
@@ -153,7 +154,7 @@ export const CONDITION_DISCARDED_THIS_WAY = defineRule<IrCondition>({
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      /a (creature|noncreature|land) card (?:was|is) discarded this way(?![\p{L}\p{N}])/iu,
+      /(?:a (creature|noncreature|land)|an (artifact)) card (?:was|is) discarded this way(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
     if (!r.ok) return r;
     return {
@@ -163,7 +164,9 @@ export const CONDITION_DISCARDED_THIS_WAY = defineRule<IrCondition>({
         test: {
           kind: 'discardedThisWay',
           card:
-            r.value[1] === 'noncreature'
+            r.value[2] !== undefined
+              ? 'artifact'
+              : r.value[1] === 'noncreature'
               ? 'noncreature'
               : r.value[1] === 'land'
                 ? 'land'

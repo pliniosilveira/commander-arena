@@ -4079,6 +4079,7 @@ export interface ThisWayCounts {
   readonly discardedNonland?: number;
   /** The land cards discarded by `discard` effects, read in the hand (Lord Windgrace: "If a land card is discarded this way", CR 608.2c, 701.9); left out until there is one. */
   readonly discardedLand?: number;
+  readonly discardedArtifact?: number;
   /** The total mana value of the cards discarded by `discard` effects, each as it was in the hand (Summon: Kujata: "that card's mana value", CR 202.3, 608.2c). */
   readonly discardedValue?: number;
   /** The counters `addCounters` effects put on objects (Federation Fleet group D: "If you put two or more +1/+1 counters on creatures this way", CR 122.6); left out until some are put. */

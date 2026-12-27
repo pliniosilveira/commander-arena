@@ -2097,7 +2097,9 @@ export function lowerCondition(
       return ok({
         kind: 'thisWayAtLeast',
         what:
-          test.card === 'land'
+          test.card === 'artifact'
+            ? 'discardedArtifact'
+            : test.card === 'land'
             ? 'discardedLand'
             : test.card === 'creature'
               ? 'discardedCreature'

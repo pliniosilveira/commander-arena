@@ -284,7 +284,10 @@ function tailFor(
     )(ctx, afterReveal);
     // Nissa's Pilgrimage: the shuffle is a sentence of its own that the segmenter keeps with the search ("... into your hand. Then shuffle.").
     const shuffledAfter = (at: number) =>
-      spanned(pattern(/(?:, then|\. then) shuffle(?: your library)?/i))(ctx, at);
+      spanned(
+        // Reckless Handling: "put it into your hand, shuffle, then discard ...": the comma alone, where a "then" instruction follows the shuffle.
+        pattern(/(?:, then|\. then) shuffle(?: your library)?|, shuffle(?=, then )/i),
+      )(ctx, at);
     if (!placed.ok) {
       // Sunforger (CR 608.2g, 118.9, 701.23): "search your library for a red or white instant card with mana value 4 or less and cast that card without paying its mana cost. Then shuffle.":
       // the one card found is cast as the search resolves; no reveal, and the shuffle after it is a sentence of its own.
