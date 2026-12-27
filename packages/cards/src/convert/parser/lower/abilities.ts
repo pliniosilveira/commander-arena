@@ -623,7 +623,9 @@ function lowerCostedKeyword(
           cost: [cost.value],
           ...(costReducedIf === undefined ? {} : { costReducedIf }),
           ...(ability.costReducedByTargetPower === true ? { costReducedByTargetPower: true } : {}),
-          ...(ability.costReducedByTargetColors === true ? { costReducedByTargetColors: true } : {}),
+          ...(ability.costReducedByTargetColors === true
+            ? { costReducedByTargetColors: true }
+            : {}),
           ...(ability.quality === undefined
             ? {}
             : { restriction: { subtypes: [ability.quality] } }),

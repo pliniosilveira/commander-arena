@@ -146,7 +146,9 @@ export const STATIC_FIRST_EQUIP_FREE = defineRule<IrStatic>({
         [
           {
             kind: 'firstEquipCostReplacement',
-            ...((r.value[1] ?? '').toLowerCase() === 'each turn' ? { everyTurn: true as const } : {}),
+            ...((r.value[1] ?? '').toLowerCase() === 'each turn'
+              ? { everyTurn: true as const }
+              : {}),
           },
         ],
         pos,

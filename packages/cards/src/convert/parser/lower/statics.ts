@@ -831,9 +831,7 @@ function effectOf(
       // CR 301.5, 613.4c (Bruenor Battlehammer): only a group has "it" for each member.
       if (subject.kind !== 'filter') return failure(at);
       const per = (factor: number) =>
-        factor === 0
-          ? 0
-          : { kind: 'attachedToAffected' as const, subtype: effect.subtype, factor };
+        factor === 0 ? 0 : { kind: 'attachedToAffected' as const, subtype: effect.subtype, factor };
       return ok({
         kind: 'modifyPt',
         subject,

@@ -491,3 +491,38 @@ describe('Dragonfire Blade', () => {
     g.expect.zone(BEAR.name, 'graveyard');
   });
 });
+
+describe('Delay', () => {
+  const DELAY = real('Delay');
+
+  test('counters the spell, exiles it with three time counters, and it comes back with haste', () => {
+    const g = table([DELAY, BEAR], (b) =>
+      b
+        .seat(0)
+        .hand(BEAR.name)
+        .battlefield('Forest', 'Forest')
+        .seat(1)
+        .hand(DELAY.name)
+        .battlefield('Island', 'Island'),
+    );
+    g.act(0).cast(BEAR.name, { pay: true });
+    g.act(0).pass();
+    g.act(1).cast(DELAY.name).targets([BEAR.name]).pay();
+    g.passAll();
+    g.expect.zone(BEAR.name, 'exile');
+    const bear = () => g.state.exile.map((id) => g.state.objects[id]).find((o) => o !== undefined);
+    expect(bear()?.counters).toEqual({ time: 3 });
+    // Seat 0's upkeeps are turns 6, 9 and 12: a time counter goes each time, and the last lets it be cast free.
+    while (g.state.turn.number < 12) {
+      g.advanceTo('upkeep', { turn: 'next' });
+      if (g.state.turn.number < 12) g.passAll();
+    }
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    const back = g.state.battlefield.find((id) => g.state.objects[id]?.alt === 'suspend');
+    expect(back).toBeDefined();
+    g.expect.derived(BEAR.name, { keywords: ['haste'] });
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});

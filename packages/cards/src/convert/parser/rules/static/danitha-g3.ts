@@ -103,7 +103,10 @@ export const STATIC_EQUIP_COST_REDUCTION_ALL = defineRule<IrStatic>({
     'Equip abilities you activate cost {2} less to activate',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/equip abilities you activate cost \{([1-9]\d*)\} less to activate\./iu)(ctx, pos);
+    const r = pattern(/equip abilities you activate cost \{([1-9]\d*)\} less to activate\./iu)(
+      ctx,
+      pos,
+    );
     if (!r.ok) return r;
     const subject: IrNoun = {
       kind: 'noun',
@@ -129,4 +132,7 @@ export const STATIC_EQUIP_COST_REDUCTION_ALL = defineRule<IrStatic>({
   },
 });
 
-export const DANITHA_G3_STATIC_RULES = [STATIC_EQUIP_COST_REDUCTION, STATIC_EQUIP_COST_REDUCTION_ALL];
+export const DANITHA_G3_STATIC_RULES = [
+  STATIC_EQUIP_COST_REDUCTION,
+  STATIC_EQUIP_COST_REDUCTION_ALL,
+];
