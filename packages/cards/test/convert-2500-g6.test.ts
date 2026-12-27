@@ -378,3 +378,54 @@ describe('Overpowering Attack', () => {
     g.expect.invariants();
   });
 });
+
+// Primal Amulet // Primal Wellspring: "Instant and sorcery spells you cast cost {1} less to cast. Whenever you cast an instant or sorcery spell, put a charge counter on this artifact. Then if
+// there are four or more charge counters on it, you may remove those counters and transform it."
+// Pins: CR 122.1, 701.27a (the counters come off and the permanent transforms together, or neither), CR 608.2d (the offer).
+describe('Primal Amulet // Primal Wellspring', () => {
+  const AMULET = real('Primal Amulet // Primal Wellspring');
+  const front = AMULET.faces[0]?.name ?? '';
+  const zap = parsed('SYNTHETIC Zap', 'Instant', 'You gain 1 life.', { manaCost: '{1}' });
+  const build = () =>
+    scenario()
+      .define(AMULET)
+      .define(zap)
+      .seat(0)
+      .library('Plains', { count: 4 })
+      .hand(...Array.from({ length: 5 }, () => zap.name))
+      .battlefield(AMULET.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+  const castOne = (g: ReturnType<typeof build>) => {
+    g.act(0).cast({ name: zap.name, nth: 0 });
+    g.passAll();
+  };
+
+  test('the fourth spell offers to remove the counters and transform it', () => {
+    const g = build();
+    for (let i = 0; i < 3; i += 1) castOne(g);
+    expect(getView(g.state, 0).battlefield[0]?.counters).toEqual({ charge: 3 });
+    castOne(g);
+    g.act(0).accept();
+    g.passAll();
+    const after = getView(g.state, 0).battlefield[0];
+    expect(after?.name).toBe('Primal Wellspring');
+    expect(after?.counters ?? {}).toEqual({});
+    g.expect.invariants();
+  });
+
+  test('declining keeps the counters and offers again with the next spell', () => {
+    const g = build();
+    for (let i = 0; i < 4; i += 1) castOne(g);
+    g.act(0).decline();
+    g.passAll();
+    expect(getView(g.state, 0).battlefield[0]?.name).toBe(front);
+    expect(getView(g.state, 0).battlefield[0]?.counters).toEqual({ charge: 4 });
+    castOne(g);
+    g.act(0).accept();
+    g.passAll();
+    expect(getView(g.state, 0).battlefield[0]?.name).toBe('Primal Wellspring');
+  });
+});

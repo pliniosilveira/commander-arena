@@ -2704,6 +2704,54 @@ function lowerAndMay(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
  * offer returns nothing, so the amount is 0). The "you may" of the trigger covers both clauses as the text is read; the second is not a question of its own. Only as the first
  * instruction of the body, where nothing before it can have moved something the amount would read; null when the sentence is not such an offer, any other reading is refused.
  */
+function lowerMayShedAndTransform(
+  sentence: IrSentence,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [shed, turn, ...more] = sentence.clauses;
+  if (
+    shed?.verb !== 'removeThoseCounters' ||
+    turn?.verb !== 'transform' ||
+    more.length > 0 ||
+    !shed.optional
+  ) {
+    return null;
+  }
+  if (
+    sentence.condition === undefined ||
+    sentence.instead === true ||
+    sentence.otherwise === true ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined ||
+    [shed, turn].some((c) => c.condition !== undefined || c.duration !== undefined)
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:may', 'effect:transform']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const guard = lowerCondition(sentence.condition, false, ctx);
+  if (!guard.ok) return guard;
+  const lowered = lowerClauses(
+    [shed, turn].map((c) => ({ ...c, optional: false })),
+    ctx,
+  );
+  if (!lowered.ok) return lowered;
+  if (lowered.value.length !== 2) return refuse(sentence);
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'conditional',
+        condition: guard.value,
+        effect: { kind: 'may', effect: { kind: 'sequence', effects: lowered.value } },
+      },
+    ],
+    rule: shed.rule,
+  };
+}
+
 function lowerMayReturnThen(sentence: IrSentence, ctx: LowerContext): LowerResult<Effects> | null {
   const [offer, then, ...more] = sentence.clauses;
   if (
@@ -7167,6 +7215,13 @@ function lowerStep(
       last: afterReflexive.length > 0 ? sentences.length - 1 : i + 1 + tail.length,
       ...(sentences[i + 1]?.where !== undefined ? { whereRead: true as const } : {}),
     };
+  }
+  // Primal Amulet: "Then if there are four or more charge counters on it, you may remove those counters and transform it."
+  const shed = lowerMayShedAndTransform(sentence, ctx);
+  if (shed !== null) {
+    if (!shed.ok) return stop(shed);
+    steps.push({ effects: shed.value, replaceable: false });
+    return { last: i };
   }
   // "You may discard a card. If you do, draw a card." and "You may exile it. When you do, ..." (stage P30, D-135, CR 608.2c, 603.12).
   const asked = lowerMay(sentence, sentences, i, ctx);

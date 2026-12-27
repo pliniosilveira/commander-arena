@@ -17979,8 +17979,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.effect.effects.at(-1)?.kind === 'conditional' &&
         (e.effect.effects.at(-1) as { condition?: { kind?: string } }).condition?.kind ===
           'chosenAtLeast';
+      // Primal Amulet (CR 608.2d, 122.1, 701.27a): "you may remove those counters and transform it": the permanent's counters come off and it transforms, or neither. No "if you do" reads this offer.
+      const shedAndTransformOffer =
+        e.effect?.kind === 'sequence' &&
+        e.effect.effects.length === 2 &&
+        e.effect.effects[0]?.kind === 'removeCounters' &&
+        e.effect.effects[1]?.kind === 'transform';
       if (
         !choiceOffer &&
+        !shedAndTransformOffer &&
         !continuousOffer &&
         !zeroPayOffer &&
         !requirementOffer &&

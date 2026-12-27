@@ -3438,7 +3438,15 @@ function lowerTriggeredAbility(
   // Mistbreath Elder (CR 608.2c, 608.2d): "Otherwise, you may return ~ to its owner's hand.": the "you may" is the engine's `may` of the `else` (`lowerSentences` reads it), not a
   // question of the whole ability.
   const otherwiseMay = (s: Sentence) => s.otherwise === true && s.clauses.length === 1;
+  // Primal Amulet (CR 608.2d): "Then if ..., you may remove those counters and transform it": the sentence's own `may` of both, behind its test (`lowerSentences` reads it).
+  const shedAndTransform = (s: Sentence) =>
+    s.condition !== undefined &&
+    s.clauses.length === 2 &&
+    s.clauses[0]?.verb === 'removeThoseCounters' &&
+    s.clauses[0].optional &&
+    s.clauses[1]?.verb === 'transform';
   const ownMay = (s: Sentence, i: number) =>
+    !shedAndTransform(s) &&
     !otherwiseMay(s) &&
     !permission(s) &&
     !andMay(s) &&
