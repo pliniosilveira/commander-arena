@@ -3923,6 +3923,8 @@ function checkDamageSource(ref: ObjectRef, path: string, scope: Scope, out: Out)
     case 'this':
     case 'target':
     case 'moved':
+    // Pain for All (CR 303.4b, 120.3): the creature an Aura or Equipment is attached to.
+    case 'attached':
       checkRef(ref, 'object', path, scope, out);
       break;
     default:
