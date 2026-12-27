@@ -39,9 +39,11 @@ function table(
 ) {
   let s = scenario({ seats });
   for (const card of cards) s = s.define(card);
+  // The configured cards go on top of each library; twenty Plains lie below them.
+  s = configure(s);
   for (let i = 0; i < seats; i += 1)
     s = s.seat(i).library(...Array.from({ length: 20 }, () => 'Plains'));
-  return configure(s).at('precombatMain', { active: 0, turn: 3 }).build();
+  return s.at('precombatMain', { active: 0, turn: 3 }).build();
 }
 
 /** Answers ordering prompts and passes until nothing is on the stack. */
@@ -123,5 +125,45 @@ describe('Phyrexian Obliterator', () => {
     g.expect.zone(BEAR.name, 'battlefield');
     g.expect.zone('Forest', 'graveyard');
     expect(checkInvariants(g.state)).toEqual([]);
+  });
+});
+
+describe('Fomori Vault', () => {
+  const VAULT = real('Fomori Vault');
+  const ROCK = synthetic({
+    name: 'SYNTHETIC Rock',
+    manaCost: '{2}',
+    typeLine: 'Artifact',
+    oracleText: '',
+  });
+
+  const build = (artifacts: number) =>
+    table([VAULT, ROCK, BEAR, ELF], (b) =>
+      b
+        .seat(0)
+        .battlefield(VAULT.name, 'Plains', 'Plains', 'Plains', ...Array(artifacts).fill(ROCK.name))
+        .hand(ELF.name)
+        .library(BEAR.name, 'Island', 'Plains', 'Plains', 'Plains'),
+    );
+
+  test('looks at as many cards as artifacts controlled and keeps one', () => {
+    const g = build(3);
+    g.act(0).activate(VAULT.name, { discard: [ELF.name] });
+    settle(g);
+    expect(g.state.pending?.kind).toBe('chooseCards');
+    g.act(0).chooseCards(BEAR.name);
+    settle(g);
+    g.expect.zone(BEAR.name, 'hand');
+    g.expect.zone(ELF.name, 'graveyard');
+    expect(seatOf(g, 0).library.length).toBe(24);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('with no artifacts nothing is looked at', () => {
+    const g = build(0);
+    g.act(0).activate(VAULT.name, { discard: [ELF.name] });
+    settle(g);
+    expect(g.state.pending?.kind).toBe('priority');
+    expect(seatOf(g, 0).library.length).toBe(25);
   });
 });
