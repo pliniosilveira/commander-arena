@@ -1748,6 +1748,17 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           'the discard of castFromGraveyard is a whole number of 1 or more, and does not go with using',
         );
       }
+      // CR 601.2b, 118.8, 122.1 (Quilled Greatwurm): the counters removed are an additional cost of the ability's own cast, not with a blitz cost.
+      if (
+        s.removeCounters !== undefined &&
+        (!Number.isInteger(s.removeCounters) || s.removeCounters < 1 || s.using !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.removeCounters`,
+          'removeCounters of castFromGraveyard is a whole number of 1 or more, and does not go with using',
+        );
+      }
       // CR 601.2b, 118.8 (Helbrute): the exile of another creature card is an additional cost of the ability's own cast, not with a blitz cost.
       if (
         s.exileCreatureCard !== undefined &&

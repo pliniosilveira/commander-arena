@@ -489,7 +489,26 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
         )(ctx, r.pos)
       : null;
   const exileCreatureCard = exiling?.ok ? true : undefined;
-  if (orExile && (paying.ok || blitz.ok || discard !== undefined || exileCreatureCard === true)) {
+  // Quilled Greatwurm (CR 601.2b, 118.8, 122.1): "... by removing six counters from among creatures you control in addition to paying its other costs".
+  const removing =
+    !paying.ok && !blitz.ok && !discarding?.ok && !exiling?.ok
+      ? pattern(
+          /\s+by removing (two|three|four|five|six|seven) counters from among creatures you control in addition to paying its other costs(?![\p{L}\p{N}])/iu,
+        )(ctx, r.pos)
+      : null;
+  const removeCounters = removing?.ok
+    ? ['two', 'three', 'four', 'five', 'six', 'seven'].indexOf(
+        (removing.value[1] ?? '').toLowerCase(),
+      ) + 2
+    : undefined;
+  if (
+    orExile &&
+    (paying.ok ||
+      blitz.ok ||
+      discard !== undefined ||
+      exileCreatureCard === true ||
+      removeCounters !== undefined)
+  ) {
     return fail(ctx, pos);
   }
   const span = { start: pos, end: pos + 'you may cast this card'.length };
@@ -513,6 +532,7 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
           ...(using === undefined ? {} : { using }),
           ...(discard === undefined ? {} : { discard }),
           ...(exileCreatureCard === true ? { exileCreatureCard: true as const } : {}),
+          ...(removeCounters === undefined ? {} : { removeCounters }),
           ...(orExile ? { orExile: true as const } : {}),
         },
       ],
@@ -525,7 +545,9 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
           ? discarding.pos
           : exiling?.ok
             ? exiling.pos
-            : r.pos,
+            : removing?.ok
+              ? removing.pos
+              : r.pos,
   };
 };
 
@@ -1085,6 +1107,8 @@ export const STATIC_CAST_FROM_GRAVEYARD = defineRule<IrStatic>({
     // Squee, the Immortal: the permission works in exile too.
     'You may cast this card from your graveyard or from exile.',
     'You may cast this card from your graveyard by discarding two cards in addition to paying its other costs.',
+    // Quilled Greatwurm (CR 122.1): counters from among creatures as an additional cost.
+    'You may cast this card from your graveyard by removing six counters from among creatures you control in addition to paying its other costs.',
   ],
   rejects: [
     'You may cast this card from your graveyard or from exile using its blitz ability.',
@@ -1105,6 +1129,8 @@ export const STATIC_CAST_FROM_GRAVEYARD = defineRule<IrStatic>({
     'You may cast this card from your graveyard by exiling another creature card from your graveyard in addition to paying its other costs',
     'You may cast this card from your graveyard by exiling a creature card from your graveyard in addition to paying its other costs.',
     'You may cast this card from your graveyard by discarding a card in addition to paying its other costs and paying {1}.',
+    'You may cast this card from your graveyard by removing six +1/+1 counters from among creatures you control in addition to paying its other costs.',
+    'You may cast this card from your graveyard by removing six counters from among permanents you control in addition to paying its other costs.',
   ],
   parse: (ctx, pos) => {
     const read = sequence(CAST_FROM_GRAVEYARD_UNIT, PERIOD)(ctx, pos);

@@ -3627,6 +3627,8 @@ export type IrStaticEffect =
       readonly discard?: number;
       /** "... by exiling another creature card from your graveyard in addition to paying its other costs" (Helbrute, CR 601.2b): one other creature card of the graveyard exiled as an additional cost. */
       readonly exileCreatureCard?: true;
+      /** "... by removing six counters from among creatures you control in addition to paying its other costs" (Quilled Greatwurm, CR 601.2b). */
+      readonly removeCounters?: number;
       /** "... from your graveyard or from exile" (Squee, the Immortal): the permission works in exile too. */
       readonly orExile?: true;
       /** "..., but not from anywhere else" (Haakon, Stromgald Scourge). */

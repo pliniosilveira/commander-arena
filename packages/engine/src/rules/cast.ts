@@ -79,6 +79,7 @@ import {
   multikickerCostOf,
   namedAlternativeCostOf,
   squadCostOf,
+  graveyardCountersOf,
 } from './alt-costs';
 import { amountOf } from './amounts';
 import { becameTargetEvents } from './becomes-target';
@@ -520,9 +521,14 @@ export function beginCast(
       // Dawnhand Dissident (CR 601.2b, 118.8): "by removing three counters from among creatures you control in addition to paying their other costs" of the permission the card is cast with.
       ...(() => {
         const counters =
-          zone === 'exile' && !resolving && alternative === undefined
-            ? linkedExileCounterCost(state, seat, obj)
-            : null;
+          resolving || alternative !== undefined
+            ? null
+            : zone === 'exile'
+              ? linkedExileCounterCost(state, seat, obj)
+              : // Quilled Greatwurm (CR 601.2b, 118.8): the counters the card's own graveyard ability asks for.
+                zone === 'graveyard' && obj.card !== null
+                ? graveyardCountersOf(definitionOf(state, obj.card).faces[face] ?? null)
+                : null;
         return counters === null ? {} : { linkedExileRemoveCounters: counters };
       })(),
       // Lorehold group 2 (CR 614.1a): "If that spell would be put into a graveyard, put it on the bottom of its owner's library instead" of the permission the card is cast with.

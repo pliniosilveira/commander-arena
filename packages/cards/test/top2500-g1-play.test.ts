@@ -1,7 +1,7 @@
 // The last cards of the top 2,500, group 1 (costs and casting permissions): their REAL Oracle texts, played through applyAction.
 import { checkInvariants, getLegalActions } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
-import { creature, real, settle, synthetic, table } from './top2500-g1-helpers';
+import { BEAR, creature, ELF, real, settle, synthetic, table } from './top2500-g1-helpers';
 
 const castable = (g: ReturnType<typeof table>, seat: 0 | 1 | 2) =>
   getLegalActions(g.state, seat).flatMap((a) =>
@@ -93,13 +93,14 @@ describe('Temur Battlecrier', () => {
     // Priority passes to seat 0 in the turn of another player.
     for (let i = 0; i < 3 && g.deciding !== 0; i += 1) g.pass();
     expect(g.deciding).toBe(0);
-    return castable(g, 0).some((a) => g.state.objects[a.object]?.card === SPELL.name);
+    const inHand = g.state.seats[0]?.hand[0];
+    return castable(g, 0).some((a) => a.object === inHand);
   };
 
   test('costs {1} less for each creature with power 4 or greater you control', () => {
-    // {2}{U} with two such creatures costs {U}, which one Island pays; with one it does not.
-    expect(canCast(setup(0, 1))).toBe(false);
-    const g = setup(0, 2);
+    // {2}{U} with two such creatures (the Battlecrier itself is one) costs {U}, which one Island pays; with one it does not.
+    expect(canCast(setup(0, 0))).toBe(false);
+    const g = setup(0, 1);
     g.act(0).cast(SPELL.name, { pay: true });
     settle(g);
     g.expect.zone(SPELL.name, 'graveyard');
@@ -108,5 +109,46 @@ describe('Temur Battlecrier', () => {
 
   test("not on another player's turn", () => {
     expect(canCast(setup(1, 2))).toBe(false);
+    expect(canCast(setup(0, 2))).toBe(true);
+  });
+});
+
+describe('Quilled Greatwurm', () => {
+  const WURM = real('Quilled Greatwurm');
+  const forests = Array.from({ length: 6 }, () => 'Forest');
+  const setup = (bears: number, elves = 0) =>
+    table([WURM, BEAR, ELF], (b) =>
+      b
+        .seat(0)
+        .graveyard(WURM.name)
+        .battlefield(BEAR.name, { counters: { '+1/+1': bears } })
+        .battlefield(ELF.name, { counters: elves > 0 ? { '+1/+1': elves } : {} })
+        .battlefield(...forests),
+    );
+  const offered = (g: ReturnType<typeof setup>) =>
+    castable(g, 0).some((a) => a.object === g.state.seats[0]?.graveyard[0]);
+
+  test('cannot be cast with fewer than six counters on your creatures', () => {
+    expect(offered(setup(5))).toBe(false);
+  });
+
+  test('is cast from the graveyard by removing six counters and paying its cost', () => {
+    const g = setup(4, 3);
+    expect(offered(g)).toBe(true);
+    const spell = g.act(0).cast(WURM.name);
+    // Seven counters, six to come off: the caster picks.
+    for (let i = 0; i < 12; i += 1) {
+      const d = g.state.pending;
+      if (d?.kind !== 'chooseOption') break;
+      const first = d.options[0];
+      if (first === undefined) throw new Error('no option');
+      g.act(0).chooseOption(first);
+    }
+    if (g.state.pending?.kind === 'payMana') spell.pay();
+    settle(g);
+    g.expect.zone(WURM.name, 'battlefield');
+    const left = Object.values(g.state.objects).reduce((n, o) => n + (o.counters['+1/+1'] ?? 0), 0);
+    expect(left).toBe(1);
+    expect(checkInvariants(g.state)).toEqual([]);
   });
 });

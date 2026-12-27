@@ -16661,6 +16661,12 @@ export type StaticEffect =
        */
       readonly exileCreatureCard?: true;
       /**
+       * "You may cast this card from your graveyard by removing six counters from among creatures you control in addition to paying its other costs." (Quilled Greatwurm; CR 601.2b,
+       * 601.2f-h, 118.8, 122.1): this many counters, of any kinds, come off creatures the caster controls as an additional cost when the card is cast from the graveyard through this
+       * ability (a whole number of 1 or more); with fewer it cannot be cast that way. Not with `using`.
+       */
+      readonly removeCounters?: number;
+      /**
        * "You may cast this card from your graveyard or from exile." (Squee, the Immortal; CR 113.6b, 601.2a): the permission works in exile as well: its owner may cast the card from there
        * (a card of exile, whoever it is exiled by), at the timing its type allows and paying its ordinary mana cost, as from the graveyard. Not with `using` or `cost`.
        */

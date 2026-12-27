@@ -673,6 +673,9 @@ function effectOf(
             ...(effect.using === undefined ? {} : { using: effect.using }),
             ...(effect.discard === undefined ? {} : { discard: effect.discard }),
             ...(effect.exileCreatureCard === true ? { exileCreatureCard: true as const } : {}),
+            ...(effect.removeCounters === undefined
+              ? {}
+              : { removeCounters: effect.removeCounters }),
             ...(effect.orExile === true ? { orExile: true as const } : {}),
             ...(effect.onlyFromGraveyard === true ? { onlyFromGraveyard: true as const } : {}),
           })
