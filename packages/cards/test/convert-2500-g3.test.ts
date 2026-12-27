@@ -319,3 +319,45 @@ describe('Overlord of the Balemurk', () => {
     g.expect.invariants();
   });
 });
+
+describe('Starfall Invocation', () => {
+  const STARFALL = real('Starfall Invocation');
+  const board = (seats = 3) =>
+    scenario({ seats })
+      .define(STARFALL)
+      .define(one)
+      .define(two)
+      .define(three)
+      .seat(0)
+      .library('Forest', { count: 4 })
+      .battlefield('Plains', 'Plains', 'Plains', 'Plains', 'Plains', one.name, two.name)
+      .hand(STARFALL.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .battlefield(three.name)
+      .seat(seats - 1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('with the gift promised, one of your own destroyed creatures comes back', () => {
+    const g = board();
+    g.act(0).cast(STARFALL.name, { gift: true, pay: true });
+    g.passAll();
+    expect(offered(g)).toEqual(['SYNTHETIC One', 'SYNTHETIC Two']);
+    g.act(0).chooseCards(two.name);
+    g.expect.zone(two.name, 'battlefield');
+    g.expect.zone(one.name, 'graveyard');
+    g.expect.zone(three.name, 'graveyard');
+    g.expect.invariants();
+  });
+
+  test('without the gift, nothing comes back', () => {
+    const g = board(2);
+    g.act(0).cast(STARFALL.name, { gift: false, pay: true });
+    g.passAll();
+    g.expect.zone(two.name, 'graveyard');
+    g.expect.zone(one.name, 'graveyard');
+    g.expect.invariants();
+  });
+});

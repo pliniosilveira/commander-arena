@@ -189,6 +189,8 @@ const RETURN_FROM_DESTROYED: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const objects = arg(clause, 'objects');
     const upTo = arg(clause, 'upTo');
+    // "Into your graveyard" (Starfall Invocation): only the controller's own graveyard.
+    const yours = arg(clause, 'yours') !== undefined;
     // "This way" is the destroy right before: after any other instruction it names something this lowering does not know (CR 608.2c). Or, since Danse Macabre, the sacrifice of
     // permanents earlier in the text with nothing moved since (`ctx.sacrificedEarlier`): the cards those permanents became in graveyards (CR 701.21a, 400.7j).
     const sacrificed = !ctx.destroyed && ctx.sacrificedEarlier;
@@ -215,7 +217,7 @@ const RETURN_FROM_DESTROYED: Lowering<IrClause, Effects> = {
             // `controller` is what the validator asks of a choice; the engine reads the cards of every graveyard (`fromAnyGraveyard`).
             filter: { ...filter.value, zone: 'graveyard', controller: 'you' },
             ...(sacrificed ? { fromSacrificed: true as const } : { fromMoved: true as const }),
-            fromAnyGraveyard: true,
+            ...(yours ? {} : { fromAnyGraveyard: true as const }),
             ...(each ? { count: { kind: 'thisWay' as const, what: 'destroyed' as const } } : {}),
             ...(upTo?.kind === 'number' ? { count: upTo.value, optional: true as const } : {}),
           },
