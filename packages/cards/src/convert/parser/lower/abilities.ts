@@ -497,7 +497,6 @@ function lowerCostedKeyword(
     name === 'eternalize' ||
     name === 'embalm' ||
     name === 'echo' ||
-    name === 'cumulativeUpkeep' ||
     name === 'entwine' ||
     name === 'recover' ||
     name === 'offspring' ||
@@ -508,7 +507,10 @@ function lowerCostedKeyword(
     name === 'outlast' ||
     name === 'fortify'
       ? ['mana']
-      : // CR 702.84a, 107.14 (Salvation Colossus, issue 114): "Unearth—Pay eight {E}." is paid with energy counters.
+      : // CR 702.24a (Glacial Chasm): a cumulative upkeep may be a payment of life for each age counter.
+        name === 'cumulativeUpkeep'
+        ? ['mana', 'payLife']
+        : // CR 702.84a, 107.14 (Salvation Colossus, issue 114): "Unearth—Pay eight {E}." is paid with energy counters.
         name === 'unearth'
         ? ['mana', 'energy']
         : // CR 702.56a (Psionic Ritual): a replicate cost is mana or the tapping of an untapped permanent, paid once for each copy.

@@ -4,11 +4,8 @@
  * into the triggered ability of the upkeep (what the trigger asks and what it sacrifices are the engine's).
  * The reminder text in parentheses is dropped before the line is read.
  *
- * The cost is a plain mana cost, the only one the corpus has for either keyword (`reports/templates.json`:
- * `Echo {M}` 47 cards, `Cumulative upkeep {M}` 57). The dash forms of Cumulative upkeep that the engine
- * could pay ("Cumulative upkeep—Pay 1 life.", "Cumulative upkeep—Discard a card.") are not read: no real line
- * of them is in the repository's reports, so their wording is unverified and the line stays text the grammar
- * does not read. An {X} or a hybrid symbol is not read either (`cost.mana` does not read them).
+ * The cost is a plain mana cost (`reports/templates.json`: `Echo {M}` 47 cards, `Cumulative upkeep {M}` 57), or the payment of life of Glacial Chasm. The other dash forms
+ * ("Cumulative upkeep—Discard a card.") are not read. An {X} or a hybrid symbol is not read either (`cost.mana` does not read them).
  */
 import { literal, map, pattern, sequence } from '../../combinators';
 import type { IrCost, IrKeyword } from '../../ir/types';
@@ -94,6 +91,39 @@ export const KEYWORD_CUMULATIVE_UPKEEP = defineRule<readonly IrKeyword[]>({
 });
 
 /**
+ * `keyword.cumulative-upkeep-pay-life`: "Cumulative upkeep—Pay 2 life." (Glacial Chasm; CR 702.24a, 119.4): the age-counter cost is a payment of that much life for each counter, all
+ * at once. Ends like a sentence. Not read: another number format, "Pay X life", more words.
+ */
+export const KEYWORD_CUMULATIVE_UPKEEP_PAY_LIFE = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.cumulative-upkeep-pay-life',
+  family: 'keyword',
+  leading: ['cumulative'],
+  cites: ['CR 702.24a (Cumulative Upkeep)', 'CR 119.4 (Life)'],
+  examples: ['Cumulative upkeep—Pay 2 life.', 'cumulative upkeep—pay 1 life.'],
+  rejects: [
+    'Cumulative upkeep—Pay 2 life',
+    'Cumulative upkeep—Pay X life.',
+    'Cumulative upkeep—Pay 2 life. Flying',
+    'Cumulative upkeep {1}',
+    'Flying, cumulative upkeep—Pay 2 life.',
+  ],
+  parse: map(
+    pattern(/cumulative upkeep—pay (\d+) life\.(?![\p{L}\p{N}])/iu),
+    (m): readonly IrKeyword[] => {
+      const span = { start: 0, end: m[0].length };
+      const id = 'keyword.cumulative-upkeep-pay-life';
+      const cost: IrCost = {
+        kind: 'payLife',
+        amount: { kind: 'number', value: Number(m[1]), span },
+        span,
+        rule: id,
+      };
+      return [{ kind: 'keyword', name: 'cumulativeUpkeep', params: [], cost: [cost], span, rule: id }];
+    },
+  ),
+});
+
+/**
  * `keyword.cumulative-upkeep-flip-coin`: "Cumulative upkeep—Flip a coin." (Karplusan Minotaur; CR 702.24a, 705.2): the age-counter cost is flipping that many coins, each a flip the
  * player calls. Ends like a sentence, as the other action costs do.
  */
@@ -167,5 +197,6 @@ export const UPKEEP_KEYWORD_RULES = [
   KEYWORD_CUMULATIVE_UPKEEP_GRAVEYARD_PAIRS,
   KEYWORD_ECHO,
   KEYWORD_CUMULATIVE_UPKEEP,
+  KEYWORD_CUMULATIVE_UPKEEP_PAY_LIFE,
   KEYWORD_CUMULATIVE_UPKEEP_FLIP_COIN,
 ];
