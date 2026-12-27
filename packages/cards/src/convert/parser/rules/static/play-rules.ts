@@ -1134,6 +1134,8 @@ export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP = defineRule<IrStatic>({
   ],
   examples: [
     'You may play lands and cast spells from the top of your library.',
+    // Crystal Skull, Isu Spyglass (CR 700.6): historic lands and historic spells.
+    'You may play historic lands and cast historic spells from the top of your library.',
     // Glarb, Calamity's Augur (CR 202.3, 601.3): the spells are those of a mana value; the lands are any land.
     'You may play lands and cast spells with mana value 4 or greater from the top of your library.',
     'You may play lands and cast spells with mana value 3 or less from the top of your library.',
@@ -1157,6 +1159,8 @@ export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP = defineRule<IrStatic>({
     'You may play lands and cast spells from the top of your library this turn.',
     'You may play lands and cast spells from the top of your library. Draw a card.',
     'You may cast spells and play lands from the top of your library.',
+    'You may play historic lands and cast spells from the top of your library.',
+    'You may play historic lands and cast historic spells from your graveyard.',
   ],
   parse: (ctx, pos) => {
     const id = 'static.play-lands-and-cast-from-top';
@@ -1185,6 +1189,27 @@ export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP = defineRule<IrStatic>({
           { start: pos, end: typed.pos },
         ),
         pos: typed.pos,
+      };
+    }
+    // Crystal Skull, Isu Spyglass (CR 700.6): historic lands and historic spells alone.
+    const historic = pattern(
+      /you may play historic lands and cast historic spells from the top of your library\.(?!\s*\S)/iu,
+    )(ctx, pos);
+    if (historic.ok) {
+      return {
+        ok: true,
+        value: statement(
+          id,
+          subject('you', 'you', { start: pos, end: pos + 3 }, id),
+          {
+            kind: 'playLandsFromTopOfLibrary',
+            alsoCast: true,
+            castSpells: { historic: true, raw: 'historic spells' },
+            lands: { types: ['land'], historic: true, raw: 'historic lands' },
+          },
+          { start: pos, end: historic.pos },
+        ),
+        pos: historic.pos,
       };
     }
     const oneType = sequence(

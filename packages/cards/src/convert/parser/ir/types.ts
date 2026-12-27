@@ -3544,6 +3544,8 @@ export type IrStaticEffect =
        * be cast from there (a comparison of their mana value); the lands are any land. Absent for every spell.
        */
       readonly castSpells?: IrFilter;
+      /** "you may play historic lands" (Crystal Skull, Isu Spyglass, CR 700.6): only the lands this matches. Absent for every land. */
+      readonly lands?: IrFilter;
       /**
        * "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Bolas's
        * Citadel, CR 305.1, 601.3, 118.9, 119.4): also the permission to cast every spell from there, for that alternative cost only.
