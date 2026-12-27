@@ -3307,6 +3307,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 615.12, 702.80a, 120.3d: "Damage can't be prevented.", "All damage is dealt as though its source had wither."
     'damageCantBePrevented',
     'damageAsThoughWither',
+    // Grafdigger's Cage (CR 101.2, 614.1d): creature cards of graveyards and libraries can't enter, and no spell is cast from there.
+    'noCreatureEntryFromGraveyardOrLibrary',
+    'noCastFromGraveyardOrLibrary',
     'entersDontTrigger',
     // CR 701.23, 614.1a: "If an opponent would search a library, that player searches the top four cards of that library instead."
     'opponentSearchTopOnly',
@@ -3415,6 +3418,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'giveChosenCreatureType',
     // "Land cards you own that aren't on the battlefield are Deserts in addition to their other types." (CR 613.1d, 205.1b).
     'giveTypesToCardsOffBattlefield',
+    // Mycosynth Lattice (CR 105.2, 613.1e): everything, in every zone, is colorless.
+    'everythingIsColorless',
     // "Permanent spells you control are enchantments in addition to their other types." (CR 613.1d, 205.1b).
     'giveTypesToPermanentSpells',
     // "... its name and creature type are the last chosen name and creature type." (Psychic Paper, CR 612.8, 613.1d).
@@ -5899,6 +5904,9 @@ export const STATIC_KINDS = [
   /** "Damage can't be prevented" (CR 615.12) and "All damage is dealt as though its source had wither" (CR 702.80a): `damageCantBePrevented` and `damageAsThoughWither`. */
   'damageCantBePrevented',
   'damageAsThoughWither',
+  /** "Creature cards in graveyards and libraries can't enter the battlefield" and "Players can't cast spells from graveyards or libraries" (CR 101.2). */
+  'noCreatureEntryFromGraveyardOrLibrary',
+  'noCastFromGraveyardOrLibrary',
   /** "Creatures entering don't cause abilities to trigger" (Hushwing Gryff, CR 603.6a): the engine's `entersDontTrigger`. */
   'entersDontTrigger',
   /** "If an opponent would search a library, that player searches the top four cards of that library instead" (Aven Mindcensor, CR 701.23): the engine's `opponentSearchTopOnly`. */
@@ -6013,6 +6021,8 @@ export const STATIC_KINDS = [
   'giveChosenCreatureType',
   /** "Land cards you own that aren't on the battlefield are Deserts in addition to their other types" (CR 613.1d, 205.1b, Dune Chanter): the engine's `giveTypesToCardsOffBattlefield`. */
   'giveTypesToCardsOffBattlefield',
+  /** "All cards that aren't on the battlefield, spells, and permanents are colorless" (CR 105.2, 613.1e). */
+  'everythingIsColorless',
   /** "Nonland permanents you control and permanent spells you control are enchantments in addition to their other types" (CR 613.1d, 205.1b, Secret Arcade): the engine's `giveTypesToPermanentSpells`. */
   'giveTypesToPermanentSpells',
   /** "Its name and creature type are the last chosen name and creature type" (CR 612.8, 613.1d, 607.2d, Psychic Paper): the engine's `nameAndTypeAsChosen`. */

@@ -71,7 +71,10 @@ export function exilesInsteadOfOwnGraveyard(
   obj: GameObject,
   sources: readonly ObjectId[] = state.battlefield,
 ): boolean {
-  return sources.some((id) => exilesOwnGraveyardOf(state, id) === obj.owner);
+  return sources.some((id) => {
+    const covers = exilesOwnGraveyardOf(state, id);
+    return covers === 'every' || covers === obj.owner;
+  });
 }
 
 /**

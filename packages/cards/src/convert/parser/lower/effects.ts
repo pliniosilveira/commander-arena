@@ -549,6 +549,45 @@ const ATTACK_RANDOM_OPPONENT: Lowering<IrClause, Effects> = {
   }),
 };
 
+/**
+ * "Return it to the battlefield with one fewer revival counter on it at the beginning of the next end step" (Nine-Lives Familiar, CR 603.7, 603.10a, 110.2a): in a dies trigger of the
+ * permanent, a delayed return of its card with one counter fewer than it had, under the control of the ability's controller.
+ */
+const RETURN_ONE_FEWER_COUNTER: Lowering<IrClause, Effects> = {
+  head: 'returnOneFewerCounter',
+  id: 'lower.return-one-fewer-counter',
+  needs: [
+    'effect:delayedTrigger',
+    'effect:moveToZone',
+    'selector:triggerCard',
+    'ability:moveWithCountersAmount',
+  ],
+  lower: (clause, ctx) => {
+    const kind = clause.args.counter;
+    if (!ctx.diesTrigger || ctx.auraDies || kind?.kind !== 'counterSpec') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'endStep', whose: 'each' },
+          effect: {
+            kind: 'moveToZone',
+            objects: { kind: 'triggerCard' },
+            to: 'battlefield',
+            controller: 'you',
+            withCountersAmount: {
+              counter: kind.name,
+              amount: { kind: 'countersOn', of: { kind: 'this' }, counter: kind.name, minus: 1 },
+            },
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "Choose an opponent at random. ~ attacks that player this combat if able." (CR 508.1d): the engine's `attackRandomOpponent` with `anyOpponent`. */
 const ATTACK_RANDOM_OPPONENT_ANY: Lowering<IrClause, Effects> = {
   head: 'attackRandomOpponentAny',
@@ -5266,6 +5305,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REMOVE_FROM_COMBAT,
   ATTACK_RANDOM_OPPONENT,
   ATTACK_RANDOM_OPPONENT_ANY,
+  RETURN_ONE_FEWER_COUNTER,
   simple('transform'),
   simple('flip'),
   // CR 701.44a (Francisco): "~ explores", "it explores".

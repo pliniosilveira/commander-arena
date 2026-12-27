@@ -1,5 +1,5 @@
 /**
- * Static rule of the Wade into Battle deck (Hostility): the damage a spell you control would deal to an opponent is prevented, and a token is made for each point prevented.
+ * Static rules of damage to opponents that is prevented: a token for each point (Hostility), or each opponent mills that many (The Mindskinner).
  */
 import { literal, sequence } from '../../combinators';
 import type { IrStatic, IrToken } from '../../ir/types';
@@ -73,4 +73,62 @@ export const STATIC_PREVENT_SPELL_DAMAGE_CREATE_TOKENS = defineRule<IrStatic>({
   },
 });
 
-export const PREVENT_TOKENS_STATIC_RULES = [STATIC_PREVENT_SPELL_DAMAGE_CREATE_TOKENS];
+const MILL_ID = 'static.prevent-your-source-damage-mill';
+
+/**
+ * `static.prevent-your-source-damage-mill`: "If a source you control would deal damage to an opponent, prevent that damage and each opponent mills that many cards." (The Mindskinner;
+ * CR 615.1, 615.5, 701.17a, 109.4): every damage of a source the controller controls to an opponent is prevented, and each opponent mills that many cards. Not read: a spell, a player,
+ * "you mill", more words.
+ */
+export const STATIC_PREVENT_SOURCE_DAMAGE_MILL = defineRule<IrStatic>({
+  id: MILL_ID,
+  family: 'static',
+  leading: ['if'],
+  cites: [
+    'CR 615.1 (Prevention Effects)',
+    'CR 615.5 (Prevention Effects)',
+    'CR 701.17a (Mill)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'If a source you control would deal damage to an opponent, prevent that damage and each opponent mills that many cards.',
+  ],
+  rejects: [
+    'If a source you control would deal damage to an opponent, prevent that damage.',
+    'If a spell you control would deal damage to an opponent, prevent that damage and each opponent mills that many cards.',
+    'If a source you control would deal damage to a player, prevent that damage and each opponent mills that many cards.',
+    'If a source you control would deal damage to an opponent, prevent that damage and that player mills that many cards.',
+    'If a source you control would deal damage to an opponent, prevent that damage and each opponent mills that many cards. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      literal(
+        'if a source you control would deal damage to an opponent, prevent that damage and each opponent mills that many cards.',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: staticOf(
+        MILL_ID,
+        subjectNoun('self', '~', r.value.span, MILL_ID),
+        [
+          {
+            kind: 'preventDamageAround',
+            scope: 'all',
+            events: 'dealtByYourSourcesToOpponents',
+            millOpponents: true,
+          },
+        ],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+export const PREVENT_TOKENS_STATIC_RULES = [
+  STATIC_PREVENT_SPELL_DAMAGE_CREATE_TOKENS,
+  STATIC_PREVENT_SOURCE_DAMAGE_MILL,
+];

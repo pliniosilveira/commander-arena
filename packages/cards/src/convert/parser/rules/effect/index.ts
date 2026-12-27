@@ -515,6 +515,7 @@ import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
 import { RETURN_AS_CREATURES_EFFECT_RULES } from './return-as-creatures-if-x';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_DIFFERENT_MANA_VALUES_EFFECT_RULES } from './return-different-mana-values';
+import { RETURN_FEWER_COUNTERS_EFFECT_RULES } from './return-fewer-counters';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
 import { RETURN_ONE_OF_THEM_EFFECT_RULES } from './return-one-of-them';
@@ -2561,6 +2562,8 @@ export const EFFECT_RULES = [
   ...VELOCI_B_EFFECT_RULES,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put ... tapped and attacking ..." and "Return that creature to its owner's hand at the beginning of the next end step." start like the plain exile, look and return rules, and are tried first.
   ...AHOY_G3_EFFECT_RULES,
+  // Nine-Lives Familiar: starts like the plain return rule, and is tried first.
+  ...RETURN_FEWER_COUNTERS_EFFECT_RULES,
   // Grime Gorger: "exile up to one card of each card type from defending player's graveyard" starts like the plain exile rules and is tried first.
   ...EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES,
   // Foe-Razer Regent (issue 157): "put two +1/+1 counters on it at the beginning of the next end step" starts like the plain counters rule, and is tried first.

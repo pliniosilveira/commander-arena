@@ -497,7 +497,6 @@ function lowerCostedKeyword(
     name === 'eternalize' ||
     name === 'embalm' ||
     name === 'echo' ||
-    name === 'cumulativeUpkeep' ||
     name === 'entwine' ||
     name === 'recover' ||
     name === 'offspring' ||
@@ -508,23 +507,26 @@ function lowerCostedKeyword(
     name === 'outlast' ||
     name === 'fortify'
       ? ['mana']
-      : // CR 702.84a, 107.14 (Salvation Colossus, issue 114): "Unearth—Pay eight {E}." is paid with energy counters.
-        name === 'unearth'
-        ? ['mana', 'energy']
-        : // CR 702.56a (Psionic Ritual): a replicate cost is mana or the tapping of an untapped permanent, paid once for each copy.
-          // CR 702.120a (Collective Effort): "Escalate—Tap an untapped creature you control." is paid once for each mode chosen beyond the first.
-          name === 'replicate' || name === 'escalate'
-          ? ['mana', 'tapPermanents']
-          : name === 'ward'
-            ? ['mana', 'payLife', 'sacrifice', 'discard', 'blight']
-            : // CR 702.29a, 702.27a (Edge of Autumn, Constant Mists): a cycling cost or a buyback cost may be a sacrifice.
-              name === 'cycling' || name === 'buyback'
-              ? ['mana', 'sacrifice', ...(name === 'cycling' ? ['payLife'] : [])]
-              : // CR 702.33a, 118.8, 701.21a: "Kicker—Sacrifice a creature." is paid after the mana, as an additional cost's sacrifice is.
-                // Or "Kicker—Tap an untapped Vampire you control." (CR 118.3, 701.26a), tapped after the mana.
-                name === 'kicker'
-                ? ['mana', 'payLife', 'sacrifice', 'tapPermanents']
-                : ['mana', 'payLife'];
+      : // CR 702.24a (Glacial Chasm): a cumulative upkeep may be a payment of life for each age counter.
+        name === 'cumulativeUpkeep'
+        ? ['mana', 'payLife']
+        : // CR 702.84a, 107.14 (Salvation Colossus, issue 114): "Unearth—Pay eight {E}." is paid with energy counters.
+          name === 'unearth'
+          ? ['mana', 'energy']
+          : // CR 702.56a (Psionic Ritual): a replicate cost is mana or the tapping of an untapped permanent, paid once for each copy.
+            // CR 702.120a (Collective Effort): "Escalate—Tap an untapped creature you control." is paid once for each mode chosen beyond the first.
+            name === 'replicate' || name === 'escalate'
+            ? ['mana', 'tapPermanents']
+            : name === 'ward'
+              ? ['mana', 'payLife', 'sacrifice', 'discard', 'blight', 'waterbend']
+              : // CR 702.29a, 702.27a (Edge of Autumn, Constant Mists): a cycling cost or a buyback cost may be a sacrifice.
+                name === 'cycling' || name === 'buyback'
+                ? ['mana', 'sacrifice', ...(name === 'cycling' ? ['payLife'] : [])]
+                : // CR 702.33a, 118.8, 701.21a: "Kicker—Sacrifice a creature." is paid after the mana, as an additional cost's sacrifice is.
+                  // Or "Kicker—Tap an untapped Vampire you control." (CR 118.3, 701.26a), tapped after the mana.
+                  name === 'kicker'
+                  ? ['mana', 'payLife', 'sacrifice', 'tapPermanents']
+                  : ['mana', 'payLife'];
   if (!kinds.includes(only.kind)) return failure(ability);
   // "Kicker {X}. X can't be 0." (Thieving Skydiver, CR 702.33a, 107.3a): only the kicker keyword, and only with that sentence.
   if (ability.xNotZero === true && name !== 'kicker') return failure(ability);
@@ -1118,6 +1120,13 @@ export function lowerKeyword(
   if (ability.name === 'kicker and/or') return lowerKickerAndOr(ability);
   // CR 702.47a: "Splice onto Arcane {1}{R}".
   if (ability.name === 'splice') return lowerSplice(ability);
+  // CR 702.11d, 113.7 (Volatile Stormdrake): the engine's `hexproofFrom` with no color, of abilities.
+  if (ability.name === 'hexproofFromAbilities') {
+    const blocked = gate(ability, ['ability:keyword', 'keyword:hexproofFrom']);
+    if (blocked !== null) return blocked;
+    const keyword = { kind: 'hexproofFrom' as const, colors: [], abilities: true as const };
+    return { ok: true, value: [{ kind: 'keyword', keyword }], rule: ability.rule };
+  }
   if (ability.name === 'suspend') return lowerSuspend(ability);
   if (ability.name === 'reinforce') return lowerReinforce(ability);
   if (ability.name === 'storm' || ability.name === 'gravestorm') return lowerStorm(ability);
@@ -1684,12 +1693,21 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
   if (event.verb === 'millPlus') {
     // CR 701.17a, 614.1a (The Water Crystal): every mill of an opponent of the controller is more by this number.
     const amount = event.args.amount;
-    if (amount?.kind !== 'number' || amount.value < 1 || event.condition !== undefined) {
+    const twice = event.args.twice?.kind === 'flag';
+    if (
+      event.condition !== undefined ||
+      (!twice && (amount?.kind !== 'number' || amount.value < 1))
+    ) {
       return failure(ability);
     }
     const blocked = gate(ability, ['ability:replacement', 'replacement:millPlus']);
     if (blocked !== null) return blocked;
-    return built({ kind: 'millPlus', players: 'opponents', extra: amount.value });
+    return built({
+      kind: 'millPlus',
+      players: 'opponents',
+      extra: amount?.kind === 'number' ? amount.value : 0,
+      ...(twice ? { twice: true as const } : {}),
+    });
   }
   if (event.verb === 'planechaseReplacement') {
     // CR 614.1a, 701.31a, 901.3 (Susan Foreman, Ichor Elixir): a replacement of a Planechase event, which never happens in a game with no planar deck.
@@ -2518,14 +2536,18 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
   }
   // Hades, Sorcerer of Eld (CR 614.1a, 400.3, 111.1): "If a card or token would be put into your graveyard from anywhere, exile it instead."
   if (event.verb === 'wouldExileInsteadOfYourGraveyard') {
-    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+    const every = event.args.everyGraveyard?.kind === 'flag';
+    if (event.condition !== undefined || Object.keys(event.args).length > (every ? 1 : 0))
       return failure(ability);
     const blocked = gate(ability, [
       'ability:replacement',
       'replacement:exileInsteadOfYourGraveyard',
     ]);
     if (blocked !== null) return blocked;
-    return built({ kind: 'exileInsteadOfYourGraveyard' });
+    return built({
+      kind: 'exileInsteadOfYourGraveyard',
+      ...(every ? { everyGraveyard: true as const } : {}),
+    });
   }
   // Issue 839 (Luminous Phantom, CR 614.1a, 614.6): "If ~ would be put into a graveyard from anywhere, exile it instead."
   if (event.verb === 'wouldExileSelfInsteadOfGraveyard') {
@@ -2731,7 +2753,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       }
       const blocked = gate(ability, ['ability:replacement', 'replacement:entersWithCounters']);
       if (blocked !== null) return blocked;
-      const onlyIf = lowerCondition(event.condition, true);
+      // Nine-Lives Familiar (CR 601.2a, 614.12): "if you cast it" of the permanent itself, read as it enters (the spell it was).
+      const cast = event.condition.test.kind === 'wasCast' ? event.condition.test : undefined;
+      const castBlocked = cast === undefined ? null : gate(ability, ['condition:wasCast']);
+      if (castBlocked !== null) return castBlocked;
+      const onlyIf =
+        cast !== undefined && cast.negated !== true && cast.from === undefined
+          ? { ok: true as const, value: { kind: 'wasCast' as const } }
+          : lowerCondition(event.condition, true);
       if (!onlyIf.ok) return onlyIf;
       const kinds = [
         { counter: counter.name, count: count.value },

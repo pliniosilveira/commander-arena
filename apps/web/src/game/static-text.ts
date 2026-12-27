@@ -633,6 +633,11 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   if (replacement.kind === 'lifeLossDouble') {
     return 'If an opponent would lose life during your turn, they lose twice that much life instead';
   }
+  // CR 614.1a (Hades, Rest in Peace): the cards and tokens going to a graveyard.
+  if (replacement.kind === 'exileInsteadOfYourGraveyard') {
+    const whose = replacement.everyGraveyard === true ? 'a' : 'your';
+    return `If a card or token would be put into ${whose} graveyard from anywhere, exile it instead`;
+  }
   // CR 614.1a, 614.6, 701.24 (Blightsteel Colossus): the object itself, going to a graveyard from anywhere.
   if (replacement.kind === 'shuffleIntoLibraryInsteadOfGraveyard') {
     return `If this ${noun} would be put into a graveyard from anywhere, reveal it and shuffle it into its owner's library instead`;
@@ -658,7 +663,11 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   }
   // CR 701.17a, 614.1a (The Water Crystal): every mill of an opponent of its controller.
   if (replacement.kind === 'millPlus') {
-    return `If an opponent would mill one or more cards, they mill that many cards plus ${replacement.extra} instead`;
+    const how =
+      replacement.twice === true
+        ? 'twice that many cards'
+        : `that many cards plus ${replacement.extra}`;
+    return `If an opponent would mill one or more cards, they mill ${how} instead`;
   }
   if (replacement.kind === 'othersEnterWithCounters') {
     return othersEnterWithCountersWording(replacement);

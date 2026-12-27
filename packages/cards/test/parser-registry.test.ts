@@ -319,6 +319,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P25: Echo and Cumulative upkeep are lines of their own.
   'keyword.echo': asIs,
   'keyword.cumulative-upkeep': asIs,
+  'keyword.cumulative-upkeep-pay-life': asIs,
   'keyword.cumulative-upkeep-flip-coin': asIs,
   'keyword.cumulative-upkeep-graveyard-pairs': asIs,
   // Stage P26: Suspend, Madness and Foretell are lines of their own.
@@ -1477,6 +1478,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Everlasting Torment: each line stands alone.
   'static.players-cant-gain-life': asIs,
   'static.damage-cant-be-prevented': asIs,
+  'static.no-creature-entry-from-graveyard-or-library': asIs,
+  'static.no-casting-from-graveyards-or-libraries': asIs,
+  'static.everything-is-colorless': asIs,
+  'static.prevent-your-source-damage-mill': asIs,
   'static.all-damage-as-though-wither': asIs,
   'static.creatures-entering-dont-trigger': asIs,
   'static.permanents-entering-dont-trigger-opponents': asIs,

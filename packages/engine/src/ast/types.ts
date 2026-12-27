@@ -332,6 +332,8 @@ export type Amount =
        * counters. Never with `counter`.
        */
       readonly kinds?: true;
+      /** "With one fewer revival counter on it" (Nine-Lives Familiar): this many fewer than the object has, never below 0 (CR 107.1b). Not with `kinds`. */
+      readonly minus?: number;
     }
   /**
    * "The greatest power among creatures you control", "the total power of creatures you control", "the greatest
@@ -12668,6 +12670,10 @@ export type Keyword =
        * (then empty as written) as the effect is made. With no color chosen nothing is given.
        */
       readonly chosenColor?: true;
+      /**
+       * "Hexproof from activated and triggered abilities" (Volatile Stormdrake; CR 702.11d, 113.7), with `colors` empty: abilities opponents control can't target it, spells can.
+       */
+      readonly abilities?: true;
     }
   | { readonly kind: 'shroud' }
   | { readonly kind: 'indestructible' }
@@ -15351,7 +15357,8 @@ export type Replacement =
    * exiled instead, so a creature of theirs never dies and a spell of theirs that resolves is exiled. It applies to the permanent itself, and to the permanents that leave together with it
    * (CR 614.12: read as the event begins; the ruling of Hades). It is the ability of a permanent on the battlefield, lost with "loses all abilities". No parameters.
    */
-  | { readonly kind: 'exileInsteadOfYourGraveyard' }
+  /** `everyGraveyard`: "a graveyard" (Rest in Peace): the cards and tokens of every player, not only the controller's. */
+  | { readonly kind: 'exileInsteadOfYourGraveyard'; readonly everyGraveyard?: true }
   /**
    * "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead." (Abandoned Sarcophagus; CR 614.1a, 702.29a, 702.29c, 400.3):
    * a replacement effect of a permanent on the battlefield for every card its controller owns that has a cycling or typecycling ability (printed, read in any zone) and would be put into that
@@ -15734,7 +15741,14 @@ export type Replacement =
    * as they only add their order never changes the result (CR 616.1). A mill of no cards is no event and is not replaced. It is the ability of the permanent (lost with "loses all
    * abilities"). `extra` is a positive whole number; `players` is `opponents` only.
    */
-  | { readonly kind: 'millPlus'; readonly players: 'opponents'; readonly extra: number }
+  | {
+      readonly kind: 'millPlus';
+      readonly players: 'opponents';
+      /** The cards added; 0 with `twice`. */
+      readonly extra: number;
+      /** "they mill twice that many cards instead" (Bruvac the Grandiloquent). */
+      readonly twice?: true;
+    }
   /**
    * "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll." (Barbarian Class; CR 614.1a, 706.1, 706.6): a replacement effect of a
    * permanent on the battlefield for every roll of one or more dice by its controller, whatever rolls it (an effect, a cost, a roll-off). The player rolls one die more than asked
@@ -17406,12 +17420,16 @@ export type StaticEffect =
    * abilities is paid (`rules/ability-any-color.ts`); it is the ability of the permanent itself, not of a group.
    */
   | { readonly kind: 'abilitiesPayAsAnyColor' }
+  /** "All cards that aren't on the battlefield, spells, and permanents are colorless." (CR 105.2, 613.1e): a layer 5 effect on every card, spell and permanent. */
+  | { readonly kind: 'everythingIsColorless' }
   /**
    * "You may spend mana as though it were mana of any color." (Chromatic Orrery; CR 609.4b, 604.1): while the permanent has the ability, every mana its controller spends,
    * colorless mana included, pays a colored symbol of any color of any cost they pay. {C} is still paid only with colorless mana, and what was spent does not change.
    */
   | {
       readonly kind: 'spendManaAsAnyColor';
+      /** "Players may spend mana as though it were mana of any color." (Mycosynth Lattice): every player has the permission, not only the controller. */
+      readonly players?: true;
       /**
        * "... of any color to activate abilities of creatures you control." (Agatha's Soul Cauldron): the permission holds only for the activation costs of abilities of the
        * permanents the filter describes, as its controller activates them. Absent: every cost its controller pays.
@@ -17554,7 +17572,11 @@ export type StaticEffect =
    * effects take place (a counter a static prevention removes); a shield is not reduced and none is reported as `damagePrevented`. Read from the abilities of the
    * permanents on the battlefield after the layers (`rules/global-statics.ts`); a permanent that lost its abilities does nothing. No condition.
    */
-  | { readonly kind: 'damageCantBePrevented' }
+  | { readonly kind: 'damageCantBePrevented'; readonly combatOnly?: true }
+  /** "Creature cards in graveyards and libraries can't enter the battlefield" (CR 101.2, 614.1d): nothing moves them there (`rules/zones.ts`). */
+  | { readonly kind: 'noCreatureEntryFromGraveyardOrLibrary' }
+  /** "Players can't cast spells from graveyards or libraries" (CR 101.2, 601.3). */
+  | { readonly kind: 'noCastFromGraveyardOrLibrary' }
   /**
    * "All damage is dealt as though its source had wither." (CR 702.80a, 120.3d, 604.1; Everlasting Torment): while the permanent has the ability, all damage dealt to
    * a creature is -1/-1 counters its source's controller puts on it, not marked damage, as if each source had wither. Damage to a player, planeswalker or battle
@@ -17773,7 +17795,13 @@ export type StaticEffect =
          * "If a spell you control would deal damage to an opponent, prevent that damage." (CR 615.1, 109.4, 102.2): every event whose source is a spell on the stack that the controller of the
          * permanent with the ability controls and whose recipient is a player other than that controller (not a planeswalker or a battle).
          */
-        | 'dealtByYourSpellsToOpponents';
+        | 'dealtByYourSpellsToOpponents'
+        /**
+         * "If a source you control would deal damage to an opponent, prevent that damage" (The Mindskinner, CR 615.1, 109.4): the same for every source the controller controls.
+         */
+        | 'dealtByYourSourcesToOpponents';
+      /** "... and each opponent mills that many cards" (The Mindskinner, CR 615.5, 701.17a): only with `dealtByYourSourcesToOpponents`. */
+      readonly millOpponents?: true;
       /**
        * `dealtToYouOnly` ("If a source an opponent controls would deal damage to you, prevent 1 of that damage", Heart-Shaped Herb, CR 615.1, 120.3): the recipient is the controller of the
        * permanent with the ability as a player, and no permanent.

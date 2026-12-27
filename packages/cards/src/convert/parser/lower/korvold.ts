@@ -109,7 +109,8 @@ export function lowerKorvoldStatic(
     return staticFailure(ability);
   }
   if (effect.kind === 'spendAnyColor') {
-    if (statement.subject.det !== 'you' || statement.condition !== undefined) {
+    const wanted = effect.players === true ? 'eachPlayer' : 'you';
+    if (statement.subject.det !== wanted || statement.condition !== undefined) {
       return staticFailure(ability);
     }
     const blocked = missingFeatures(['ability:static', 'static:spendManaAsAnyColor']);
@@ -127,6 +128,7 @@ export function lowerKorvoldStatic(
           kind: 'static',
           static: {
             kind: 'spendManaAsAnyColor',
+            ...(effect.players === true ? { players: true as const } : {}),
             ...(abilitiesOf === undefined ? {} : { abilitiesOf }),
           },
         },

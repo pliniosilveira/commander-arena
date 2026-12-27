@@ -4023,8 +4023,11 @@ export type IrStaticEffect =
   | { readonly kind: 'playerProtection'; readonly quality: 'chosenCardType' }
   /** "Your opponents can't gain life." (Hashaton deck group 2, D-363, CR 119.7). The subject is `you`, the controller of the permanent; "Players can't gain life." is said of `players`. */
   | { readonly kind: 'cantGainLife'; readonly who: 'opponents' | 'players' }
-  /** "Damage can't be prevented." (CR 615.12): the permanent changes a rule of the game. */
-  | { readonly kind: 'damageCantBePrevented' }
+  /** "Damage can't be prevented." (CR 615.12): the permanent changes a rule of the game. `combatOnly`: "Combat damage can't be prevented." */
+  | { readonly kind: 'damageCantBePrevented'; readonly combatOnly?: true }
+  | { readonly kind: 'everythingIsColorless' }
+  | { readonly kind: 'noCreatureEntryFromGraveyardOrLibrary' }
+  | { readonly kind: 'noCastFromGraveyardOrLibrary' }
   /** "All damage is dealt as though its source had wither." (CR 702.80a, 120.3d): the permanent changes a rule of the game. */
   | { readonly kind: 'damageAsThoughWither' }
   /** "Creatures entering don't cause abilities to trigger." (Hushwing Gryff, CR 603.6a): the engine's `entersDontTrigger` of creatures. */
@@ -4121,7 +4124,10 @@ export type IrStaticEffect =
         | 'dealtToYourOther'
         | 'dealtToYour'
         | 'dealtToYouOnly'
-        | 'dealtByYourSpellsToOpponents';
+        | 'dealtByYourSpellsToOpponents'
+        | 'dealtByYourSourcesToOpponents';
+      /** "... and each opponent mills that many cards" (The Mindskinner). */
+      readonly millOpponents?: true;
       /** "Create a ... token for each 1 damage prevented this way" (Hostility): the token made for each point. */
       readonly perPrevented?: IrToken;
       /** `dealtToYour` (Losheel, "attacking artifact creatures you control": this permanent too) and `dealtToYourOther` (Temple Altisaur, "another Dinosaur you control"): what the other permanent is, with no zone, controller or owner. */
@@ -4394,7 +4400,7 @@ export type IrStaticEffect =
    */
   // Chromatic Orrery (CR 609.4b): "you may spend mana as though it were mana of any color".
   // `abilitiesOf` (Agatha's Soul Cauldron): "... to activate abilities of creatures you control".
-  | { readonly kind: 'spendAnyColor'; readonly abilitiesOf?: IrNoun }
+  | { readonly kind: 'spendAnyColor'; readonly abilitiesOf?: IrNoun; readonly players?: true }
   | { readonly kind: 'spellsCantBeCountered' }
   /**
    * "Damage isn't removed from ~ during cleanup steps." (stage P43, D-193, CR 514.2): the damage marked on the permanent stays through cleanup. The

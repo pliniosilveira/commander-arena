@@ -450,8 +450,8 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
     case 'millPlus':
       // CR 701.17a, 614.1a (The Water Crystal): the opponents mill more, by a positive whole number.
       if (r.players !== 'opponents') issue(out, `${path}.players`, 'players must be opponents');
-      if (!isCount(r.extra) || r.extra < 1) {
-        issue(out, `${path}.extra`, 'the extra cards are a positive whole number');
+      if (r.twice === true ? r.extra !== 0 : !isCount(r.extra) || r.extra < 1) {
+        issue(out, `${path}.extra`, 'the extra cards are a positive whole number (0 with twice)');
       }
       return true;
     case 'lifeGainDouble':
@@ -875,9 +875,13 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           'dealtToYour',
           'dealtToYouOnly',
           'dealtByYourSpellsToOpponents',
+          'dealtByYourSourcesToOpponents',
         ])
       ) {
         issue(out, `${path}.events`, `unknown events ${JSON.stringify(s.events)}`);
+      }
+      if (s.millOpponents !== undefined && s.events !== 'dealtByYourSourcesToOpponents') {
+        issue(out, `${path}.millOpponents`, 'only the damage your sources deal to opponents');
       }
       if (s.shuffleRecipient !== undefined && s.events !== 'dealtByThisToCreatures') {
         issue(out, `${path}.shuffleRecipient`, 'only the damage this creature deals to creatures');
@@ -1045,6 +1049,9 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'instantSpeedEquip':
     case 'firstEquipCostReplacement':
     case 'damageCantBePrevented':
+    case 'everythingIsColorless':
+    case 'noCreatureEntryFromGraveyardOrLibrary':
+    case 'noCastFromGraveyardOrLibrary':
     case 'damageAsThoughWither':
     case 'damageNoLifeLoss':
     case 'controlOpponentsSearching':

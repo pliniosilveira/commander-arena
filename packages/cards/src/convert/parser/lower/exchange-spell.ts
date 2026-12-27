@@ -38,6 +38,55 @@ const EXCHANGE_CONTROL_SPELL_RETARGET: Lowering<IrClause, Effects> = {
   },
 };
 
+/** Volatile Stormdrake: the exchange, then on "if you do" the energy and the payment of the creature's mana value or its sacrifice (CR 118.12a). */
+const EXCHANGE_CONTROL_ENERGY_OR_SACRIFICE: Lowering<IrClause, Effects> = {
+  head: 'exchangeControlEnergyOrSacrifice',
+  id: 'lower.exchange-control-energy-or-sacrifice',
+  needs: [
+    'effect:exchangeControl',
+    'effect:conditional',
+    'condition:didPrevious',
+    'effect:gainEnergy',
+    'effect:unlessPays',
+    'effect:sacrifice',
+    'selector:target',
+  ],
+  lower(clause, ctx) {
+    const energy = arg(clause, 'energy');
+    if (energy?.kind !== 'number') return failure(clause);
+    const noun = arg(clause, 'creature');
+    if (noun?.kind !== 'noun') return failure(clause);
+    const creature = objectSelectorOf(noun, ctx);
+    if (!creature.ok) return creature;
+    if (creature.value.kind !== 'target') return failure(clause);
+    const target = creature.value;
+    return {
+      ok: true,
+      value: [
+        { kind: 'exchangeControl', first: { kind: 'this' }, second: target },
+        {
+          kind: 'conditional',
+          condition: { kind: 'didPrevious' },
+          effect: {
+            kind: 'sequence',
+            effects: [
+              { kind: 'gainEnergy', player: { kind: 'you' }, amount: energy.value },
+              {
+                kind: 'unlessPays',
+                player: { kind: 'you' },
+                cost: [{ kind: 'energyAmount', amount: { kind: 'manaValueOf', of: target } }],
+                effect: { kind: 'sacrifice', objects: target },
+              },
+            ],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const EXCHANGE_SPELL_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXCHANGE_CONTROL_SPELL_RETARGET,
+  EXCHANGE_CONTROL_ENERGY_OR_SACRIFICE,
 ];

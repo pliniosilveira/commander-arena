@@ -70,32 +70,151 @@ export const STATIC_PLAYERS_CANT_GAIN_LIFE = defineRule<IrStatic>({
   },
 });
 
-/** `static.damage-cant-be-prevented`: "Damage can't be prevented." (CR 615.12, 604.1). Not read: a source or a recipient, "this turn", a condition. */
+/** `static.damage-cant-be-prevented`: "Damage can't be prevented." or "Combat damage can't be prevented." (CR 615.12, 604.1). Not read: a source or a recipient, "this turn", a condition. */
 export const STATIC_DAMAGE_CANT_BE_PREVENTED = defineRule<IrStatic>({
   id: 'static.damage-cant-be-prevented',
   family: 'static',
-  leading: ['damage'],
+  leading: ['damage', 'combat'],
   cites: ['CR 615.12 (Prevention Effects)', 'CR 604.1 (Handling Static Abilities)'],
-  examples: ["Damage can't be prevented.", 'Damage can’t be prevented.'],
+  examples: [
+    "Damage can't be prevented.",
+    'Damage can’t be prevented.',
+    "Combat damage can't be prevented.",
+  ],
   rejects: [
     "Damage can't be prevented",
-    "Combat damage can't be prevented.",
+    "Noncombat damage can't be prevented.",
     "Damage can't be prevented this turn.",
     "Damage that would be dealt to you can't be prevented.",
     "Damage can't be prevented as long as you control a Dragon.",
     "Damage can't be prevented and you draw a card.",
   ],
   parse: (ctx, pos) => {
-    const r = sequence(spanned(pattern(/damage can['’]t be prevented/iu)), literal('.'))(ctx, pos);
+    const r = sequence(
+      spanned(pattern(/(?:combat )?damage can['’]t be prevented/iu)),
+      literal('.'),
+    )(ctx, pos);
     if (!r.ok) return r;
     const [read] = r.value;
+    const combatOnly = /^combat/iu.test(read.value[0]);
     const id = 'static.damage-cant-be-prevented';
     return {
       ok: true,
       value: staticOf(
         id,
         damageNoun(read.span, id),
-        [{ kind: 'damageCantBePrevented' }],
+        [{ kind: 'damageCantBePrevented', ...(combatOnly ? { combatOnly: true as const } : {}) }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+/** `static.no-creature-entry-from-graveyard-or-library`: "Creature cards in graveyards and libraries can't enter the battlefield." (Grafdigger's Cage; CR 101.2). Not read: one zone alone, other cards, a duration. */
+export const STATIC_NO_CREATURE_ENTRY_FROM_YARD = defineRule<IrStatic>({
+  id: 'static.no-creature-entry-from-graveyard-or-library',
+  family: 'static',
+  leading: ['creature'],
+  cites: ['CR 101.2 (The Golden Rules)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: ["Creature cards in graveyards and libraries can't enter the battlefield."],
+  rejects: [
+    "Creature cards in graveyards and libraries can't enter the battlefield",
+    "Creature cards in graveyards can't enter the battlefield.",
+    "Cards in graveyards and libraries can't enter the battlefield.",
+    "Creature cards in graveyards and libraries can't enter the battlefield this turn.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(
+        pattern(/creature cards in graveyards and libraries can['’]t enter the battlefield/iu),
+      ),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [read] = r.value;
+    const id = 'static.no-creature-entry-from-graveyard-or-library';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        damageNoun(read.span, id),
+        [{ kind: 'noCreatureEntryFromGraveyardOrLibrary' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+/** `static.no-casting-from-graveyards-or-libraries`: "Players can't cast spells from graveyards or libraries." (Grafdigger's Cage; CR 101.2, 601.3). Not read: one zone alone, opponents only, a duration. */
+export const STATIC_NO_CAST_FROM_YARD = defineRule<IrStatic>({
+  id: 'static.no-casting-from-graveyards-or-libraries',
+  family: 'static',
+  leading: ['players'],
+  cites: ['CR 101.2 (The Golden Rules)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: ["Players can't cast spells from graveyards or libraries."],
+  rejects: [
+    "Players can't cast spells from graveyards or libraries",
+    "Players can't cast spells from graveyards.",
+    "Your opponents can't cast spells from graveyards or libraries.",
+    "Players can't cast spells from anywhere other than their hands.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(pattern(/players can['’]t cast spells from graveyards or libraries/iu)),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [read] = r.value;
+    const id = 'static.no-casting-from-graveyards-or-libraries';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        damageNoun(read.span, id),
+        [{ kind: 'noCastFromGraveyardOrLibrary' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+/** `static.everything-is-colorless`: "All cards that aren't on the battlefield, spells, and permanents are colorless." (Mycosynth Lattice; CR 105.2, 613.1e). */
+export const STATIC_EVERYTHING_IS_COLORLESS = defineRule<IrStatic>({
+  id: 'static.everything-is-colorless',
+  family: 'static',
+  leading: ['all'],
+  cites: ['CR 105.2 (Colors)', 'CR 613.1e (Interaction of Continuous Effects)'],
+  examples: ["All cards that aren't on the battlefield, spells, and permanents are colorless."],
+  rejects: [
+    "All cards that aren't on the battlefield, spells, and permanents are colorless",
+    "All cards that aren't on the battlefield are colorless.",
+    'All permanents are colorless.',
+    "All cards that aren't on the battlefield, spells, and permanents are blue.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(
+        pattern(
+          /all cards that aren['’]t on the battlefield, spells, and permanents are colorless/iu,
+        ),
+      ),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [read] = r.value;
+    const id = 'static.everything-is-colorless';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        damageNoun(read.span, id),
+        [{ kind: 'everythingIsColorless' }],
         pos,
         r.pos,
       ),
@@ -487,6 +606,9 @@ export const WORLD_RULES_STATIC_RULES = [
   STATIC_OPPONENT_SEARCH_TOP_ONLY,
   STATIC_PLAYERS_CANT_GAIN_LIFE,
   STATIC_DAMAGE_CANT_BE_PREVENTED,
+  STATIC_NO_CREATURE_ENTRY_FROM_YARD,
+  STATIC_NO_CAST_FROM_YARD,
+  STATIC_EVERYTHING_IS_COLORLESS,
   STATIC_ALL_DAMAGE_AS_THOUGH_WITHER,
   STATIC_ACTIVATED_ABILITIES_OF_CHOSEN_NAME,
   STATIC_PLAYERS_CANT_ACTIVATE_LOYALTY,

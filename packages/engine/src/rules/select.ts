@@ -1151,11 +1151,33 @@ export function canBeTargetedBy(
   if (sourceStopped(state, obj, abilities, controller, source)) return false;
   if (controllerOf(state, obj) === controller) return true;
   if (abilitiesHaveKeyword(abilities, 'hexproof')) return false;
+  // CR 702.11d, 113.7 (Volatile Stormdrake): hexproof from activated and triggered abilities: a spell may still target it.
+  if (
+    !isSpellSource(state, source) &&
+    abilities.some(
+      (a) =>
+        a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' && a.keyword.abilities === true,
+    )
+  ) {
+    return false;
+  }
   // CR 702.11d (Veil of Summer): hexproof from a color stops a spell of that color, or an ability of a source of that color, an opponent controls.
   const from = abilities.flatMap((a) =>
     a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' ? a.keyword.colors : [],
   );
   return from.length === 0 || !sourceColors(state, source).some((c) => from.includes(c));
+}
+
+/**
+ * Whether the source of a targeting is a spell: a spell on the stack, or a card being offered as one from another zone (an instant, a sorcery or an Aura card; a card of another type
+ * that targets from outside the battlefield does so with an ability).
+ */
+function isSpellSource(state: GameState, source: ObjectId | null): boolean {
+  const obj = source === null ? undefined : state.objects[source];
+  if (obj === undefined || obj.zone === 'battlefield') return false;
+  if (obj.zone === 'stack') return obj.stack?.kind === 'spell';
+  const d = derive(state, obj);
+  return d.types.includes('instant') || d.types.includes('sorcery') || d.subtypes.includes('Aura');
 }
 
 /**
