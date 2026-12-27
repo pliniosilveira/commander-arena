@@ -6,8 +6,8 @@ import type { Effect } from '@commander-arena/engine';
 import { type IrClause, isIrAmount } from '../ir/types';
 import { lowerAmount } from './amounts';
 import { amountArg, type Effects, eachObject, failure } from './clauses';
-import { objectSelectorOf } from './nouns';
 import { missingFeatures } from './features';
+import { objectSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /**
