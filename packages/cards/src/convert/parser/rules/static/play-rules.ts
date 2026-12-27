@@ -334,6 +334,8 @@ export const STATIC_PLAY_LANDS_FROM_GRAVEYARD = defineRule<IrStatic>({
     'You may play Plains from your graveyard.',
     'You may play Islands from your graveyard.',
     'You may play Desert lands from your graveyard.',
+    // Wrenn and Realmbreaker's emblem (CR 601.2a, 110.4b): the permanent spells too, any number of times.
+    'You may play lands and cast permanent spells from your graveyard.',
   ],
   rejects: [
     'You may play lands from your graveyard',
@@ -353,7 +355,7 @@ export const STATIC_PLAY_LANDS_FROM_GRAVEYARD = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      /you may play (lands|plains|islands|swamps|mountains|forests|desert lands) from your graveyard\./i,
+      /you may play (lands and cast permanent spells|lands|plains|islands|swamps|mountains|forests|desert lands) from your graveyard\./i,
     )(ctx, pos);
     if (!r.ok) return r;
     const word = (r.value[1] ?? '').toLowerCase();
@@ -370,9 +372,11 @@ export const STATIC_PLAY_LANDS_FROM_GRAVEYARD = defineRule<IrStatic>({
       value: statement(
         'static.play-lands-from-graveyard',
         who,
-        landType === undefined
-          ? { kind: 'playLandsFromGraveyard' }
-          : { kind: 'playLandsFromGraveyard', landType },
+        word === 'lands and cast permanent spells'
+          ? { kind: 'playLandsFromGraveyard', alsoCastPermanents: true }
+          : landType === undefined
+            ? { kind: 'playLandsFromGraveyard' }
+            : { kind: 'playLandsFromGraveyard', landType },
         span,
       ),
       pos: r.pos,

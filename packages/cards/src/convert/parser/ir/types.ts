@@ -3592,7 +3592,12 @@ export type IrStaticEffect =
       readonly alsoCastForLife?: true;
     }
   /** "You may play Forests from your graveyard.", "You may play lands from your graveyard." (Death Toll deck, group D, CR 305.1): `landType` is the basic land type named, none for any land. The subject is `you`. */
-  | { readonly kind: 'playLandsFromGraveyard'; readonly landType?: string }
+  // `alsoCastPermanents`: "... and cast permanent spells from your graveyard" (the emblem of Wrenn and Realmbreaker).
+  | {
+      readonly kind: 'playLandsFromGraveyard';
+      readonly landType?: string;
+      readonly alsoCastPermanents?: true;
+    }
   /**
    * "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells."
    * (Haldan, Avid Arcanist; CR 601.2a, 305.1, 609.4b, 122.1): `counter` is the kind named ("fetch"). The subject is `you`.

@@ -96,7 +96,9 @@ export function playRuleNeeds(effect: PlayRuleEffect): FeatureRef[] {
                 ]
               : ['static:playLandsFromTopOfLibrary'];
     case 'playLandsFromGraveyard':
-      return ['static:playLandsFromGraveyard'];
+      return effect.alsoCastPermanents === true
+        ? ['static:playLandsFromGraveyard', 'static:playFromGraveyardOnceEachTurn']
+        : ['static:playLandsFromGraveyard'];
     case 'playFromExiledByYou':
       return effect.owned === true
         ? ['static:playFromExiledByYou', 'ability:playFromExiledOwned']
@@ -166,8 +168,8 @@ export function lowerPlayRule(
     case 'drawFromBottom':
       return ok({ kind: 'static', static: { kind: 'drawFromBottom' } });
     // "You may play Forests from your graveyard." (Death Toll deck, group D, CR 305.1): the land cards of the named basic land type, or any land.
-    case 'playLandsFromGraveyard':
-      return ok({
+    case 'playLandsFromGraveyard': {
+      const lands: Ability = {
         kind: 'static',
         static: {
           kind: 'playLandsFromGraveyard',
@@ -176,7 +178,23 @@ export function lowerPlayRule(
               ? { types: ['land'] }
               : { types: ['land'], subtypes: [effect.landType] },
         },
-      });
+      };
+      if (effect.alsoCastPermanents !== true) return ok(lands);
+      // CR 110.4b, 601.2a: a permanent spell is one of the five permanent types; no "once during each of your turns".
+      const spells: Ability = {
+        kind: 'static',
+        static: {
+          kind: 'playFromGraveyardOnceEachTurn',
+          cast: {
+            anyOf: (['artifact', 'battle', 'creature', 'enchantment', 'planeswalker'] as const).map(
+              (t) => ({ types: [t] }),
+            ),
+          },
+          unlimited: true,
+        },
+      };
+      return { ok: true, value: [lands, spells], rule: at.rule };
+    }
     // "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells." (Haldan, Avid Arcanist, CR 601.2a, 305.1, 609.4b).
     case 'playFromExiledByYou':
       return ok({
