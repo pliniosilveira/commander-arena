@@ -206,3 +206,35 @@ describe('Call Forth the Tempest', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe("Galadriel's Dismissal", () => {
+  const DISMISSAL = real("Galadriel's Dismissal");
+  const phasedOut = (g: ScenarioGame) =>
+    Object.values(g.state.objects).filter((o) => o.zone === 'phased').length;
+
+  const build = () =>
+    table([DISMISSAL, BEAR, ELF], (b) =>
+      b
+        .seat(0)
+        .battlefield('Plains', 'Plains', 'Plains', 'Plains', BEAR.name)
+        .hand(DISMISSAL.name)
+        .seat(2)
+        .battlefield(BEAR.name, ELF.name),
+    );
+
+  test('not kicked: the one target creature phases out', () => {
+    const g = build();
+    g.act(0).cast(DISMISSAL.name, { kicked: false, targets: [`${BEAR.name}[1]`] });
+    settle(g);
+    expect(phasedOut(g)).toBe(1);
+  });
+
+  test('kicked: every creature the target player controls phases out instead', () => {
+    const g = build();
+    g.act(0).cast(DISMISSAL.name, { kicked: true, targets: [{ player: 2 }] });
+    settle(g);
+    expect(phasedOut(g)).toBe(2);
+    g.expect.zone(BEAR.name, 'battlefield');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});
