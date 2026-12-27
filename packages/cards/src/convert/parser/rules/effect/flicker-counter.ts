@@ -5,7 +5,7 @@
 import { literal, map, pattern, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { defineRule, family } from '../registry';
-import { type Clauses, makeClause, PERMANENT_OPERANDS, single } from './operands';
+import { type Clauses, PERMANENT_OPERANDS, single } from './operands';
 
 const ID = 'effect.flicker-end-step-creature-counter';
 
