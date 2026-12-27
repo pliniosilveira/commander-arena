@@ -1,4 +1,5 @@
 // Warden of the Grove: its REAL Oracle text through the grammar with no override, played through applyAction. Endure X (CR 701.63): counters on the entering creature or a Spirit of that size.
+import { applyAction, getLegalActions } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
 import { creature, real, settle, spell, table } from './convert-2500-g2-helpers';
 
@@ -45,6 +46,15 @@ describe('Warden of the Grove', () => {
     settle(g);
     expect(bear(g)?.counters['+1/+1']).toBe(2);
     expect(spirits(g)).toHaveLength(0);
+  });
+
+  test('the computer players are offered only answers the engine takes (both options)', () => {
+    const g = enter(3, 2);
+    resolveTrigger(g, 3);
+    const actions = getLegalActions(g.state, 0);
+    const choices = actions.filter((a) => a.kind === 'chooseOption');
+    expect(choices).toHaveLength(2);
+    for (const action of choices) expect(applyAction(g.state, 0, action).ok).toBe(true);
   });
 
   test('or a white Spirit of that size', () => {
