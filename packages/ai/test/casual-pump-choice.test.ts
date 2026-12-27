@@ -37,3 +37,17 @@ describe('the agent chooses one of two changes of power and toughness', () => {
     expect(pick(view(0, 2))).toBe('-2/+2');
   });
 });
+
+// Liliana of the Dark Realms: "+X/+X or -X/-X": a change of X is worked out only as it runs, so its sign decides (CR 608.2d, 608.2h).
+describe('the agent chooses the sign of a change of X', () => {
+  const ofX = { ...decision, options: ['+X/+X', '-X/-X'] } as ChooseOptionDecision;
+  const pickX = (v: GameView) => {
+    const action = chooseOptionAnswer(v, ofX);
+    return action.kind === 'chooseOption' ? action.option : null;
+  };
+
+  test("the minus on an opponent's creature, the plus on its own", () => {
+    expect(pickX(view(1, 4))).toBe('-X/-X');
+    expect(pickX(view(0, 4))).toBe('+X/+X');
+  });
+});
