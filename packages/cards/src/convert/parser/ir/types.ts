@@ -3471,6 +3471,8 @@ export type IrStaticEffect =
   | {
       readonly kind: 'exileHandAlternative';
       readonly color: string;
+      /** "exile two blue cards" (Commandeer); absent, one. Not with `life`. */
+      readonly count?: 2;
       readonly life?: number;
       readonly notYourTurn?: true;
     }

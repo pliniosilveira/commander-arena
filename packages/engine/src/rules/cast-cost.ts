@@ -40,6 +40,7 @@ import type {
 } from '../state/types';
 import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf, grantedManaOf } from './alt-cost-grant';
 import {
+  altExileCountOf,
   altExileOf,
   alternativeOf,
   buybackCostOf,
@@ -162,6 +163,8 @@ export interface SpellCost {
   readonly exileFromHand: ObjectFilter | null;
   /** CR 702.74a, 118.9 ("Evoke—Exile a red card from your hand"): the exile of `exileFromHand` is part of the alternative cost, so one such card must be exiled and one must be in the hand. */
   readonly exileFromHandRequired?: true;
+  /** How many cards that alternative cost exiles; absent, one (Commandeer: two). */
+  readonly exileFromHandCount?: number;
   /**
    * Dawnhand Dissident (CR 601.2b, 118.8, 122.1): the counters of any kind removed from among the permanents `among` matches that the caster controls, an additional cost of a spell cast with
    * the linked-exile permission that asks for it; absent when there is none or it has been paid (`StackData.linkedExileCountersPaid`).
@@ -1122,6 +1125,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       ? altExileOf(face, alternative)
       : undefined;
   if (evokeExile !== undefined) exileFromHand = evokeExile;
+  const exileFromHandCount =
+    evokeExile === undefined
+      ? 1
+      : altExileCountOf(face, alternative as 'evoke' | 'payLife' | 'payMana');
   // CR 118.9 (Invigorate): the alternative cost has an opponent gain life.
   const manaAlternative =
     alternative === 'payMana'
@@ -1213,6 +1220,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     ...(exileAnyGraveyard === undefined ? {} : { exileAnyGraveyard }),
     exileFromHand,
     ...(evokeExile === undefined ? {} : { exileFromHandRequired: true as const }),
+    ...(exileFromHandCount === 1 ? {} : { exileFromHandCount }),
     ...(linkedCounters === null ? {} : { removeCounters: linkedCounters }),
     ...(blight === 0 ? {} : { blight }),
     ...(collectEvidence === 0 ? {} : { collectEvidence }),
@@ -1473,7 +1481,8 @@ export function canPaySpellCost(
   if (
     cost.exileFromHandRequired === true &&
     cost.exileFromHand !== null &&
-    discardableFor(state, seat, spell.id, cost.exileFromHand).length === 0
+    discardableFor(state, seat, spell.id, cost.exileFromHand).length <
+      (cost.exileFromHandCount ?? 1)
   ) {
     return false;
   }
@@ -1655,6 +1664,7 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
       sacrificeCount,
       exileFromHand,
       exileFromHandRequired,
+      exileFromHandCount,
       opponentGainsLife,
     } = spellCost(state, {
       seat: obj.owner,
@@ -1675,6 +1685,7 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
       ...(opponentGainsLife === undefined ? {} : { opponentGainsLife }),
       ...(blitzDiscard > 0 ? { discard: blitzDiscard } : {}),
       ...(exileFromHandRequired === true && exileFromHand !== null ? { exileFromHand } : {}),
+      ...(exileFromHandCount === undefined ? {} : { exileFromHandCount }),
       ...((alt.kind === 'sacrificeFromGraveyard' || alt.kind === 'sacrificePermanents') &&
       sacrifice !== null
         ? { sacrifice: { filter: sacrifice, count: sacrificeCount ?? 1 } }

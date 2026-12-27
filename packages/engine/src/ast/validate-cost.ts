@@ -528,6 +528,21 @@ export function checkAlternativeCosts(
         `only evoke, payLife and payMana exile a card from the hand (${alt.kind} has none)`,
       );
     }
+    // CR 118.9 (Commandeer): a payMana cost may exile several cards of the hand.
+    const exileCount = (alt as { readonly exileFromHandCount?: unknown }).exileFromHandCount;
+    if (
+      exileCount !== undefined &&
+      (alt.kind !== 'payMana' ||
+        exileFromHand === undefined ||
+        !Number.isSafeInteger(exileCount) ||
+        (exileCount as number) < 2)
+    ) {
+      issue(
+        out,
+        `${p}.exileFromHandCount`,
+        'a payMana cost that exiles from the hand may name a whole number of cards, at least 2',
+      );
+    }
     // CR 702.152a, 118.3 ("Blitz—{2}{R}{R}, Discard a card."): a blitz cost may discard cards of the hand, a positive whole number; no other kind has the field.
     const discard = (alt as { readonly discard?: unknown }).discard;
     if (alt.kind === 'blitz') {

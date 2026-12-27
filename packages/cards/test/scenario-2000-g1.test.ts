@@ -97,7 +97,7 @@ describe('Defense Grid', () => {
 
   test("on its controller's own turn a spell costs its usual price", () => {
     const g = at(1, 1);
-    g.act(1).cast('Lightning Bolt', { alternative: 'free', targets: [{ player: 0 }], pay: true });
+    g.act(1).cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
     g.passAll();
     g.expect.life(0, 37);
     g.expect.invariants();
@@ -400,6 +400,49 @@ describe('Aven Interrupter', () => {
     g.advanceTo('precombatMain', { turn: 7 });
     if (g.state.turn.activeSeat !== 1) g.advanceTo('precombatMain', { turn: 8 });
     const offered = getLegalActions(g.state, 1).filter((a) => a.kind === 'castSpell');
+    if (offered.length !== 0) throw new Error(JSON.stringify(offered));
+  });
+});
+
+// CR 118.9 (Costs), 112.2 (Spells), 115.7d (Targets): Commandeer.
+describe('Commandeer', () => {
+  const COMMANDEER = real('Commandeer');
+  const DENIAL = real('Stubborn Denial');
+
+  function bolted(blue: number): ScenarioGame {
+    const b = withLibraries().define(COMMANDEER).define(DENIAL);
+    b.seat(0).hand(COMMANDEER.name, ...Array<string>(blue).fill(DENIAL.name));
+    b.seat(1).hand('Lightning Bolt').battlefield('Mountain');
+    const g = b.at('precombatMain', { active: 1, turn: 4 }).build();
+    g.act(1).cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
+    g.act(1).pass();
+    g.act(2).pass();
+    return g;
+  }
+
+  test('two blue cards pay for it, and the spell is taken and turned back', () => {
+    const g = bolted(2);
+    g.act(0).cast(COMMANDEER.name, { alternative: 'payMana' });
+    const pending = g.state.pending;
+    if (pending?.kind !== 'chooseCards' || pending.min !== 2 || pending.max !== 2) {
+      throw new Error(JSON.stringify(pending));
+    }
+    g.choose(0, { kind: 'chooseCards', objects: pending.legal });
+    g.act(0).chooseTargets('Lightning Bolt');
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.pending('targets', 0);
+    g.act(0).chooseTargets({ player: 1 });
+    g.passAll();
+    g.expect.life(0, 40);
+    g.expect.life(1, 37);
+    g.expect.zone(DENIAL.name, 'exile', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('with one blue card the alternative cost is not offered', () => {
+    const g = bolted(1);
+    const offered = getLegalActions(g.state, 0).filter((a) => a.kind === 'castSpell');
     if (offered.length !== 0) throw new Error(JSON.stringify(offered));
   });
 });

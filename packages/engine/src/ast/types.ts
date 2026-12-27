@@ -4036,6 +4036,11 @@ export type AlternativeCost =
        */
       readonly exileFromHand?: ObjectFilter;
       /**
+       * `payMana` only (Commandeer, "You may exile two blue cards from your hand rather than pay this spell's mana cost.", CR 118.9, 118.3): how many different cards of the hand that
+       * `exileFromHand` matches are exiled; absent, one. A whole number of at least 2.
+       */
+      readonly exileFromHandCount?: number;
+      /**
        * `morph` only (CR 702.37b, Megamorph): the `cost` is a megamorph cost, which is a morph cost, and as the permanent is turned face up for it a +1/+1 counter is put on it. Not for a
        * permanent turned face up some other way (a manifested one is turned up for its mana cost, CR 701.40b).
        */
