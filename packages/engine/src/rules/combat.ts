@@ -211,6 +211,8 @@ function recipientOf(state: GameState, target: AttackTarget): DamageRecipient | 
  * you control assigns combat damage equal to its toughness rather than its power"). It is the amount assigned only: power and toughness themselves are unchanged. Zero or less assigns none.
  */
 function combatDamageOf(state: GameState, obj: GameObject): number {
+  // CR 510.1a: "~ assigns no combat damage this turn" (Ophidian): it assigns none, though its power is what it was.
+  if (hasRestriction(state, obj, 'assignsNoCombatDamage')) return 0;
   const derived = derive(state, obj);
   return hasRestriction(state, obj, 'assignsDamageByToughness')
     ? (derived.toughness ?? 0)

@@ -3888,6 +3888,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'canAttackAsThoughNoDefenderVsLastTurnAttackers',
   // CR 510.1a, 609.4: "Each creature you control assigns combat damage equal to its toughness rather than its power."
   'assignsDamageByToughness',
+  // CR 510.1a, 510.1b: "... If you do, this creature assigns no combat damage this turn."
+  'assignsNoCombatDamage',
   // CR 510.1b, 510.1c: "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked."
   'mayAssignDamageAsUnblocked',
   'cantBeBlockedByMoreThanOne',
@@ -3929,6 +3931,8 @@ export const RESTRICTABLE_BY_EFFECT: readonly Restriction[] = [
   'canAttackAsThoughNoDefender',
   // CR 510.1a, 609.4: "Until end of turn, target creature assigns combat damage equal to its toughness rather than its power."
   'assignsDamageByToughness',
+  // CR 510.1a, 510.1b: "... this creature assigns no combat damage this turn."
+  'assignsNoCombatDamage',
   'attacksEachCombat',
   'mustBeBlocked',
   // Galadriel group 3: "Its activated abilities can't be activated this turn."

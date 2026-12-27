@@ -407,6 +407,8 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
     "Can attack players who attacked you during their last turn as though it didn't have defender",
   ],
   assignsDamageByToughness: ['DmgTgh', 'Assigns combat damage equal to its toughness'],
+  // Ophidian (CR 510.1a): "~ assigns no combat damage this turn".
+  assignsNoCombatDamage: ['NoDmg', 'Assigns no combat damage'],
   // Ruxa, Patient Professor (CR 510.1b, 510.1c): may assign its combat damage as though it weren't blocked.
   mayAssignDamageAsUnblocked: [
     'DmgUnbl',

@@ -2126,6 +2126,10 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'exileOwnGraveyardCard',
   // Scuzzback Scrounger (CR 701.68a, 608.2c): "you may blight 1. If you do, create a Treasure token.": done when the counters were put.
   'blight',
+  // Laccolith Whelp, Floral Spuzzem (CR 120.3, 701.8a, 608.2c): "you may have it deal damage to target creature" / "you may destroy target artifact defending player controls. If you do, ...": done when
+  // the instruction was carried out on something (destroy: at least one permanent destroyed; damage: a recipient, even if the damage was prevented).
+  'dealDamage',
+  'destroy',
 ]);
 
 /**

@@ -2259,7 +2259,10 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
     const inner = a?.kind === 'static' && a.static?.kind === 'grantAbility' ? a.static.ability : a;
     const ok =
       inner?.kind === 'triggered' &&
-      (inner.trigger?.kind === 'attacks' || inner.trigger?.kind === 'attackBatch');
+      // CR 508.5, 509.1h: "attacks and isn't blocked" is a trigger of an attacking creature, too (as the owner and library checks below read it).
+      (inner.trigger?.kind === 'attacks' ||
+        inner.trigger?.kind === 'attackBatch' ||
+        inner.trigger?.kind === 'becomesUnblocked');
     if (!ok) {
       issue(
         out,
