@@ -655,7 +655,7 @@ interface SentenceOptions {
    * unless a player pays. It follows one clause, and only a triggered ability's body asks for it, where
    * the lowering knows who "that player" is.
    */
-  readonly unless?: boolean | 'energy' | 'repeat';
+  readonly unless?: boolean | 'energy' | 'repeat' | 'repeatOrPays';
   /**
    * "If you do, ..." may start the sentence (stage P21, CR 608.2c): what a payment offered by the sentence
    * before it ("You may pay {4}.") buys. Only a triggered ability's body asks for it, where the offer can be
@@ -1449,6 +1449,8 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
           ? optional(UNLESS_ENERGY, null)
           : options.unless === 'repeat'
             ? optional(UNLESS_REPEAT, null)
+            : options.unless === 'repeatOrPays'
+              ? optional(choice(UNLESS_REPEAT, UNLESS_PAYS), null)
             : (_ctx, p) => ({ ok: true, value: null, pos: p });
     const trailing: Parser<{ readonly condition: IrCondition; readonly instead: boolean } | null> =
       options.conditional && condition === undefined && !reflexive
@@ -1592,7 +1594,8 @@ export const SPELL_SENTENCE: Parser<IrSentence> = sentenceParser({
 export const ACTIVATED_SENTENCE: Parser<IrSentence> = sentenceParser({
   may: 'afterTest',
   conditional: true,
-  unless: 'repeat',
+  // Tergrid's Lantern (CR 118.12a): "Target player loses 3 life unless they sacrifice ... or discard a card", with the repeat of Crooked Scales.
+  unless: 'repeatOrPays',
   // Federation Fleet deck, group D (Seven of Nine, Tertiary Adjunct): "When you discard a nonland card this way, put two charge counters on up to one target artifact."
   afterDiscard: true,
   // Conduit of Worlds: "If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn." (CR 608.2c): the lowering

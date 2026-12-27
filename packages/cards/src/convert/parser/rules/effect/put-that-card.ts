@@ -49,8 +49,11 @@ export const EFFECT_PUT_THAT_CARD_ONTO_BATTLEFIELD = defineRule<Clauses>({
     'put that card onto the battlefield under your control',
     'put that card onto the battlefield tapped under your control',
     "put that card onto the battlefield under its owner's control",
+    // Tergrid (CR 400.7): "from a graveyard" says where the card is.
+    'put that card from a graveyard onto the battlefield under your control',
   ],
   rejects: [
+    'put that card from exile onto the battlefield',
     'put that card into your hand',
     'put that card onto the battlefield attached to it',
     'put that card onto your battlefield',
@@ -61,8 +64,13 @@ export const EFFECT_PUT_THAT_CARD_ONTO_BATTLEFIELD = defineRule<Clauses>({
   ],
   parse: single(
     ID,
-    sequence(literal('put '), operands(['noun.that-card'], ID), ONTO_THE_BATTLEFIELD),
-    ([, objects, to]) => ({ verb: 'return', args: { objects, to } }),
+    sequence(
+      literal('put '),
+      operands(['noun.that-card'], ID),
+      optional(literal(' from a graveyard'), null),
+      ONTO_THE_BATTLEFIELD,
+    ),
+    ([, objects, , to]) => ({ verb: 'return', args: { objects, to } }),
   ),
 });
 

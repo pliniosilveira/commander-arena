@@ -123,6 +123,7 @@ import { RIDERS_C_TRIGGER_RULES } from './riders-c';
 import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
 import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
+import { SACRIFICES_OR_DISCARDS_TRIGGER_RULES } from './sacrifice-or-discards';
 import { SACRIFICE_SELF_TRIGGER_RULES } from './sacrifice-self';
 import { SEARCHES_TRIGGER_RULES } from './searches';
 import { SELF_OR_COMMANDER_ALONE_TRIGGER_RULES } from './self-or-commander-alone';
@@ -2553,6 +2554,8 @@ export const TRIGGER_RULES = [
   // "an opponent casts a spell during your turn [and when ~ dies]" starts like `trigger.cast`, which stops before the rest, so it comes before it.
   ...CAST_DURING_TURN_TRIGGER_RULES,
   ...CAST_CHOSEN_NUMBER_TRIGGER_RULES,
+  // Tergrid: before `trigger.sacrifice`, which stops at "or".
+  ...SACRIFICES_OR_DISCARDS_TRIGGER_RULES,
   // Millicent, Restless Revenant: "~ or another nontoken Spirit you control dies or deals combat damage to a player" starts like `trigger.or-subjects`, which stops after the first event.
   ...OR_SUBJECTS_DAMAGE_TRIGGER_RULES,
   // Avengers Assemble deck, triggers group: "a creature you control becomes tapped during your turn" starts like `trigger.becomes-tapped`, which stops before the rest.
