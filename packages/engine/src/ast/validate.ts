@@ -4300,6 +4300,8 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         triggeredAbility: true,
         ...(a.trigger.kind === 'tappedForMana' ? { triggeredMana: true } : {}),
         ...(a.trigger?.kind === 'attacks' ? { attackTrigger: true } : {}),
+        // Anzrag (CR 509.3c, 500.8): "becomes blocked" happens in the combat phase, so "after this phase" is that combat.
+        ...(a.trigger?.kind === 'becomesBlocked' ? { blockedTrigger: true } : {}),
         // Thousand-Faced Shadow (CR 603.4, 508.4): "When this creature enters, if it's attacking": the source attacks as the ability resolves, so a creature may enter attacking.
         ...(a.trigger?.kind === 'entersBattlefield' &&
         kindOf(a.trigger.what) === 'this' &&
