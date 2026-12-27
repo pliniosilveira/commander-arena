@@ -248,7 +248,7 @@ const REVEAL_UNTIL_PUTS_OWN: Lowering<IrClause, Effects> = {
           put: 'battlefield',
           from: from.value,
           putUnder: 'revealer',
-          // Without `rest` the rest goes to the bottom in a random order (CR 401.5).
+          // Without `rest` the rest goes to the bottom in a random order (CR 401.4).
           ...(arg(clause, 'random') === undefined ? { rest: 'bottomChosen' as const } : {}),
         },
       ],
