@@ -236,6 +236,14 @@ function subjectOf(noun: IrNoun, ctx: LowerContext, keywords = false): LowerResu
   return failure(noun);
 }
 
+/** Lands told by card types and supertypes only, which is what the engine's static that sets basic land types takes. */
+function isLandGroup(filter: ObjectFilter): boolean {
+  return (
+    filter.types?.includes('land') === true &&
+    Object.keys(filter).every((k) => ['types', 'supertypes', 'notSupertypes'].includes(k))
+  );
+}
+
 /**
  * The host of an Aura or Equipment as the layers of D-145 name it: the permanent it is attached to, with no host type (the Aura's own
  * Enchant ability limits what it can be attached to, CR 303.4m), which the engine's `loseAllAbilities`, `setColors` and `setTypes` take.
@@ -876,6 +884,18 @@ function effectOf(
       // CR 205.1a, 205.3d, 613.1d (stage P32, D-147): the card types and the creature types listed replace those the object has.
       let types = effect.cardTypes;
       if (!types.every((t) => (CARD_TYPES as readonly string[]).includes(t))) return failure(at);
+      // "Nonbasic lands are Mountains." (CR 305.7): the basic land type alone, for a group of lands told by card types and supertypes.
+      if (
+        types.length === 0 &&
+        effect.name === undefined &&
+        subject.kind === 'filter' &&
+        effect.subtypes.length > 0 &&
+        effect.subtypes.every((t) => Object.hasOwn(BASIC_LAND_TYPES, t))
+      ) {
+        return isLandGroup(subject.filter) && subject.other !== true && subject.andThis !== true
+          ? ok({ kind: 'setTypes', subject, subtypes: effect.subtypes })
+          : failure(at);
+      }
       // "~ is a Dragon" (stage P34, D-152, CR 205.1a, 205.3m): a creature type says the permanent is a creature, which the engine wants said as
       // the card type of the replacement; the permanent keeps its card types, so it is read only for a face that is a creature and nothing else.
       // Eye of Nidhogg (CR 205.3d): for the permanent an Aura is attached to, a creature type alone replaces its creature types and its card types stay.

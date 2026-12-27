@@ -6,6 +6,7 @@
 
 import type { CardFace } from '../cards/definition';
 import { BASIC_LAND_TYPES, CARD_TYPES, COLORS, SUPERTYPES } from '../characteristics';
+import { areBasicLandTypes, isLandGroupFilter } from '../rules/land-types';
 import { GRANTABLE_KEYWORDS } from './features';
 import type { ObjectFilter, StaticEffect } from './types';
 import { checkStaticSubject } from './validate-attach';
@@ -653,6 +654,22 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         issue(out, `${path}.additive`, 'additive must be true when present (CR 205.1b)');
       }
       // CR 205.3d (Eye of Nidhogg): for the permanent an Aura or Equipment is attached to, creature subtypes alone replace its creature types and its card types stay, whatever they are.
+      // CR 305.7 ("Nonbasic lands are Mountains."): basic land types set for a group of lands the engine can tell before layer 6.
+      if (
+        s.additive !== true &&
+        s.types === undefined &&
+        areBasicLandTypes(s.subtypes) &&
+        s.subject?.kind === 'filter'
+      ) {
+        if (!isLandGroupFilter(s.subject.filter)) {
+          issue(
+            out,
+            `${path}.subject`,
+            'basic land types are set for lands by card types and supertypes',
+          );
+        }
+        return true;
+      }
       if (
         s.additive !== true &&
         (s.subject as { kind?: unknown } | undefined)?.kind !== 'attached' &&

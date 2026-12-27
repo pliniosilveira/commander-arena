@@ -139,3 +139,113 @@ describe('Allosaurus Shepherd', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe('Blood Moon', () => {
+  const MOON = real('Blood Moon');
+  const TEMPLE = synthetic({
+    name: 'SYNTHETIC Temple',
+    typeLine: 'Land — Gate',
+    oracleText:
+      'SYNTHETIC Temple enters tapped.\nWhen SYNTHETIC Temple enters, you gain 1 life.\n{T}: Add {W} or {U}.',
+  });
+  const SHOCK = synthetic({
+    name: 'SYNTHETIC Shock',
+    typeLine: 'Land — Island Swamp',
+    oracleText: 'As SYNTHETIC Shock enters, you may pay 2 life. If you don’t, it enters tapped.',
+  });
+  const MAN = synthetic({
+    name: 'SYNTHETIC Walking Land',
+    typeLine: 'Land Creature — Construct',
+    oracleText: '{T}: Add {C}.',
+    power: '1',
+    toughness: '1',
+  });
+  const cards = [MOON, TEMPLE, SHOCK, MAN];
+
+  test('nonbasic lands of every seat are Mountains without their other abilities; basics stay', () => {
+    const g = table(cards, (b) =>
+      b
+        .seat(0)
+        .battlefield(MOON.name, 'Forest')
+        .seat(1)
+        .battlefield(TEMPLE.name, MAN.name)
+        .seat(2)
+        .battlefield(SHOCK.name),
+    );
+    g.expect.derived('Forest', { subtypes: ['Forest'] });
+    g.expect.derived(TEMPLE.name, { subtypes: ['Gate', 'Mountain'].slice(1), keywords: [] });
+    g.expect.derived(SHOCK.name, { subtypes: ['Mountain'] });
+    g.expect.derived(MAN.name, {
+      types: ['land', 'creature'],
+      subtypes: ['Construct', 'Mountain'],
+    });
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('a nonbasic land enters untapped, asks nothing and has no enters trigger; it taps for red', () => {
+    const g = table(cards, (b) => b.seat(0).battlefield(MOON.name).hand(SHOCK.name, TEMPLE.name));
+    g.act(0).playLand(TEMPLE.name);
+    settle(g);
+    g.expect.tapped(TEMPLE.name, false);
+    expect(seatOf(g, 0).life).toBe(40);
+    expect(g.state.pending?.kind).toBe('priority');
+    const h = table(cards, (b) => b.seat(0).battlefield(MOON.name).hand(SHOCK.name));
+    h.act(0).playLand(SHOCK.name);
+    expect(h.state.pending?.kind).toBe('priority');
+    h.expect.tapped(SHOCK.name, false);
+    expect(seatOf(h, 0).life).toBe(40);
+  });
+
+  test('without the enchantment the same lands do as they say', () => {
+    const g = table(cards, (b) => b.seat(0).hand(TEMPLE.name));
+    g.act(0).playLand(TEMPLE.name);
+    settle(g);
+    g.expect.tapped(TEMPLE.name, true);
+    expect(seatOf(g, 0).life).toBe(41);
+  });
+});
+
+describe('Blood Moon with other land type effects (CR 305.7, 613.7, 613.8)', () => {
+  const MOON = real('Blood Moon');
+  const LEYLINE = real('Leyline of the Guildpact');
+  const TOMB = synthetic({
+    name: 'SYNTHETIC Tomb',
+    typeLine: 'Land',
+    oracleText: 'Each land is a Swamp in addition to its other land types.',
+  });
+  const DUAL = synthetic({ name: 'SYNTHETIC Dual', typeLine: 'Land', oracleText: '{T}: Add {C}.' });
+  const BOLT = synthetic({
+    name: 'SYNTHETIC Spark',
+    manaCost: '{R}',
+    typeLine: 'Instant',
+    oracleText: 'You gain 1 life.',
+  });
+
+  test('a nonbasic land that would change every land loses that ability first', () => {
+    const g = table([MOON, TOMB], (b) => b.seat(0).battlefield(TOMB.name, MOON.name, 'Forest'));
+    g.expect.derived(TOMB.name, { subtypes: ['Mountain'] });
+    g.expect.derived('Forest', { subtypes: ['Forest'] });
+  });
+
+  test('a later addition of land types applies on top, an earlier one is replaced', () => {
+    const later = table([MOON, LEYLINE, DUAL], (b) =>
+      b.seat(0).battlefield(MOON.name, DUAL.name, LEYLINE.name),
+    );
+    later.expect.derived(DUAL.name, {
+      subtypes: ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'],
+    });
+    const earlier = table([MOON, LEYLINE, DUAL], (b) =>
+      b.seat(0).battlefield(LEYLINE.name, DUAL.name, MOON.name),
+    );
+    earlier.expect.derived(DUAL.name, { subtypes: ['Mountain'] });
+  });
+
+  test('the land pays red mana', () => {
+    const g = table([MOON, DUAL, BOLT], (b) =>
+      b.seat(0).battlefield(MOON.name, DUAL.name).hand(BOLT.name),
+    );
+    g.act(0).cast(BOLT.name, { pay: true });
+    settle(g);
+    expect(seatOf(g, 0).life).toBe(41);
+  });
+});
