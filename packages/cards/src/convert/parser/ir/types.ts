@@ -4051,7 +4051,12 @@ export type IrStaticEffect =
   /** "Your opponents can't gain life." (Hashaton deck group 2, D-363, CR 119.7). The subject is `you`, the controller of the permanent; "Players can't gain life." is said of `players`. */
   | { readonly kind: 'cantGainLife'; readonly who: 'opponents' | 'players' }
   /** "Damage can't be prevented." (CR 615.12): the permanent changes a rule of the game. `combatOnly`: "Combat damage can't be prevented." */
-  | { readonly kind: 'damageCantBePrevented'; readonly combatOnly?: true }
+  /** `ofYourCreatures`: "... that would be dealt by creatures you control ...". */
+  | {
+      readonly kind: 'damageCantBePrevented';
+      readonly combatOnly?: true;
+      readonly ofYourCreatures?: true;
+    }
   | { readonly kind: 'everythingIsColorless' }
   | { readonly kind: 'noCreatureEntryFromGraveyardOrLibrary' }
   | { readonly kind: 'noCastFromGraveyardOrLibrary' }

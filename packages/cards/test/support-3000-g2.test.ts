@@ -141,3 +141,198 @@ describe('Sulfuric Vortex: life gain is replaced by gaining no life', () => {
     g.expect.life(active, 38);
   });
 });
+
+const creature = (name: string, types: string, text: string, color: 'R' | 'G', power = '2') =>
+  parsed(name, `Creature — ${types}`, text, {
+    manaCost: `{${color}}`,
+    colors: [color],
+    power,
+    toughness: '2',
+  });
+const GOBLIN = creature('SYNTHETIC Goblin', 'Goblin', '', 'R');
+const WOLF = creature('SYNTHETIC Wolf', 'Wolf', '', 'G');
+const BOLT = spell('SYNTHETIC Jolt', '{R}', 'R', 'SYNTHETIC Jolt deals 1 damage to any target.');
+
+/** Three seats with the red and green helpers defined; `zero` and `one` add to the seats. */
+function table(card: ReturnType<typeof real>) {
+  return scenario({ seats: 3 }).define(card).define(GOBLIN).define(WOLF).define(BOLT).define(HEAL);
+}
+
+describe('Fated Firepower: the damage of your sources to opponents is more by its fire counters', () => {
+  const firepower = real('Fated Firepower');
+  const board = () =>
+    table(firepower)
+      .seat(0)
+      .hand(firepower.name)
+      .hand(BOLT.name, { label: 'jolt1' })
+      .hand(BOLT.name, { label: 'jolt2' })
+      .battlefield(GOBLIN.name, { label: 'goblin' })
+      .battlefield(
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+      )
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .battlefield(WOLF.name, { label: 'wolf' })
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('with X = 2 an opponent and their creature take 2 more; you take nothing more', () => {
+    const g = board();
+    g.act(0).cast(firepower.name, { x: 2, pay: true });
+    g.passAll();
+    g.expect.counters(firepower.name, { fire: 2 });
+    g.act(0).cast('jolt1', { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.expect.life(1, 37);
+    g.act(0).cast('jolt2', { targets: ['wolf'], pay: true });
+    g.passAll();
+    g.expect.zone(WOLF.name, 'graveyard', { seat: 2 });
+  });
+
+  test('combat damage too, and damage to its controller is not increased', () => {
+    const g = board();
+    g.act(0).cast(firepower.name, { x: 3, pay: true });
+    g.passAll();
+    g.act(0).cast('jolt1', { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.expect.life(0, 39);
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: 'goblin', target: { player: 2 } }]);
+    g.advanceTo('endOfCombat');
+    g.expect.life(2, 35);
+  });
+
+  test('with no counter it changes nothing and asks nothing', () => {
+    const g = board();
+    g.act(0).cast(firepower.name, { x: 0, pay: true });
+    g.passAll();
+    g.act(0).cast('jolt1', { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.expect.life(1, 39);
+  });
+});
+
+describe('Collective Inferno: double the damage of your sources of the chosen creature type', () => {
+  const inferno = real('Collective Inferno');
+  const board = () =>
+    table(inferno)
+      .seat(0)
+      .hand(inferno.name)
+      .battlefield(GOBLIN.name, { label: 'goblin' })
+      .battlefield(WOLF.name, { label: 'wolf' })
+      .battlefield('Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain')
+      .library(...FILLER)
+      .seat(1)
+      .battlefield(GOBLIN.name, { label: 'theirs' })
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the Goblin deals double, the Wolf does not', () => {
+    const g = board();
+    g.act(0).cast(inferno.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('Goblin');
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([
+      { attacker: 'goblin', target: { player: 1 } },
+      { attacker: 'wolf', target: { player: 2 } },
+    ]);
+    g.advanceTo('declareBlockers');
+    g.act(1).declareBlockers([]);
+    g.advanceTo('endOfCombat');
+    g.expect.life(1, 36);
+    g.expect.life(2, 38);
+  });
+
+  test("an opponent's Goblin is not a source you control", () => {
+    const g = board();
+    g.act(0).cast(inferno.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('Goblin');
+    g.advanceTo('declareAttackers', { turn: g.state.turn.number + 1 });
+    g.act(1).declareAttackers([{ attacker: 'theirs', target: { player: 0 } }]);
+    g.advanceTo('endOfCombat');
+    g.expect.life(0, 38);
+  });
+});
+
+describe("Questing Beast: combat damage of your creatures can't be prevented", () => {
+  const beast = real('Questing Beast');
+  const fog = parsed(
+    'SYNTHETIC Fog',
+    'Instant',
+    'Prevent all combat damage that would be dealt this turn.',
+    { manaCost: '{G}', colors: ['G'] },
+  );
+  const board = () =>
+    table(beast)
+      .define(fog)
+      .seat(0)
+      .battlefield(beast.name, { label: 'beast' })
+      .battlefield(GOBLIN.name, { label: 'goblin' })
+      .library(...FILLER)
+      .seat(1)
+      .hand(fog.name)
+      .battlefield('Forest')
+      .battlefield(WOLF.name, { label: 'wolf' })
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test("a Fog prevents the other side's damage, not yours (CR 615.12)", () => {
+    const g = board();
+    g.act(0).pass();
+    g.act(1).cast(fog.name, { pay: true });
+    g.passAll();
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([
+      { attacker: 'beast', target: { player: 1 } },
+      { attacker: 'goblin', target: { player: 1 } },
+    ]);
+    g.advanceTo('declareBlockers');
+    g.act(1).declareBlockers([{ blocker: 'wolf', attacker: 'goblin' }]);
+    g.advanceTo('endOfCombat');
+    g.expect.life(1, 36);
+    g.expect.zone(WOLF.name, 'graveyard', { seat: 1 });
+    // The Wolf's damage to the Goblin was prevented.
+    g.expect.zone(GOBLIN.name, 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test("protection doesn't prevent it either", () => {
+    const ward = creature('SYNTHETIC Ward', 'Wall', 'Protection from green', 'R', '3');
+    const g = scenario({ seats: 3 })
+      .define(beast)
+      .define(ward)
+      .seat(0)
+      .battlefield(beast.name, { label: 'beast' })
+      .library(...FILLER)
+      .seat(1)
+      .battlefield(ward.name, { label: 'ward' })
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: 'beast', target: { player: 1 } }]);
+    g.advanceTo('declareBlockers');
+    g.act(1).declareBlockers([{ blocker: 'ward', attacker: 'beast' }]);
+    g.advanceTo('endOfCombat');
+    g.expect.zone(ward.name, 'graveyard', { seat: 1 });
+  });
+});

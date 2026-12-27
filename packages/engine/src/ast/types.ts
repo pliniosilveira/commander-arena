@@ -16050,7 +16050,12 @@ export type Replacement =
        * `atLeastThisPower` (Ojer Axonil): "If a red source you control would deal an amount of noncombat damage less than ~'s power to an opponent, that source deals damage
        * equal to ~'s power instead": it applies only while the event's amount is less than that power, and makes it that power (no amount is added).
        */
-      readonly amount: number | { readonly kind: 'thisPower' } | { readonly kind: 'atLeastThisPower' };
+      readonly amount:
+        | number
+        | { readonly kind: 'thisPower' }
+        | { readonly kind: 'atLeastThisPower' }
+        /** "Plus an amount of damage equal to the number of fire counters on ~" (Fated Firepower): read as the replacement applies; none of them, no bonus. */
+        | { readonly kind: 'thisCounters'; readonly counter: string };
       /** "If a source you control would deal noncombat damage to an opponent, it deals that much damage plus 2 instead" (Spiked Corridor, CR 120.2b): only damage that is not combat damage. */
       readonly noncombatOnly?: true;
       /** The same card: only damage dealt to an opponent of the controller, not to a permanent an opponent controls (CR 102.2). */
@@ -17677,8 +17682,14 @@ export type StaticEffect =
    * whoever or whatever it is dealt to. The prevention effects still apply to the damage event, once each (CR 615.12a), and prevent nothing, but their additional
    * effects take place (a counter a static prevention removes); a shield is not reduced and none is reported as `damagePrevented`. Read from the abilities of the
    * permanents on the battlefield after the layers (`rules/global-statics.ts`); a permanent that lost its abilities does nothing. No condition.
+   * With `sources` only the damage of the sources it matches ("Combat damage that would be dealt by creatures you control can't be prevented", Questing Beast;
+   * `controller: 'you'` is the controller of the permanent).
    */
-  | { readonly kind: 'damageCantBePrevented'; readonly combatOnly?: true }
+  | {
+      readonly kind: 'damageCantBePrevented';
+      readonly combatOnly?: true;
+      readonly sources?: ObjectFilter;
+    }
   /** "Creature cards in graveyards and libraries can't enter the battlefield" (CR 101.2, 614.1d): nothing moves them there (`rules/zones.ts`). */
   | { readonly kind: 'noCreatureEntryFromGraveyardOrLibrary' }
   /** "Players can't cast spells from graveyards or libraries" (CR 101.2, 601.3). */

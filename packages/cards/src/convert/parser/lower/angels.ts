@@ -477,7 +477,20 @@ export function lowerAngelStatic(
           kind: 'static',
           static:
             effect.kind === 'damageCantBePrevented' && combatOnly
-              ? { kind: effect.kind, combatOnly: true }
+              ? {
+                  kind: effect.kind,
+                  combatOnly: true,
+                  // CR 109.2, 615.12: "creatures you control" are permanents.
+                  ...(effect.ofYourCreatures === true
+                    ? {
+                        sources: {
+                          types: ['creature'] as const,
+                          controller: 'you' as const,
+                          zone: 'battlefield' as const,
+                        },
+                      }
+                    : {}),
+                }
               : { kind: effect.kind },
         });
         break;

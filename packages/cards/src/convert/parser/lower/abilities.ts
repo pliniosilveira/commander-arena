@@ -1401,8 +1401,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const plusPower = event.args.plusPower?.kind === 'flag' && event.args.plusPower.value;
     // Ojer Axonil (CR 614.1a): "deals damage equal to ~'s power instead", only for less.
     const atLeastPower = event.args.atLeastPower?.kind === 'flag' && event.args.atLeastPower.value;
+    // Fated Firepower: "plus an amount of damage equal to the number of fire counters on ~".
+    const counters =
+      event.args.plusCounters?.kind === 'counterSpec' ? event.args.plusCounters.name : null;
     if (
-      (!plusPower && !atLeastPower && (amount?.kind !== 'number' || amount.value < 1)) ||
+      (!plusPower &&
+        !atLeastPower &&
+        counters === null &&
+        (amount?.kind !== 'number' || amount.value < 1)) ||
       sources?.kind !== 'noun' ||
       event.condition !== undefined
     ) {
@@ -1427,9 +1433,11 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         ? { kind: 'atLeastThisPower' as const }
         : plusPower
           ? { kind: 'thisPower' as const }
-          : amount?.kind === 'number'
-            ? amount.value
-            : 0,
+          : counters !== null
+            ? { kind: 'thisCounters' as const, counter: counters }
+            : amount?.kind === 'number'
+              ? amount.value
+              : 0,
       ...(noncombat ? { noncombatOnly: true as const } : {}),
       ...(playersOnly ? { opponentPlayersOnly: true as const } : {}),
       ...(anyRecipient ? { anyRecipient: true as const } : {}),

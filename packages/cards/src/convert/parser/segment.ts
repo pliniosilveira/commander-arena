@@ -4853,7 +4853,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     REPLACEMENT_UMBRA_ARMOR.test(text) ||
     REPLACEMENT_IF_ENTERS.test(text) ||
     // Raphael, the Muscle (CR 614.1a): "Double all damage that creatures you control with counters on them would deal." is a replacement effect of the permanent, said without "instead".
-    /^double all damage that creatures you control with counters on them would deal\.$/iu.test(
+    /^double all damage that (?:creatures you control with counters on them|sources you control of the chosen type) would deal\.$/iu.test(
       text,
     ) ||
     // Mana Reflection (CR 106.12, 614.1a): "If you tap a permanent for mana, it produces twice as much of that mana instead."

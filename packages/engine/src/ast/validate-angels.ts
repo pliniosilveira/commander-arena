@@ -1048,10 +1048,12 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
         );
       }
       return true;
+    case 'damageCantBePrevented':
+      if (s.sources !== undefined) checkFilter(s.sources, `${path}.sources`, out);
+      return true;
     case 'cantActivateLoyaltyAbilities':
     case 'instantSpeedEquip':
     case 'firstEquipCostReplacement':
-    case 'damageCantBePrevented':
     case 'everythingIsColorless':
     case 'noCreatureEntryFromGraveyardOrLibrary':
     case 'noCastFromGraveyardOrLibrary':

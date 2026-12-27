@@ -682,7 +682,115 @@ function damageSources(
   };
 }
 
+/**
+ * `replacement.damage-bonus-counters`: "If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus an
+ * amount of damage equal to the number of fire counters on ~ instead." (Fated Firepower; CR 614.1a, 120.3, 616.1, 122.1): the engine's `damageBonus` of that many counters,
+ * read as it applies. Not read: another recipient, another amount, counters on something else, only combat or noncombat damage, and a missing period.
+ */
+export const REPLACEMENT_DAMAGE_BONUS_COUNTERS = defineRule<IrAbility>({
+  id: 'replacement.damage-bonus-counters',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 120.3 (Damage)',
+    'CR 122.1 (Counters)',
+    'CR 616.1 (Interaction of Replacement and/or Prevention Effects)',
+  ],
+  examples: [
+    'If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus an amount of damage equal to the number of fire counters on ~ instead.',
+  ],
+  rejects: [
+    'If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus an amount of damage equal to the number of fire counters on ~ instead',
+    'If a source you control would deal damage to an opponent, it deals that much damage plus an amount of damage equal to the number of fire counters on ~ instead.',
+    'If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus an amount of damage equal to the number of creatures you control instead.',
+    'If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus an amount of damage equal to the number of fire counters on it instead.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.damage-bonus-counters';
+    const body = pattern(
+      /if a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus an amount of damage equal to the number of ([a-z]+) counters on ~ instead\./iu,
+    )(ctx, pos);
+    if (!body.ok) return body;
+    const span = { start: pos, end: body.pos };
+    const counter = (body.value[1] ?? '').toLowerCase();
+    const sources: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { raw: 'source', controller: 'you' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'damageBonus',
+      args: { sources, plusCounters: { kind: 'counterSpec', name: counter, span, rule: id } },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: body.pos };
+  },
+});
+
+/**
+ * `replacement.damage-double-chosen-type`: "Double all damage that sources you control of the chosen type would deal." (Collective Inferno; CR 614.1a, 701.10g, 607.2d,
+ * 120.3): the engine's `damageDouble` of the sources of the creature type chosen as it entered, to any recipient. Not read: "triple", another controller, "half", a
+ * recipient, only combat or noncombat damage.
+ */
+export const REPLACEMENT_DAMAGE_DOUBLE_CHOSEN_TYPE = defineRule<IrAbility>({
+  id: 'replacement.damage-double-chosen-type',
+  family: 'replacement',
+  leading: ['double'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 701.10g (Double)',
+    'CR 607.2d (Linked Abilities)',
+    'CR 120.3 (Damage)',
+  ],
+  examples: ['Double all damage that sources you control of the chosen type would deal.'],
+  rejects: [
+    'Double all damage that sources you control of the chosen type would deal',
+    'Double all damage that sources you control would deal.',
+    'Double all combat damage that sources you control of the chosen type would deal.',
+    'Double all damage that sources of the chosen type would deal.',
+    'Double all damage that sources you control of the chosen color would deal.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.damage-double-chosen-type';
+    const body = literal(
+      'double all damage that sources you control of the chosen type would deal.',
+    )(ctx, pos);
+    if (!body.ok) return body;
+    const span = { start: pos, end: body.pos };
+    const sources: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { raw: 'source', controller: 'you', chosen: 'type' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'damageDouble',
+      args: { sources },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: body.pos };
+  },
+});
+
 export const DAMAGE_BONUS_REPLACEMENT_RULES = [
+  REPLACEMENT_DAMAGE_BONUS_COUNTERS,
+  REPLACEMENT_DAMAGE_DOUBLE_CHOSEN_TYPE,
   REPLACEMENT_DAMAGE_BONUS,
   REPLACEMENT_DAMAGE_BONUS_NONCOMBAT,
   REPLACEMENT_DAMAGE_BONUS_RAISE_TO_POWER,
