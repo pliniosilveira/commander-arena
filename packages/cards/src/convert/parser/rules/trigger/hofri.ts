@@ -160,6 +160,7 @@ export const TRIGGER_CAST_NTH = defineRule<IrTrigger>({
     'an opponent casts their second spell each turn',
     'you cast your second spell each turn',
     'a player casts their third spell each turn',
+    'a player casts their second spell during their turn',
     "you cast your first spell during each opponent's turn",
     'you cast your first spell during each of your turns',
     // "Your first spell each turn" is the caster's first spell of the turn (the engine's nth of 1).
@@ -172,6 +173,8 @@ export const TRIGGER_CAST_NTH = defineRule<IrTrigger>({
     "an opponent casts their first spell during each opponent's turn",
     'an opponent casts their first spell during each of your turns',
     'you cast your first spell during each of your turn',
+    'you cast your second spell during their turn',
+    'a player casts their second spell during your turn',
     'an opponent casts their second spell',
     'an opponent casts their second creature spell each turn',
     'an opponent casts your second spell each turn',
@@ -211,11 +214,16 @@ export const TRIGGER_CAST_NTH = defineRule<IrTrigger>({
           pattern(/ during each of your turns(?![\p{L}\p{N}])(?!\s+and)/iu),
           () => 'you' as const,
         ),
+        // "Whenever a player casts their second spell during their turn" (The Council of Four): only while the caster is the active player.
+        map(pattern(/ during their turn(?![\p{L}\p{N}])(?!\s+and)/iu), () => 'their' as const),
         map(pattern(/ each turn(?![\p{L}\p{N}])(?!\s+and)/iu), () => undefined),
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [actor, ordinal, spell, duringTurn] = r.value;
+    const [actor, ordinal, spell, turn] = r.value;
+    const duringTurn = turn === 'their' ? undefined : turn;
+    // "Their turn" names the caster's own turn: the caster must be a "their".
+    if (turn === 'their' && actor.det === 'you') return fail(ctx, pos);
     const filter: IrFilter = spell.value;
     // A kind of spell ("creature spell") is another trigger; only a plain "spell" is counted here.
     if (Object.keys(filter).some((k) => k !== 'raw' && k !== 'zone' && k !== 'stackKind')) {
@@ -235,6 +243,7 @@ export const TRIGGER_CAST_NTH = defineRule<IrTrigger>({
         actor,
         nth: n,
         ...(duringTurn === undefined ? {} : { duringTurn }),
+        ...(turn === 'their' ? { duringTheirTurn: true as const } : {}),
         args: {},
         span: { start: pos, end: r.pos },
         rule: id,

@@ -640,6 +640,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule };
     }
+    case 'diedBatchTotalPower': {
+      // The Skullspore Nexus (CR 603.10a): the power of the creatures of a batch that died; `validateCard` refuses it outside a `diesBatch` trigger.
+      const blocked = needs('diedBatchTotalPower');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'diedBatchTotalPower' }, rule };
+    }
     case 'greatestCardsDrawnByAnOpponent': {
       // CR 121.1, 614.12 (Thought Sponge): the most cards one other player has drawn so far this turn; `validateCard` allows it only as an enters-with count.
       const blocked = needs('greatestCardsDrawnByAnOpponent');

@@ -70,6 +70,7 @@ import { DREW_THIS_WAY_CONDITION_RULES } from './drew-this-way';
 import { EDHREC_CONDITION_RULES } from './edhrec';
 import { ENERGY_PAID_CONDITION_RULES } from './energy-paid';
 import { ENTERED_FROM_GRAVEYARD_CONDITION_RULES } from './entered-from-graveyard';
+import { ENTERED_UNDER_CONTROL_CONDITION_RULES } from './entered-under-control';
 import { CONDITION_UNLESS_ESCAPED } from './escaped';
 import { CONDITION_EVIDENCE_COLLECTED } from './evidence-collected';
 import { EXACT_PT_CONDITION_RULES } from './exact-pt';
@@ -263,6 +264,7 @@ export const CONDITION_CONTROL_AT_LEAST = defineRule<IrCondition>({
     'you control two or more Plains',
     'you control two or more Dragons',
     'you control at least two other Merfolk',
+    'you control thirty or more artifacts',
   ],
   rejects: [
     'you control at least two',
@@ -875,6 +877,7 @@ export const CONDITION_RULES = [
   ...SELF_STATE_CONDITION_RULES,
   ...LIFE_BELOW_HALF_CONDITION_RULES,
   ...NO_COUNTERS_CONDITION_RULES,
+  ...ENTERED_UNDER_CONTROL_CONDITION_RULES,
   ...COUNTER_COUNT_CONDITION_RULES,
   // Sauron deck (Uglúk of the White Hand): "that creature was a Goblin or Orc", before `condition.it-matches`, which would stop after "a Goblin".
   ...THAT_WAS_EITHER_CONDITION_RULES,

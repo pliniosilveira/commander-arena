@@ -1576,6 +1576,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageBySource',
     // Wiretapping: "Whenever you draw your first card during each of your draw steps" (`drawn` with `firstInDrawStep`).
     'drawnFirstInDrawStep',
+    // The Council of Four: "their second card during their turn", "their second spell during their turn".
+    'drawnDuringTheirTurn',
+    'castSpellDuringTheirTurn',
   ],
   keywordKinds: [
     'flying',
@@ -2457,6 +2460,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chosenType',
     'notChosenType',
     'chosenColor',
+    // Talion, the Kindly Lord: `ObjectFilter.statIsChosenNumber`, the number the source chose as it entered.
+    'statIsChosenNumber',
     'chosenPlaneswalkerType',
     // CR 607.2d (Archangel of Strife): `ObjectFilter.controllerChose` and `asEntersChoose` of `eachPlayerOption`.
     'controllerChose',
@@ -2798,6 +2803,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificedAsCost',
     'controlCommander',
     'sourceHasCounter',
+    'sourceHasAnyCounter',
     // D-120: "that creature's power or toughness is greater than this creature's" (Evolve).
     'subjectGreaterPt',
     // D-229: "if that player controls more lands than you".
@@ -2832,6 +2838,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Fevered Visions: "if the player is your opponent and has four or more cards in hand" in the effect of a trigger about a player.
     'triggerPlayerIsOpponent',
     'triggerPlayerStat',
+    // Battle Angels of Tyr: "if that player has more life than each other player".
+    'triggerPlayerHasMost',
     // Crimson Honor Guard: "unless they control a commander" in the effect of a trigger about a player.
     'triggerPlayerControlsCommander',
     // Turf War: "if that player controls one or more lands with contested counters on them" in a trigger about a player.
@@ -3626,6 +3634,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'votesForObject',
     // D-450: "for each card you've drawn this turn" (CR 121.1).
     'cardsDrawnThisTurn',
+    // The Skullspore Nexus: "the total power of those creatures" of a batch of creatures that died.
+    'diedBatchTotalPower',
     // CR 701.9a (Living Laser): "for each card you've discarded this turn".
     'cardsDiscardedThisTurn',
     // CR 120.3 (Impact Resonance): "the greatest amount of damage dealt by a source to a permanent or player this turn".
@@ -4613,6 +4623,10 @@ export const TRIGGER_FEATURES = [
   'dealtDamageBySource',
   /** "Whenever you draw your first card during each of your draw steps" (CR 504.1, 121.1, 603.2, Wiretapping): the engine's `drawn` with `firstInDrawStep`. */
   'drawnFirstInDrawStep',
+  /** "Draws their second card during their turn" (The Council of Four): the engine's `drawn` with `duringTheirTurn`. */
+  'drawnDuringTheirTurn',
+  /** "Casts their second spell during their turn" (The Council of Four): the engine's `castSpell` with `duringTheirTurn`. */
+  'castSpellDuringTheirTurn',
 ] as const;
 export type TriggerFeatureKind = (typeof TRIGGER_FEATURES)[number];
 
@@ -4954,6 +4968,8 @@ export const SELECTOR_KINDS = [
   'chosenType',
   'notChosenType',
   'chosenColor',
+  /** "With mana value, power, or toughness equal to the chosen number" (Talion): `ObjectFilter.statIsChosenNumber`. */
+  'statIsChosenNumber',
   'chosenPlaneswalkerType',
   /** "Creatures controlled by players who chose war" (CR 607.2d, Archangel of Strife): the engine's `ObjectFilter.controllerChose` and the per-player choice. */
   'controllerChose',
@@ -5325,6 +5341,7 @@ export const CONDITION_KINDS = [
   'controlCommander',
   /** "If it had no -1/-1 counters on it" (CR 702.79a, as `not` of this): the engine's `sourceHasCounter`. */
   'sourceHasCounter',
+  'sourceHasAnyCounter',
   /** "That creature's power or toughness is greater than this creature's" (CR 702.100a, D-120): the engine's `subjectGreaterPt`. */
   'subjectGreaterPt',
   /** "If that player controls more lands than you" (CR 603.4, D-229): the engine's `subjectControllerHasMore`. */
@@ -5363,6 +5380,7 @@ export const CONDITION_KINDS = [
   'triggerPlayerIsOpponent',
   /** "If the player has four or more cards in hand", the player being the one of the event (CR 402.1, 608.2c): the engine's `triggerPlayerStat`. */
   'triggerPlayerStat',
+  'triggerPlayerHasMost',
   /** "Unless they control a commander", the player being the one of the event (CR 903.3d, 608.2c, Crimson Honor Guard): the engine's `triggerPlayerControlsCommander`. */
   'triggerPlayerControlsCommander',
   /** "If that player controls one or more lands with contested counters on them", the player being the one of the event (CR 603.4, 109.4, Turf War): the engine's `triggerPlayerControlsAtLeast`. */
@@ -6236,6 +6254,8 @@ export const AMOUNT_KINDS = [
   'triggerDamagedPlayerCount',
   /** "For each card type among those cards" (CR 205.2a, 603.2c): the engine's `cardTypesAmongTriggerCards`, of a batch `putIntoGraveyard` trigger. */
   'cardTypesAmongTriggerCards',
+  /** "The total power of those creatures" of a `diesBatch` trigger (The Skullspore Nexus): the engine's `diedBatchTotalPower`. */
+  'diedBatchTotalPower',
   /** "The number of profit votes" (CR 701.38a, D-194): the engine's `votesFor`. */
   'votesFor',
   'highestSecretNumber',
@@ -7229,6 +7249,8 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   cyclesCard: true,
   dealtDamageBySource: true,
   drawnFirstInDrawStep: true,
+  drawnDuringTheirTurn: true,
+  castSpellDuringTheirTurn: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flying: true,

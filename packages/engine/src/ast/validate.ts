@@ -4197,6 +4197,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         a.trigger.kind === 'exiledBatch'
           ? { triggerCards: true }
           : {}),
+        ...(a.trigger.kind === 'diesBatch' ? { diedBatch: true } : {}),
         // CR 509.3d (Flanking): "the blocking creature" is the creature that blocked, `triggerSources`.
         // CR 508.1, 603.2c (Vrestin): "each of them" are the attackers an `attackBatch` trigger counted.
         ...(a.trigger.kind === 'combatDamageBatch' ||

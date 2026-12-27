@@ -75,6 +75,8 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
   // CR 612.1 (New Blood): "replacing all instances of one creature type" reads the creature type the spell chose as it resolved.
   if (o.kind === 'changeText') found.add('creatureType');
   if (o.chosenColor === true) found.add('color');
+  // Talion (CR 607.2d): "equal to the chosen number" reads the number the permanent chose as it entered.
+  if (o.statIsChosenNumber === true) found.add('option');
   // CR 607.2d: "planeswalkers ... of the chosen type" reads the planeswalker type the permanent chose.
   if (o.chosenPlaneswalkerType === true) found.add('planeswalkerType');
   // CR 607.2d: "cards in the chosen player's graveyard" and "whenever the chosen player casts a spell" read the player the permanent chose.

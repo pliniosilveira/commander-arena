@@ -110,6 +110,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:chosenType',
   'selector:chosen',
   'selector:chosenColor',
+  'selector:statIsChosenNumber',
   'selector:chosenPlaneswalkerType',
   'selector:thisSpell',
   'selector:anyTarget',
@@ -370,6 +371,7 @@ function lowerFilterAt(
     | { chosenColor: true }
     | { chosenPlaneswalkerType: true }
     | { notChosenType: true }
+    | { statIsChosenNumber: true }
     | Record<string, never> = {};
   if (filter.notChosenType === true) {
     const missing = missingFeatures(['selector:chosenType']);
@@ -384,6 +386,10 @@ function lowerFilterAt(
     const missing = missingFeatures(['selector:chosenPlaneswalkerType']);
     if (missing.length > 0) return bad(missing);
     chosen = { chosenPlaneswalkerType: true };
+  } else if (filter.chosen === 'number') {
+    const missing = missingFeatures(['selector:statIsChosenNumber']);
+    if (missing.length > 0) return bad(missing);
+    chosen = { statIsChosenNumber: true };
   } else if (filter.chosen !== undefined) {
     const feature = filter.chosen === 'type' ? 'selector:chosenType' : 'selector:chosenColor';
     const missing = missingFeatures([feature]);

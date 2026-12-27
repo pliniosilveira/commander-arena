@@ -366,6 +366,18 @@ function insideManaValueList(text: string, at: number): boolean {
 }
 
 /**
+ * Whether the comma at `at` is inside "with mana value, power, or toughness equal to" (Talion, the Kindly Lord; CR 202.3, 208.1): the list of the statistics a spell is compared by.
+ */
+function insideStatList(text: string, at: number): boolean {
+  const before = text.slice(Math.max(0, at - 40), at);
+  const after = text.slice(at, at + 40);
+  return (
+    (/with mana value$/u.test(before) && /^, power, or toughness equal to /u.test(after)) ||
+    (/with mana value, power$/u.test(before) && /^, or toughness equal to /u.test(after))
+  );
+}
+
+/**
  * Whether the comma at `at` separates two excluded card types of the card a discard names ("Whenever you discard a noncreature, nonland card, draw a card."; Bone Miser, CR 701.9a,
  * 205.2): the words before it are the discard and the first "non" word, and a second "non" word and "card" or "cards" follow it. The comma after "card" ends the trigger condition.
  */
@@ -456,6 +468,8 @@ function topLevelCommas(text: string, start: number, end: number): number[] {
       !insideSpellTypeList(text, i) &&
       // Kozilek's Unsealing (CR 202.3): "with mana value 4, 5, or 6, ...": a comma between the numbers of the list.
       !insideManaValueList(text, i) &&
+      // Talion: "with mana value, power, or toughness equal to the chosen number".
+      !insideStatList(text, i) &&
       // CR 205.3m: "Whenever a Hamster, Mouse, Rat, or Squirrel you control enters, ...": a comma between the creature types of the subject.
       !insideSubjectTypeList(text, i) &&
       // Bone Miser (CR 701.9a): "Whenever you discard a noncreature, nonland card, ...": a comma between the excluded types of the card.

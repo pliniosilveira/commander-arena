@@ -82,6 +82,7 @@ import { CARD_NAMES_EFFECT_RULES } from './card-names';
 import { CASE_EFFECT_RULES } from './case-solved';
 import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
 import { CAST_COMMANDER_FREE_EFFECT_RULES } from './cast-commander-free';
+import { CAST_DISCARDED_RULES } from './cast-discarded';
 import { CAST_ELSEWHERE_EFFECT_RULES } from './cast-elsewhere';
 import { CAST_FREE_BOUNDED_EFFECT_RULES } from './cast-free-bounded';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
@@ -3368,6 +3369,7 @@ export const EFFECT_RULES = [
   ...ATTACH_RULES,
   // Heavenly Blademaster, Bruna, Light of Alabaster: "any number of" Auras and Equipment attached to the permanent with the ability (before effect.attach reads less of the line).
   ...ATTACH_ANY_NUMBER_RULES,
+  ...CAST_DISCARDED_RULES,
   // Estrid, the Masked: "then do the same for Aura cards".
   EFFECT_DO_THE_SAME_FOR,
   // Cass, Hand of Vengeance: the Auras and Equipment that were attached to a permanent that died.

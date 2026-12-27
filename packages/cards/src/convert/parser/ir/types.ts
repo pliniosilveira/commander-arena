@@ -419,7 +419,7 @@ export interface IrFilter {
    * "of the chosen type" / "of the chosen color" (stage P15, D-100, CR 607.2d): the object has the
    * creature type or the color that the source of the ability chose as it entered.
    */
-  readonly chosen?: 'type' | 'color';
+  readonly chosen?: 'type' | 'color' | 'number';
   /** "Controlled by players who chose war" (CR 607.2d, Archangel of Strife). */
   readonly controllerChose?: string;
   /** "aren't of the chosen type" after a resolving creature-type choice (D-566). */
@@ -949,6 +949,7 @@ export type IrAmount =
     }
   // "for each card you've drawn this turn" (Feather deck group 1, D-450, CR 121.1): the cards the controller has drawn so far this turn
   | { readonly kind: 'cardsDrawnThisTurn'; readonly span: Span }
+  | { readonly kind: 'diedBatchTotalPower'; readonly span: Span }
   // "the greatest number of cards an opponent has drawn this turn" (Thought Sponge, CR 121.1): the most any one other player has drawn so far this turn
   | { readonly kind: 'greatestCardsDrawnByAnOpponent'; readonly span: Span }
   // "for each card you've discarded this turn" (Living Laser, CR 701.9a): the cards the controller has discarded so far this turn
@@ -1595,7 +1596,12 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'hasRadCounter'; readonly who: IrNoun }
     // "that player controls more lands than you" (stage P68, D-229, CR 603.4): the controller of the permanent the event is about has more of the stat; with a
     // trigger about a player (a step of an opponent's turn) the lowering reads it of that player instead (`triggerPlayerHasMore`)
+    | { readonly kind: 'itHadNoCounters' }
+    // Phelia: read from the text, and what the binding pass makes of it once it sits after the return that puts the card back.
+    | { readonly kind: 'itEnteredUnderYourControl' }
+    | { readonly kind: 'movedEnteredUnderYourControl' }
     | { readonly kind: 'subjectControllerHasMore'; readonly stat: 'lands' | 'creatures' }
+    | { readonly kind: 'thatPlayerHasMost'; readonly stat: 'cardsInHand' | 'lands' | 'life' }
     // "that player controls one or more lands with contested counters on them" (Turf War, CR 603.4, 109.4): the player the event of the trigger is about controls at least `count`
     // permanents of the kind `of` names (a plural noun with no controller of its own)
     | { readonly kind: 'thatPlayerControlsAtLeast'; readonly of: IrNoun; readonly count: number }
@@ -2339,6 +2345,8 @@ export interface IrToken extends IrNode {
   readonly toughness?: number;
   /** "X/X creature token": use the X value bound by the enclosing ability's where-X clause. */
   readonly ptAmount?: true;
+  /** "... with base power and toughness each equal to <amount>" (The Skullspore Nexus): the amount both numbers are set to as the token is created. */
+  readonly ptFrom?: IrAmount;
   readonly colors?: readonly string[];
   readonly types?: readonly string[];
   readonly subtypes?: readonly string[];

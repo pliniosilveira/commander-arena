@@ -194,6 +194,8 @@ export interface Scope {
   readonly convokers?: boolean;
   /** True in the effect of a triggered ability about the cards that left a graveyard (`becomeCopyOfCard`, D-232). */
   readonly triggerCards?: boolean;
+  /** The effect is that of a `diesBatch` trigger (`diedBatchTotalPower`). */
+  readonly diedBatch?: boolean;
   /** True in the effect of an activated ability whose cost exiles cards from the graveyard (`splitCostExiled`, D-232). */
   readonly exiledCost?: boolean;
   /**
@@ -1813,6 +1815,7 @@ const READS_NO_OBJECT: ReadonlySet<string> = new Set([
   'blockersOfTriggerSubject',
   'triggerDamagedPlayerCount',
   'cardTypesAmongTriggerCards',
+  'diedBatchTotalPower',
   'dieResult',
   'otherDieResult',
   'votesFor',
@@ -5525,6 +5528,12 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'diedBatchTotalPower':
+      // CR 603.10a: the creatures of the batch that died.
+      if (scope.diedBatch !== true) {
+        issue(out, path, "'diedBatchTotalPower' needs a diesBatch trigger");
+      }
+      break;
     case 'triggerTargetCount':
       if (scope.triggerTargetCount !== true) {
         issue(
@@ -7661,6 +7670,14 @@ export function checkCondition(
         'triggerPlayerControlsAtLeast reads the player the event of a trigger is about: it is only valid in a conditional effect or the intervening "if" of such a trigger, not as a static condition or the condition of another trigger',
       );
       break;
+    case 'triggerPlayerHasMost':
+      // Battle Angels of Tyr: only in a conditional effect of a trigger about a player (`checkEffectCondition`).
+      issue(
+        out,
+        path,
+        'triggerPlayerHasMost is only valid in a conditional effect of a triggered ability whose event is about a player',
+      );
+      break;
     case 'triggerPlayerStat':
       // CR 603.4, 402.1 (Ghirapur Orrery): "if that player has no cards in hand", the intervening "if" of a trigger about a player, read as the ability triggers and as it resolves.
       if (scope.triggerPlayer === true) {
@@ -8174,6 +8191,8 @@ export function checkCondition(
       }
       checkConditionPlayers(c.player, `${path}.player`, out);
       break;
+    case 'sourceHasAnyCounter':
+      break;
     case 'sourceHasCounter':
       if (typeof c.counter !== 'string' || c.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
@@ -8234,6 +8253,8 @@ function movesObjects(e: Effect): boolean {
     e?.kind === 'createCopies' ||
     // Wildfire Devils (CR 701.13): the card a player exiled from their graveyard is "that card" (`copyCardAndCast` of `moved`).
     e?.kind === 'exileOwnGraveyardCard' ||
+    // Malcolm: a `discard` with `remember` names the card discarded.
+    (e?.kind === 'discard' && e.remember === true) ||
     // Arcane Artisan (CR 400.7j): the card a player exiled from their hand is "that card" (a token that's a copy of it, "if a creature card is exiled this way").
     e?.kind === 'exileOwnHandCard' ||
     e?.kind === 'populate' ||
@@ -10546,6 +10567,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
     case 'triggerPlayerIsOpponent':
     case 'triggerPlayerControlsCommander':
     case 'triggerPlayerStat':
+    case 'triggerPlayerHasMost':
       // CR 603.2b, 402.1, 608.2c (Fevered Visions): "if the player is your opponent and has four or more cards in hand": the player the event is about.
       if (scope.triggerPlayer !== true) {
         issue(
@@ -10553,6 +10575,9 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           path,
           `${c.kind} reads the player the event is about: it needs a triggered ability whose event is about a player`,
         );
+      }
+      if (c.kind === 'triggerPlayerHasMost' && !isOneOf(c.stat, PLAYER_STATS)) {
+        issue(out, `${path}.stat`, `unknown stat ${String(c.stat)}`);
       }
       if (c.kind === 'triggerPlayerStat') {
         if (!isOneOf(c.stat, PLAYER_STATS))
@@ -17770,7 +17795,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       });
       if (e.filter.zone !== undefined && e.filter.zone !== 'battlefield')
         issue(out, `${path}.filter`, 'attachChosen chooses among permanents on the battlefield');
-      checkRef(e.to, 'object', `${path}.to`, scope, out);
+      // Ardenn: a target may be a permanent or a player (CR 303.4c), so only a reference that is not a target must be an object.
+      checkRef(e.to, kindOf(e.to) === 'target' ? 'any' : 'object', `${path}.to`, scope, out);
       break;
     case 'attachToRandomOpponent':
       // CR 701.3, 303.4m (Maddening Hex): the Aura is named by reference ("this"); `other` is true when present.

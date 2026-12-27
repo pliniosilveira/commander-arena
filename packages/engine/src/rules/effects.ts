@@ -7096,13 +7096,14 @@ function runEffect(
       // CR 701.9, 101.4: with several players, they choose in APNAP order, one instruction for the first that keeps the others' turns to choose, and all the chosen cards go at once
       // (Plaguecrafter's `together` is the same for every discard by several players now).
       const group = seats.length > 1 ? { later: seats.slice(1), held: [] } : undefined;
-      return done(
+      const asked = done(
         state,
         [],
         (group === undefined ? seats : seats.slice(0, 1)).map((seat) => ({
           kind: 'discard' as const,
           seat,
           count,
+          ...(effect.remember === true ? { remember: true as const } : {}),
           ...(anyNumber ? { anyNumber: true as const } : {}),
           ...(effect.cards === undefined ? {} : { cards: effect.cards }),
           ...(effect.upTo === true ? { upTo: true as const } : {}),
@@ -7114,6 +7115,7 @@ function runEffect(
           chosen: null,
         })),
       );
+      return effect.remember === true ? { ...asked, lastMoved: [] } : asked;
     }
 
     case 'gainLevel': {
@@ -8205,6 +8207,21 @@ function runEffect(
     case 'attachChosen': {
       // CR 701.3, 608.2d (Cass, Hand of Vengeance): "attach any number of Equipment that were attached to it to that creature": the controller chooses, as the effect runs, among what could be attached.
       const hostId = resolveObjects(state, effect.to, ctx, targets)[0];
+      const hostPlayer =
+        effect.to.kind === 'target'
+          ? targets.flatMap((t) =>
+              t.kind === 'player' && t.specId === (effect.to as { id: string }).id ? [t.seat] : [],
+            )[0]
+          : undefined;
+      if (hostPlayer !== undefined) {
+        const instruction = {
+          kind: 'chooseAttach' as const,
+          filter: effect.filter,
+          player: hostPlayer,
+          chosen: null,
+        };
+        return done(state, [], [instruction]);
+      }
       if (hostId === undefined || state.objects[hostId]?.zone !== 'battlefield') return done(state);
       return done(
         state,
