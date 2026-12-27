@@ -87,6 +87,8 @@ export function readsTriggerPlayer(ability: Ability): boolean {
     (JSON.stringify([ability.effect, ability.modes ?? [], ability.targets ?? []]).includes(
       '"triggerPlayer"',
     ) ||
+      // CR 608.2c (Battle Angels of Tyr): "that player has more cards in hand than each other player" is read from the player of the event.
+      JSON.stringify(ability.effect).includes('"triggerPlayerHasMost"') ||
       // CR 120.2, 603.2 (Ghyrson Starn): "that permanent or player" is the player the damage went to, when it went to one.
       JSON.stringify(ability.effect).includes('"triggerDamagedRecipient"') ||
       // Issue 159: "each opponent attacking that player" reads the player the trigger is about.

@@ -6,10 +6,13 @@
  * attachments reads the printed abilities of the permanents that are attached to something (no `derive`: `derive` depends on this
  * file) and is kept for as long as the objects, the battlefield and the card definitions are the same.
  */
+
+import type { ObjectFilter } from '../ast/types';
+import type { CardType } from '../characteristics';
 import type { ObjectId } from '../ids';
 import type { ContinuousEffect, GameState } from '../state/types';
 import { copiableValues } from './copiable';
-import { areBasicLandTypes, landTypeSetIds } from './land-types';
+import { areBasicLandTypes, landGroupOf, landTypeSetIds, matchesLandGroup } from './land-types';
 
 interface Cached {
   readonly battlefield: GameState['battlefield'];
@@ -77,7 +80,7 @@ export function hasLostAbilitiesBase(state: GameState, id: ObjectId): boolean {
  * other effects give it stay (layer 6 comes after), which `derive` keeps by not removing them.
  */
 export function landLostRulesText(state: GameState, id: ObjectId): boolean {
-  if (attachedLandTypeSetIds(state).has(id)) return true;
+  if (attachedLandTypeSetIds(state).has(id) || groupLandTypeSetIds(state).has(id)) return true;
   if (!landSetBy(state.continuousEffects).has(id)) return false;
   const obj = state.objects[id];
   return obj !== undefined && copiableValues(state, obj).characteristics.types.includes('land');
@@ -122,6 +125,70 @@ export function attachedLandTypeSetIds(state: GameState): ReadonlySet<ObjectId> 
     found = new Set(setters.filter((s) => !hosts.has(s.source)).map((s) => s.host));
   }
   attachedSetCache.set(state.objects, {
+    battlefield: state.battlefield,
+    definitions: state.definitions,
+    effects: state.continuousEffects,
+    lost: found,
+  });
+  return found;
+}
+
+const groupSetCache = new WeakMap<object, Cached>();
+
+/** The groups of lands the static abilities of the battlefield set to basic land types ("Nonbasic lands are Mountains.", CR 305.7). */
+function landGroups(state: GameState): readonly ObjectFilter[] {
+  const out: ObjectFilter[] = [];
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj === undefined) continue;
+    for (const a of copiableValues(state, obj).abilities) {
+      const group = landGroupOf(a);
+      if (group !== null) out.push(group);
+    }
+  }
+  return out;
+}
+
+/** Whether a land with these card types and supertypes on the battlefield would have its basic land types set by a static ability there (CR 614.12, 305.7). */
+export function inSetLandGroup(
+  state: GameState,
+  types: readonly CardType[],
+  supertypes: readonly string[],
+): boolean {
+  return landGroups(state).some((group) => matchesLandGroup(group, types, supertypes));
+}
+
+/** CR 305.7: the permanents a static ability with a group of lands as its subject sets to basic land types. */
+export function groupLandTypeSetIds(state: GameState): ReadonlySet<ObjectId> {
+  const hit = groupSetCache.get(state.objects);
+  if (
+    hit !== undefined &&
+    hit.battlefield === state.battlefield &&
+    hit.definitions === state.definitions &&
+    hit.effects === state.continuousEffects
+  ) {
+    return hit.lost;
+  }
+  const groups = landGroups(state);
+  let found: ReadonlySet<ObjectId> = NONE;
+  if (groups.length > 0) {
+    const ids = new Set<ObjectId>();
+    for (const id of state.battlefield) {
+      const obj = state.objects[id];
+      if (obj === undefined) continue;
+      const c = copiableValues(state, obj).characteristics;
+      // A permanent an effect of a resolved spell or ability made a land is one too (CR 613.1d).
+      const added = state.continuousEffects.flatMap((e) =>
+        e.change.kind === 'setTypes' && e.change.additive === true && e.objects.includes(id)
+          ? (e.change.types ?? [])
+          : [],
+      );
+      const types = added.length === 0 ? c.types : [...c.types, ...added];
+      if (groups.some((g) => matchesLandGroup(g, types, c.supertypes))) ids.add(id);
+    }
+    found = ids;
+  }
+  groupSetCache.set(state.objects, {
     battlefield: state.battlefield,
     definitions: state.definitions,
     effects: state.continuousEffects,

@@ -64,7 +64,13 @@ export const NO_REPEAT_MODE = 'Already chosen this turn, or no legal target';
  * The line over the modes, as printed: "Choose one —", "Choose two —", "Choose one that hasn't been chosen this turn —", and for a choice that
  * lets the same mode be chosen again (D-344, CR 700.2d) "Choose three. You may choose the same mode more than once.".
  */
-export function modesHeading(d: Counts, repeats = true): string {
+export function modesHeading(
+  d: Counts & Partial<Pick<ChooseModesDecision, 'modes'>>,
+  repeats = true,
+): string {
+  if (d.modes !== undefined && hasPawprints({ modes: d.modes })) {
+    return `Choose ${modesCountWords(d)} {P} worth of modes. You may choose the same mode more than once.`;
+  }
   if (d.repeatable === true) {
     return `Choose ${modesCountWords(d)}. You may choose the same mode more than once.`;
   }
@@ -78,8 +84,12 @@ export function modesSourceLabel(d: Pick<ChooseModesDecision, 'sourceName' | 'pu
 
 /** The prompt of the bar: "Choose one or both modes for SYNTHETIC Both Charm." */
 export function modesPrompt(
-  d: Pick<ChooseModesDecision, 'sourceName' | 'purpose' | 'min' | 'max'>,
+  d: Pick<ChooseModesDecision, 'sourceName' | 'purpose' | 'min' | 'max'> &
+    Partial<Pick<ChooseModesDecision, 'modes'>>,
 ): string {
+  if (d.modes !== undefined && hasPawprints({ modes: d.modes })) {
+    return `Choose ${modesCountWords(d)} {P} worth of modes for ${modesSourceLabel(d)}.`;
+  }
   const many = !(d.min === d.max && d.max === 1);
   return `Choose ${modesCountWords(d)} ${many ? 'modes' : 'mode'} for ${modesSourceLabel(d)}.`;
 }
@@ -118,6 +128,28 @@ export function modeCount(picks: readonly number[], index: number): number {
   return picks.filter((p) => p === index).length;
 }
 
+/** Whether the question counts pawprints (CR 700.2i): `max` is then the most the picks may add up to. */
+export function hasPawprints(d: Pick<ChooseModesDecision, 'modes'>): boolean {
+  return d.modes.some((m) => m.pawprints !== undefined);
+}
+
+/** What the picks take of `max`: their pawprints, or one each. */
+export function picksWeight(
+  d: Pick<ChooseModesDecision, 'modes'>,
+  picks: readonly number[],
+): number {
+  return picks.reduce((sum, i) => sum + (d.modes.find((m) => m.index === i)?.pawprints ?? 1), 0);
+}
+
+/** Whether there is room for `index` once more. */
+export function hasRoomFor(
+  d: Pick<ChooseModesDecision, 'modes' | 'max'>,
+  picks: readonly number[],
+  index: number,
+): boolean {
+  return picksWeight(d, [...picks, index]) <= d.max;
+}
+
 /** The mode picked once more (D-344), unless it is illegal or `max` modes are picked already. */
 export function addMode(
   d: Pick<ChooseModesDecision, 'modes' | 'max'>,
@@ -125,7 +157,7 @@ export function addMode(
   index: number,
 ): readonly number[] {
   const mode = d.modes.find((m) => m.index === index);
-  if (mode === undefined || !mode.legal || picks.length >= d.max) return picks;
+  if (mode === undefined || !mode.legal || !hasRoomFor(d, picks, index)) return picks;
   return sortedModes([...picks, index]);
 }
 
@@ -191,9 +223,12 @@ export function escalateNote(
 
 /** The detail line: how many are picked of how many may be, and the escalate cost of the picks. */
 export function modesDetail(
-  d: Counts & Partial<Pick<ChooseModesDecision, 'sourceOracleText' | 'purpose'>>,
+  d: Counts & Partial<Pick<ChooseModesDecision, 'sourceOracleText' | 'purpose' | 'modes'>>,
   picks: readonly number[],
 ): string {
+  if (d.modes !== undefined && hasPawprints({ modes: d.modes })) {
+    return `${picksWeight({ modes: d.modes }, picks)} of ${d.max} {P} used`;
+  }
   const range =
     d.allOrNone === true
       ? `0 or ${d.max}`

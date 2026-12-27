@@ -67,6 +67,7 @@ export const CONDITION_SPELLS_CAST_THIS_TURN = defineRule<IrCondition>({
     // Case of the Ransacked Lab: a count of spells of the types named.
     "you've cast four or more instant and sorcery spells this turn",
     "you've cast three or more instant or sorcery spells this turn",
+    "you've cast three or more instant and/or sorcery spells this turn",
     "you've cast two or more creature spells this turn",
     // Focus the Mind, Sage of the Skies: one spell besides this one.
     "you've cast another spell this turn",
@@ -190,6 +191,8 @@ export const CONDITION_SPELLS_CAST_THIS_TURN = defineRule<IrCondition>({
         map(
           sequence(
             choice(
+              // Urabrask: "three or more instant and/or sorcery spells".
+              typeChoice(SPELL_TYPES, false, 'and/or'),
               typeChoice(SPELL_TYPES, false, 'and'),
               typeChoice(SPELL_TYPES),
               map(pattern(new RegExp(`(?:${SPELL_TYPES})${BOUNDARY}`, 'iu')), (m) => [

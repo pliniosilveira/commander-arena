@@ -595,6 +595,8 @@ export interface AssignDamageDecision extends DecisionBase {
  */
 export interface ChoosePermanentDecision extends DecisionBase {
   readonly kind: 'choosePermanent';
+  /** The player the chosen permanents would be attached to (purpose `attach` with a player as the host, CR 303.4c). */
+  readonly subjectPlayer?: SeatId;
   /** The spell or ability on the stack that is resolving. */
   readonly source: ObjectId;
   /**
@@ -1302,6 +1304,7 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'color'
     | 'cardType'
     | 'planeswalkerType'
+    | 'basicLandType'
     | 'lifePaid'
     // CR 614.12a, 607.2d: "As this enters, choose a player": the options are `seat:<n>`. `cardName`: "choose a nonland card name": `options` are suggestions (names the game shows), any non-empty name is an answer.
     | 'player'
@@ -1909,6 +1912,8 @@ export interface ChooseModesDecision extends DecisionBase {
     readonly index: number;
     readonly text: string;
     readonly legal: boolean;
+    /** Pawprint modes (CR 700.2i): what the mode takes; `max` of the decision is then the most the picks may add up to. */
+    readonly pawprints?: number;
   }[];
   readonly min: number;
   readonly max: number;

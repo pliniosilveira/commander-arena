@@ -270,7 +270,7 @@ describe('what stays unread (never half-executed)', () => {
       reason: 'unrecognised',
     });
     expect(dropped('{T}: Sacrifice ~ unless it escaped.', 'creature')).toMatchObject({
-      reason: 'unrecognised',
+      reason: 'notRunnable',
     });
   });
 

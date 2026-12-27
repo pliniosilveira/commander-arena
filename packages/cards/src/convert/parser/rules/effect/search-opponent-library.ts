@@ -86,6 +86,62 @@ export const EFFECT_SEARCH_TARGET_PLAYER_LIBRARY_PUT_BATTLEFIELD = defineRule<Cl
   },
 });
 
+const FACE_DOWN_RULE = 'effect.search-target-player-library-exile-face-down';
+
+/**
+ * `effect.search-target-player-library-exile-face-down`: "Search target opponent's library for a card and exile it face down. Then that player shuffles." (Praetor's Grasp; CR 701.23a,
+ * 406.3, 701.24, 115.1): the controller looks through the library of the target player and exiles one card of it face down, which only the controller may look at; then its owner
+ * shuffles. The engine's `search` with `byController` and an unrevealed exile. Not read: a card of a kind, "up to", face up, "each opponent", no shuffle.
+ */
+export const EFFECT_SEARCH_TARGET_PLAYER_LIBRARY_EXILE_FACE_DOWN = defineRule<Clauses>({
+  id: FACE_DOWN_RULE,
+  family: 'effect',
+  leading: ['search'],
+  cites: ['CR 701.23a (Search)', 'CR 406.3 (Exile)', 'CR 701.24 (Shuffle)', 'CR 115.1 (Targets)'],
+  examples: [
+    "search target opponent's library for a card and exile it face down. then that player shuffles",
+    'Search target player’s library for a card and exile it face down. Then that player shuffles',
+  ],
+  rejects: [
+    "search target opponent's library for a card and exile it. then that player shuffles",
+    "search target opponent's library for a card and exile it face down",
+    "search target opponent's library for a creature card and exile it face down. then that player shuffles",
+    "search target opponent's library for up to two cards and exile them face down. then that player shuffles",
+    "search each opponent's library for a card and exile it face down. then that player shuffles",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /search (target (opponent|player))['’]s library for a card and exile it face down\. then that player shuffles(?![\p{L}\p{N}])(?!\s+and)/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, said, word] = r.value.value;
+    const start = pos + 'search '.length;
+    const who: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: {
+        player: (word ?? '').toLowerCase() === 'opponent' ? 'opponent' : 'any',
+        raw: (said ?? '').toLowerCase(),
+      },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start, end: start + (said ?? '').length },
+      rule: FACE_DOWN_RULE,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(FACE_DOWN_RULE, 'searchTargetLibraryExileFaceDown', { who }, r.value.span),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const SEARCH_OPPONENT_LIBRARY_EFFECT_RULES = [
   quietly(EFFECT_SEARCH_TARGET_PLAYER_LIBRARY_PUT_BATTLEFIELD),
+  quietly(EFFECT_SEARCH_TARGET_PLAYER_LIBRARY_EXILE_FACE_DOWN),
 ];

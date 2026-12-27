@@ -110,6 +110,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:chosenType',
   'selector:chosen',
   'selector:chosenColor',
+  'selector:statIsChosenNumber',
   'selector:chosenPlaneswalkerType',
   'selector:thisSpell',
   'selector:anyTarget',
@@ -370,6 +371,7 @@ function lowerFilterAt(
     | { chosenColor: true }
     | { chosenPlaneswalkerType: true }
     | { notChosenType: true }
+    | { statIsChosenNumber: true }
     | Record<string, never> = {};
   if (filter.notChosenType === true) {
     const missing = missingFeatures(['selector:chosenType']);
@@ -384,6 +386,10 @@ function lowerFilterAt(
     const missing = missingFeatures(['selector:chosenPlaneswalkerType']);
     if (missing.length > 0) return bad(missing);
     chosen = { chosenPlaneswalkerType: true };
+  } else if (filter.chosen === 'number') {
+    const missing = missingFeatures(['selector:statIsChosenNumber']);
+    if (missing.length > 0) return bad(missing);
+    chosen = { statIsChosenNumber: true };
   } else if (filter.chosen !== undefined) {
     const feature = filter.chosen === 'type' ? 'selector:chosenType' : 'selector:chosenColor';
     const missing = missingFeatures([feature]);
@@ -603,6 +609,10 @@ function lowerFilterAt(
   if (filter.manaSpentFromSubtype !== undefined) {
     if (inner) return bad([]);
     parts.push('selector:manaSpentFromSubtype');
+  }
+  if (filter.manaSpentFromSource === true) {
+    if (inner) return bad([]);
+    parts.push('selector:manaSpentFromSource');
   }
   if (filter.firstManaSpentFromSubtypeThisTurn === true) {
     if (inner) return bad([]);
@@ -1126,6 +1136,7 @@ function lowerFilterAt(
     ...(filter.manaSpentFromSubtype === undefined
       ? {}
       : { manaSpentFromSubtype: filter.manaSpentFromSubtype }),
+    ...(filter.manaSpentFromSource === true ? { manaSpentFromSource: true as const } : {}),
     ...(filter.firstManaSpentFromSubtypeThisTurn === true
       ? { firstManaSpentFromSubtypeThisTurn: true as const }
       : {}),
@@ -1805,6 +1816,13 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             stat: 'counters',
             filter: group.value,
           };
+        } else if (dynamic.kind === 'countOf' && dynamic.of.filter.controller === 'you') {
+          // "with mana value less than or equal to the number of lands you control" (Anticausal Vestige, CR 202.3, 608.2h): the permanents of the controller of the effect, counted as it resolves.
+          const blockedCount = missingFeatures(['amount:countOf']);
+          if (blockedCount.length > 0) return failure(noun, blockedCount);
+          const counted = lowerFilter(dynamic.of);
+          if (!counted.ok) return counted;
+          atMost = { kind: 'countOf', filter: counted.value };
         } else {
           if (dynamic.kind !== 'countOf' || typeof dynamic.of.filter.controller !== 'object') {
             return failure(noun, []);
@@ -2059,8 +2077,13 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         const blocked = missingFeatures(['selector:totalManaValueAtMost']);
         if (blocked.length > 0) return failure(noun, blocked);
         if (!anyNumberTarget) return failure(noun, []);
-        if (noun.totalManaValueAtMost === 'x') {
-          // A sentence that defines X ("where X is ...") is not read here.
+        if (noun.totalManaValueAtMost === 'x' && ctx.xIs?.amount.kind === 'dieResult') {
+          // Ancient Brass Dragon (CR 706.2): "... total mana value X or less ..., where X is the result": the roll before it in the same text.
+          if (ctx.dieSides === null) return failure(noun, []);
+          ctx.xIs.used = true;
+          totalMana = { kind: 'dieResult' };
+        } else if (noun.totalManaValueAtMost === 'x') {
+          // Any other sentence that defines X ("where X is ...") is not read here.
           if (ctx.xIs !== null) return failure(noun, []);
           if (ctx.triggeredBody) {
             if (!ctx.entersX) return failure(noun, []);

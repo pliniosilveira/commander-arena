@@ -535,6 +535,8 @@ export interface LowerContext {
   milledTrigger: string | null;
   /** Every trigger of the ability is "is dealt excess damage" (CR 120.10): "that excess damage" is the amount of its event. */
   excessDamageTrigger: boolean;
+  /** Every trigger of the ability is "is dealt damage" (CR 120.3, Phyrexian Obliterator): "that many" with no instruction before it is the damage of its event. */
+  dealtDamageTrigger: boolean;
   /**
    * Every trigger of the ability is "~ deals combat damage to a creature" (CR 510.2, 120.10, Overclocked Electromancer): "that creature" is the creature damaged, and "that excess damage"
    * after "if that creature was dealt excess damage this turn" is the excess it was dealt this turn.
@@ -617,6 +619,11 @@ export interface LowerContext {
    * that's a copy of that card"): "that card" names the card that exile put into exile, which the engine's `moved` holds until another instruction moves, destroys or exiles something.
    */
   chosenExiled: boolean;
+  /**
+   * The id of the target spell the clause just before exiled from the stack (Aven Interrupter: "exile target spell. It becomes plotted."), or null: "it" bound to that target is then
+   * the card in exile, which the engine names `moved`. Any other clause lowered after it makes it null again.
+   */
+  exiledSpellTarget: string | null;
   /**
    * True right after a clause that was one mill of the controller's own library (D-411, CR 701.17a): "them" and "the cards milled this way" of "you may put a land card from
    * among them into your hand" are the cards that mill put into the graveyard. Any other clause lowered after it makes it false again.
@@ -898,6 +905,7 @@ export function newContext(
     scryTrigger: false,
     milledTrigger: null,
     excessDamageTrigger: false,
+    dealtDamageTrigger: false,
     combatDamageToCreatureTrigger: false,
     combatDamageToPlayerTrigger: false,
     payReflexive: false,
@@ -927,6 +935,7 @@ export function newContext(
     amassReflexive: false,
     tappedRef: null,
     chosenExiled: false,
+    exiledSpellTarget: null,
     milled: false,
     milledEach: false,
     milledTarget: false,

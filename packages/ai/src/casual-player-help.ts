@@ -19,7 +19,7 @@ import { findObject, withoutReminder } from './casual-view';
 
 const SUBJECT = /\btarget player\b/i;
 const HELPS =
-  /\btarget player (?:may )?(?:draws?|gains? (?:\d+|X|that much) life|creates?|scry|scries|investigates?|puts? [^.]* into (?:their|his or her) hand)\b|creatures target player controls get \+/i;
+  /\btarget player (?:may )?(?:draws?|gains? (?:\d+|X|that much) life|creates?|scry|scries|investigates?|puts? [^.]* into (?:their|his or her) hand|searches their library for a card, then shuffles and puts that card on top)\b|creatures target player controls get \+/i;
 const HURTS = /\b(?:discards?|loses?|sacrifices?|mills?|damage|exiles?|can't|cannot)\b/i;
 
 /** The text of the slot: its mode's text for a modal spell (the view's `modeTexts`), else the whole rules text. */
@@ -50,4 +50,16 @@ export function helpedPlayer(
   const source = findObject(view, d.source);
   if (source === undefined) return null;
   return helpsTargetPlayer(slotText(source, spec)) ? self : null;
+}
+
+/** "Choose two target players. Each of them searches their library for a card ...": the agent and, since two are needed, the first opponent the slot offers. */
+const TUTOR_PAIR = /choose two target players\. each of them searches their library/i;
+
+export function tutorPair(view: GameView, d: TargetsDecision): ChosenTarget[] | null {
+  const [spec] = d.specs;
+  if (spec === undefined || d.specs.length !== 1) return null;
+  if (!TUTOR_PAIR.test(findObject(view, d.source)?.oracleText ?? '')) return null;
+  const self = spec.legal.find((t) => t.kind === 'player' && t.seat === view.viewer);
+  const other = spec.legal.find((t) => t.kind === 'player' && t.seat !== view.viewer);
+  return self === undefined || other === undefined ? null : [self, other];
 }

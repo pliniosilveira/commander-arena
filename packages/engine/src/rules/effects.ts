@@ -274,6 +274,8 @@ import {
   runPlayerCantCast,
   runPlayerCantGainLife,
   runPlayerCantLose,
+  runPlayerDamageLifeFloor,
+  runPlayerKeepsUnspentMana,
   runPlayerLock,
   runPlayerProtectionFromChosen,
   runPlayerProtectionFromChosenColor,
@@ -1393,6 +1395,7 @@ export function runInstruction(
         ? grantExilePlay(hidden, [result.newObject], instruction.grantPlay.seats)
         : hidden;
     // D-135: an object that moved is something done, for "if you do".
+    const exiledSeat = exiledCreatureLeft ? instruction.exiledPower?.seat : undefined;
     return {
       ...done(granted, announced),
       lastMoved,
@@ -1422,6 +1425,7 @@ export function runInstruction(
               ...(exiledPower === undefined
                 ? {}
                 : { exiledPowerBy: { [exiledPower.seat]: exiledPower.power } }),
+              ...(exiledSeat === undefined ? {} : { exiledCreaturesBy: { [exiledSeat]: 1 } }),
             },
           }
         : {}),
@@ -1694,13 +1698,15 @@ function searchInstructions(
   ctx: SelectContext,
   targets: readonly ChosenTarget[],
 ): Instruction[] {
-  // From the Ashes (CR 608.2c, 101.4): only the players who controlled a land destroyed this way search, each for up to that many cards.
+  // From the Ashes (CR 608.2c, 101.4): only the players who controlled a land destroyed this way search, each for up to that many cards. Winds of Abandon: the same for creatures exiled.
   const landsBy =
-    effect.perDestroyedLand === true
-      ? (ctx.thisWay?.destroyedLandsBy ?? {})
-      : effect.perSacrificedLand === true
-        ? (ctx.thisWay?.sacrificedLandsBy ?? {})
-        : null;
+    effect.perExiledCreature === true
+      ? (ctx.thisWay?.exiledCreaturesBy ?? {})
+      : effect.perDestroyedLand === true
+        ? (ctx.thisWay?.destroyedLandsBy ?? {})
+        : effect.perSacrificedLand === true
+          ? (ctx.thisWay?.sacrificedLandsBy ?? {})
+          : null;
   const seats = resolvePlayers(state, effect.player, ctx, targets).filter(
     (seat) => landsBy === null || (landsBy[seat] ?? 0) > 0,
   );
@@ -5359,8 +5365,25 @@ function runEffect(
         effect.count === undefined ? 1 : Math.max(0, amountOf(state, effect.count, ctx, targets));
       const given = Array.from({ length: turns }, () => seats).flat();
       if (given.length === 0) return done(state);
+      const waiting = state.extraTurns ?? [];
+      const atEnd = effect.atEndStep;
+      const riders =
+        atEnd === undefined
+          ? []
+          : given.map((_, i) => ({
+              index: waiting.length + i,
+              source: res.source,
+              controller: res.controller,
+              effect: atEnd,
+            }));
       return done(
-        { ...state, extraTurns: [...(state.extraTurns ?? []), ...given] },
+        {
+          ...state,
+          extraTurns: [...waiting, ...given],
+          ...(riders.length === 0
+            ? {}
+            : { extraTurnRiders: [...(state.extraTurnRiders ?? []), ...riders] }),
+        },
         given.map((seat) => ({ kind: 'extraTurnAdded' as const, seat })),
       );
     }
@@ -5385,7 +5408,9 @@ function runEffect(
         effect.by === undefined ? [ctx.controller] : resolvePlayers(state, effect.by, ctx, targets);
       if (seat === undefined || by === undefined) return done(state);
       if (getSeat(state, seat).hasLost || getSeat(state, by).hasLost) return done(state);
-      return done(addTurnControl(state, seat, by), [{ kind: 'turnControlSet', seat, by }]);
+      return done(addTurnControl(state, seat, by, effect.thenExtraTurn === true), [
+        { kind: 'turnControlSet', seat, by },
+      ]);
     }
 
     case 'sacrificeRandomPile':
@@ -7071,13 +7096,14 @@ function runEffect(
       // CR 701.9, 101.4: with several players, they choose in APNAP order, one instruction for the first that keeps the others' turns to choose, and all the chosen cards go at once
       // (Plaguecrafter's `together` is the same for every discard by several players now).
       const group = seats.length > 1 ? { later: seats.slice(1), held: [] } : undefined;
-      return done(
+      const asked = done(
         state,
         [],
         (group === undefined ? seats : seats.slice(0, 1)).map((seat) => ({
           kind: 'discard' as const,
           seat,
           count,
+          ...(effect.remember === true ? { remember: true as const } : {}),
           ...(anyNumber ? { anyNumber: true as const } : {}),
           ...(effect.cards === undefined ? {} : { cards: effect.cards }),
           ...(effect.upTo === true ? { upTo: true as const } : {}),
@@ -7089,6 +7115,7 @@ function runEffect(
           chosen: null,
         })),
       );
+      return effect.remember === true ? { ...asked, lastMoved: [] } : asked;
     }
 
     case 'gainLevel': {
@@ -7948,7 +7975,14 @@ function runEffect(
       if (a === undefined || b === undefined) return done(state);
       const r = fightOnce(state, a, b, flow);
       if ('decision' in r) return { state, events: [], front: [], needs: r.decision };
-      return { ...done(r.state, r.events), performed: r.fought ? 1 : 0 };
+      return {
+        ...done(r.state, r.events),
+        performed: r.fought ? 1 : 0,
+        // CR 120.10, 608.2c (The Last Agni Kai): "dealt excess damage this way" reads the excess dealt to the creature the fight was against.
+        ...(r.excess === undefined
+          ? {}
+          : { thisWay: { damageDealt: 0, excessDamageDealt: r.excess } }),
+      };
     }
 
     case 'revealUntil':
@@ -8173,6 +8207,21 @@ function runEffect(
     case 'attachChosen': {
       // CR 701.3, 608.2d (Cass, Hand of Vengeance): "attach any number of Equipment that were attached to it to that creature": the controller chooses, as the effect runs, among what could be attached.
       const hostId = resolveObjects(state, effect.to, ctx, targets)[0];
+      const hostPlayer =
+        effect.to.kind === 'target'
+          ? targets.flatMap((t) =>
+              t.kind === 'player' && t.specId === (effect.to as { id: string }).id ? [t.seat] : [],
+            )[0]
+          : undefined;
+      if (hostPlayer !== undefined) {
+        const instruction = {
+          kind: 'chooseAttach' as const,
+          filter: effect.filter,
+          player: hostPlayer,
+          chosen: null,
+        };
+        return done(state, [], [instruction]);
+      }
       if (hostId === undefined || state.objects[hostId]?.zone !== 'battlefield') return done(state);
       return done(
         state,
@@ -8958,6 +9007,14 @@ function runEffect(
     case 'playerCantLose':
       // CR 101.2, 611.2a (Everybody Lives!): the players can't lose life, lose or win this turn (`rules/player-lock.ts`).
       return runPlayerCantLose(state, effect, ctx, targets);
+
+    case 'playerDamageLifeFloor':
+      // CR 614.1a, 120.3a, 611.2a (Angel's Grace): damage takes these players' life totals to 1 at the lowest this turn (`rules/damage.ts`).
+      return runPlayerDamageLifeFloor(state, effect, ctx, targets);
+
+    case 'playerKeepsUnspentMana':
+      // CR 500.5, 106.4, 611.2a (The Last Agni Kai): read by `emptyManaPools` (`rules/mana-engine.ts`).
+      return runPlayerKeepsUnspentMana(state, effect, ctx, targets);
 
     case 'playerCantGainLife':
       // CR 119.7, 611.2a: the players can't gain life until end of turn (`rules/player-lock.ts`).

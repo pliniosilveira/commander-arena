@@ -99,4 +99,58 @@ export const STATIC_PT_COUNTERS_ON_AFFECTED = defineRule<IrStatic>({
   },
 });
 
-export const PT_COUNTERS_ON_AFFECTED_STATIC_RULES = [STATIC_PT_COUNTERS_ON_AFFECTED];
+/**
+ * `static.pt-same-name`: "Each nontoken creature you control gets +1/+1 for each other creature you control with the same name as that creature." (Mirror Box; CR 201.2, 201.2a,
+ * 613.4c, 611.3a: each creature of the group has its own count of the other creatures that share its name). The engine's `sameNameAsAffected`. Not read: another counted kind or
+ * controller, a minus, a duration, a subject that is not a group.
+ */
+export const STATIC_PT_SAME_NAME = defineRule<IrStatic>({
+  id: 'static.pt-same-name',
+  family: 'static',
+  leading: [],
+  cites: [
+    'CR 201.2 (Name)',
+    'CR 613.4c (Interaction of Continuous Effects)',
+    'CR 611.3a (Continuous Effects)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'Each nontoken creature you control gets +1/+1 for each other creature you control with the same name as that creature.',
+  ],
+  rejects: [
+    'Each nontoken creature you control gets +1/+1 for each other creature you control with the same name as that creature',
+    'Each nontoken creature you control gets +2/+2 for each other creature you control with the same name as that creature.',
+    'Each nontoken creature you control gets +1/+1 for each creature you control with the same name as that creature.',
+    'Each nontoken creature you control gets +1/+1 for each other creature with the same name as that creature.',
+    'Each nontoken creature you control gets +1/+1 for each other creature you control with the same name as ~.',
+    'Each nontoken creature you control gets -1/-1 for each other creature you control with the same name as that creature.',
+    'Each nontoken creature you control gets +1/+1 for each other creature you control with the same name as that creature until end of turn.',
+    '~ gets +1/+1 for each other creature you control with the same name as that creature.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      quiet(family<IrNoun>('noun', { only: ['noun.each-permanent'] })),
+      pattern(
+        / gets \+1\/\+1 for each other creature you control with the same name as that creature\./u,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [subject] = r.value;
+    return {
+      ok: true,
+      value: staticOf(
+        'static.pt-same-name',
+        subject,
+        [{ kind: 'ptSameNameAsAffected' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+export const PT_COUNTERS_ON_AFFECTED_STATIC_RULES = [
+  STATIC_PT_COUNTERS_ON_AFFECTED,
+  STATIC_PT_SAME_NAME,
+];

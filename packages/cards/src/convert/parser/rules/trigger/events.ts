@@ -290,6 +290,7 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
     'you draw your second card each turn',
     'you draw your first card each turn',
     'an opponent draws their second card each turn',
+    'a player draws their second card during their turn',
     'a player draws their third card each turn',
     // Curse of Fool's Wisdom (CR 303.4m): the player the Aura is attached to.
     'enchanted player draws a card',
@@ -307,6 +308,8 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
     'you draw a card except the first one you draw each turn',
     'you draw your first card during each of their draw steps',
     'you draw your second card during each of your draw steps',
+    'you draw your second card during your turn',
+    'a player draws their second card during your turn',
     'you draw your first card during your draw step',
     'you draw two cards',
     'you draw your second card',
@@ -363,9 +366,13 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
     if (!subject.ok) return subject;
     const { actor, possessive } = subject.value;
     const pronoun = possessive === 'your' ? 'you' : 'they';
-    const count: Parser<number | undefined | 'exceptFirstInDrawStep' | 'firstInDrawStep'> = choice<
-      number | undefined | 'exceptFirstInDrawStep' | 'firstInDrawStep'
-    >(
+    type Which =
+      | number
+      | undefined
+      | 'exceptFirstInDrawStep'
+      | 'firstInDrawStep'
+      | `theirTurn${number}`;
+    const count: Parser<Which> = choice<Which>(
       // Orcish Bowmasters (CR 504.1, 121.1): every draw but the first one the player makes in their draw step.
       map(
         pattern(
@@ -387,6 +394,16 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
         () => 'firstInDrawStep' as const,
       ),
       map(pattern(new RegExp(`a card${NOT_IN_WORD}`, 'iu')), () => undefined),
+      // The Council of Four (CR 603.2): the nth card, only while the player who draws is the active player.
+      map(
+        pattern(
+          new RegExp(
+            `their (first|second|third|fourth|fifth) card during their turn${NOT_IN_WORD}`,
+            'iu',
+          ),
+        ),
+        (m) => `theirTurn${ORDINALS[(m[1] ?? '').toLowerCase()] ?? 0}` as const,
+      ),
       map(
         pattern(
           new RegExp(
@@ -400,10 +417,15 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
     const r = count(ctx, subject.pos);
     if (!r.ok) return r;
     const span = { start: pos, end: r.pos };
+    const theirTurn =
+      typeof r.value === 'string' && r.value.startsWith('theirTurn')
+        ? Number(r.value.slice('theirTurn'.length))
+        : undefined;
     const trigger: IrTrigger = {
       kind: 'trigger',
       event: 'drawn',
       actor,
+      ...(theirTurn === undefined ? {} : { nth: theirTurn, duringTheirTurn: true as const }),
       ...(typeof r.value === 'number' ? { nth: r.value } : {}),
       ...(r.value === 'exceptFirstInDrawStep' ? { exceptFirstInDrawStep: true as const } : {}),
       ...(r.value === 'firstInDrawStep' ? { firstInDrawStep: true as const } : {}),

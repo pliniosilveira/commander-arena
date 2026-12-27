@@ -41,18 +41,18 @@ function chapterAbilities(
 }
 
 /**
- * Whether the face is a Saga the engine runs: the face of a `saga` card, or the front face of a transforming double-faced card (Michiko's Reign of Truth, CR 714.1, 712.1, 712.8a)
- * whose chapter abilities turn it over. The back face of such a card is not a Saga.
+ * Whether the face is a Saga the engine runs: the face of a `saga` card, or either face of a transforming double-faced card (Michiko's Reign of Truth; The Great Work, the back of
+ * Urabrask; CR 714.1, 712.1, 712.8a). A permanent gets its first lore counter as it enters with a Saga face up (CR 714.3a).
  */
-function isSagaFaceOf(def: CardDefinition, face: CardFace, i: number): boolean {
+function isSagaFaceOf(def: CardDefinition, face: CardFace): boolean {
   if (!face.subtypes.includes('Saga')) return false;
-  return def.layout === 'saga' || (def.layout === 'transform' && i === 0);
+  return def.layout === 'saga' || def.layout === 'transform';
 }
 
 /** CR 714.1: a Saga is an enchantment with the subtype Saga; only it has chapter abilities. */
 function sagaStructureIssues(def: CardDefinition, out: AstIssue[]): void {
   def.faces.forEach((face, i) => {
-    const isSagaFace = isSagaFaceOf(def, face, i);
+    const isSagaFace = isSagaFaceOf(def, face);
     if (def.layout === 'saga' && i === 0 && !isSagaFace) {
       out.push({
         path: `faces[${i}].subtypes`,
@@ -70,7 +70,7 @@ function sagaStructureIssues(def: CardDefinition, out: AstIssue[]): void {
         out.push({
           path: `faces[${i}].abilities[${index}].trigger`,
           message:
-            'only a Saga (layout saga, or the front face of a transform card, subtype Saga) has chapter abilities (CR 714.2)',
+            'only a Saga (layout saga, or a face of a transform card, subtype Saga) has chapter abilities (CR 714.2)',
         });
       }
     }
@@ -86,7 +86,7 @@ function sagaStructureIssues(def: CardDefinition, out: AstIssue[]): void {
 function sagaSupportIssues(def: CardDefinition, out: AstIssue[]): void {
   if (def.layout !== 'saga' && def.layout !== 'transform') return;
   def.faces.forEach((face, i) => {
-    if (!isSagaFaceOf(def, face, i)) return;
+    if (!isSagaFaceOf(def, face)) return;
     const path = `faces[${i}]`;
     const chapters = chapterAbilities(face);
     const final = face.finalChapter;

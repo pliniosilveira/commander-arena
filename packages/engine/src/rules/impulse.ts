@@ -65,7 +65,8 @@ export function runExileTop(
   ctx: SelectContext,
   targets: readonly ChosenTarget[],
 ): StepOutcome {
-  const n = amountOf(state, effect.count, ctx, []);
+  // The count may read the target (Ulamog, the Defiler: half the library of the targeted player).
+  const n = amountOf(state, effect.count, ctx, targets);
   // D-187: "the top two cards of target opponent's library": the library of the one player the selector names, a target that is gone (or no longer
   // legal) exiles nothing (CR 608.2b).
   // Issue 279 (Etali, Primal Storm): "the top card of each player's library": every player the selector names (`eachPlayer`), in the order it gives, has their own top cards exiled.

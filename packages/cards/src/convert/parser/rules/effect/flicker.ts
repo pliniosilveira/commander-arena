@@ -325,6 +325,8 @@ export const EFFECT_RETURN_DELAYED = quietly(
       "return it to the battlefield tapped under its owner's control at the beginning of the next end step",
       // Galepowder Mage ("Exile another target creature. Return that card to ..."): "that card" is the object the exile moved, as "it" is.
       "return that card to the battlefield under its owner's control at the beginning of the next end step",
+      // Parting Gust (CR 122.6): the card returns with a +1/+1 counter.
+      "return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step",
       // The Eternal Wanderer: "that player" is the owner of the card.
       "return that card to the battlefield under its owner's control at the beginning of that player's next end step",
     ],
@@ -350,10 +352,11 @@ export const EFFECT_RETURN_DELAYED = quietly(
         literal(' to the battlefield'),
         optional(literal(' tapped'), null),
         UNDER_CONTROL,
+        optional(literal(' with a +1/+1 counter on it'), null),
         pattern(/ at the beginning of (the|that player['’]s) next end step(?![\p{L}\p{N}])/iu),
       )(ctx, pos);
       if (!r.ok) return r;
-      const [, objects, , tapped, whose, when] = r.value;
+      const [, objects, , tapped, whose, counter, when] = r.value;
       // CR 603.7 (The Eternal Wanderer): "that player" is the owner of the card, so the end step is its owner's: read only with "under its owner's control".
       const ownersStep = (when[1] ?? '').toLowerCase() !== 'the';
       if (ownersStep && whose !== 'owner') return fail(ctx, pos);
@@ -364,6 +367,7 @@ export const EFFECT_RETURN_DELAYED = quietly(
         zone: 'battlefield',
         whose,
         ...(tapped === null ? {} : { tapped: true }),
+        ...(counter === null ? {} : { counters: { counter: '+1/+1', count: 1 } }),
         ...(ownersStep ? { endStepOf: 'owner' as const } : {}),
         span: { start: objects.span.end, end: r.pos },
         rule: 'effect.return-delayed',

@@ -311,6 +311,8 @@ const RESOLUTION_CONDITIONS = [
 ] as const;
 
 const LEAD_CONDITIONS = [
+  // Phelia: the sentence after a delayed return, folded into it by the binding pass.
+  'condition.it-entered-under-your-control',
   ...MANA_SPENT_CONDITIONS,
   ...TRIGGER_SPELL_CONDITIONS,
   ...RESOLUTION_CONDITIONS,
@@ -563,6 +565,8 @@ const TRAILING_CONDITIONS = [
   'condition.opponent-cast-spell-this-turn',
   // Ludevic, Necro-Alchemist (CR 119.3, 608.2c): "that player may draw a card if a player other than you lost life this turn".
   'condition.a-player-lost-life-this-turn',
+  // Battle Angels of Tyr (CR 608.2c): "draw a card if that player has more cards in hand than each other player".
+  'condition.that-player-has-most',
 ] as const;
 
 /**
@@ -651,7 +655,7 @@ interface SentenceOptions {
    * unless a player pays. It follows one clause, and only a triggered ability's body asks for it, where
    * the lowering knows who "that player" is.
    */
-  readonly unless?: boolean | 'energy' | 'repeat';
+  readonly unless?: boolean | 'energy' | 'repeat' | 'repeatOrPays';
   /**
    * "If you do, ..." may start the sentence (stage P21, CR 608.2c): what a payment offered by the sentence
    * before it ("You may pay {4}.") buys. Only a triggered ability's body asks for it, where the offer can be
@@ -1445,7 +1449,9 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
           ? optional(UNLESS_ENERGY, null)
           : options.unless === 'repeat'
             ? optional(UNLESS_REPEAT, null)
-            : (_ctx, p) => ({ ok: true, value: null, pos: p });
+            : options.unless === 'repeatOrPays'
+              ? optional(choice(UNLESS_REPEAT, UNLESS_PAYS), null)
+              : (_ctx, p) => ({ ok: true, value: null, pos: p });
     const trailing: Parser<{ readonly condition: IrCondition; readonly instead: boolean } | null> =
       options.conditional && condition === undefined && !reflexive
         ? optional(TRAILING_IF, null)
@@ -1588,7 +1594,8 @@ export const SPELL_SENTENCE: Parser<IrSentence> = sentenceParser({
 export const ACTIVATED_SENTENCE: Parser<IrSentence> = sentenceParser({
   may: 'afterTest',
   conditional: true,
-  unless: 'repeat',
+  // Tergrid's Lantern (CR 118.12a): "Target player loses 3 life unless they sacrifice ... or discard a card", with the repeat of Crooked Scales.
+  unless: 'repeatOrPays',
   // Federation Fleet deck, group D (Seven of Nine, Tertiary Adjunct): "When you discard a nonland card this way, put two charge counters on up to one target artifact."
   afterDiscard: true,
   // Conduit of Worlds: "If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn." (CR 608.2c): the lowering

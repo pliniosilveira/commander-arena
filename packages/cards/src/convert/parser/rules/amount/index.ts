@@ -78,6 +78,8 @@ const WORD_RE = new RegExp(`(${NUMBER_WORDS.join('|')})(?![\\p{L}\\p{N}])`, 'iu'
 export const quantity: Parser<number> = choice(
   // "up to one hundred target creatures" (Baldin, Century Herdmaster): the one number word above twenty the text uses.
   map(pattern(/one hundred(?![\p{L}\p{N}])/iu), () => 100),
+  // "thirty or more artifacts" (Knuckles the Echidna): the other number word above twenty the text uses in a count.
+  map(pattern(/thirty(?![\p{L}\p{N}-])/iu), () => 30),
   map(pattern(/(\d+)(?![\p{L}\p{N}])/u), (m) => Number(m[1])),
   map(
     pattern(WORD_RE),
@@ -102,9 +104,9 @@ function amountNode(parser: Parser<BareAmount>): Parser<IrAmount> {
 export const AMOUNT_NUMBER = defineRule<IrAmount>({
   id: 'amount.number',
   family: 'amount',
-  leading: NUMBER_LEADING,
+  leading: [...NUMBER_LEADING, 'thirty'],
   cites: ['CR 107.1 (Numbers and Symbols)'],
-  examples: ['3', 'three', '12', 'ten', 'thirteen', 'twenty', 'one hundred'],
+  examples: ['3', 'three', '12', 'ten', 'thirteen', 'twenty', 'thirty', 'one hundred'],
   rejects: ['X', 'a', 'zero', 'twenty-one', 'twentyone'],
   parse: amountNode(map(quantity, (value) => ({ kind: 'number' as const, value }))),
 });

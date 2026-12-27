@@ -192,8 +192,8 @@ describe('a token that is a copy, from an ability on the permanent or a trigger 
     ]);
   });
 
-  test('after "dies", "it" is the trigger subject, not ~: a copy of a card in a graveyard is refused', () => {
-    // A trigger about ~ itself has no filter for the engine to check the copy against.
+  test('after "dies", "it" is the trigger subject, not ~: the permanent itself, so the copy is run', () => {
+    // A trigger about ~ itself names a known card (CR 603.10a).
     expect(
       readAll("When ~ dies, create a token that's a copy of it.", 'creature').abilities,
     ).toEqual([
@@ -209,8 +209,7 @@ describe('a token that is a copy, from an ability on the permanent or a trigger 
         toughness: '2',
       }),
     );
-    expect(imported.support.status).toBe('unsupported');
-    expect(imported.support.reasons.join('\n')).toContain('cannot tell the type of');
+    expect(imported.support.status).toBe('supported');
   });
 
   test('the triggering object of a "whenever you cast" trigger is a spell: read (stage P9), and refused as a copy source', () => {

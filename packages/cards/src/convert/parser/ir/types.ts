@@ -419,7 +419,7 @@ export interface IrFilter {
    * "of the chosen type" / "of the chosen color" (stage P15, D-100, CR 607.2d): the object has the
    * creature type or the color that the source of the ability chose as it entered.
    */
-  readonly chosen?: 'type' | 'color';
+  readonly chosen?: 'type' | 'color' | 'number';
   /** "Controlled by players who chose war" (CR 607.2d, Archangel of Strife). */
   readonly controllerChose?: string;
   /** "aren't of the chosen type" after a resolving creature-type choice (D-566). */
@@ -675,6 +675,8 @@ export interface IrFilter {
   readonly firstCastNotFromHandThisTurn?: true;
   /** "that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2h): the spell was paid in part with mana made by a source of this subtype (the engine's `manaSpentFromSubtype`). */
   readonly manaSpentFromSubtype?: string;
+  /** "using mana produced by ~" (Tecutlan, CR 601.2h): the engine's `manaSpentFromSource`. */
+  readonly manaSpentFromSource?: true;
   /** "the first spell you cast each turn that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2i): the first such spell the caster cast this turn (the engine's `firstManaSpentFromSubtypeThisTurn`). */
   readonly firstManaSpentFromSubtypeThisTurn?: true;
   /** "the second spell you cast each turn" (Alisaie Leveilleur, CR 601.2i), "the first" (Maelstrom Nexus): the spell is the nth (1 or more) its caster cast this turn (the engine's `nthSpellThisTurn`). */
@@ -949,6 +951,7 @@ export type IrAmount =
     }
   // "for each card you've drawn this turn" (Feather deck group 1, D-450, CR 121.1): the cards the controller has drawn so far this turn
   | { readonly kind: 'cardsDrawnThisTurn'; readonly span: Span }
+  | { readonly kind: 'diedBatchTotalPower'; readonly span: Span }
   // "the greatest number of cards an opponent has drawn this turn" (Thought Sponge, CR 121.1): the most any one other player has drawn so far this turn
   | { readonly kind: 'greatestCardsDrawnByAnOpponent'; readonly span: Span }
   // "for each card you've discarded this turn" (Living Laser, CR 701.9a): the cards the controller has discarded so far this turn
@@ -1000,6 +1003,8 @@ export type IrAmount =
       readonly ofTypes?: readonly string[];
       readonly span: Span;
     }
+  // "the total mana value of other spells you've cast this turn" (Call Forth the Tempest, CR 202.3, 601.2i).
+  | { readonly kind: 'totalManaValueCast'; readonly otherThanThis?: true; readonly span: Span }
   // "the number of cards that were put into your graveyard from your hand or library this turn" (issue 102, Welcome the Dead, CR 404.1): the cards the controller owns that went to a graveyard
   // from the zones named this turn.
   | {
@@ -1514,6 +1519,12 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thisAndOthersAttackedThisCombat'; readonly others: number }
     // Chandra, Fire of Kaladesh (CR 120.3): "~ has dealt 3 or more damage this turn"
     | { readonly kind: 'thisDealtDamageThisTurn'; readonly atLeast: number }
+    // Temple of Power (CR 120.2b): "red sources you controlled dealt 4 or more noncombat damage this turn".
+    | {
+        readonly kind: 'yourNoncombatDamageThisTurn';
+        readonly color: 'W' | 'U' | 'B' | 'R' | 'G';
+        readonly atLeast: number;
+      }
     // Wave of Rats (CR 510.2, 603.10a): "it dealt combat damage to a player this turn": the permanent the ability belongs to
     | { readonly kind: 'thisDealtCombatDamageToPlayerThisTurn'; readonly itWritten?: true }
     // Agent Frank Horrigan (CR 508.1): "it attacked this turn", the permanent itself was declared as an attacker this turn
@@ -1589,7 +1600,12 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'hasRadCounter'; readonly who: IrNoun }
     // "that player controls more lands than you" (stage P68, D-229, CR 603.4): the controller of the permanent the event is about has more of the stat; with a
     // trigger about a player (a step of an opponent's turn) the lowering reads it of that player instead (`triggerPlayerHasMore`)
+    | { readonly kind: 'itHadNoCounters' }
+    // Phelia: read from the text, and what the binding pass makes of it once it sits after the return that puts the card back.
+    | { readonly kind: 'itEnteredUnderYourControl' }
+    | { readonly kind: 'movedEnteredUnderYourControl' }
     | { readonly kind: 'subjectControllerHasMore'; readonly stat: 'lands' | 'creatures' }
+    | { readonly kind: 'thatPlayerHasMost'; readonly stat: 'cardsInHand' | 'lands' | 'life' }
     // "that player controls one or more lands with contested counters on them" (Turf War, CR 603.4, 109.4): the player the event of the trigger is about controls at least `count`
     // permanents of the kind `of` names (a plural noun with no controller of its own)
     | { readonly kind: 'thatPlayerControlsAtLeast'; readonly of: IrNoun; readonly count: number }
@@ -2335,6 +2351,8 @@ export interface IrToken extends IrNode {
   readonly toughness?: number;
   /** "X/X creature token": use the X value bound by the enclosing ability's where-X clause. */
   readonly ptAmount?: true;
+  /** "... with base power and toughness each equal to <amount>" (The Skullspore Nexus): the amount both numbers are set to as the token is created. */
+  readonly ptFrom?: IrAmount;
   readonly colors?: readonly string[];
   readonly types?: readonly string[];
   readonly subtypes?: readonly string[];
@@ -2491,6 +2509,7 @@ export interface IrChoiceArg extends IrNode {
     | 'eachPlayerOption'
     | 'cardType'
     | 'planeswalkerType'
+    | 'basicLandType'
     // "choose a creature card name and a creature type" as an Equipment becomes attached (Psychic Paper).
     | 'cardNameAndType'
     | 'lifePaid'
@@ -2969,6 +2988,8 @@ export interface IrTrigger extends IrNode {
    * controls it, and the mana is theirs: the engine's `tappedForMana` with `by: 'tapper'` and `hostOfSource`.
    */
   readonly enchantedTapped?: true;
+  /** "a land with the same name as the exiled card is tapped for mana" (Extraplanar Lens, CR 607.2a): whoever taps it, for the lands named like the card the permanent exiled. */
+  readonly linkedNameTapped?: true;
   /**
    * 'tapsForMana' "Whenever fortified land is tapped for mana" (C.A.M.P., CR 106.12, 603.2): the permanent the Fortification is attached to (the `subject` says its kind) is tapped for mana by
    * whoever controls it: the engine's `tapsForMana` of any player with `hostOfSource`.
@@ -3136,6 +3157,8 @@ export type IrRestrictionKind =
   | 'cantBeCopied'
   // "can't be blocked by more than one creature" (stage P29, D-133, CR 509.1b)
   | 'cantBeBlockedByMoreThanOne'
+  // "~ can't be attacked" (The Aetherspark): only of `~` itself.
+  | 'cantBeAttacked'
   // "~ can't be blocked except by three or more creatures" (Hosts of Mordor deck, CR 509.1b): like menace, with three blockers.
   | 'cantBeBlockedExceptByThreeOrMore'
   // "~ can't be blocked except by six or more creatures" (Hexmark Destroyer, CR 509.1b).
@@ -3202,6 +3225,8 @@ export type IrStaticEffect =
    * creature the effect affects has (the engine's `colorsOfAffected`).
    */
   | { readonly kind: 'ptColorsOfAffected'; readonly power: boolean; readonly toughness: boolean }
+  /** "+1/+1 for each other creature you control with the same name as that creature" (Mirror Box, CR 201.2). */
+  | { readonly kind: 'ptSameNameAsAffected' }
   /**
    * "Each creature you control gets +1/+1 for each +1/+1 counter on it." (Clamavus, CR 122.1, 613.4c): +1 to each stat whose flag is set, for each counter of the kind `counter` (any kind when
    * left out) on the creature the effect affects, each its own (the engine's `countersOnAffected`).
@@ -3290,6 +3315,8 @@ export type IrStaticEffect =
   | { readonly kind: 'noMaxHandSize' }
   /** "Your maximum hand size is twenty." (Twenty-Toed Toad, CR 402.2, 613.11): the engine's `maximumHandSize` of the controller. */
   | { readonly kind: 'maxHandSize'; readonly size: number }
+  /** "Each opponent's maximum hand size is reduced by seven." (CR 402.2, 613.11): the engine's `opponentsMaximumHandSizeReduced`. */
+  | { readonly kind: 'opponentsMaxHandSizeReduced'; readonly amount: number }
   /** "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon, CR 700.5): the engine's `devotionBonus` of the controller. */
   | { readonly kind: 'devotionBonus'; readonly amount: number }
   /** "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6): the engine's `beginGameOnBattlefield` of the card itself. */
@@ -3313,7 +3340,7 @@ export type IrStaticEffect =
       readonly subtypes: readonly string[];
     }
   /** "~ is the chosen type in addition to its other types." (stage P15, D-100, CR 205.1b, 613.1d). */
-  | { readonly kind: 'chosenType' }
+  | { readonly kind: 'chosenType'; readonly ofLandType?: true }
   /**
    * "~ costs {1} less to cast for each creature on the battlefield", "Artifact spells you cast cost
    * {1} less to cast" (stage P13, CR 118.7, 601.2f): `amount` generic mana less. The statement's
@@ -3340,7 +3367,15 @@ export type IrStaticEffect =
     }
   /** D-149 (CR 601.2f): "Spells your opponents cast that target ~ cost {2} more to cast.": the engine's `costIncrease`, generic mana only. */
   // Terror of the Peaks: "cost an additional 3 life to cast" (`life`: the amount is life, not generic mana).
-  | { readonly kind: 'costIncrease'; readonly amount: number; readonly life?: true }
+  | {
+      readonly kind: 'costIncrease';
+      /** "... spells your opponents cast from graveyards or from exile ..." (Aven Interrupter): only a spell cast from a graveyard or from exile is taxed. */
+      readonly fromGraveyardOrExile?: true;
+      readonly amount: number;
+      readonly life?: true;
+      /** "except during its controller's turn" (Defense Grid). */
+      readonly exceptOnCastersTurn?: true;
+    }
   /** Kopala, Warden of Waves (CR 601.2f, 602.2b): "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate.": the engine's `abilityCostIncrease`; `targeting` is the permanent the activation targets (the filter of its kind, with `controller: 'you'`). */
   | { readonly kind: 'abilityCostIncrease'; readonly amount: number; readonly targeting: IrFilter }
   /** Tithe Taker (CR 601.2f, 602.2b): "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities.": the engine's `costIncrease` and `abilityCostIncrease` of every activated ability, both only during the turn of the controller. */
@@ -3465,6 +3500,8 @@ export type IrStaticEffect =
   | {
       readonly kind: 'exileHandAlternative';
       readonly color: string;
+      /** "exile two blue cards" (Commandeer); absent, one. Not with `life`. */
+      readonly count?: 2;
       readonly life?: number;
       readonly notYourTurn?: true;
     }
@@ -3598,7 +3635,7 @@ export type IrStaticEffect =
   /** "must be blocked by a Dalek if able" (Ace's Baseball Bat, CR 509.1c): a creature of the kind must block the subject when one can. */
   | { readonly kind: 'mustBeBlockedBy'; readonly blockers: IrFilter }
   /** "have base power and toughness 5/3" (stage P31, CR 613.4b): the subject's power and toughness are set in layer 7b. */
-  | { readonly kind: 'basePt'; readonly power: number; readonly toughness: number }
+  | { readonly kind: 'basePt'; readonly power: number | null; readonly toughness: number }
   /**
    * "are Juggernauts in addition to their other creature types" (stage P31, CR 205.1b, 613.1d): creature types added in layer 4. `types`
    * (Galadriel deck, group 2, D-541, "Nontoken creatures you control are Forest lands in addition to their other types"): card types added with them.
@@ -3706,6 +3743,8 @@ export type IrStaticEffect =
       readonly onBattlefield?: true;
       /** Marvin: "... that don't have the same name as ~" (CR 201.2). */
       readonly differentName?: true;
+      /** Drana and Linvala: "You may spend mana as though it were mana of any color to activate those abilities" (CR 609.4b). */
+      readonly spendAnyColor?: true;
     }
   /**
    * "As long as a creature card with flying is in a graveyard, ~ has flying. The same is true for fear, ..." (Cairn Wanderer) and "If a creature card with flying was exiled with ~'s delve
@@ -3952,6 +3991,8 @@ export type IrStaticEffect =
       readonly equipmentToo?: true;
       /** Issue 105 (Panharmonicon): with `causeEnters`, only a permanent that is one of these card types as it enters. */
       readonly causeEntersTypes?: readonly string[];
+      /** Traveling Chocobo: with `causeEnters`, only a permanent of the controller that is a land or has this creature type as it enters. */
+      readonly causeEntersLandOr?: string;
     }
   /** "You have hexproof." (stage P33, D-150, CR 702.11b): the controller can't be the target of spells or abilities their opponents control. */
   | { readonly kind: 'playerHexproof' }
@@ -4505,6 +4546,8 @@ export interface IrModeChoice {
   readonly max: number | 'all';
   /** "Choose X" (Doomsday Confluence, CR 107.3): the engine's `ModeChoice.countIsX`. */
   readonly countIsX?: true;
+  /** "Choose up to five {P} worth of modes" (CR 700.2i): `max` counts pawprints; the pawprints of each bullet are its `IrModes.costs`. */
+  readonly pawprints?: true;
   /** The wording only fits this many modes ("both"): any other number of bullets is not read. */
   readonly exactly?: number;
   readonly widen?: IrCondition;
@@ -4650,6 +4693,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'greatestNoted',
   'spellsCastThisTurn',
   'greatestManaValueCast',
+  'totalManaValueCast',
   'cardsToGraveyardThisTurn',
   'toughnessOf',
   'countersOn',

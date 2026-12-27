@@ -73,4 +73,41 @@ export const CONDITION_THIS_HAS_NO_COUNTERS = defineRule<IrCondition>({
   },
 });
 
-export const NO_COUNTERS_CONDITION_RULES = [CONDITION_THIS_HAS_NO_COUNTERS];
+/**
+ * `condition.it-had-no-counters`: "it had no counters on it" (Unstoppable Slasher; CR 603.4, 603.10a, 122.1: counters of every kind). The lowering reads it only as the
+ * intervening "if" of a trigger about the permanent itself. Not read: a kind of counter (other rules), "it has", "that creature", another tense.
+ */
+export const CONDITION_IT_HAD_NO_COUNTERS = defineRule<IrCondition>({
+  id: 'condition.it-had-no-counters',
+  family: 'condition',
+  leading: ['it'],
+  cites: ['CR 122.1 (Counters)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: ['it had no counters on it'],
+  rejects: [
+    'it had no +1/+1 counters on it',
+    'it has no counters on it',
+    'it had no counters',
+    'it had counters on it',
+    'that creature had no counters on it',
+    'it had no counters on them',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(/it had no counters on it(?![\p{L}\p{N}])/iu))(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'itHadNoCounters' },
+        span: r.value.span,
+        rule: 'condition.it-had-no-counters',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const NO_COUNTERS_CONDITION_RULES = [
+  CONDITION_THIS_HAS_NO_COUNTERS,
+  CONDITION_IT_HAD_NO_COUNTERS,
+];

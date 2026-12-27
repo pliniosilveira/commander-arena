@@ -86,6 +86,30 @@ export const GRANT_ABILITY_PERMANENTLY: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // "Create a token that's a copy of target creature you control. It gains haste and \"When this token dies, draw a card.\"" (Jaxis, CR 608.2c, 111.1): after an instruction that
+    // made tokens, "it" is the token made (the engine's `moved`), never the permanent copied.
+    if (
+      ctx.tokensMade &&
+      !itself &&
+      what?.kind === 'noun' &&
+      what.det === 'anaphor' &&
+      /^it$/iu.test(what.filter.raw)
+    ) {
+      const blocked = missingFeatures(['selector:moved']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'grantAbility',
+            objects: { kind: 'moved' },
+            abilities: [ability.value],
+            duration: 'permanent',
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     const made = eachObject(
       clause,
       ctx,

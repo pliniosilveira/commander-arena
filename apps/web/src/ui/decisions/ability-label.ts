@@ -793,6 +793,7 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
     "can't be blocked unless all creatures defending player controls block it",
   cantBeBlockedUnlessAttackingOwner:
     "can't be blocked unless it's attacking its owner or a permanent its owner controls",
+  cantBeAttacked: "can't be attacked",
   cantBeBlockedByMoreThanOne: "can't be blocked by more than one creature",
   attacksEachCombat: 'attacks if able',
   attacksOpponentWithMostLife: 'attacks the opponent with the most life if able',
@@ -1759,7 +1760,19 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
             : ''
         }`;
       }
-      return `You may cast ${effect.spells.subtypes?.[0] ?? effect.spells.types?.[0] ?? ''} spells from your graveyard this turn`;
+      // The Great Work: instant and sorcery spells of every graveyard, exiled as they would return to one.
+      if (effect.anyGraveyard === true) {
+        const kinds = (effect.spells.anyOf ?? [effect.spells])
+          .flatMap((f) => f.types ?? [])
+          .join(' and ');
+        return `Until end of turn, you may cast ${kinds} spells from any graveyard${
+          effect.exileInstead === true ? '; they are exiled instead of returning to one' : ''
+        }`;
+      }
+      // Forgotten Cellar names no kind of spell.
+      return `You may cast ${[effect.spells.subtypes?.[0] ?? effect.spells.types?.[0], 'spells']
+        .filter((w) => w !== undefined)
+        .join(' ')} from your graveyard this turn`;
     case 'gainFlashbackToTarget':
       // CR 702.34a, 611.2a: "target instant or sorcery card in your graveyard gains flashback until end of turn".
       return `${capital(object(effect.objects))} gains flashback until end of turn`;
@@ -2027,12 +2040,25 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return effect.atRandom === true
         ? 'Choose one of the exiled cards at random and copy it. You may cast the copy without paying its mana cost'
         : 'Copy the exiled card. You may cast the copy without paying its mana cost';
+    case 'controlNextTurn':
+      // CR 723.1 (Emrakul): "... After that turn, that player takes an extra turn."
+      return `${effect.by === undefined ? 'you control' : 'a player controls'} a player's next turn${effect.thenExtraTurn === true ? ', then they take an extra turn' : ''}`;
+    case 'playerKeepsUnspentMana':
+      return `until end of turn, ${effect.colors.map((c) => `{${c}}`).join('')} mana isn't lost as steps and phases end`;
+    case 'playerDamageLifeFloor':
+      return `until end of turn, damage can't take ${effect.player.kind === 'you' ? 'you' : 'those players'} below 1 life`;
     case 'playerCantLose': {
       // Everybody Lives!: what the players can't do this turn.
       const can = effect.what.map(
         (w) => ({ life: 'lose life', game: 'lose the game', win: 'win the game' })[w],
       );
-      return `${effect.player.kind === 'eachPlayer' ? 'Players' : 'You'} can't ${can.join(' or ')} this turn`;
+      const who =
+        effect.player.kind === 'eachPlayer'
+          ? 'Players'
+          : effect.player.kind === 'eachOpponent'
+            ? 'Your opponents'
+            : 'You';
+      return `${who} can't ${can.join(' or ')} this turn`;
     }
     case 'grantPlayerHexproof':
       // CR 702.11b (Hylda group 3): "You gain hexproof until end of turn".

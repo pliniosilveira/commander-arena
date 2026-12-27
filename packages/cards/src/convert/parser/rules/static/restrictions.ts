@@ -141,10 +141,9 @@ export const STATIC_SELF_CHOSEN_TYPE = defineRule<IrStatic>({
     'CR 613.1d (Interaction of Continuous Effects)',
     'CR 607.2d (Linked Abilities)',
   ],
-  examples: ['~ is the chosen type in addition to its other types.'],
+  examples: ['~ is the chosen type in addition to its other types.', '~ is the chosen type.'],
   rejects: [
     '~ is the chosen type in addition to its other types',
-    '~ is the chosen type.',
     '~ is the chosen color in addition to its other colors.',
     '~ is every creature type.',
     'Creatures you control are the chosen type in addition to their other types.',
@@ -152,8 +151,10 @@ export const STATIC_SELF_CHOSEN_TYPE = defineRule<IrStatic>({
     '~ is the chosen type in addition to its other types until end of turn.',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/~ is the chosen type in addition to its other types\./i)(ctx, pos);
+    // "~ is the chosen type." (Multiversal Passage, CR 305.6): the basic land type chosen as it entered.
+    const r = pattern(/~ is the chosen type( in addition to its other types)?\./i)(ctx, pos);
     if (!r.ok) return r;
+    const ofLandType = r.value[1] === undefined;
     const id = 'static.self-chosen-type';
     const subject = {
       kind: 'noun' as const,
@@ -170,7 +171,7 @@ export const STATIC_SELF_CHOSEN_TYPE = defineRule<IrStatic>({
       value: {
         kind: 'static',
         subject,
-        effects: [{ kind: 'chosenType' }],
+        effects: [{ kind: 'chosenType', ...(ofLandType ? { ofLandType: true as const } : {}) }],
         span: { start: pos, end: r.pos },
         rule: id,
       },

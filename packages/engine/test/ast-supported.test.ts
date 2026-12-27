@@ -706,6 +706,8 @@ describe('supported feature gate', () => {
       'tokenCreatedFirstTime',
       'dealtDamageBySource',
       'drawnFirstInDrawStep',
+      'drawnDuringTheirTurn',
+      'castSpellDuringTheirTurn',
     ]);
     expect(SUPPORTED_FEATURES.manaAbilityCostKinds).toEqual([
       'tap',

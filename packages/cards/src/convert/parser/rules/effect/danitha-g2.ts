@@ -103,6 +103,7 @@ export const EFFECT_PUT_FROM_AMONG = defineRule<Clauses>({
   ],
   examples: [
     'you may put a land card from among them into your hand',
+    'return a creature card milled this way to your hand',
     'put a land card from among them into your hand',
     'you may put a land card from among the cards milled this way into your hand',
     'put a card from among those cards into your hand',
@@ -118,6 +119,8 @@ export const EFFECT_PUT_FROM_AMONG = defineRule<Clauses>({
   ],
   rejects: [
     'you may put a land card from among them onto the battlefield',
+    'return a creature card exiled this way to your hand',
+    'return a creature card milled this way to the battlefield',
     'you may put a land card from your graveyard into your hand',
     'you may put a land card from among the cards exiled this way into your hand',
     'you may put two land cards from among them into your hand',
@@ -145,6 +148,11 @@ export const EFFECT_PUT_FROM_AMONG = defineRule<Clauses>({
         ),
         map(
           sequence(literal('return '), TAKEN, FROM_AMONG, literal(' to your hand')),
+          ([, objects]) => objects,
+        ),
+        // Zoological Study: "return a creature card milled this way to your hand": the same cards, said as what the mill moved.
+        map(
+          sequence(literal('return '), TAKEN, literal(' milled this way to your hand')),
           ([, objects]) => objects,
         ),
       ),

@@ -3,11 +3,11 @@
  * permanents on the battlefield the filter matches that could be attached to the permanent the effect names (CR 701.3b: one that could not does not move, so it is not offered),
  * with a `choosePermanent` decision of purpose `attach`; each one chosen becomes attached to it, in the order chosen (each gets a new timestamp, CR 701.3c).
  */
-import type { ObjectId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { objectsInZone } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
-import { attachObject, canAttach } from './attach';
+import { attachObject, attachToPlayer, canAttach, canEnchantPlayer } from './attach';
 import { asksAsAttached, attachInstructions } from './attach-as-choose';
 import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
@@ -20,20 +20,23 @@ function attachCandidates(
   res: ResolutionContext,
   instruction: ChooseAttachInstruction,
 ): ObjectId[] {
-  const host = state.objects[instruction.host];
-  if (host?.zone !== 'battlefield') return [];
+  const player = instruction.player;
+  const host = instruction.host === undefined ? undefined : state.objects[instruction.host];
+  if (player === undefined && host?.zone !== 'battlefield') return [];
   const scoped = { ...instruction.filter, zone: 'battlefield' as const };
   return objectsInZone(state, 'battlefield').filter((id) => {
     const obj = state.objects[id];
     return (
       obj !== undefined &&
-      obj.id !== host.id &&
+      obj.id !== host?.id &&
       matchesFilter(state, obj, scoped, {
         controller: res.controller,
         source: res.source,
         ...(res.triggerSubject === undefined ? {} : { triggerSubject: res.triggerSubject }),
       }) &&
-      canAttach(state, obj, host)
+      (player === undefined
+        ? host !== undefined && canAttach(state, obj, host)
+        : obj.attachedToPlayer !== player && canEnchantPlayer(state, obj, player))
     );
   });
 }
@@ -63,14 +66,21 @@ export function runChooseAttach(
       },
     ];
     // CR 614.12 (Sanctuary Blade, Psychic Paper): one that asks as it becomes attached is attached by the instructions that ask it.
-    const asking = attachInstructions(state, instruction.chosen, instruction.host);
-    if (asksAsAttached(asking)) return done(state, events, asking);
+    const host = instruction.host;
+    if (host !== undefined) {
+      const asking = attachInstructions(state, instruction.chosen, host);
+      if (asksAsAttached(asking)) return done(state, events, asking);
+    }
     let attached = 0;
     for (const id of instruction.chosen) {
-      const r = attachObject(next, id, instruction.host);
+      const r =
+        host === undefined
+          ? attachToPlayer(next, id, instruction.player as SeatId)
+          : attachObject(next, id, host);
       next = r.state;
       events.push(...r.events);
-      if (r.events.some((e) => e.kind === 'attached')) attached += 1;
+      if (r.events.some((e) => e.kind === 'attached' || e.kind === 'attachedToPlayer'))
+        attached += 1;
     }
     return { ...done(next, events), performed: attached };
   }
@@ -85,7 +95,9 @@ export function runChooseAttach(
       seat: res.controller,
       source: res.object,
       purpose: 'attach',
-      subject: instruction.host,
+      ...(instruction.host === undefined
+        ? { subjectPlayer: instruction.player as SeatId }
+        : { subject: instruction.host }),
       min: 0,
       max: legal.length,
       legal,

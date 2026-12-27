@@ -104,6 +104,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-181: a target that exists only if the spell was kicked or only if it was not (`TargetSpec.ifKicked`, `unlessKicked`), the choice between two
     // additional costs (`CardFace.additionalCostChoice`) and "this spell costs {3} less to cast if ..." (a `costReduction` of `this` with a condition).
     'ifKicked',
+    // Final Fortune: what an extra turn does at its end step (`extraTurn.atEndStep`, CR 603.7).
+    'extraTurnAtEndStep',
+    'extraTurnAfterControlledTurn',
     // Issue 244: a target that exists only if the spell was cast during its controller's main phase (`TargetSpec.ifCastInOwnMain`).
     'ifCastInOwnMain',
     'additionalCostChoice',
@@ -560,6 +563,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-511: "You may pay {1}. When you do, choose one —" (a `reflexive` effect with `modes`, and with `afterPayment` inside a `mayPay`, CR 603.12, 700.2b).
     'reflexiveModal',
     'reflexivePaid',
+    'reflexiveRoll',
     // Behemoth of Vault 0 (CR 603.12, 115.1): "you may pay an amount of {E} equal to target ...'s mana value. When you do, destroy that permanent" (`reflexive.carriesTarget`).
     'reflexiveCarriesTarget',
     // CR 118.3, 608.2c (Timothar, Baron of Bats): "You may pay {1} and exile it. If you do, ..." (`mayPay` with `exiling`).
@@ -802,6 +806,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerCantGainLife',
     // Everybody Lives!: "Players can't lose life this turn and players can't lose the game or win the game this turn."
     'playerCantLose',
+    // Angel's Grace: damage takes a life total down to 1 at the lowest (CR 614.1a, 120.3a).
+    'playerDamageLifeFloor',
+    // The Last Agni Kai: unspent mana of a color stays in a pool for the turn (CR 500.5, 106.4).
+    'playerKeepsUnspentMana',
     // D-179: "Until your next turn, creatures your opponents control attack each combat if able and attack a player other than you if able".
     'requireAttack',
     // CR 508.1d, 701.26a: "choose an opponent at random that this creature didn't attack during your last combat ... attacks that player this combat if able".
@@ -1571,6 +1579,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageBySource',
     // Wiretapping: "Whenever you draw your first card during each of your draw steps" (`drawn` with `firstInDrawStep`).
     'drawnFirstInDrawStep',
+    // The Council of Four: "their second card during their turn", "their second spell during their turn".
+    'drawnDuringTheirTurn',
+    'castSpellDuringTheirTurn',
   ],
   keywordKinds: [
     'flying',
@@ -2242,6 +2253,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'firstCastNotFromHandThisTurn',
     // Most Wanted deck (Rain of Riches): "the first spell you cast each turn that mana from a Treasure was spent to cast" (`ObjectFilter.manaSpentFromSubtype`, `firstManaSpentFromSubtypeThisTurn`).
     'manaSpentFromSubtype',
+    'manaSpentFromSource',
     // Flint deck (Anje Falkenrath): "if it has madness" (`ObjectFilter.hasMadness`).
     'hasMadness',
     // CR 702.143c-d (Niko Defies Destiny): "foretold cards you own in exile" (`ObjectFilter.foretold`) and "a card with foretell" (`ObjectFilter.hasForetell`).
@@ -2452,6 +2464,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chosenType',
     'notChosenType',
     'chosenColor',
+    // Talion, the Kindly Lord: `ObjectFilter.statIsChosenNumber`, the number the source chose as it entered.
+    'statIsChosenNumber',
     'chosenPlaneswalkerType',
     // CR 607.2d (Archangel of Strife): `ObjectFilter.controllerChose` and `asEntersChoose` of `eachPlayerOption`.
     'controllerChose',
@@ -2583,6 +2597,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sameNameAs',
     // CR 201.2 (Mocking Doppelganger): `ObjectFilter.sameNameAsSource`, in the subject of a static ability.
     'sameNameAsSource',
+    // CR 201.2, 607.2a (Extraplanar Lens): `ObjectFilter.sameNameAsLinkedExile`.
+    'sameNameAsLinkedExile',
     // CR 608.2c (Legions to Ashes): `each.plus`, the target besides the tokens with its name.
     'eachPlus',
     // Radiance (CR 105.1): `each.sharingColorWith`, the creatures sharing a color with the target.
@@ -2793,6 +2809,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificedAsCost',
     'controlCommander',
     'sourceHasCounter',
+    'sourceHasAnyCounter',
     // D-120: "that creature's power or toughness is greater than this creature's" (Evolve).
     'subjectGreaterPt',
     // D-229: "if that player controls more lands than you".
@@ -2827,6 +2844,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Fevered Visions: "if the player is your opponent and has four or more cards in hand" in the effect of a trigger about a player.
     'triggerPlayerIsOpponent',
     'triggerPlayerStat',
+    // Battle Angels of Tyr: "if that player has more life than each other player".
+    'triggerPlayerHasMost',
     // Crimson Honor Guard: "unless they control a commander" in the effect of a trigger about a player.
     'triggerPlayerControlsCommander',
     // Turf War: "if that player controls one or more lands with contested counters on them" in a trigger about a player.
@@ -3030,6 +3049,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisDiscardedThisTurn',
     // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn".
     'thisDealtDamageThisTurn',
+    'yourNoncombatDamageThisTurn',
     // Wave of Rats: "if it dealt combat damage to a player this turn".
     'thisDealtCombatDamageToPlayerThisTurn',
     // Kytheon: "if ~ and at least two other creatures attacked this combat".
@@ -3146,6 +3166,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'devotionBonus',
     // Twenty-Toed Toad: "Your maximum hand size is twenty." (CR 402.2, 613.11).
     'maximumHandSize',
+    // Jin-Gitaxias: "Each opponent's maximum hand size is reduced by seven." (CR 402.2, 613.11).
+    'opponentsMaximumHandSizeReduced',
     // Issue 201: "Enchanted creature ... is goaded" (CR 701.15).
     'goaded',
     // Fealty to the Realm: "The monarch controls enchanted creature." (CR 613.1b, 725.1).
@@ -3548,6 +3570,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sharedCreatureTypes',
     // CR 105.2 (Knight of New Alara): "for each of its colors" (a static ability's +N/+N).
     'colorsOfAffected',
+    // CR 201.2 (Mirror Box): "for each other creature you control with the same name as that creature" (a static ability's +N/+N).
+    'sameNameAsAffected',
     // CR 402.1 (Righteous Authority): "for each card in its controller's hand" (a static ability's +N/+N).
     'affectedControllerHandSize',
     // Issue 81 (Omnath): "for each unspent mana you have" (a static ability's +N/+N).
@@ -3618,6 +3642,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'votesForObject',
     // D-450: "for each card you've drawn this turn" (CR 121.1).
     'cardsDrawnThisTurn',
+    // The Skullspore Nexus: "the total power of those creatures" of a batch of creatures that died.
+    'diedBatchTotalPower',
     // CR 701.9a (Living Laser): "for each card you've discarded this turn".
     'cardsDiscardedThisTurn',
     // CR 120.3 (Impact Resonance): "the greatest amount of damage dealt by a source to a permanent or player this turn".
@@ -3648,6 +3674,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'spellsCastThisTurn',
     // D-646: "the greatest mana value among instant and sorcery spells you've cast this turn" (CR 202.3, 601.2i).
     'greatestManaValueCast',
+    // Call Forth the Tempest: "the total mana value of other spells you've cast this turn" (CR 202.3, 601.2i).
+    'totalManaValueCast',
     // Issue 102 (Welcome the Dead): "the number of cards that were put into your graveyard from your hand or library this turn" (CR 404.1).
     'cardsToGraveyardThisTurn',
     // D-491: "for each creature sacrificed this way" for the additional cost of a spell (CR 118.8).
@@ -3893,6 +3921,7 @@ export const RESTRICTIONS: readonly Restriction[] = [
   // CR 510.1b, 510.1c: "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked."
   'mayAssignDamageAsUnblocked',
   'cantBeBlockedByMoreThanOne',
+  'cantBeAttacked',
   // CR 509.1a (Brave the Sands): "Each creature you control can block an additional creature each combat."
   'canBlockAdditionalCreature',
   // CR 509.1a: "can block any number of creatures."
@@ -3972,6 +4001,10 @@ export const ABILITY_FEATURES = [
   'ifCastInOwnMain',
   /** D-181: `TargetSpec.ifKicked` and `unlessKicked`: a target chosen only if the spell was kicked, or only if it was not (CR 702.33g, 601.2c). */
   'ifKicked',
+  /** Final Fortune: `extraTurn.atEndStep` (CR 603.7). */
+  'extraTurnAtEndStep',
+  /** Emrakul, the Promised End: `controlNextTurn.thenExtraTurn` (CR 500.7). */
+  'extraTurnAfterControlledTurn',
   /** D-181: `CardFace.additionalCostChoice`: "As an additional cost to cast this spell, sacrifice an artifact or creature or pay {4}" (CR 118.8, 601.2b). */
   'additionalCostChoice',
   /** D-181: "This spell costs {3} less to cast if you control a creature with power 4 or greater": a `costReduction` of `this` with a condition (CR 601.2f). */
@@ -4428,6 +4461,7 @@ export const ABILITY_FEATURES = [
   'reflexiveModal',
   /** "You may pay {1}. When you do, ..." (CR 603.12, 118.1, D-511): a `reflexive` effect with `afterPayment`, the `effect` of a `mayPay`. */
   'reflexivePaid',
+  'reflexiveRoll',
   /** "You may pay an amount of {E} equal to target nonland permanent's mana value. When you do, destroy that permanent." (CR 603.12, 115.1, Behemoth of Vault 0): a `reflexive` effect with `carriesTarget`, after a payment, naming as `moved` the target of the ability that created it. */
   'reflexiveCarriesTarget',
   /** "You may pay {1} and exile it. If you do, ..." (CR 118.3, 608.2c, 400.7, Timothar, Baron of Bats): a `mayPay` with `exiling`, offered only when the card can be exiled. */
@@ -4604,6 +4638,10 @@ export const TRIGGER_FEATURES = [
   'dealtDamageBySource',
   /** "Whenever you draw your first card during each of your draw steps" (CR 504.1, 121.1, 603.2, Wiretapping): the engine's `drawn` with `firstInDrawStep`. */
   'drawnFirstInDrawStep',
+  /** "Draws their second card during their turn" (The Council of Four): the engine's `drawn` with `duringTheirTurn`. */
+  'drawnDuringTheirTurn',
+  /** "Casts their second spell during their turn" (The Council of Four): the engine's `castSpell` with `duringTheirTurn`. */
+  'castSpellDuringTheirTurn',
 ] as const;
 export type TriggerFeatureKind = (typeof TRIGGER_FEATURES)[number];
 
@@ -4916,6 +4954,8 @@ export const SELECTOR_KINDS = [
   'firstCastNotFromHandThisTurn',
   /** "A spell that mana from a Treasure was spent to cast" (CR 601.2h, Rain of Riches): the engine's `ObjectFilter.manaSpentFromSubtype`. */
   'manaSpentFromSubtype',
+  /** "A spell using mana produced by ~" (CR 601.2h): the engine's `ObjectFilter.manaSpentFromSource`. */
+  'manaSpentFromSource',
   /** "If it has madness" (CR 702.35a, Anje Falkenrath): the engine's `ObjectFilter.hasMadness`. */
   'hasMadness',
   /** "Foretold cards you own in exile" (CR 702.143c-d, Niko Defies Destiny): the engine's `ObjectFilter.foretold`. */
@@ -4945,6 +4985,8 @@ export const SELECTOR_KINDS = [
   'chosenType',
   'notChosenType',
   'chosenColor',
+  /** "With mana value, power, or toughness equal to the chosen number" (Talion): `ObjectFilter.statIsChosenNumber`. */
+  'statIsChosenNumber',
   'chosenPlaneswalkerType',
   /** "Creatures controlled by players who chose war" (CR 607.2d, Archangel of Strife): the engine's `ObjectFilter.controllerChose` and the per-player choice. */
   'controllerChose',
@@ -5084,6 +5126,8 @@ export const SELECTOR_KINDS = [
   'sameNameAs',
   /** "Other creatures with the same name as this creature" (CR 201.2): the engine's `ObjectFilter.sameNameAsSource`, in the subject of a static ability. */
   'sameNameAsSource',
+  /** "With the same name as the exiled card" (CR 201.2, 607.2a): the engine's `ObjectFilter.sameNameAsLinkedExile`. */
+  'sameNameAsLinkedExile',
   /** "Target permanent and all tokens ... with the same name as that permanent" (CR 608.2c): the engine's `each.plus`. */
   'eachPlus',
   /** "Target creature and each other creature that shares a color with it" (radiance, CR 105.1): the engine's `each.sharingColorWith`. */
@@ -5316,6 +5360,7 @@ export const CONDITION_KINDS = [
   'controlCommander',
   /** "If it had no -1/-1 counters on it" (CR 702.79a, as `not` of this): the engine's `sourceHasCounter`. */
   'sourceHasCounter',
+  'sourceHasAnyCounter',
   /** "That creature's power or toughness is greater than this creature's" (CR 702.100a, D-120): the engine's `subjectGreaterPt`. */
   'subjectGreaterPt',
   /** "If that player controls more lands than you" (CR 603.4, D-229): the engine's `subjectControllerHasMore`. */
@@ -5354,6 +5399,7 @@ export const CONDITION_KINDS = [
   'triggerPlayerIsOpponent',
   /** "If the player has four or more cards in hand", the player being the one of the event (CR 402.1, 608.2c): the engine's `triggerPlayerStat`. */
   'triggerPlayerStat',
+  'triggerPlayerHasMost',
   /** "Unless they control a commander", the player being the one of the event (CR 903.3d, 608.2c, Crimson Honor Guard): the engine's `triggerPlayerControlsCommander`. */
   'triggerPlayerControlsCommander',
   /** "If that player controls one or more lands with contested counters on them", the player being the one of the event (CR 603.4, 109.4, Turf War): the engine's `triggerPlayerControlsAtLeast`. */
@@ -5561,6 +5607,7 @@ export const CONDITION_KINDS = [
   'thisDiscardedThisTurn',
   /** "If ~ has dealt 3 or more damage this turn" (Chandra, Fire of Kaladesh, CR 120.3): the engine's `thisDealtDamageThisTurn`. */
   'thisDealtDamageThisTurn',
+  'yourNoncombatDamageThisTurn',
   /** "If it dealt combat damage to a player this turn" (Wave of Rats, CR 510.2, 603.10a): the engine's `thisDealtCombatDamageToPlayerThisTurn`. */
   'thisDealtCombatDamageToPlayerThisTurn',
   /** "If ~ and at least two other creatures attacked this combat" (Kytheon, CR 508.1, 603.4): the engine's `thisAndOthersAttackedThisCombat`. */
@@ -5690,6 +5737,8 @@ export const STATIC_KINDS = [
   'devotionBonus',
   /** "Your maximum hand size is twenty." (CR 402.2, 613.11): the engine's static `maximumHandSize`. */
   'maximumHandSize',
+  /** "Each opponent's maximum hand size is reduced by seven." (CR 402.2, 613.11): the engine's static `opponentsMaximumHandSizeReduced`. */
+  'opponentsMaximumHandSizeReduced',
   /** A permanent gives creature objects every creature subtype in its stated scope (D-578). */
   'allCreatureTypes',
   /** "Each creature card in your hand has cycling {1}{U}." (CR 702.29a, issue 104). */
@@ -6150,6 +6199,8 @@ export const AMOUNT_KINDS = [
   'sharedCreatureTypes',
   /** "+1/+1 for each of its colors" (CR 105.2, Knight of New Alara): the engine's `colorsOfAffected`, a static ability's +N/+N. */
   'colorsOfAffected',
+  /** "+1/+1 for each other creature you control with the same name as that creature" (CR 201.2, Mirror Box): the engine's `sameNameAsAffected`, a static ability's +N/+N. */
+  'sameNameAsAffected',
   /** "For each card in its controller's hand" (CR 402.1, Righteous Authority): the engine's `affectedControllerHandSize`, a static ability's +N/+N. */
   'affectedControllerHandSize',
   /** "For each unspent mana you have" (CR 106.4, issue 81): the engine's `unspentMana`, a static ability's +N/+N. */
@@ -6224,6 +6275,8 @@ export const AMOUNT_KINDS = [
   'triggerDamagedPlayerCount',
   /** "For each card type among those cards" (CR 205.2a, 603.2c): the engine's `cardTypesAmongTriggerCards`, of a batch `putIntoGraveyard` trigger. */
   'cardTypesAmongTriggerCards',
+  /** "The total power of those creatures" of a `diesBatch` trigger (The Skullspore Nexus): the engine's `diedBatchTotalPower`. */
+  'diedBatchTotalPower',
   /** "The number of profit votes" (CR 701.38a, D-194): the engine's `votesFor`. */
   'votesFor',
   'highestSecretNumber',
@@ -6267,6 +6320,8 @@ export const AMOUNT_KINDS = [
   'spellsCastThisTurn',
   /** "The greatest mana value among instant and sorcery spells you've cast this turn" (CR 202.3, 601.2i, D-646): the engine's `greatestManaValueCast`. */
   'greatestManaValueCast',
+  /** "The total mana value of other spells you've cast this turn" (CR 202.3, 601.2i): the engine's `totalManaValueCast`. */
+  'totalManaValueCast',
   /** "The number of cards that were put into your graveyard from your hand or library this turn" (issue 102, CR 404.1): the engine's `cardsToGraveyardThisTurn`. */
   'cardsToGraveyardThisTurn',
   /** "For each creature sacrificed this way" for the additional cost of a spell (CR 118.8, D-491) or the cost of an activated ability (CR 602.2b, D-583): the engine's `sacrificedAsCost`. */
@@ -6409,6 +6464,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   costReducedIf: true,
   ifGiftPromised: true,
   ifKicked: true,
+  extraTurnAtEndStep: true,
+  extraTurnAfterControlledTurn: true,
   ifCastInOwnMain: true,
   additionalCostChoice: true,
   selfCostReducedIf: true,
@@ -6640,6 +6697,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   sacrificeDifferentNames: true,
   reflexiveModal: true,
   reflexivePaid: true,
+  reflexiveRoll: true,
   reflexiveCarriesTarget: true,
   mayPayExiling: true,
   payZeroPays: true,
@@ -6678,6 +6736,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   chooseObjects: true,
   grantPlayerHexproof: true,
   playerCantLose: true,
+  playerDamageLifeFloor: true,
+  playerKeepsUnspentMana: true,
   grantCastAsThoughFlash: true,
   grantInstantSpeedLoyalty: true,
   grantPlayFromLibraryTop: true,
@@ -7214,6 +7274,8 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   cyclesCard: true,
   dealtDamageBySource: true,
   drawnFirstInDrawStep: true,
+  drawnDuringTheirTurn: true,
+  castSpellDuringTheirTurn: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flying: true,

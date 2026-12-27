@@ -397,6 +397,8 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     'you may put a creature card you own with lesser mana value from your hand or from the command zone onto the battlefield',
     // Minn, Wily Illusionist (CR 202.3, 208.1): the power of the creature the trigger is about.
     "you may put a permanent card with mana value less than or equal to that creature's power from your hand onto the battlefield",
+    // Anticausal Vestige (CR 202.3): the number of lands the player controls.
+    'you may put a permanent card with mana value less than or equal to the number of lands you control from your hand onto the battlefield tapped',
   ],
   rejects: [
     'you may put a basic card from your hand onto the battlefield',
@@ -564,7 +566,11 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
                     map(
                       sequence(
                         literal(' with mana value less than or equal to '),
-                        satisfy(VALUE(FROM_HAND_RULE), (a) => a.kind === 'powerOf'),
+                        // Anticausal Vestige (CR 202.3): "the number of lands you control", read the same way.
+                        satisfy(
+                          VALUE(FROM_HAND_RULE),
+                          (a) => a.kind === 'powerOf' || a.kind === 'countOf',
+                        ),
                       ),
                       ([, power]): PutLimit => ({ powerLimit: power }),
                     ),

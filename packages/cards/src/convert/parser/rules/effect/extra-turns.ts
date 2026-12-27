@@ -56,5 +56,45 @@ export const EFFECT_TAKE_EXTRA_TURN = defineRule<Clauses>({
   },
 });
 
+const LOSE_AT_END = 'effect.extra-turn-lose-at-its-end';
+
+/**
+ * `effect.extra-turn-lose-at-its-end`: "Take an extra turn after this one. At the beginning of that turn's end step, you lose the game." (Final Fortune; CR 500.7, 603.7, 104.3e). The two
+ * sentences are one instruction: the delayed triggered ability is about the turn the first creates. Not read: another step, another player, another thing that happens then.
+ */
+export const EFFECT_EXTRA_TURN_LOSE_AT_END = defineRule<Clauses>({
+  id: LOSE_AT_END,
+  family: 'effect',
+  leading: ['take'],
+  cites: ['CR 500.7 (Turn Structure)', 'CR 603.7 (Delayed Triggered Abilities)', 'CR 104.3e'],
+  examples: [
+    "take an extra turn after this one. At the beginning of that turn's end step, you lose the game",
+    'Take an extra turn after this one. At the beginning of that turn’s end step, you lose the game',
+  ],
+  rejects: [
+    'take an extra turn after this one',
+    "take an extra turn after this one. At the beginning of that turn's upkeep, you lose the game",
+    'take an extra turn after this one. At the beginning of the next end step, you lose the game',
+    "take an extra turn after this one. At the beginning of that turn's end step, you draw a card",
+    "take an extra turn after this one. At the beginning of that turn's end step, you lose the game and draw a card",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /take an extra turn after this one\. at the beginning of that turn['’]s end step, you lose the game(?![\p{L}\p{N}])(?! and\b)/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause(LOSE_AT_END, 'extraTurnThenLose', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
 /** Quiet: a line this rule does not read stops where it always did. */
-export const EXTRA_TURN_EFFECT_RULES = [quietly(EFFECT_TAKE_EXTRA_TURN)];
+export const EXTRA_TURN_EFFECT_RULES = [
+  quietly(EFFECT_EXTRA_TURN_LOSE_AT_END),
+  quietly(EFFECT_TAKE_EXTRA_TURN),
+];

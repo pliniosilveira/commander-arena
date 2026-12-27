@@ -128,6 +128,12 @@ const DISCARDED_CARD: Parser<{ filter: IrFilter; batch: boolean }> = (ctx, pos) 
     const filter = kindFilter(raw, non, kind, first, second);
     return { ok: true, value: { filter, batch: true }, pos: many.pos };
   }
+  // Tergrid (CR 110.4a): "a permanent card" is a card of a permanent type, so neither an instant nor a sorcery card.
+  const permanent = pattern(new RegExp(`a permanent card${NOT_IN_WORD}`, 'iu'))(ctx, pos);
+  if (permanent.ok) {
+    const filter: IrFilter = { raw: 'permanent card', notTypes: ['instant', 'sorcery'] };
+    return { ok: true, value: { filter, batch: false }, pos: permanent.pos };
+  }
   const r = pattern(new RegExp(`(an?) (?:${KIND_FILTER} )?card${NOT_IN_WORD}`, 'iu'))(ctx, pos);
   if (!r.ok) return r;
   const [whole, article, non, kind, first, second] = r.value;
@@ -158,6 +164,7 @@ export const TRIGGER_DISCARDED = defineRule<IrTrigger>({
     'a player discards a card',
     'you discard a creature card',
     'you discard a land card',
+    'an opponent discards a permanent card',
     'you discard an artifact card',
     'you discard a nonland card',
     'you discard a noncreature, nonland card',

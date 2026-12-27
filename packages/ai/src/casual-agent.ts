@@ -21,6 +21,7 @@ import {
 import { affordableAnswer } from './affordable-targets';
 import type { Agent, DecideContext, FallbackRecord } from './agent';
 import { chooseAmassArmy } from './casual-amass';
+import { chooseAttachments } from './casual-attach-choice';
 import { chooseBolsterCreature } from './casual-bolster';
 import { chooseChampion } from './casual-champion';
 import { chooseCardsToLose, chooseMulligan, chooseTargets } from './casual-choices';
@@ -177,7 +178,7 @@ export function createCasualHandlers(
                     : d.purpose === 'populate' || d.purpose === 'copyTrigger'
                       ? choosePopulateToken(view, d) // CR 701.36a, D-639; Twilight Diviner (CR 603.2c): the creature that makes the best copy
                       : d.purpose === 'attach'
-                        ? { kind: 'choosePermanents', objects: [...d.legal] } // CR 701.3, Cass: moves every Equipment that was attached to the creature that died
+                        ? chooseAttachments(view, d) // CR 701.3, Cass, Ardenn: all of them to the agent's own permanent or an opponent player, none otherwise
                         : d.purpose === 'untap'
                           ? chooseUntapStep(view, d) // CR 502.3, D-125: untap everything, but what an effect needs tapped
                           : d.purpose === 'legendRule'

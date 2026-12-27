@@ -78,17 +78,23 @@ export function playRuleNeeds(effect: PlayRuleEffect): FeatureRef[] {
     case 'drawFromBottom':
       return ['static:drawFromBottom'];
     case 'playLandsFromTopOfLibrary':
-      return effect.alsoLook === true
-        ? ['static:lookAtTopOfLibrary', 'static:playLandsFromTopOfLibrary']
-        : effect.alsoCast === true
-          ? ['static:playLandsFromTopOfLibrary', 'static:castFromTopOfLibrary']
-          : effect.alsoCastForLife === true
-            ? [
-                'static:playLandsFromTopOfLibrary',
-                'static:castOnceEachTurn',
-                'castAlternative:lifeForMana',
-              ]
-            : ['static:playLandsFromTopOfLibrary'];
+      return effect.alsoLook === true && effect.alsoCast === true
+        ? [
+            'static:lookAtTopOfLibrary',
+            'static:playLandsFromTopOfLibrary',
+            'static:castFromTopOfLibrary',
+          ]
+        : effect.alsoLook === true
+          ? ['static:lookAtTopOfLibrary', 'static:playLandsFromTopOfLibrary']
+          : effect.alsoCast === true
+            ? ['static:playLandsFromTopOfLibrary', 'static:castFromTopOfLibrary']
+            : effect.alsoCastForLife === true
+              ? [
+                  'static:playLandsFromTopOfLibrary',
+                  'static:castOnceEachTurn',
+                  'castAlternative:lifeForMana',
+                ]
+              : ['static:playLandsFromTopOfLibrary'];
     case 'playLandsFromGraveyard':
       return ['static:playLandsFromGraveyard'];
     case 'playFromExiledByYou':
@@ -239,6 +245,9 @@ export function lowerPlayRule(
         return {
           ok: true,
           value: [
+            ...(effect.alsoLook === true
+              ? [{ kind: 'static' as const, static: { kind: 'lookAtTopOfLibrary' as const } }]
+              : []),
             play,
             { kind: 'static', static: { kind: 'castFromTopOfLibrary', spells: spells.value } },
           ],

@@ -11,7 +11,7 @@
  * Layer 4 (`derive-layers.ts` `applyTypeLayer`) does the types; this file says what the abilities become, for `derive.ts` (layer 6), and which
  * permanents lose the abilities of their rules text, for `lost-abilities.ts` (their static abilities go, CR 305.7).
  */
-import type { Ability } from '../ast/types';
+import type { Ability, ObjectFilter } from '../ast/types';
 import { BASIC_LAND_TYPES, type CardType, type Subtype } from '../characteristics';
 import type { ObjectId } from '../ids';
 import type { ContinuousEffect } from '../state/types';
@@ -22,6 +22,52 @@ export function areBasicLandTypes(subtypes: readonly Subtype[] | undefined): boo
     subtypes !== undefined &&
     subtypes.length > 0 &&
     subtypes.every((s) => Object.hasOwn(BASIC_LAND_TYPES, s))
+  );
+}
+
+/** The keys a group of lands whose types are set may be described by: the ones `matchesLandGroup` reads. */
+const LAND_GROUP_KEYS: readonly string[] = ['types', 'supertypes', 'notSupertypes'];
+
+/**
+ * "Nonbasic lands are Mountains." (CR 305.7, 611.3a): the group of a static ability that sets basic land types, or null when `ability` is not one. The group is described by
+ * card types and supertypes only (`validateCard` refuses anything else), which no layer 6 effect changes, so which lands lose their rules text can be told before layer 6.
+ */
+export function landGroupOf(ability: Ability): ObjectFilter | null {
+  if (ability.kind !== 'static' || ability.condition !== undefined) return null;
+  const s = ability.static;
+  if (
+    s.kind !== 'setTypes' ||
+    s.chosenType !== undefined ||
+    s.additive === true ||
+    s.types !== undefined ||
+    s.subject.kind !== 'filter' ||
+    s.subject.other === true ||
+    s.subject.andThis === true ||
+    !areBasicLandTypes(s.subtypes)
+  ) {
+    return null;
+  }
+  return isLandGroupFilter(s.subject.filter) ? s.subject.filter : null;
+}
+
+/** Whether a filter is one `matchesLandGroup` can read in full: lands, by card types and supertypes. */
+export function isLandGroupFilter(filter: ObjectFilter): boolean {
+  return (
+    filter.types?.includes('land') === true &&
+    Object.keys(filter).every((k) => LAND_GROUP_KEYS.includes(k))
+  );
+}
+
+/** Whether an object with these card types and supertypes is one of the group. */
+export function matchesLandGroup(
+  filter: ObjectFilter,
+  types: readonly CardType[],
+  supertypes: readonly string[],
+): boolean {
+  return (
+    (filter.types ?? []).every((t) => types.includes(t)) &&
+    (filter.supertypes ?? []).every((t) => supertypes.includes(t)) &&
+    !(filter.notSupertypes ?? []).some((t) => supertypes.includes(t))
   );
 }
 

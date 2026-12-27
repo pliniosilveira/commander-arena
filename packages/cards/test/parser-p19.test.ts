@@ -81,7 +81,6 @@ describe('the lead line: how many modes are chosen (CR 700.2)', () => {
     'Choose X —\n• Draw a card.\n• You gain 3 life.',
     'Choose one\n• Draw a card.\n• You gain 3 life.',
     'Choose one -\n• Draw a card.\n• You gain 3 life.',
-    'Choose up to five {P} worth of modes. You may choose the same mode more than once.\n• {P} — Draw a card.\n• {P}{P} — You gain 3 life.',
   ])('a lead line no rule reads leaves the whole text: %s', (text) => {
     const u = dropped(text, 'instant');
     expect(u).toMatchObject({ reason: 'unrecognised', stoppedAt: text });

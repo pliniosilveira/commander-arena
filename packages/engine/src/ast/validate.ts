@@ -754,6 +754,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           'option',
           'cardType',
           'planeswalkerType',
+          'basicLandType',
           'lifePaid',
           'player',
           'cardName',
@@ -1478,6 +1479,11 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       // CR 402.2: a number of cards, a whole number (0 is a hand that is emptied each cleanup step).
       if (!isCount(s.size))
         issue(out, `${path}.size`, 'the maximum hand size is a whole number, 0 or more');
+      break;
+    case 'opponentsMaximumHandSizeReduced':
+      if (!isCount(s.amount) || s.amount < 1) {
+        issue(out, `${path}.amount`, 'the reduction is a whole number, 1 or more');
+      }
       break;
     case 'lookAtTopOfLibrary':
     case 'revealTopOfLibrary':
@@ -3371,6 +3377,8 @@ function hasDamage(t: Trigger): boolean {
     (t?.kind === 'activatesAbility' && t.lifePaidAsCost === true) ||
     // CR 603.2c (Hero of Bretagard): "that many" is the cards and permanents the batch exiled.
     t?.kind === 'exiledBatch' ||
+    // CR 603.2c (Ingenious Artillerist): "that much" of "one or more artifacts enter" is how many entered.
+    t?.kind === 'entersBatch' ||
     // CR 119.3: "Whenever an opponent loses life, ... that many": the life that event lost. A batch spans several events, so it has no one amount.
     (t?.kind === 'lifeLost' && t.batch !== true) ||
     // CR 122.6: "Whenever you put one or more +1/+1 counters on a creature, you gain that much life": the counters this instance of putting put on.
@@ -4193,6 +4201,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         a.trigger.kind === 'exiledBatch'
           ? { triggerCards: true }
           : {}),
+        ...(a.trigger.kind === 'diesBatch' ? { diedBatch: true } : {}),
         // CR 509.3d (Flanking): "the blocking creature" is the creature that blocked, `triggerSources`.
         // CR 508.1, 603.2c (Vrestin): "each of them" are the attackers an `attackBatch` trigger counted.
         ...(a.trigger.kind === 'combatDamageBatch' ||

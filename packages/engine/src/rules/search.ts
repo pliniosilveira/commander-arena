@@ -902,6 +902,16 @@ export function runDiscard(
   // D-135: "if you do" counts the cards actually discarded (an empty hand discards nothing).
   return {
     ...done(next, events),
+    // Malcolm (CR 608.2c, 701.9a): the cards this discard put into a public zone are "the discarded card".
+    ...(instruction.remember === true
+      ? {
+          lastMoved: events.flatMap((e) =>
+            e.kind === 'zoneChanged' && (e.toZone === 'graveyard' || e.toZone === 'exile')
+              ? [e.to]
+              : [],
+          ),
+        }
+      : {}),
     performed: discardedCards,
     thisWay: {
       discarded: discardedCards,

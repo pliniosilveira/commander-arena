@@ -142,7 +142,8 @@ export function spellAdjusters(
         }),
   );
   const taxes = costIncreaseSources(state).flatMap((s) =>
-    s.duringYourTurn === true && state.turn.activeSeat !== controllerOf(state, s.object)
+    (s.duringYourTurn === true && state.turn.activeSeat !== controllerOf(state, s.object)) ||
+    (s.exceptOnCastersTurn === true && state.turn.activeSeat === seat)
       ? []
       : permanent(s.object, s.spells, () =>
           // Terror of the Peaks (CR 119.4): a tax of life changes no mana; its tag keeps it apart, and whether it can be paid is asked of the whole cost.
