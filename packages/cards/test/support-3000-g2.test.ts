@@ -629,3 +629,49 @@ describe("Ashiok, Dream Render: opponents can't search their own libraries with 
     g.expect.invariants();
   });
 });
+
+describe('Ygra, Eater of All: every other creature is a Food artifact with the Food ability (CR 613.1d, 613.1f)', () => {
+  const ygra = real('Ygra, Eater of All');
+  const murder = spell('SYNTHETIC End', '{R}', 'R', 'Destroy target creature.');
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(ygra)
+      .define(GOBLIN)
+      .define(WOLF)
+      .define(murder)
+      .seat(0)
+      .battlefield(ygra.name, { label: 'ygra' })
+      .hand(murder.name)
+      .battlefield('Mountain')
+      .library(...FILLER)
+      .seat(1)
+      .battlefield(GOBLIN.name, { label: 'goblin' })
+      .battlefield('Forest', 'Forest')
+      .library(...FILLER)
+      .seat(2)
+      .battlefield(WOLF.name, { label: 'wolf' })
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test("another creature's controller sacrifices it for 3 life, and Ygra gets two counters", () => {
+    const g = board();
+    g.expect.derived('goblin', { types: ['artifact', 'creature'], subtypes: ['Goblin', 'Food'] });
+    g.expect.derived('ygra', { types: ['creature'], subtypes: ['Elemental', 'Cat'] });
+    g.act(0).pass();
+    g.act(1).activate('goblin', { pay: true });
+    g.passAll();
+    g.expect.life(1, 43);
+    g.expect.counters('ygra', { '+1/+1': 2 });
+    g.expect.invariants();
+  });
+
+  test('a creature that dies is a Food as it leaves, so it feeds Ygra', () => {
+    const g = board();
+    g.act(0).cast(murder.name, { targets: ['wolf'], pay: true });
+    g.passAll();
+    g.expect.zone(WOLF.name, 'graveyard', { seat: 2 });
+    g.expect.counters('ygra', { '+1/+1': 2 });
+    g.expect.invariants();
+  });
+});
