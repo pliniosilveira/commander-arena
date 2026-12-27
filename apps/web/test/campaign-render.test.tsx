@@ -17,6 +17,7 @@ import {
 import type { NumberedScene } from '../src/campaign/session';
 import { acceptPlan, withProposal } from '../src/campaign/world';
 import { GameHost } from '../src/game/host';
+import type { ImportReport } from '../src/import/types';
 import type { DeckChoice } from '../src/precons';
 import { createAppStore } from '../src/store';
 import { CampaignList } from '../src/ui/campaign/CampaignList';
@@ -24,6 +25,7 @@ import { CampaignScreen } from '../src/ui/campaign/CampaignScreen';
 import { NewCampaign } from '../src/ui/campaign/NewCampaign';
 import { PlanView } from '../src/ui/campaign/PlanView';
 import { JournalView, StoryView } from '../src/ui/campaign/StoryView';
+import { MissingCards } from '../src/ui/import/DeckScreen';
 import { StoreProvider } from '../src/ui/store-context';
 
 const PLAN: PlanReply = {
@@ -358,6 +360,24 @@ describe('the story', () => {
   });
 });
 
+test('the deck screen names the cards it could not look up', () => {
+  const draw = (notFound: object[]) =>
+    renderToStaticMarkup(
+      <MissingCards
+        report={{ notFound, fuzzy: [] } as unknown as ImportReport}
+        onRetry={() => {}}
+      />,
+    );
+  expect(draw([])).toBe('');
+  const out = draw([
+    { name: 'Forest', count: 3 },
+    { name: 'Synthetic Lantern', count: 1 },
+  ]);
+  expect(out).toContain('4 cards of this deck could not be looked up right now');
+  expect(out).toContain('Forest, Synthetic Lantern');
+  expect(out).toContain('Try again');
+});
+
 describe('the deck and inventory', () => {
   const draw = (patch: Partial<CampaignState>, extra: Partial<typeof storyProps> = {}) =>
     renderToStaticMarkup(
@@ -366,7 +386,7 @@ describe('the deck and inventory', () => {
 
   test('stays folded behind a link until something in it waits for the player', () => {
     const out = draw({ inventory: ['Synthetic Lantern'] });
-    expect(out).toContain('Your deck and inventory (1)');
+    expect(out).toContain('Your inventory (1)');
     expect(out).not.toContain('Swap into my deck');
   });
 
@@ -404,7 +424,14 @@ describe('the deck and inventory', () => {
     expect(out).not.toContain('>Synthetic Wanderer</option>');
     expect(out).toContain('Put Synthetic Scout in your deck first.');
     expect(out).toMatch(/disabled=""[^>]*>Fight</);
-    expect(out).toContain('The deck (100 cards)');
+  });
+
+  test('the deck has a button of its own, where decks can be looked up', () => {
+    expect(draw({})).not.toContain('View your deck');
+    const out = renderToStaticMarkup(
+      <StoryView {...storyProps} onViewDeck={noop} state={story()} scenes={[scene(1, null)]} />,
+    );
+    expect(out).toContain('View your deck');
   });
 
   test('a released quest card offers its replaced card back; a placed one is marked locked', () => {
@@ -416,7 +443,7 @@ describe('the deck and inventory', () => {
     expect(out).toContain('The quest of Synthetic Grove Guard is over.');
     expect(out).toContain('Put Synthetic Old Map back');
     expect(out).toContain('Keep Synthetic Grove Guard');
-    expect(out).toContain('Synthetic Elf Scout<span class="cmp-locked"> · on a quest</span>');
+    expect(out).toContain('until its quest ends: Synthetic Elf Scout');
     expect(out).not.toContain('>Synthetic Elf Scout</option>');
   });
 
