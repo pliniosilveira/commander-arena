@@ -9426,18 +9426,27 @@ function checkCopyExceptions(
       );
     }
   }
-  if (spec.addColors !== undefined) {
-    if (!Array.isArray(spec.addColors) || spec.addColors.length === 0 || spec.setColors) {
-      issue(out, `${path}.addColors`, 'addColors is a non-empty list of colors, without setColors');
-    } else {
-      checkEnumList(out, `${path}.addColors`, spec.addColors, COLORS, 'color');
-    }
-  }
   if (spec.setColors !== undefined) {
     if (!Array.isArray(spec.setColors) || spec.setColors.some((c) => !isOneOf(c, COLORS))) {
       issue(out, `${path}.setColors`, 'setColors is a list of colors');
     } else if (new Set(spec.setColors).size !== spec.setColors.length) {
       issue(out, `${path}.setColors`, 'duplicate color');
+    }
+  }
+  if (spec.addColors !== undefined) {
+    if (
+      !Array.isArray(spec.addColors) ||
+      spec.addColors.length === 0 ||
+      spec.addColors.some((c) => !isOneOf(c, COLORS)) ||
+      new Set(spec.addColors).size !== spec.addColors.length
+    ) {
+      issue(out, `${path}.addColors`, 'addColors is a non-empty list of different colors');
+    } else if (spec.setColors !== undefined) {
+      issue(
+        out,
+        `${path}.addColors`,
+        'a copy is given colors instead of its own (setColors) or in addition to them (addColors), not both',
+      );
     }
   }
   if (spec.setPt !== undefined) {
@@ -11730,7 +11739,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'mill':
       // CR 701.17: each player the selector names mills the amount.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      checkAmount(e.count, `${path}.count`, { ...scope, millAffected: e.player }, out);
+      // CR 402.1 (Folio of Fancies): each milling player's own hand, the whole count of a mill of several players.
+      if (kindOf(e.count) === 'cardsInHandOfAffected') {
+        if (kindOf(e.player) !== 'eachPlayer' && kindOf(e.player) !== 'eachOpponent') {
+          issue(
+            out,
+            `${path}.count`,
+            'cardsInHandOfAffected is the count of a mill of each player',
+          );
+        }
+      } else {
+        checkAmount(e.count, `${path}.count`, { ...scope, millAffected: e.player }, out);
+      }
       break;
     case 'manifest':
       // CR 701.40a (D-309): each player the selector names manifests the top card of a library, theirs or `fromLibraryOf`'s.

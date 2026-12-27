@@ -6165,7 +6165,7 @@ export const AMOUNT_KINDS = [
   'lifeLostThisTurn',
   /** "The number of creatures attacking them" (issue 101, CR 508.1b): the engine's `attackersOfAffected`, the whole amount of a `loseLife`. */
   'attackersOfAffected',
-  /** "The number of cards in that player's hand" (CR 402.1): the engine's `cardsInHandOfAffected`, the whole amount of a `dealDamage` to players. */
+  /** "The number of cards in that player's hand" (CR 402.1): the engine's `cardsInHandOfAffected`, the whole amount of a `dealDamage` to players or a `mill` of each player. */
   'cardsInHandOfAffected',
   'lifeGainedThisTurn',
   /** "The amount of life you lost this turn" (Betor, CR 119.3): the engine's `controllerLifeLostThisTurn`, the controller's own life lost, valid anywhere an amount is. */

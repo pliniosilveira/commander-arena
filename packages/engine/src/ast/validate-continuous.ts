@@ -243,6 +243,28 @@ function checkSetTypes(
     }
     return;
   }
+  if (e.loseLandTypes !== undefined) {
+    // CR 205.3i, 613.1d (Ultima): "loses all land types" is its own effect, with nothing else to say but the counter that holds it.
+    if (e.loseLandTypes !== true) {
+      issue(out, `${path}.loseLandTypes`, 'loseLandTypes must be true when present');
+    }
+    if (
+      e.allCreatureTypes !== undefined ||
+      e.loseCreatureTypes !== undefined ||
+      e.types !== undefined ||
+      e.subtypes !== undefined ||
+      e.additive !== undefined ||
+      e.supertypes !== undefined ||
+      e.name !== undefined ||
+      e.basePt !== undefined
+    ) {
+      issue(out, path, 'loseLandTypes removes every land type alone: nothing else with it');
+    }
+    if (e.whileHasCounter !== undefined) {
+      checkWhileHasCounter(e.whileHasCounter, e.duration, path, out);
+    }
+    return;
+  }
   if (e.loseCreatureTypes !== undefined) {
     // CR 205.3m, 613.1d: "loses all creature types" is its own effect, with nothing else to say.
     if (e.loseCreatureTypes !== true) {
@@ -617,6 +639,10 @@ export function checkContinuousEffect(
       break;
     }
     case 'loseAllAbilities':
+      if (e.whileHasCounter !== undefined) {
+        checkWhileHasCounter(e.whileHasCounter, e.duration, path, out);
+      }
+      break;
     case 'loseHexproofShroud':
     case 'switchPt':
       break;

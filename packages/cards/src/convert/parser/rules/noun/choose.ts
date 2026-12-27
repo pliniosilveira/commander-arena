@@ -76,6 +76,27 @@ function chosenPhrase(plural: boolean): Parser<IrFilter> {
   );
 }
 
+const LIST_TYPE = '(?:artifacts|creatures|enchantments|lands|planeswalkers)';
+
+/** "artifacts, enchantments, and/or tokens" (Lich-Knights' Conquest, CR 111.1): the permanents of one of the types listed, or tokens of any type. */
+const TYPES_OR_TOKENS: Parser<IrFilter> = map(
+  spanned(
+    pattern(
+      new RegExp(`(${LIST_TYPE}(?:, ${LIST_TYPE})*),? and/or tokens(?![\\p{L}\\p{N}])`, 'iu'),
+    ),
+  ),
+  ({ value }): IrFilter => ({
+    raw: value[0],
+    anyOf: [
+      ...(value[1] ?? '').split(/, /u).map((word) => {
+        const type = word.toLowerCase().slice(0, -1);
+        return { types: [type], raw: word };
+      }),
+      { token: true, raw: 'tokens' },
+    ],
+  }),
+);
+
 /**
  * `noun.a-permanent`: "a creature", "another permanent", "two lands": the acting player chooses
  * among the permanents that match (CR 608.2d), as in "sacrifice a creature" (CR 701.21). A count
@@ -277,6 +298,8 @@ export const NOUN_ANY_NUMBER_PERMANENTS = defineRule<IrNoun>({
     'any number of other nonland permanents',
     'any number of other artifacts',
     'any number of Zombies',
+    'any number of artifacts, enchantments, and/or tokens',
+    'any number of creatures and/or tokens',
     // Angelic Aberration (CR 208.4b): the base power or toughness at most the number.
     'any number of creatures each with base power or toughness 1 or less',
   ],
@@ -301,7 +324,7 @@ export const NOUN_ANY_NUMBER_PERMANENTS = defineRule<IrNoun>({
           map(literal('other '), () => true),
           false,
         ),
-        chosenPhrase(true),
+        choice(TYPES_OR_TOKENS, chosenPhrase(true)),
       ),
       ([, other, filter]) => ({ filter, other }),
     ),

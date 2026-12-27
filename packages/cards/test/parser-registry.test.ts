@@ -426,6 +426,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-not-legendary-adds-color': permanent(
     (e) => `Whenever another creature you control dies, create ${e}.`,
   ),
+  'token.copy-except-added-colors': spell((e) => `Create ${e}.`),
   'token.copy-except-additive-colored': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),

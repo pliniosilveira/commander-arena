@@ -6,7 +6,7 @@ import type { IrClause, IrQuotedAbility } from '../ir/types';
 import { grantedKeyword } from '../rules/keyword/vocabulary';
 import { arg, type Effects, failure, operand } from './clauses';
 import { objectSelectorOf } from './nouns';
-import { lowerQuotedGrantedAbility } from './quoted-ability';
+import { lowerQuotedGrantedAbility, lowerQuotedGrantedManaAbility } from './quoted-ability';
 import type { Lowering } from './types';
 
 const NEEDS = ['duration:whileHasCounter'] as const;
@@ -109,8 +109,43 @@ export const GRANT_ABILITY_WHILE_COUNTER: Lowering<IrClause, Effects> = {
   },
 };
 
+// Ultima (CR 611.2b, 205.3i): the land loses its land types and abilities and has the quoted mana ability, while it has the counter.
+const LOSE_LAND_TYPES_WHILE_COUNTER: Lowering<IrClause, Effects> = {
+  head: 'loseLandTypesWhileCounter',
+  id: 'lower.lose-land-types-while-counter',
+  needs: ['effect:setTypes', 'effect:loseAllAbilities', 'effect:grantAbility', ...NEEDS],
+  lower(clause, ctx) {
+    const subject = operand(clause, 'objects');
+    const quoted = arg(clause, 'ability');
+    const counter = arg(clause, 'counter');
+    if (subject?.kind !== 'noun' || quoted?.kind !== 'quoted' || counter?.kind !== 'name') {
+      return failure(clause);
+    }
+    const objects = objectSelectorOf(subject, ctx);
+    if (!objects.ok) return objects;
+    if (objects.value.kind !== 'target') return failure(clause);
+    const ability = lowerQuotedGrantedManaAbility(quoted as IrQuotedAbility, clause, ['land'], ctx);
+    if (!ability.ok) return ability;
+    const held = {
+      objects: objects.value,
+      whileHasCounter: counter.name,
+      duration: 'permanent' as const,
+    };
+    return {
+      ok: true,
+      value: [
+        { kind: 'setTypes', loseLandTypes: true, ...held },
+        { kind: 'loseAllAbilities', ...held },
+        { kind: 'grantAbility', abilities: [ability.value], ...held },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const WHILE_COUNTER_PT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SET_PT_WHILE_COUNTER,
   GRANT_KEYWORD_WHILE_COUNTER,
   GRANT_ABILITY_WHILE_COUNTER,
+  LOSE_LAND_TYPES_WHILE_COUNTER,
 ];

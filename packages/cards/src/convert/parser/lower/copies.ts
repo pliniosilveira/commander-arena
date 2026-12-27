@@ -148,7 +148,7 @@ export function lowerCopyToken(
       }
       exceptions = { ...exceptions, setColors: colors };
     }
-    // Ratadrabik of Urborg: "in addition to its other colors".
+    // Ratadrabik of Urborg, The Jolly Balloon Man (CR 707.9b): "in addition to its other colors".
     if (extra.addColors !== undefined) {
       const colors: Color[] = [];
       for (const word of extra.addColors) {

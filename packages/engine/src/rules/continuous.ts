@@ -108,6 +108,7 @@ function changeOf(
         return { kind: 'setTypes', subtypes: CREATURE_TYPES, additive: true };
       }
       if (node.loseCreatureTypes === true) return { kind: 'setTypes', loseCreatureTypes: true };
+      if (node.loseLandTypes === true) return { kind: 'setTypes', loseLandTypes: true };
       if (node.removeTypes !== undefined) return { kind: 'setTypes', remove: node.removeTypes };
       return {
         kind: 'setTypes',
@@ -326,7 +327,10 @@ export function runContinuous(
   // CR 611.2b, 122.1 (Minas Morgul): "for as long as that creature has a shadow counter on it": one effect for each object that has the counter now, each ending, for good,
   // as that object stops having it (`endLostControlEffects`); an object with none has the duration over before the effect begins.
   if (
-    (node.kind === 'setTypes' || node.kind === 'setPt' || node.kind === 'grantKeyword') &&
+    (node.kind === 'setTypes' ||
+      node.kind === 'setPt' ||
+      node.kind === 'grantKeyword' ||
+      node.kind === 'loseAllAbilities') &&
     node.whileHasCounter !== undefined
   ) {
     const counter = node.whileHasCounter;
@@ -495,19 +499,19 @@ export function copyEffect(
           };
     // CR 707.9b, 707.9d (Ludevic, Necrogenius; unchecked): "..., except it's 4/4 ... and a blue and black Zombie in addition to its other colors": the colors the exception adds and the
     // power and toughness it sets are part of the copiable values; a characteristic-defining power or toughness of the original is not copied (`withCopyExceptions`).
-    const addedColors = (node.addColors ?? []).filter(
+    const addColors = (node.addColors ?? []).filter(
       (c) => !typed.characteristics.colors.includes(c),
     );
     const sized =
       node.setPt === undefined ? typed : withCopyExceptions(typed, { setPt: node.setPt });
     const colored =
-      addedColors.length === 0
+      addColors.length === 0
         ? sized
         : {
             ...sized,
             characteristics: {
               ...sized.characteristics,
-              colors: [...sized.characteristics.colors, ...addedColors],
+              colors: [...sized.characteristics.colors, ...addColors],
             },
           };
     // D-640 (CR 707.9b): "..., except it has myriad": the abilities of the exception are part of the copiable values the effect gives, after the ones it copies.

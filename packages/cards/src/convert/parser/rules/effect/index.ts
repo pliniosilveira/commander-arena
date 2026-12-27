@@ -150,6 +150,7 @@ import { COUNTER_KIND_CHOICE_EFFECT_RULES } from './counter-kind-choice';
 import { COUNTER_KINDS_EFFECT_RULES } from './counter-kinds';
 import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
 import { COUNTER_YOUR_CHOICE_EFFECT_RULES } from './counter-your-choice';
+import { EFFECT_COUNTERED_SOURCE_LOSES_ABILITIES } from './countered-source';
 import { COUNTER_RULES } from './counters';
 import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
 import { EFFECT_ADD_COUNTERS_GROUPS_OTHER_AND_SELF } from './counters-two-groups';
@@ -264,6 +265,7 @@ import { FLAMESHAPE_EFFECT_RULES } from './flameshape';
 import { FLASH_PERMISSION_EFFECT_RULES } from './flash-permission';
 import { FLEET_E_EFFECT_RULES } from './fleet-e';
 import { FLICKER_RULES } from './flicker';
+import { EFFECT_FLICKER_END_STEP_CREATURE_COUNTER } from './flicker-counter';
 import { FLICKERFORM_EFFECT_RULES } from './flickerform';
 import { FLINT_RIDER_EFFECT_RULES } from './flint-riders';
 import { FLORIAN_EFFECT_RULES } from './florian';
@@ -525,6 +527,7 @@ import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attackin
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
 import { RETURN_ONE_OF_THEM_EFFECT_RULES } from './return-one-of-them';
 import { EFFECT_RETURN_SHARING_PERMANENT_TYPE } from './return-sharing-type';
+import { EFFECT_RETURN_THAT_MANY_SACRIFICED } from './return-that-many';
 import { RETURN_THEN_CHOSEN_PUT_EFFECT_RULES } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_EFFECT_RULES } from './return-total-mana-value';
 import { EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
@@ -598,6 +601,7 @@ import { SUSPEND_GRANT_EFFECT_RULES } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
 import { TEN_MASTERS_EFFECT_RULES } from './ten-masters';
 import { TEN_MOM_EFFECT_RULES } from './ten-mom';
+import { EFFECT_THAT_LAND_GAINS_BASIC_TYPE } from './that-land-gains-type';
 import { THAT_MUCH_MANA_EFFECT_RULES } from './that-much-mana';
 import { THAT_SPELL_EFFECT_RULES } from './that-spell';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
@@ -2885,6 +2889,10 @@ export const EFFECT_RULES = [
   ...CHOOSE_LAND_SEARCH_SAME_NAME_EFFECT_RULES,
   // Planeswalker Party deck (Chandra, Awakened Inferno): the damage and the exile of what dies, before the plain damage, which would read the first sentence and leave the rest.
   ...PLANESWALKER_PARTY_EFFECT_RULES,
+  EFFECT_FLICKER_END_STEP_CREATURE_COUNTER,
+  EFFECT_RETURN_THAT_MANY_SACRIFICED,
+  EFFECT_COUNTERED_SOURCE_LOSES_ABILITIES,
+  EFFECT_THAT_LAND_GAINS_BASIC_TYPE,
   ...THEN_MAY_RETURN_EFFECT_RULES,
   ...PARTY_TIME_LIBRARY_EFFECT_RULES,
   ...DURNAN_EFFECT_RULES,

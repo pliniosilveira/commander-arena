@@ -669,7 +669,7 @@ const MAY_CAST_ANY_TYPE_END =
  */
 const STILL_A_TYPE_SENTENCE = /^it['’]s still an? (?:artifact|enchantment|land)\.$/i;
 const BECOMES_CREATURE_WITH_END =
-  /\bbecomes an? (?:\d+|X)\/(?:\d+|X) [^.]* creature with [^.]* until end of turn(?:, where X is [^.]*)?\.$/i;
+  /\bbecomes an? (?:\d+|X)\/(?:\d+|X) [^.]* creature with [^.]* until (?:end of turn(?:, where X is [^.]*)?|your next turn)\.$/i;
 /** "... becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control." (Destiny Spinner): the same, with X defined after the duration. */
 const BECOMES_CREATURE_WHERE_X_END =
   /\bbecomes an X\/X [^.]* creature with [^.]* until end of turn, where X is [^.]*\.$/i;

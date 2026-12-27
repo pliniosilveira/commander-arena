@@ -89,6 +89,11 @@ export function applyTypeLayer(
       subtypes = subtypes.filter((s) => !CREATURE_TYPES.includes(s));
       continue;
     }
+    if (e.change.loseLandTypes === true) {
+      // CR 205.3i, 613.1d (Ultima): every land type goes, so a basic land type's intrinsic mana ability goes with it (CR 305.6).
+      subtypes = subtypes.filter((s) => !LAND_TYPES.includes(s));
+      continue;
+    }
     if (e.change.remove !== undefined) {
       // CR 205.1a (D-229): a card type is removed; the subtypes of that type go unless another type the object has still allows them.
       const gone = e.change.remove;

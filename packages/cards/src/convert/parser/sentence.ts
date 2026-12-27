@@ -152,6 +152,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.chosen-name-milled-this-way',
   // Anowon, the Ruin Thief: "If the player mills at least one creature card this way, you draw a card."
   'condition.that-player-mills-this-way',
+  // Ugin's Labyrinth (CR 607.2a): "If a card is exiled with ~, add {C}{C} instead."
+  'condition.a-card-exiled-with-self',
   // D-412 (Danitha deck group 2): "If you control a Squirrel or returned a Squirrel card to your hand this way, create a Food token."
   'condition.control-or-returned',
   // Stage P49 (D-206): "Then if this spell was cast from a graveyard, put two +1/+1 counters on that token."

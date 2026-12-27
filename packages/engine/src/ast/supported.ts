@@ -469,6 +469,7 @@ function walkEffect(
         } else if (
           (token.setPt !== undefined ||
             token.setColors !== undefined ||
+            token.addColors !== undefined ||
             token.setCreatureTypes !== undefined ||
             token.setTypes !== undefined ||
             token.noManaCost !== undefined) &&

@@ -8648,6 +8648,10 @@ export type Effect =
       readonly kind: 'loseAllAbilities';
       readonly objects: ObjectSelector;
       /**
+       * "For as long as that land has a blight counter on it, it loses all land types and abilities" (Ultima, CR 611.2b, 122.1): as for `setTypes.whileHasCounter`. With `duration` `permanent`.
+       */
+      readonly whileHasCounter?: string;
+      /**
        * `forAsLongAsThisRemains` (issue 103, CR 611.2b): "for as long as this creature remains on the battlefield", in the ability of a permanent. `untilYourNextTurn` (CR 611.2a, 500.1;
        * Will Kenrith): the objects named as the effect resolves (CR 611.2c) lose their abilities until the next turn of the controller begins, the turn it resolves in not counted.
        * `forAsLongAsThisRemainsTapped` (Immovable Rod, CR 611.2b): "for as long as this artifact remains tapped", in the ability of a permanent: ends, for good, as that permanent
@@ -8726,6 +8730,11 @@ export type Effect =
        * again. Alone, like `allCreatureTypes`: no types, subtypes, additive or basePt.
        */
       readonly loseCreatureTypes?: true;
+      /**
+       * "it loses all land types" (Ultima, Origin of Oblivion, CR 205.3i, 613.1d): the objects lose every land type they have, keeping their card types, supertypes and other subtypes.
+       * Alone, as `loseCreatureTypes`, except that `whileHasCounter` may limit it.
+       */
+      readonly loseLandTypes?: true;
       /**
        * "~ isn't a creature until end of turn" (Weeping Angel, CR 205.1a, 613.1d): card types the objects lose, with the subtypes only they allowed. Alone, as `loseCreatureTypes`.
        */

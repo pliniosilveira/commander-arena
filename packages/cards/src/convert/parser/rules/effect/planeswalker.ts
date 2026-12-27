@@ -11,6 +11,7 @@ import {
   optional,
   type Parser,
   pattern,
+  satisfy,
   sequence,
 } from '../../combinators';
 import type {
@@ -38,29 +39,57 @@ const EFFECT_DOUBLE_LIFE_TOTAL = defineRule<Clauses>({
   family: 'effect',
   leading: ['double'],
   cites: ['CR 119.1 (Life)', 'CR 119.5 (Life)', 'CR 107.1a (Fractions)'],
-  examples: ['Double your life total'],
+  // Beacon of Immortality: a chosen player, whose own total is doubled (a negative total too: twice it, CR 119.5).
+  examples: ['Double your life total', "Double target player's life total"],
   rejects: [
     'Double your life',
     'Double their life total',
+    "Double each player's life total",
+    "Double target players' life totals",
     'Double your life total until end of turn',
+    "Double target player's life total until end of turn",
   ],
   parse: single(
     'effect.double-life-total',
-    map(spanned(pattern(/double your life total(?![\p{L}\p{N}])/iu)), ({ span }) => {
-      const you: IrNoun = {
-        kind: 'noun',
-        det: 'you',
-        filter: { raw: 'you' },
-        upTo: false,
-        plural: false,
-        other: false,
-        span,
-        rule: 'effect.double-life-total',
-      };
-      const total: IrAmount = { kind: 'lifeTotalOf', of: you, span };
-      const amount: IrAmount = { kind: 'multiple', factor: 2, of: total, span };
-      return { player: you, amount };
-    }),
+    map(
+      spanned(
+        sequence(
+          pattern(/double /iu),
+          choice(
+            map(
+              spanned(pattern(/your(?= life total)/iu)),
+              ({ span }): IrNoun => ({
+                kind: 'noun',
+                det: 'you',
+                filter: { raw: 'you' },
+                upTo: false,
+                plural: false,
+                other: false,
+                span,
+                rule: 'effect.double-life-total',
+              }),
+            ),
+            map(
+              satisfy(
+                sequence(
+                  family<IrNoun>('noun', { only: ['noun.player'] }),
+                  pattern(/['\u2019]s(?= life total)/iu),
+                ),
+                ([noun]) => noun.det === 'target',
+              ),
+              ([noun]) => noun,
+            ),
+          ),
+          pattern(/ life total(?![\p{L}\p{N}])/iu),
+        ),
+      ),
+      ({ value, span }) => {
+        const player = value[1];
+        const total: IrAmount = { kind: 'lifeTotalOf', of: player, span };
+        const amount: IrAmount = { kind: 'multiple', factor: 2, of: total, span };
+        return { player, amount };
+      },
+    ),
     ({ player, amount }) => ({ verb: 'setLifeTotal', args: { player, amount } }),
   ),
 });

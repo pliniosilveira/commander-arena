@@ -4722,6 +4722,8 @@ export type ContinuousChange =
       readonly remove?: readonly CardType[];
       /** CR 205.3m, 613.1d: the object loses every creature type it has ("loses all creature types"); its card types stay. */
       readonly loseCreatureTypes?: true;
+      /** `loseLandTypes` (Ultima, CR 205.3i): every land type goes. */
+      readonly loseLandTypes?: true;
     }
   | { readonly kind: 'setColors'; readonly colors: readonly Color[]; readonly additive?: true }
   /**

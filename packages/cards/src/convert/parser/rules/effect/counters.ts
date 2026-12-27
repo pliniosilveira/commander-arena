@@ -46,6 +46,8 @@ const COUNTER_OPERANDS = [
   'noun.target-permanent',
   'noun.up-to-one-permanent',
   'noun.all-permanents',
+  // Iron Spider, Stark Upgrade: "each artifact creature and/or Vehicle you control" (before the plain "each", which would stop at "creature").
+  'noun.each-pair',
   'noun.each-permanent',
   // Issue 145 (Gruff Triplets): "each creature you control named ~".
   'noun.each-creature-you-control-named-self',
@@ -337,6 +339,7 @@ export const EFFECT_DOUBLE_COUNTERS = defineRule<Clauses>({
   leading: ['double'],
   cites: ['CR 701.10 (Double)', 'CR 122.6 (Counters)', 'CR 122.1 (Counters)'],
   examples: [
+    'double the number of +1/+1 counters on each creature that had a +1/+1 counter put on it this way',
     'double the number of +1/+1 counters on target creature you control',
     'double the number of +1/+1 counters on ~',
     'double the number of +1/+1 counters on it',
@@ -351,6 +354,7 @@ export const EFFECT_DOUBLE_COUNTERS = defineRule<Clauses>({
     'double the number of each kind of counter on ~',
   ],
   rejects: [
+    'double the number of -1/-1 counters on each creature that had a +1/+1 counter put on it this way',
     'double the number of counters on target creature',
     'double the number of each kind of counter',
     'double the number of each kind of counters on target creature',
@@ -366,33 +370,53 @@ export const EFFECT_DOUBLE_COUNTERS = defineRule<Clauses>({
   ],
   parse: single(
     'effect.double-counters',
-    sequence(
-      literal('double the number of '),
-      choice(
-        map(
-          sequence(
-            map(
-              spanned(pattern(COUNTER_NAME)),
-              ({ value, span }): IrCounterSpec => ({
-                kind: 'counterSpec',
-                name: value[0].toLowerCase(),
-                span,
-                rule: 'effect.double-counters',
-              }),
+    satisfy(
+      sequence(
+        literal('double the number of '),
+        choice(
+          map(
+            sequence(
+              map(
+                spanned(pattern(COUNTER_NAME)),
+                ({ value, span }): IrCounterSpec => ({
+                  kind: 'counterSpec',
+                  name: value[0].toLowerCase(),
+                  span,
+                  rule: 'effect.double-counters',
+                }),
+              ),
+              pattern(/ counters on /i),
             ),
-            pattern(/ counters on /i),
+            ([counter]) => counter,
           ),
-          ([counter]) => counter,
+          // "each kind of counter on target creature" (Ferrafor, CR 701.10, 122.1): every kind the object has, so no counter kind is named.
+          map(pattern(/each kind of counter on /i), () => null),
         ),
-        // "each kind of counter on target creature" (Ferrafor, CR 701.10, 122.1): every kind the object has, so no counter kind is named.
-        map(pattern(/each kind of counter on /i), () => null),
+        choice<IrNoun | IrNounList | 'putThisWay'>(
+          // Fangs of Kalonia (CR 608.2c, 122.6): the creatures the counters of the instruction before really went on, told apart by their kind.
+          map(
+            pattern(
+              /each creature that had a \+1\/\+1 counter put on it this way(?![\p{L}\p{N}])/iu,
+            ),
+            (): 'putThisWay' => 'putThisWay',
+          ),
+          operands(DOUBLE_COUNTER_OPERANDS, 'effect.double-counters'),
+          THAT_CREATURE,
+        ),
       ),
-      choice(operands(DOUBLE_COUNTER_OPERANDS, 'effect.double-counters'), THAT_CREATURE),
+      // "... that had a +1/+1 counter put on it this way" doubles +1/+1 counters only.
+      ([, counter, objects]) => objects !== 'putThisWay' || counter?.name === '+1/+1',
     ),
-    ([, counter, objects]) => ({
-      verb: 'doubleCounters',
-      args: counter === null ? { objects } : { counter, objects },
-    }),
+    ([, counter, objects]) =>
+      objects === 'putThisWay'
+        ? {
+            verb: 'doubleCountersPut',
+            args: counter === null ? {} : { counter },
+          }
+        : {
+            verb: 'doubleCounters',
+            args: counter === null ? { objects } : { counter, objects },
+          },
   ),
 });
 
