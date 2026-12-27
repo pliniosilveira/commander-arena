@@ -610,6 +610,8 @@ export function leadParser(
   rule: string,
   subjects: readonly string[],
   plural: boolean,
+  /** The words the sentence starts with: "until end of turn" by default. */
+  durationParser: Parser<IrDuration> = family<IrDuration>('duration'),
 ): Parser<Clauses> {
   const keywords = (verb: RegExp) =>
     spanned(map(sequence(pattern(verb), KEYWORD_WORDS), ([, words]): readonly string[] => words));
@@ -640,7 +642,7 @@ export function leadParser(
   );
   return map(
     sequence(
-      family<IrDuration>('duration'),
+      durationParser,
       literal(', '),
       family<IrNoun>('noun', { only: subjects }),
       tail,

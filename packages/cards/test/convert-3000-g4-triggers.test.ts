@@ -292,3 +292,42 @@ describe('Camellia, the Seedmiser', () => {
     g.expect.invariants();
   });
 });
+
+// Venat, Heart of Hydaelyn // Hydaelyn, the Mothercrystal, back face: "Indestructible. Blessing of Light — At the beginning of combat on your turn, put a +1/+1 counter on another
+// target creature you control. Until your next turn, it gains indestructible. If that creature is legendary, draw a card." CR 611.2a, 500.1.
+describe('Hydaelyn, the Mothercrystal', () => {
+  const VENAT = real('Venat, Heart of Hydaelyn // Hydaelyn, the Mothercrystal');
+  const legend = made({
+    name: 'SYNTHETIC Legend',
+    manaCost: '{0}',
+    typeLine: 'Legendary Creature — Human',
+    oracleText: '',
+    power: '2',
+    toughness: '2',
+  });
+  const bear = made({
+    name: 'SYNTHETIC Bear',
+    manaCost: '{0}',
+    typeLine: 'Creature — Bear',
+    oracleText: '',
+    power: '2',
+    toughness: '2',
+  });
+  for (const [creature2, drawn] of [
+    [legend, 1],
+    [bear, 0],
+  ] as const) {
+    test(`${creature2.name}: a counter, indestructible, and ${drawn} card`, () => {
+      const g = table([VENAT, creature2], (s) =>
+        s.seat(0).battlefield(VENAT.name, { face: 1 }).battlefield(creature2.name),
+      );
+      const hand = g.state.seats[0]?.hand.length ?? 0;
+      g.advanceTo('end');
+      const seen = getView(g.state, 0).battlefield.find((o) => o.name === creature2.name);
+      expect(seen?.counters['+1/+1']).toBe(1);
+      expect(JSON.stringify(seen?.keywords)).toContain('indestructible');
+      expect(g.state.seats[0]?.hand.length).toBe(hand + drawn);
+      g.expect.invariants();
+    });
+  }
+});
