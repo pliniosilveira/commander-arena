@@ -419,7 +419,7 @@ export interface IrFilter {
    * "of the chosen type" / "of the chosen color" (stage P15, D-100, CR 607.2d): the object has the
    * creature type or the color that the source of the ability chose as it entered.
    */
-  readonly chosen?: 'type' | 'color';
+  readonly chosen?: 'type' | 'color' | 'number';
   /** "Controlled by players who chose war" (CR 607.2d, Archangel of Strife). */
   readonly controllerChose?: string;
   /** "aren't of the chosen type" after a resolving creature-type choice (D-566). */

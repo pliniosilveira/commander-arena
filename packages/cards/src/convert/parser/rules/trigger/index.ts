@@ -39,6 +39,7 @@ import { BLOCKED_BY_TRIGGER_RULES, BLOCKS_OR_BLOCKED_BY_TRIGGER_RULES } from './
 import { BRAINSTEALER_G9_TRIGGER_RULES } from './brainstealer-g9';
 import { CAST_ABOVE_EXPERIENCE_TRIGGER_RULES } from './cast-above-experience';
 import { CAST_AND_DRAW_TRIGGER_RULES } from './cast-and-draw';
+import { CAST_CHOSEN_NUMBER_TRIGGER_RULES } from './cast-chosen-number';
 import { CAST_DURING_TURN_TRIGGER_RULES } from './cast-during-turn';
 import { CAST_NOT_FROM_EXILE_TRIGGER_RULES } from './cast-not-from-exile';
 import { CAST_OR_ACTIVATE_SELF_TRIGGER_RULES } from './cast-or-activate-self';
@@ -2551,6 +2552,7 @@ export const TRIGGER_RULES = [
   ...COUNTERS_REMOVED_TRIGGER_RULES,
   // "an opponent casts a spell during your turn [and when ~ dies]" starts like `trigger.cast`, which stops before the rest, so it comes before it.
   ...CAST_DURING_TURN_TRIGGER_RULES,
+  ...CAST_CHOSEN_NUMBER_TRIGGER_RULES,
   // Millicent, Restless Revenant: "~ or another nontoken Spirit you control dies or deals combat damage to a player" starts like `trigger.or-subjects`, which stops after the first event.
   ...OR_SUBJECTS_DAMAGE_TRIGGER_RULES,
   // Avengers Assemble deck, triggers group: "a creature you control becomes tapped during your turn" starts like `trigger.becomes-tapped`, which stops before the rest.

@@ -2453,6 +2453,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chosenType',
     'notChosenType',
     'chosenColor',
+    // Talion, the Kindly Lord: `ObjectFilter.statIsChosenNumber`, the number the source chose as it entered.
+    'statIsChosenNumber',
     'chosenPlaneswalkerType',
     // CR 607.2d (Archangel of Strife): `ObjectFilter.controllerChose` and `asEntersChoose` of `eachPlayerOption`.
     'controllerChose',
@@ -4951,6 +4953,8 @@ export const SELECTOR_KINDS = [
   'chosenType',
   'notChosenType',
   'chosenColor',
+  /** "With mana value, power, or toughness equal to the chosen number" (Talion): `ObjectFilter.statIsChosenNumber`. */
+  'statIsChosenNumber',
   'chosenPlaneswalkerType',
   /** "Creatures controlled by players who chose war" (CR 607.2d, Archangel of Strife): the engine's `ObjectFilter.controllerChose` and the per-player choice. */
   'controllerChose',

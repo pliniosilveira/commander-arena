@@ -2316,6 +2316,12 @@ export interface ObjectFilter {
    * zone is the battlefield and it has no `sharesColorWith` of its own. Read anywhere a filter is matched against the game, and in particular in the filter of a `search`.
    */
   readonly sharesColorWith?: ObjectFilter;
+  /**
+   * "With mana value, power, or toughness equal to the chosen number" (Talion, the Kindly Lord; CR 607.2d, 202.3, 208.1): the object's mana value, power or toughness is the
+   * number the source permanent chose as it entered (an `asEntersChoose` of `option` whose options are numbers). An object with no power or toughness is compared by its mana value
+   * only. Matches nothing without the choice.
+   */
+  readonly statIsChosenNumber?: true;
   /** "Of the chosen color" (D-100): as `chosenType`, for `chosen.color` and an `asEntersChoose` of `color`. */
   readonly chosenColor?: true;
   /**

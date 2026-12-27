@@ -1279,6 +1279,11 @@ export function matchesFilterWith(
     if (types === undefined || d.subtypes.some((s) => types.some((t) => sameCreatureType(s, t))))
       return false;
   }
+  // Talion (CR 607.2d, 202.3, 208.1): the mana value, power or toughness is the number the source chose as it entered.
+  if (filter.statIsChosenNumber === true) {
+    const n = Number(ctx.sourceChosen?.option ?? Number.NaN);
+    if (![d.manaValue, d.power, d.toughness].includes(n)) return false;
+  }
   if (filter.chosenColor === true) {
     const color = ctx.sourceChosen?.color;
     if (color === undefined || !d.colors.includes(color)) return false;
