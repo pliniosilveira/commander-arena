@@ -168,6 +168,11 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     one: 'assigns combat damage equal to its toughness rather than its power',
     many: 'assign combat damage equal to their toughness rather than their power',
   },
+  // Ophidian (CR 510.1a): only an effect gives it ("~ assigns no combat damage this turn"), so no static ability shows it; the words are for the type.
+  assignsNoCombatDamage: {
+    one: 'assigns no combat damage',
+    many: 'assign no combat damage',
+  },
   // Galadriel group 3: only an effect gives it ("Its activated abilities can't be activated this turn"), so no static ability shows it; the words are for the type.
   cantActivateAbilities: {
     one: "can't have its activated abilities activated",
