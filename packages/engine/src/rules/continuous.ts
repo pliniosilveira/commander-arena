@@ -108,6 +108,7 @@ function changeOf(
         return { kind: 'setTypes', subtypes: CREATURE_TYPES, additive: true };
       }
       if (node.loseCreatureTypes === true) return { kind: 'setTypes', loseCreatureTypes: true };
+      if (node.loseLandTypes === true) return { kind: 'setTypes', loseLandTypes: true };
       if (node.removeTypes !== undefined) return { kind: 'setTypes', remove: node.removeTypes };
       return {
         kind: 'setTypes',
@@ -326,7 +327,10 @@ export function runContinuous(
   // CR 611.2b, 122.1 (Minas Morgul): "for as long as that creature has a shadow counter on it": one effect for each object that has the counter now, each ending, for good,
   // as that object stops having it (`endLostControlEffects`); an object with none has the duration over before the effect begins.
   if (
-    (node.kind === 'setTypes' || node.kind === 'setPt' || node.kind === 'grantKeyword') &&
+    (node.kind === 'setTypes' ||
+      node.kind === 'setPt' ||
+      node.kind === 'grantKeyword' ||
+      node.kind === 'loseAllAbilities') &&
     node.whileHasCounter !== undefined
   ) {
     const counter = node.whileHasCounter;
