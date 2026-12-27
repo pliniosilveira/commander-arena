@@ -91,11 +91,8 @@ describe('Temur Battlecrier', () => {
     );
   const canCast = (g: ReturnType<typeof setup>) => {
     // Priority passes to seat 0 in the turn of another player.
-    for (let i = 0; i < 3 && g.state.priority !== 0; i += 1) {
-      const seat = g.state.priority;
-      if (seat !== null) g.act(seat).pass();
-    }
-    expect(g.state.priority).toBe(0);
+    for (let i = 0; i < 3 && g.deciding !== 0; i += 1) g.pass();
+    expect(g.deciding).toBe(0);
     return castable(g, 0).some((a) => g.state.objects[a.object]?.card === SPELL.name);
   };
 
