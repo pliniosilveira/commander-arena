@@ -571,3 +571,81 @@ describe('Invert Polarity', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe('Emrakul, the World Anew', () => {
+  const EMRAKUL = real('Emrakul, the World Anew');
+  const WASTES = synthetic({
+    name: 'SYNTHETIC Wastes',
+    typeLine: 'Land',
+    oracleText: '{T}: Add {C}.',
+  });
+  const BOLT = synthetic({
+    name: 'SYNTHETIC Bolt',
+    manaCost: '{R}',
+    typeLine: 'Instant',
+    oracleText: '~ deals 3 damage to any target.',
+  });
+  const RUMMAGE = synthetic({
+    name: 'SYNTHETIC Rummage',
+    manaCost: '{R}',
+    typeLine: 'Sorcery',
+    oracleText: 'Discard a card.',
+  });
+  const ALTAR = synthetic({
+    name: 'SYNTHETIC Altar',
+    manaCost: '{1}',
+    typeLine: 'Artifact',
+    oracleText: 'Sacrifice a creature: Draw a card.',
+  });
+  const lands = (n: number) => Array.from({ length: n }, () => WASTES.name);
+
+  test('casting it takes every creature of the target player, and leaving sacrifices them', () => {
+    const g = table([EMRAKUL, WASTES, BEAR, ELF, ALTAR], (b) =>
+      b
+        .seat(0)
+        .hand(EMRAKUL.name)
+        .battlefield(ALTAR.name, ...lands(12))
+        .seat(1)
+        .battlefield(BEAR.name)
+        .seat(2)
+        .battlefield(ELF.name),
+    );
+    // The Bear (seat 1) is taken and then sacrificed with the rest; the Elf (seat 2) is neither.
+    g.act(0).cast(EMRAKUL.name, { pay: true });
+    g.act(0).chooseTargets({ player: 1 });
+    g.passAll();
+    // Sacrificing Emrakul makes it leave: every creature its controller has goes, the stolen one too.
+    g.act(0).activate(ALTAR.name, { sacrifice: EMRAKUL.name });
+    if (g.state.pending?.kind === 'choosePermanent') g.act(0).choosePermanents(EMRAKUL.name);
+    g.passAll();
+    g.expect.zone(BEAR.name, 'graveyard');
+    g.expect.zone(ELF.name, 'battlefield');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('a spell cannot target it', () => {
+    const g = table([EMRAKUL, BOLT], (b) =>
+      b.seat(0).battlefield(EMRAKUL.name).seat(1).hand(BOLT.name).battlefield('Mountain'),
+    );
+    g.act(0).pass();
+    expect(() => g.act(1).cast(BOLT.name).targets([EMRAKUL.name])).toThrow();
+  });
+
+  test('madness: discarded, it may be cast for six colorless mana', () => {
+    const g = table([EMRAKUL, WASTES, RUMMAGE], (b) =>
+      b
+        .seat(0)
+        .hand(RUMMAGE.name, EMRAKUL.name)
+        .battlefield('Mountain', ...lands(6)),
+    );
+    g.act(0).cast(RUMMAGE.name, { pay: true });
+    g.passAll();
+    g.expect.zone(EMRAKUL.name, 'exile');
+    g.passAll();
+    g.act(0).accept();
+    g.act(0).payAuto();
+    g.act(0).chooseTargets({ player: 1 });
+    g.passAll();
+    g.expect.zone(EMRAKUL.name, 'battlefield');
+  });
+});

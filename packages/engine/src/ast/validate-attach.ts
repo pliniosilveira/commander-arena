@@ -332,6 +332,7 @@ export function checkGrantedKeyword(
       k.from !== 'chosenPlayer' &&
       k.from !== 'ringBearer' &&
       k.from !== 'multicolored' &&
+      k.from !== 'spellsAndCastThisTurn' &&
       k.from !== 'everything' &&
       k.from !== 'manaValue'
     ) {

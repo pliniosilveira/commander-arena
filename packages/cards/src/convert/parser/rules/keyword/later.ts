@@ -130,6 +130,56 @@ export const KEYWORD_MADNESS = defineRule<readonly IrKeyword[]>({
   parse: altCostKeyword('keyword.madness', 'madness', true),
 });
 
+const PAY_COLORLESS: Readonly<Record<string, number>> = {
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+};
+
+/**
+ * `keyword.madness-pay-colorless`: "Madness—Pay six {C}." (Emrakul, the World Anew; CR 702.35a, 118.9, 107.4c): the madness cost written as a number and the colorless symbol, which is that
+ * many {C}. Not read: another symbol, a number outside two to seven, no period.
+ */
+export const KEYWORD_MADNESS_PAY_COLORLESS = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.madness-pay-colorless',
+  family: 'keyword',
+  leading: ['madness—pay'],
+  cites: [
+    'CR 702.35a (Madness)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 107.4c (Numbers and Symbols)',
+  ],
+  examples: ['Madness—Pay six {C}.', 'madness—pay two {c}.'],
+  rejects: [
+    'Madness—Pay six {C}',
+    'Madness—Pay six {R}.',
+    'Madness—Pay one {C}.',
+    'Madness—Pay 6 {C}.',
+    'Madness—Pay six life.',
+  ],
+  parse: map(
+    node<readonly IrCost[], IrKeyword>(
+      'keyword.madness-pay-colorless',
+      map(
+        node<number, IrCost>(
+          'keyword.madness-pay-colorless',
+          map(
+            pattern(/madness—pay (two|three|four|five|six|seven) \{C\}\./iu),
+            (m) => PAY_COLORLESS[(m[1] ?? '').toLowerCase()] ?? 0,
+          ),
+          (count) => ({ kind: 'mana', symbols: Array<string>(count).fill('C') }),
+        ),
+        (cost): readonly IrCost[] => [cost],
+      ),
+      (cost) => ({ kind: 'keyword', name: 'madness', params: [], cost }),
+    ),
+    (keyword): readonly IrKeyword[] => [keyword],
+  ),
+});
+
 /**
  * `keyword.madness-life`: "Madness—{2}{B}, Pay 8 life." (CR 702.35a, 118.9, 119.4: the madness cost is mana and a payment of life; the real line of Shadowgrange Archfiend, golden corpus). The line
  * is the mana, a comma and one payment of a fixed number of life, and ends with a period (the reminder text in parentheses is dropped before the line is read); the replacement, the
@@ -435,6 +485,7 @@ export const LATER_KEYWORD_RULES = [
   KEYWORD_SUSPEND,
   KEYWORD_MADNESS,
   KEYWORD_MADNESS_LIFE,
+  KEYWORD_MADNESS_PAY_COLORLESS,
   KEYWORD_FORETELL,
   KEYWORD_MORPH,
   KEYWORD_MEGAMORPH,

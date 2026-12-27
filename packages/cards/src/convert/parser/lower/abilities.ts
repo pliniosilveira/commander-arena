@@ -1008,6 +1008,15 @@ function lowerProtection(ability: IrKeyword): LowerResult<readonly Ability[]> {
       rule: 'keyword.line',
     };
   }
+  if (ability.quality === 'spellsAndCastThisTurn' && ability.colors === undefined) {
+    const blockedSpells = gate(ability, ['ability:keyword', 'keyword:protection']);
+    if (blockedSpells !== null) return blockedSpells;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'protection', from: 'spellsAndCastThisTurn' } }],
+      rule: 'keyword.line',
+    };
+  }
   if (ability.quality === 'multicolored' && ability.colors === undefined) {
     // CR 702.16a, 105.2: protection from sources of two or more colors.
     const blockedQuality = gate(ability, ['ability:keyword', 'keyword:protection']);

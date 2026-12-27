@@ -12915,6 +12915,11 @@ export type Keyword =
    */
   | { readonly kind: 'protection'; readonly from: 'multicolored' }
   /**
+   * "Protection from spells and from permanents that were cast this turn" (Emrakul, the World Anew; CR 702.16a, 702.16b): from every spell on the stack (copies included) and from every
+   * permanent that was a spell cast and entered this turn.
+   */
+  | { readonly kind: 'protection'; readonly from: 'spellsAndCastThisTurn' }
+  /**
    * "Protection from everything" (CR 702.16j; Vexilus Praetor: "Commanders you control have protection from everything"): protection from every object, whatever its characteristics,
    * and from a damage source the engine knows nothing about. Read where protection is read (`rules/protection.ts`): nothing can target, block, enchant or equip it, and all
    * damage to it is prevented. Only a printed keyword or a static `grantKeyword` may carry it.
