@@ -1,6 +1,6 @@
 // Wyll's Reversal (CR 115.7d, 706.2, 707.10): a die result raised by the greatest power, new targets, and on 15+ a copy with its own new targets.
 import { scenario } from '@commander-arena/engine/testing';
-import { describe, expect, test } from 'vitest';
+import { describe, test } from 'vitest';
 import { creature, real, settle, spell } from './convert-2500-g2-helpers';
 
 const REVERSAL = real("Wyll's Reversal");
@@ -8,7 +8,7 @@ const bolt = spell('Jolt', '~ deals 3 damage to target player or planeswalker.',
 const giant = creature('Giant', '', 20, 20);
 
 const board = (withGiant: boolean) => {
-  let builder = scenario({ seats: 3, seed: 3 });
+  let builder = scenario({ seats: 3 });
   for (const card of [REVERSAL, bolt, giant]) builder = builder.define(card);
   const g = builder
     .seat(0)
