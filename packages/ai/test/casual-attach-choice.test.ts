@@ -11,9 +11,13 @@ const view = {
   ],
 } as unknown as GameView;
 const asked = (extra: object) =>
-  ({ kind: 'choosePermanent', legal: ['a', 'b'], min: 0, max: 2, ...extra }) as unknown as Parameters<
-    typeof chooseAttachments
-  >[1];
+  ({
+    kind: 'choosePermanent',
+    legal: ['a', 'b'],
+    min: 0,
+    max: 2,
+    ...extra,
+  }) as unknown as Parameters<typeof chooseAttachments>[1];
 
 describe('the attachments the casual agent moves', () => {
   test.each([

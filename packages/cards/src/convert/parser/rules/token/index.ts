@@ -993,7 +993,11 @@ export const TOKEN_BASE_PT_EQUAL = defineRule<IrToken>({
   id: 'token.base-pt-equal',
   family: 'token',
   leading: ['a'],
-  cites: ['CR 111.4 (Tokens)', 'CR 208.4b (Power/Toughness)', 'CR 603.10a (Handling Triggered Abilities)'],
+  cites: [
+    'CR 111.4 (Tokens)',
+    'CR 208.4b (Power/Toughness)',
+    'CR 603.10a (Handling Triggered Abilities)',
+  ],
   examples: [
     'a green Fungus Dinosaur creature token with base power and toughness each equal to the total power of those creatures',
   ],
@@ -1014,7 +1018,11 @@ export const TOKEN_BASE_PT_EQUAL = defineRule<IrToken>({
         SUBTYPES,
         literal(' creature'),
         satisfy(TOKEN_WORD, (plural) => !plural),
-        spanned(literal(' with base power and toughness each equal to the total power of those creatures')),
+        spanned(
+          literal(
+            ' with base power and toughness each equal to the total power of those creatures',
+          ),
+        ),
       ),
       ([article, colors, , subtypes, , , amount]): Bare => ({
         kind: 'token',

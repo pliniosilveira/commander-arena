@@ -5,7 +5,9 @@ import { expect } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
 import { NO_OVERRIDES } from './convert-grammar-helpers';
 
-const corpus = parseGolden(readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'));
+const corpus = parseGolden(
+  readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
+);
 
 export function realCard(name: string): CardDefinition {
   const card = corpus.find((c) => c.name === name);

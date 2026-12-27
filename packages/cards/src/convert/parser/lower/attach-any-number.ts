@@ -31,8 +31,7 @@ function chosenHostOf(clause: IrClause, ctx: LowerContext): LowerResult<ObjectRe
   }
   if (host.upTo || host.plural) return failure(clause);
   // "Target permanent or player" declares a target that is either, so its reference reads both.
-  const ref =
-    host.filter.player === undefined ? objectRefOf(host, ctx) : recipientOf(host, ctx);
+  const ref = host.filter.player === undefined ? objectRefOf(host, ctx) : recipientOf(host, ctx);
   if (!ref.ok) return ref;
   return ref.value.kind === 'target'
     ? { ok: true, value: { kind: 'target', id: ref.value.id }, rule: clause.rule }

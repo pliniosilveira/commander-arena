@@ -63,6 +63,7 @@ import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CANT_GAIN_LIFE_LOWERINGS } from './cant-gain-life';
 import { CARD_NAMES_LOWERINGS } from './card-names';
 import { CASE_LOWERINGS } from './case-solved';
+import { CAST_DISCARDED_LOWERINGS } from './cast-discarded';
 import { CAST_ELSEWHERE_LOWERINGS } from './cast-elsewhere';
 import { CAST_FREE_BOUNDED_LOWERINGS } from './cast-free-bounded';
 import { CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
@@ -470,7 +471,6 @@ import { villainousLowerings } from './villainous';
 import { VOTE_CREATURE_OR_DRAW_LOWERINGS } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
-import { CAST_DISCARDED_LOWERINGS } from './cast-discarded';
 import { VRONOS_LOWERINGS } from './vronos';
 import { WHILE_COUNTER_PT_LOWERINGS } from './while-counter-pt';
 import { WILD_RICOCHET_LOWERINGS } from './wild-ricochet';
@@ -4816,7 +4816,9 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     types.length === 1 &&
     types[0] === 'artifact' &&
     token.subtypes?.includes('Vehicle') === true &&
-    (token.ptAmount === true || token.ptFrom !== undefined || (token.power !== undefined && token.toughness !== undefined));
+    (token.ptAmount === true ||
+      token.ptFrom !== undefined ||
+      (token.power !== undefined && token.toughness !== undefined));
   if (!vehicle && !noncreature && (!creature || definesPt === null)) {
     return { ok: false, needs: [], ...at };
   }
@@ -4953,8 +4955,12 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     types,
     subtypes,
     colors,
-    power: noncreature ? null : (token.power ?? (token.ptAmount === true || token.ptFrom !== undefined ? 0 : '*')),
-    toughness: noncreature ? null : (token.toughness ?? (token.ptAmount === true || token.ptFrom !== undefined ? 0 : '*')),
+    power: noncreature
+      ? null
+      : (token.power ?? (token.ptAmount === true || token.ptFrom !== undefined ? 0 : '*')),
+    toughness: noncreature
+      ? null
+      : (token.toughness ?? (token.ptAmount === true || token.ptFrom !== undefined ? 0 : '*')),
     loyalty: null,
     defense: null,
     // The words of the token's abilities, which the card face prints (CR 111.4): its keywords on one line, then each ability in

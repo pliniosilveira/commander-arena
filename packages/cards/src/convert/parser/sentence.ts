@@ -1451,7 +1451,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
             ? optional(UNLESS_REPEAT, null)
             : options.unless === 'repeatOrPays'
               ? optional(choice(UNLESS_REPEAT, UNLESS_PAYS), null)
-            : (_ctx, p) => ({ ok: true, value: null, pos: p });
+              : (_ctx, p) => ({ ok: true, value: null, pos: p });
     const trailing: Parser<{ readonly condition: IrCondition; readonly instead: boolean } | null> =
       options.conditional && condition === undefined && !reflexive
         ? optional(TRAILING_IF, null)

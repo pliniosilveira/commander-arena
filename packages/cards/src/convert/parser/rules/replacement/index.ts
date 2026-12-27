@@ -324,8 +324,7 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
       kind === 'nonland card name';
     // Cloud Key: a choice among card types listed in lowercase (the capitalized names of Khans or Dragons are the card's own).
     const types = plain || numbers !== null ? null : cardTypeNames(tail[1] ?? '');
-    const names =
-      numbers ?? (plain || types !== null ? null : optionNames(tail[1] ?? ''));
+    const names = numbers ?? (plain || types !== null ? null : optionNames(tail[1] ?? ''));
     if (!plain && types === null && names === null) return fail(ctx, pos);
     const excluded =
       eachNames === null ? EXCLUDED_COLORS[(tail[2] ?? '').toLowerCase()] : undefined;

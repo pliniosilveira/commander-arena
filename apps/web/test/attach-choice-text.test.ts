@@ -8,9 +8,14 @@ const index = new Map([
   ['h', { name: 'Bears' }],
 ]) as unknown as Index;
 const asked = (extra: object) =>
-  ({ purpose: 'attach', min: 0, max: 2, source: 's', legal: ['a'], ...extra }) as unknown as Parameters<
-    typeof choosePermanentPrompt
-  >[0];
+  ({
+    purpose: 'attach',
+    min: 0,
+    max: 2,
+    source: 's',
+    legal: ['a'],
+    ...extra,
+  }) as unknown as Parameters<typeof choosePermanentPrompt>[0];
 
 describe('the attach prompt', () => {
   test('names a permanent host, and a player host as "that player"', () => {
