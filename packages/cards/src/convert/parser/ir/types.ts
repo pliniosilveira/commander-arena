@@ -977,7 +977,12 @@ export type IrAmount =
   // "the number of experience counters you have" (Meren of Clan Nel Toth, CR 122.1): the experience counters the controller has now
   | { readonly kind: 'experienceCounters'; readonly span: Span }
   // "the damage dealt to your opponents this turn" (Notorious Throng, CR 120.3, 102.2): all the damage dealt to the opponents of the controller so far this turn
-  | { readonly kind: 'damageDealtToOpponentsThisTurn'; readonly span: Span }
+  | {
+      readonly kind: 'damageDealtToOpponentsThisTurn';
+      /** "the total amount of noncombat damage ..." (Chandra's Incinerator, CR 120.2b). */
+      readonly noncombat?: true;
+      readonly span: Span;
+    }
   // "for each rad counter you have", "the total number of rad counters among players" (Mariposa Military Base, Vault 12: The Necropolis, CR 122.1i, 728.1): the rad counters of the controller or of every player
   | { readonly kind: 'radCounters'; readonly players: 'you' | 'eachPlayer'; readonly span: Span }
   // "for each counter among players and permanents" (Lumbering Megasloth, CR 122.1): the counters on the battlefield permanents plus those the players have

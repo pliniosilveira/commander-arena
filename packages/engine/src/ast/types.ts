@@ -555,7 +555,14 @@ export type Amount =
    * "Draw cards equal to the damage dealt to target opponent this turn" (Knollspine Dragon; CR 120.3, 608.2c): all the damage dealt to the player the selector names so far this
    * turn, by every source and of every kind (`TurnLog.damageTaken`), whether or not it changed their life total; damage that was prevented was not dealt. Read as the amount is read. Several players (`eachOpponent`, "the damage dealt to your opponents this turn"): the total of their damage.
    */
-  | { readonly kind: 'damageDealtToThisTurn'; readonly player: PlayerSelector }
+  | {
+      readonly kind: 'damageDealtToThisTurn';
+      readonly player: PlayerSelector;
+      /**
+       * "the total amount of noncombat damage dealt to your opponents this turn" (Chandra's Incinerator, CR 120.2b): only that damage. With `eachOpponent`, players who have lost count too.
+       */
+      readonly noncombat?: true;
+    }
   /**
    * "~ costs {X} less to cast, where X is the greatest number of artifacts an opponent controls" (Cavern-Hoard Dragon; CR 109.4, 608.2c, 601.2f): for each opponent still in the game,
    * the number of objects `filter` matches that player controls, and the greatest of those numbers (0 with no opponent). `filter` names no controller, owner or `controlledBy`: the

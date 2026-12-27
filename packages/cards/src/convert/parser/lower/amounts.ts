@@ -722,7 +722,11 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return {
         ok: true,
-        value: { kind: 'damageDealtToThisTurn', player: { kind: 'eachOpponent' } },
+        value: {
+          kind: 'damageDealtToThisTurn',
+          player: { kind: 'eachOpponent' },
+          ...(amount.noncombat === true ? { noncombat: true as const } : {}),
+        },
         rule,
       };
     }
