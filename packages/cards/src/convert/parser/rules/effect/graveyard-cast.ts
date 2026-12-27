@@ -450,7 +450,73 @@ export const EFFECT_OPPONENTS_CANT_CAST_SPELLS_THIS_TURN = defineRule<Clauses>({
   ),
 });
 
+const TARGET_CANT_CAST = 'effect.target-player-cant-cast-spells-this-turn';
+
+/**
+ * `effect.target-player-cant-cast-spells-this-turn`: "target player can't cast spells this turn" (Orim's Chant; CR 101.2, 115.1, 611.2a): the engine's `playerCantCastSpells` of the
+ * target until end of turn. A spell already on the stack is not affected (CR 601.2). Not read: "target opponent", "each player", "you", a kind of spell, another duration.
+ */
+export const EFFECT_TARGET_PLAYER_CANT_CAST_SPELLS_THIS_TURN = defineRule<Clauses>({
+  id: TARGET_CANT_CAST,
+  family: 'effect',
+  leading: ['target'],
+  cites: ['CR 101.2 (Golden Rules)', 'CR 115.1 (Targets)', 'CR 611.2a (Continuous Effects)'],
+  examples: [
+    "target player can't cast spells this turn",
+    'Target player can’t cast spells this turn',
+  ],
+  rejects: [
+    "target player can't cast spells",
+    "target player can't cast creature spells this turn",
+    "target player can't cast spells until your next turn",
+    "target opponent can't cast noncreature spells this turn",
+    "each player can't cast spells this turn",
+    'target player can cast spells this turn',
+    "target player can't cast spells this turn and you draw a card",
+  ],
+  parse: single(
+    TARGET_CANT_CAST,
+    sequence(
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.player'] }),
+        (n) => n.det === 'target' && n.filter.raw.toLowerCase() === 'target player',
+      ),
+      pattern(new RegExp(` can['’]t cast spells this turn${BOUNDARY}(?! and\\b)`, 'iu')),
+    ),
+    ([player]) => ({ verb: 'targetPlayerCantCastSpellsThisTurn', args: { player } }),
+  ),
+});
+
+const CANT_ATTACK_ALL = 'effect.creatures-cant-attack-this-turn';
+
+/**
+ * `effect.creatures-cant-attack-this-turn`: "creatures can't attack this turn" (Orim's Chant kicked; CR 508.1a, 611.2c): every creature, those that come later in the turn too, can't be
+ * declared as an attacker; one already attacking is not removed from combat. The engine's `restrictGroup`. Not read: "creatures you control ..." (another rule), a kind of creature,
+ * "block", another duration.
+ */
+export const EFFECT_CREATURES_CANT_ATTACK_THIS_TURN = defineRule<Clauses>({
+  id: CANT_ATTACK_ALL,
+  family: 'effect',
+  leading: ['creatures'],
+  cites: ['CR 508.1a (Declare Attackers Step)', 'CR 611.2c (Continuous Effects)'],
+  examples: ["creatures can't attack this turn", 'Creatures can’t attack this turn'],
+  rejects: [
+    "creatures can't attack",
+    "creatures can't attack this combat",
+    "creatures can't block this turn",
+    "creatures you control can't attack this turn",
+    "creatures can't attack this turn and you draw a card",
+  ],
+  parse: single(
+    CANT_ATTACK_ALL,
+    spanned(pattern(new RegExp(`creatures can['’]t attack this turn${BOUNDARY}(?! and\\b)`, 'iu'))),
+    () => ({ verb: 'creaturesCantAttackThisTurn', args: {} }),
+  ),
+});
+
 export const GRAVEYARD_CAST_EFFECT_RULES = [
+  EFFECT_TARGET_PLAYER_CANT_CAST_SPELLS_THIS_TURN,
+  EFFECT_CREATURES_CANT_ATTACK_THIS_TURN,
   EFFECT_OPPONENTS_CANT_CAST_SPELLS_THIS_TURN,
   EFFECT_CANT_CAST_UNTIL_YOUR_NEXT_TURN,
   EFFECT_MAY_CAST_THAT_CARD,

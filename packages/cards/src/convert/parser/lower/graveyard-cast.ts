@@ -2,10 +2,12 @@
  * Lowerings of the casting of a card an earlier sentence chose from your graveyard (Conduit of Worlds): "you may cast that card" and "you can't cast additional spells this turn".
  * The sentences that join them ("If you haven't cast a spell this turn, ... If you do, ...") are in `sentences.ts`.
  */
+
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
 import { graveyardCardTarget } from './danitha-g1b';
 import { missingFeatures } from './features';
+import { playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /**
@@ -159,6 +161,56 @@ export const OPPONENTS_CANT_CAST_SPELLS_THIS_TURN: Lowering<IrClause, Effects> =
   },
 };
 
+/** "Target player can't cast spells this turn" (Orim's Chant, CR 101.2, 611.2a): the engine's `playerCantCastSpells` of the target player until end of turn. */
+export const TARGET_PLAYER_CANT_CAST_SPELLS_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'targetPlayerCantCastSpellsThisTurn',
+  id: 'lower.target-player-cant-cast-spells-this-turn',
+  needs: ['effect:playerCantCastSpells', 'selector:target'],
+  lower(clause, ctx) {
+    const blocked = missingFeatures(['effect:playerCantCastSpells', 'selector:target']);
+    if (blocked.length > 0)
+      return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+    const noun = arg(clause, 'player');
+    if (noun?.kind !== 'noun' || noun.det !== 'target') {
+      return { ok: false, needs: [], at: clause.span, rule: clause.rule };
+    }
+    const player = playerSelectorOf(noun, ctx);
+    if (!player.ok) return player;
+    if (player.value.kind !== 'target') {
+      return { ok: false, needs: [], at: clause.span, rule: clause.rule };
+    }
+    return {
+      ok: true,
+      value: [{ kind: 'playerCantCastSpells', player: player.value, duration: 'untilEndOfTurn' }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "Creatures can't attack this turn" (Orim's Chant, CR 508.1a, 611.2c): a rule change over every creature, later ones too, until end of turn. */
+export const CREATURES_CANT_ATTACK_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'creaturesCantAttackThisTurn',
+  id: 'lower.creatures-cant-attack-this-turn',
+  needs: ['effect:restrictGroup'],
+  lower(clause) {
+    const blocked = missingFeatures(['effect:restrictGroup']);
+    if (blocked.length > 0)
+      return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'restrictGroup',
+          creatures: { types: ['creature'] },
+          restriction: 'cantAttack',
+          duration: 'untilEndOfTurn',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "You can't cast spells until your next turn" (issue 128, CR 101.2, 611.2a, 500.1): the engine's `playerCantCastSpells` for the controller until their next turn. */
 export const CANT_CAST_UNTIL_YOUR_NEXT_TURN: Lowering<IrClause, Effects> = {
   head: 'cantCastUntilYourNextTurn',
@@ -273,6 +325,8 @@ export const GRAVEYARD_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = 
   MAY_CAST_ADVENTURE,
   CANT_CAST_ADDITIONAL_SPELLS,
   OPPONENTS_CANT_CAST_SPELLS_THIS_TURN,
+  TARGET_PLAYER_CANT_CAST_SPELLS_THIS_TURN,
+  CREATURES_CANT_ATTACK_THIS_TURN,
   CANT_CAST_UNTIL_YOUR_NEXT_TURN,
   PLAYERS_CANT_CAST_TYPES_UNTIL_END_OF_YOUR_NEXT_TURN,
 ];

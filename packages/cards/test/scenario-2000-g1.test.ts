@@ -212,3 +212,46 @@ describe('Venser, Shaper Savant', () => {
     g.expect.invariants();
   });
 });
+
+// CR 101.2, 508.1a, 611.2c, 702.33a (Kicker): Orim's Chant.
+describe("Orim's Chant", () => {
+  const CHANT = real("Orim's Chant");
+
+  function chanted(kicked: boolean): ScenarioGame {
+    const b = withLibraries().define(CHANT);
+    b.seat(0).hand(CHANT.name).battlefield('Plains', { count: 2 });
+    b.seat(1)
+      .hand('Lightning Bolt', 'Raging Goblin')
+      .battlefield('Mountain', { count: 2 })
+      .battlefield('Grizzly Bears');
+    const g = b.at('upkeep', { active: 1, turn: 4 }).build();
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0)
+      .cast(CHANT.name)
+      .kicker(kicked)
+      .targets([{ player: 1 }])
+      .pay();
+    g.act(0).pass();
+    g.act(1).pass();
+    g.act(2).pass();
+    g.advanceTo('precombatMain');
+    return g;
+  }
+
+  test('the target player casts nothing this turn; the others do', () => {
+    const g = chanted(false);
+    g.expect.illegal(1, { cast: 'Lightning Bolt' });
+    g.advanceTo('declareAttackers');
+    g.act(1).declareAttackers([{ attacker: 'Grizzly Bears', target: { player: 0 } }]);
+  });
+
+  test('kicked, no creature can attack this turn', () => {
+    const g = chanted(true);
+    g.advanceTo('declareAttackers');
+    g.expect.illegal(1, {
+      declareAttackers: [{ attacker: 'Grizzly Bears', target: { player: 0 } }],
+    });
+    g.expect.invariants();
+  });
+});

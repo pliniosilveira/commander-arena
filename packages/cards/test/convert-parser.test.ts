@@ -2049,6 +2049,8 @@ describe('unmatched abilities', () => {
       'effect.copy-spell-for-each',
       'effect.cast-graveyard-card',
       'effect.play-target-graveyard-card-free',
+      'effect.target-player-cant-cast-spells-this-turn',
+      'effect.creatures-cant-attack-this-turn',
       'effect.opponents-cant-cast-spells-this-turn',
       'effect.cant-cast-until-your-next-turn',
       'effect.may-cast-that-card',
