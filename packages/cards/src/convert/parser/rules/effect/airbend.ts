@@ -38,11 +38,19 @@ export const EFFECT_AIRBEND_TARGET = defineRule<Clauses>({
   family: 'effect',
   leading: ['airbend'],
   cites: ['CR 701.65a (Airbend)', 'CR 118.9 (Costs)'],
-  examples: ['airbend target creature', 'airbend up to one target creature'],
+  examples: [
+    'airbend target creature',
+    'airbend up to one target creature',
+    // Appa, Steadfast Guardian (CR 115.3, 701.65a): each chosen permanent is airbent; none may be chosen.
+    'airbend any number of other target nonland permanents you control',
+  ],
   rejects: ['airbend all creatures', 'airbend all other creatures', 'airbend it', 'airbend'],
   parse: single(
     'effect.airbend-target',
-    sequence(literal('airbend '), operands(['noun.target-permanent'], 'effect.airbend-target')),
+    sequence(
+      literal('airbend '),
+      operands(['noun.any-number-targets', 'noun.target-permanent'], 'effect.airbend-target'),
+    ),
     ([, objects]) => ({ verb: 'airbendTargets', args: { objects } }),
   ),
 });
