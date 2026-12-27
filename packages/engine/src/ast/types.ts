@@ -14695,6 +14695,15 @@ export type Condition =
    */
   | { readonly kind: 'thisDealtDamageThisTurn'; readonly atLeast: number }
   /**
+   * "Red sources you controlled dealt 4 or more noncombat damage this turn" (Temple of Power, CR 120.2b, 120.3, 608.2h): the noncombat damage dealt this turn, after
+   * prevention, by sources that were of `color` and that you controlled as they dealt it, to any player or permanent, added up.
+   */
+  | {
+      readonly kind: 'yourNoncombatDamageThisTurn';
+      readonly color: Color;
+      readonly atLeast: number;
+    }
+  /**
    * "If it dealt combat damage to a player this turn" (Wave of Rats; CR 510.2, 603.4, 603.10a, 400.7): the permanent the condition belongs to dealt combat damage to a player in some combat
    * damage step of this turn (`TurnLog.combatDamaged`, by the id it had as it dealt the damage; damage that was entirely prevented is not there). As the intervening "if" of a "when this creature
    * dies" ability it is read through the id the creature had on the battlefield, so it looks back at the creature as it last existed; a permanent that left and came back is a new object and has dealt none.
@@ -15817,7 +15826,11 @@ export type Replacement =
        * How much more: a number, or `{ kind: 'thisPower' }` for "plus X, where X is Hawkeye's power" (CR 614.1a): the power the permanent with the ability has as the
        * replacement applies (layer 7 as it is then, never less than 0), not the source's.
        */
-      readonly amount: number | { readonly kind: 'thisPower' };
+      /**
+       * `atLeastThisPower` (Ojer Axonil): "If a red source you control would deal an amount of noncombat damage less than ~'s power to an opponent, that source deals damage
+       * equal to ~'s power instead": it applies only while the event's amount is less than that power, and makes it that power (no amount is added).
+       */
+      readonly amount: number | { readonly kind: 'thisPower' } | { readonly kind: 'atLeastThisPower' };
       /** "If a source you control would deal noncombat damage to an opponent, it deals that much damage plus 2 instead" (Spiked Corridor, CR 120.2b): only damage that is not combat damage. */
       readonly noncombatOnly?: true;
       /** The same card: only damage dealt to an opponent of the controller, not to a permanent an opponent controls (CR 102.2). */

@@ -1514,6 +1514,12 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thisAndOthersAttackedThisCombat'; readonly others: number }
     // Chandra, Fire of Kaladesh (CR 120.3): "~ has dealt 3 or more damage this turn"
     | { readonly kind: 'thisDealtDamageThisTurn'; readonly atLeast: number }
+    // Temple of Power (CR 120.2b): "red sources you controlled dealt 4 or more noncombat damage this turn".
+    | {
+        readonly kind: 'yourNoncombatDamageThisTurn';
+        readonly color: 'W' | 'U' | 'B' | 'R' | 'G';
+        readonly atLeast: number;
+      }
     // Wave of Rats (CR 510.2, 603.10a): "it dealt combat damage to a player this turn": the permanent the ability belongs to
     | { readonly kind: 'thisDealtCombatDamageToPlayerThisTurn'; readonly itWritten?: true }
     // Agent Frank Horrigan (CR 508.1): "it attacked this turn", the permanent itself was declared as an attacker this turn

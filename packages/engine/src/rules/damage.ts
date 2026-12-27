@@ -13,7 +13,7 @@
  */
 
 import type { Ability } from '../ast/types';
-import type { CardType, Subtype } from '../characteristics';
+import { type CardType, COLORS, type Subtype } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { GameEvent } from '../state/events';
@@ -46,6 +46,7 @@ import { millCards } from './mill';
 import { givePoisonCounters } from './player-counters';
 import { lifeLossIsLocked } from './player-lock';
 import { damageCausesNoLifeLoss, playerHasProtectionFrom } from './player-protection';
+import { damageSourceMatches } from './prevention';
 import { hasProtectionFrom } from './protection';
 import { gainRadCounters } from './rad';
 import { REFLEXIVE_TRIGGER } from './reflexive-trigger';
@@ -534,6 +535,21 @@ export function dealDamageAsking(
       },
     },
   };
+
+  // CR 120.2b, 608.2h (Temple of Power): the noncombat damage by the controller and the colors of the source as it dealt it.
+  if (!combat && info !== null) {
+    const colors = COLORS.filter((color) =>
+      damageSourceMatches(state, source, { colors: [color] }, info.controller),
+    );
+    if (colors.length > 0) {
+      const noncombatDamage: Record<string, number> = { ...state.turnLog.noncombatDamage };
+      for (const color of colors) {
+        const key = `${info.controller}:${color}`;
+        noncombatDamage[key] = (noncombatDamage[key] ?? 0) + amount;
+      }
+      state = { ...state, turnLog: { ...state.turnLog, noncombatDamage } };
+    }
+  }
 
   if (to.kind === 'player') {
     // D-139: "whose controller was dealt combat damage by this creature this turn".

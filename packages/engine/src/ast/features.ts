@@ -3028,6 +3028,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisDiscardedThisTurn',
     // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn".
     'thisDealtDamageThisTurn',
+    'yourNoncombatDamageThisTurn',
     // Wave of Rats: "if it dealt combat damage to a player this turn".
     'thisDealtCombatDamageToPlayerThisTurn',
     // Kytheon: "if ~ and at least two other creatures attacked this combat".
@@ -5556,6 +5557,7 @@ export const CONDITION_KINDS = [
   'thisDiscardedThisTurn',
   /** "If ~ has dealt 3 or more damage this turn" (Chandra, Fire of Kaladesh, CR 120.3): the engine's `thisDealtDamageThisTurn`. */
   'thisDealtDamageThisTurn',
+  'yourNoncombatDamageThisTurn',
   /** "If it dealt combat damage to a player this turn" (Wave of Rats, CR 510.2, 603.10a): the engine's `thisDealtCombatDamageToPlayerThisTurn`. */
   'thisDealtCombatDamageToPlayerThisTurn',
   /** "If ~ and at least two other creatures attacked this combat" (Kytheon, CR 508.1, 603.4): the engine's `thisAndOthersAttackedThisCombat`. */

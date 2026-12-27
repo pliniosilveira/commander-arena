@@ -7966,6 +7966,15 @@ export function checkCondition(
         issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
       }
       break;
+    case 'yourNoncombatDamageThisTurn':
+      // CR 120.3 (Temple of Power): the turn's noncombat damage of your sources of one color.
+      if (!['W', 'U', 'B', 'R', 'G'].includes(c.color)) {
+        issue(out, `${path}.color`, 'color is one of the five');
+      }
+      if (!isCount(c.atLeast) || c.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
+      }
+      break;
     case 'thisAndOthersAttackedThisCombat':
       // CR 508.1 (Kytheon): the permanent the ability belongs to and `others` more of the combat's attackers.
       if (!isCount(c.others) || c.others < 1) {

@@ -586,9 +586,9 @@ describe('The Aetherspark', () => {
     g.advanceTo('declareAttackers', { turn: 'next' });
     expect(g.state.turn.activeSeat).toBe(1);
     expect(() =>
-      g.act(1).attack([{ attacker: { name: OGRE.name, seat: 1 }, target: SPARK.name }]),
+      g.act(1).declareAttackers([{ attacker: { name: OGRE.name, seat: 1 }, target: SPARK.name }]),
     ).toThrow();
-    g.act(1).attack([{ attacker: { name: OGRE.name, seat: 1 }, target: { player: 0 } }]);
+    g.act(1).declareAttackers([{ attacker: { name: OGRE.name, seat: 1 }, target: { player: 0 } }]);
   });
 
   test('with no creature it can be attacked', () => {
@@ -597,6 +597,81 @@ describe('The Aetherspark', () => {
     );
     g.advanceTo('declareAttackers', { turn: 'next' });
     expect(g.state.turn.activeSeat).toBe(1);
-    g.act(1).attack([{ attacker: { name: OGRE.name, seat: 1 }, target: SPARK.name }]);
+    g.act(1).declareAttackers([{ attacker: { name: OGRE.name, seat: 1 }, target: SPARK.name }]);
+  });
+});
+
+describe('Ojer Axonil, Deepest Might', () => {
+  const OJER = real('Ojer Axonil, Deepest Might // Temple of Power');
+  const PING = synthetic({
+    name: 'SYNTHETIC Ping',
+    manaCost: '{R}',
+    typeLine: 'Instant',
+    oracleText: 'SYNTHETIC Ping deals 1 damage to any target.',
+  });
+  const ZAP = synthetic({
+    name: 'SYNTHETIC Zap',
+    manaCost: '{U}',
+    typeLine: 'Instant',
+    oracleText: 'SYNTHETIC Zap deals 1 damage to any target.',
+  });
+  const DOOM = synthetic({
+    name: 'SYNTHETIC Doom',
+    manaCost: '{R}',
+    typeLine: 'Instant',
+    oracleText: 'Destroy target creature.',
+  });
+  const WALL = creature('SYNTHETIC Wall', 'Creature — Wall', '0', '4', '');
+  const ojerName = OJER.name;
+
+  test('raises noncombat damage of red sources to an opponent to its power, only that', () => {
+    const g = table([OJER, PING, ZAP, WALL], (b) =>
+      b
+        .seat(0)
+        .battlefield(ojerName, 'Mountain', 'Mountain', 'Island')
+        .hand(PING.name, PING.name, ZAP.name)
+        .seat(1)
+        .battlefield(WALL.name),
+    );
+    g.act(0).cast('SYNTHETIC Ping[0]', { targets: [{ player: 1 }], pay: true });
+    settle(g);
+    expect(seatOf(g, 1).life).toBe(36);
+    g.act(0).cast(PING.name, { targets: [WALL.name], pay: true });
+    settle(g);
+    g.expect.zone(WALL.name, 'battlefield');
+    g.act(0).cast(ZAP.name, { targets: [{ player: 2 }], pay: true });
+    settle(g);
+    expect(seatOf(g, 2).life).toBe(39);
+    g.playCombat({ attack: [{ attacker: ojerName, target: { player: 2 } }] });
+    settle(g);
+    expect(seatOf(g, 2).life).toBe(35);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('dies into Temple of Power, which transforms only after 4 red noncombat damage', () => {
+    const g = table([OJER, PING, DOOM], (b) =>
+      b
+        .seat(0)
+        .battlefield(ojerName, ...Array.from({ length: 10 }, () => 'Mountain'))
+        .hand(DOOM.name, PING.name, PING.name, PING.name, PING.name),
+    );
+    g.act(0).cast(DOOM.name, { targets: [ojerName], pay: true });
+    settle(g);
+    g.expect.zone('Temple of Power', 'battlefield');
+    g.expect.tapped('Temple of Power', true);
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.advanceTo('precombatMain', { turn: g.state.turn.number + 2 });
+    expect(g.state.turn.activeSeat).toBe(0);
+    expect(() => g.act(0).activate('Temple of Power', { ability: 1, pay: true })).toThrow();
+    for (let i = 0; i < 3; i++) {
+      g.act(0).cast('SYNTHETIC Ping[0]', { targets: [{ player: 1 }], pay: true });
+      settle(g);
+    }
+    expect(() => g.act(0).activate('Temple of Power', { ability: 1, pay: true })).toThrow();
+    g.act(0).cast(PING.name, { targets: [{ player: 1 }], pay: true });
+    settle(g);
+    g.act(0).activate('Temple of Power', { ability: 1, pay: true });
+    settle(g);
+    g.expect.zone(ojerName, 'battlefield');
   });
 });
