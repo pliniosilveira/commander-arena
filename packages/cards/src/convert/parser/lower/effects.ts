@@ -5853,63 +5853,69 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
     const kind =
       test === 'control'
         ? 'controlsAtLeast'
-        : test === 'designation'
-          ? 'playerHasDesignation'
-          : test === 'opponentControls'
-            ? 'opponentControlsAtLeast'
-            : test === 'sameName'
-              ? 'sameNameAtLeast'
-              : test === 'attachedTo' ||
-                  test === 'putThisWay' ||
-                  test === 'exiledThisWay' ||
-                  test === 'dealtDamageThisWay' ||
-                  test === 'triggerSpellManaValue' ||
-                  test === 'milledThisWay'
-                ? 'objectMatches'
-                : test === 'subjectGreaterPower'
-                  ? 'subjectGreaterPt'
-                  : test === 'counterPutOnSelf'
-                    ? 'counterPutOnThisThisTurn'
-                    : test === 'subjectPowerLessThanSelf'
-                      ? 'subjectPowerLessThanThis'
-                      : test === 'subjectSharesName'
-                        ? 'subjectSharesNameWith'
-                        : test === 'discardedThisWay' ||
-                            test === 'putCountersThisWay' ||
-                            test === 'returnedOwnNontokenThisWay' ||
-                            test === 'discardedSpellThisWay' ||
-                            test === 'destroyedThisWay' ||
-                            test === 'searchedThisWay' ||
-                            test === 'excessDamageThisWay' ||
-                            test === 'notDrewThisWay' ||
-                            test === 'noCountersRemovedThisWay'
-                          ? 'thisWayAtLeast'
-                          : test === 'discardedGreatestThisWay'
-                            ? 'youDiscardedGreatestThisWay'
-                            : test === 'otherAttachedToHost' ||
-                                test === 'attachedCount' ||
-                                test === 'xAtLeast' ||
-                                test === 'xExactly'
-                              ? 'amountIs'
-                              : test === 'attackersAtYou'
-                                ? 'attackersAtYouAtLeast'
-                                : test === 'attackedHasMoreLife'
-                                  ? 'attackedHasMoreLifeThanOtherOpponent'
-                                  : test === 'spellCouldTargetOtherOpponent'
-                                    ? 'spellCouldTarget'
-                                    : test === 'controlsThat'
-                                      ? 'subjectControlledByYou'
-                                      : test === 'thatPlayersTurn'
-                                        ? 'triggerPlayerTurn'
-                                        : test === 'thatPlayerAttackedYouLastTurn'
-                                          ? 'triggerPlayerAttackedYouLastTurn'
-                                          : test === 'thatPlayerControlsAtLeast'
-                                            ? 'triggerPlayerControlsAtLeast'
-                                            : test === 'altCostPaid' ||
-                                                test === 'madnessCostPaid' ||
-                                                test === 'prowlCostPaid'
-                                              ? 'castForAlternative'
-                                              : test;
+        : test === 'thatPlayerHasMost'
+          ? 'triggerPlayerHasMost'
+          : test === 'itHadNoCounters'
+            ? 'sourceHasAnyCounter'
+            : test === 'itEnteredUnderYourControl' || test === 'movedEnteredUnderYourControl'
+              ? 'objectMatches'
+              : test === 'designation'
+                ? 'playerHasDesignation'
+                : test === 'opponentControls'
+                  ? 'opponentControlsAtLeast'
+                  : test === 'sameName'
+                    ? 'sameNameAtLeast'
+                    : test === 'attachedTo' ||
+                        test === 'putThisWay' ||
+                        test === 'exiledThisWay' ||
+                        test === 'dealtDamageThisWay' ||
+                        test === 'triggerSpellManaValue' ||
+                        test === 'milledThisWay'
+                      ? 'objectMatches'
+                      : test === 'subjectGreaterPower'
+                        ? 'subjectGreaterPt'
+                        : test === 'counterPutOnSelf'
+                          ? 'counterPutOnThisThisTurn'
+                          : test === 'subjectPowerLessThanSelf'
+                            ? 'subjectPowerLessThanThis'
+                            : test === 'subjectSharesName'
+                              ? 'subjectSharesNameWith'
+                              : test === 'discardedThisWay' ||
+                                  test === 'putCountersThisWay' ||
+                                  test === 'returnedOwnNontokenThisWay' ||
+                                  test === 'discardedSpellThisWay' ||
+                                  test === 'destroyedThisWay' ||
+                                  test === 'searchedThisWay' ||
+                                  test === 'excessDamageThisWay' ||
+                                  test === 'notDrewThisWay' ||
+                                  test === 'noCountersRemovedThisWay'
+                                ? 'thisWayAtLeast'
+                                : test === 'discardedGreatestThisWay'
+                                  ? 'youDiscardedGreatestThisWay'
+                                  : test === 'otherAttachedToHost' ||
+                                      test === 'attachedCount' ||
+                                      test === 'xAtLeast' ||
+                                      test === 'xExactly'
+                                    ? 'amountIs'
+                                    : test === 'attackersAtYou'
+                                      ? 'attackersAtYouAtLeast'
+                                      : test === 'attackedHasMoreLife'
+                                        ? 'attackedHasMoreLifeThanOtherOpponent'
+                                        : test === 'spellCouldTargetOtherOpponent'
+                                          ? 'spellCouldTarget'
+                                          : test === 'controlsThat'
+                                            ? 'subjectControlledByYou'
+                                            : test === 'thatPlayersTurn'
+                                              ? 'triggerPlayerTurn'
+                                              : test === 'thatPlayerAttackedYouLastTurn'
+                                                ? 'triggerPlayerAttackedYouLastTurn'
+                                                : test === 'thatPlayerControlsAtLeast'
+                                                  ? 'triggerPlayerControlsAtLeast'
+                                                  : test === 'altCostPaid' ||
+                                                      test === 'madnessCostPaid' ||
+                                                      test === 'prowlCostPaid'
+                                                    ? 'castForAlternative'
+                                                    : test;
     return failure(
       clause,
       kind === 'raw' ||

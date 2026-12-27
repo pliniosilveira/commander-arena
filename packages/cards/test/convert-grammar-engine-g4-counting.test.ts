@@ -143,7 +143,7 @@ describe('Knuckles the Echidna', () => {
     const win = board(30);
     win.advanceTo('upkeep', { turn: 'next' });
     win.passAll();
-    expect(win.state.result?.winner).toBe(0);
+    expect(win.state.result).toMatchObject({ winner: 0 });
     const not = board(29);
     not.advanceTo('upkeep', { turn: 'next' });
     not.passAll();

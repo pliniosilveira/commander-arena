@@ -360,6 +360,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.self-has-bushido-x': asIs,
   // Level up (CR 702.87a): the keyword line stands alone.
   'keyword.level-up': asIs,
+  'token.base-pt-equal': permanent(
+    (e) => `Whenever one or more nontoken creatures you control die, create ${e}.`,
+  ),
   'token.copy': spell((e) => `Create ${e}.`),
   // Tempestra (CR 707.9b): a token copy of a creature, except it isn't legendary.
   'token.copy-it-not-legendary': spell((e) => `Create ${e}.`),
@@ -1179,6 +1182,17 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Quandrix Unlimited deck, group F (Mana Bloom): the counters of ~ all gone, in the intervening "if" of an upkeep trigger.
   'condition.this-has-no-counters': permanent(
     (e) => `At the beginning of your upkeep, if ${e}, return ~ to its owner's hand.`,
+  ),
+  // Unstoppable Slasher, Phelia, Battle Angels of Tyr: the intervening "if" of a death, a card returned by a delayed ability and "that player has more".
+  'condition.it-had-no-counters': permanent(
+    (e) => `When ~ dies, if ${e}, return it to the battlefield.`,
+  ),
+  'condition.it-entered-under-your-control': permanent(
+    (e) =>
+      `Whenever ~ attacks, exile target nonland permanent. At the beginning of the next end step, return that card to the battlefield under its owner's control. If ${e}, put a +1/+1 counter on ~.`,
+  ),
+  'condition.that-player-has-most': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, draw a card if ${e}.`,
   ),
   // Primordial Hydra: the count of one kind of counter on ~, after "as long as".
   'condition.this-has-counter-count': permanent((e) => `~ has trample as long as ${e}.`),
@@ -2988,6 +3002,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast-nth': whenever,
   // CR 603.2: a spell cast in a named turn, and two events of one sentence.
   'trigger.cast-during-your-turn': whenever,
+  'trigger.cast-chosen-number': whenever,
+  'trigger.sacrifices-or-discards': whenever,
   'trigger.cast-during-opponent-turn': whenever,
   'trigger.or-subjects-dies-or-damage': whenever,
   'trigger.cast-turn-and-when': whenever,
