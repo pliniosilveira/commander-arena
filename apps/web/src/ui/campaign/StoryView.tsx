@@ -3,7 +3,7 @@
  * A battle the story reached waits in its own card; a finished story offers a new chapter. A failed step shows its problem with
  * Try again, and nothing was saved from it.
  */
-import { useContext, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { CampaignState } from '../../campaign/schema';
 import type { NumberedScene } from '../../campaign/session';
 import { type BattleActions, BattleCard } from './BattleCard';
@@ -26,6 +26,8 @@ export interface StoryViewProps {
   readonly onRetry: () => void;
   readonly onNewChapter: (request: string) => void;
   readonly onJournal: () => void;
+  /** Opens the campaign's deck on the deck screen; absent where decks cannot be looked up. */
+  readonly onViewDeck?: () => void;
   readonly battle: BattleActions;
   /** The deck and inventory, but `state` and `busy`, which come from this view. */
   readonly deck: Omit<DeckPanelProps, 'state' | 'busy'>;
@@ -86,6 +88,11 @@ export function StoryView(props: StoryViewProps) {
   // The deck opens by itself when something in it waits for the player.
   const waiting = state.quests.some((q) => q.replaced === null) || state.offers.length > 0;
   const [deckOpen, setDeckOpen] = useState(false);
+  const deckPlace = useRef<HTMLDivElement>(null);
+  // Opened by its button at the foot of the page, the inventory would be below the window: bring both to the top.
+  useEffect(() => {
+    if (deckOpen) deckPlace.current?.scrollIntoView({ block: 'start' });
+  }, [deckOpen]);
   const last = scenes.at(-1);
   const [codexOpen, setCodexOpen] = useState(false);
   const { cards } = useCards(useContext(CardClientContext), codexNames(state));
@@ -102,25 +109,15 @@ export function StoryView(props: StoryViewProps) {
         <div className="cmp-row cmp-story-links">
           <button
             type="button"
-            className="scr-link cmp-codex-toggle"
+            className="scr-btn cmp-codex-toggle"
             aria-expanded={codexOpen}
             onClick={() => setCodexOpen((open) => !open)}
           >
             Codex ({codex.count})
           </button>
           {scenes.length > 0 && (
-            <button type="button" className="scr-link" onClick={onJournal}>
+            <button type="button" className="scr-btn" onClick={onJournal}>
               Read the whole story
-            </button>
-          )}
-          {!waiting && (
-            <button
-              type="button"
-              className="scr-link"
-              aria-expanded={deckOpen}
-              onClick={() => setDeckOpen((open) => !open)}
-            >
-              {deckOpen ? 'Hide your deck' : `Your deck and inventory (${state.inventory.length})`}
             </button>
           )}
         </div>
@@ -150,9 +147,7 @@ export function StoryView(props: StoryViewProps) {
         )}
 
         {/* After the newest scene, which is where a quest card or a found card was just told. */}
-        {(waiting || deckOpen) && streaming === null && (
-          <DeckPanel {...props.deck} state={state} busy={busy} />
-        )}
+        {waiting && streaming === null && <DeckPanel {...props.deck} state={state} busy={busy} />}
 
         {state.pending !== null && streaming === null && (
           <BattleCard pending={state.pending} busy={busy} actions={props.battle} />
@@ -204,6 +199,30 @@ export function StoryView(props: StoryViewProps) {
             </button>
           </div>
         )}
+
+        {/* After the choices, so the open inventory stands right under its button and never pushes them away. */}
+        {streaming === null && (
+          <div className="cmp-deck-place" ref={deckPlace}>
+            <div className="cmp-row">
+              {props.onViewDeck !== undefined && (
+                <button type="button" className="scr-btn" onClick={props.onViewDeck}>
+                  View your deck
+                </button>
+              )}
+              {!waiting && (
+                <button
+                  type="button"
+                  className="scr-btn"
+                  aria-expanded={deckOpen}
+                  onClick={() => setDeckOpen((open) => !open)}
+                >
+                  {deckOpen ? 'Hide your inventory' : `Your inventory (${state.inventory.length})`}
+                </button>
+              )}
+            </div>
+            {!waiting && deckOpen && <DeckPanel {...props.deck} state={state} busy={busy} />}
+          </div>
+        )}
       </section>
       <Codex view={codex} open={codexOpen} onClose={() => setCodexOpen(false)} />
     </div>
@@ -221,7 +240,7 @@ export function JournalView({
 }) {
   return (
     <section className="cmp-journal" aria-labelledby="cmp-journal-h">
-      <button type="button" className="scr-link" onClick={onBack}>
+      <button type="button" className="scr-btn" onClick={onBack}>
         ← Back to the story
       </button>
       <h2 id="cmp-journal-h">The whole story</h2>

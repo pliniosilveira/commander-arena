@@ -150,7 +150,7 @@ test('cards from the story are checked, placed and told to the DM', async ({ pag
   await quest.getByRole('button', { name: 'Put it in my deck' }).click();
   await expect(quest).toHaveCount(0);
   // Nothing waits any more, so the panel folds itself away: open it again.
-  await page.getByRole('button', { name: /^Your deck and inventory/ }).click();
+  await page.getByRole('button', { name: /^Your inventory/ }).click();
   // By its picture: the name is text only until Scryfall's picture takes its place.
   const inventory = page.locator('.cmp-inventory');
   const picture = (name: string) => page.getByRole('img', { name, exact: true });
@@ -160,7 +160,22 @@ test('cards from the story are checked, placed and told to the DM', async ({ pag
   await expect(inventory.getByRole('img', { name: 'Azorius Guildgate' })).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.locator('.cmp-decklist')).toContainText('Llanowar Elves · on a quest');
+  await expect(page.locator('.cmp-deck')).toContainText('until its quest ends: Llanowar Elves');
+
+  // The campaign's own deck opens on the deck screen, by type, and the way back finds the story as it was. Scryfall is cut off
+  // meanwhile: the parallel tests share its rate limit, and a full deck of lookups starves them. The cards already looked up are
+  // drawn, and the screen says that the others are missing.
+  await page.route('https://api.scryfall.com/**', (route) => route.abort());
+  await page.getByRole('button', { name: 'View your deck' }).click();
+  const deck = page.getByTestId('deck-screen');
+  await expect(
+    deck.getByRole('region', { name: 'Creature' }).getByRole('img', { name: 'Llanowar Elves' }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(deck.getByRole('alert')).toContainText('could not be looked up right now');
+  await expect(page.locator('.cmp-screen')).toBeHidden();
+  await deck.getByRole('button', { name: 'Back to the campaign' }).click();
+  await expect(inventory).toBeInViewport();
+  await page.unroute('https://api.scryfall.com/**');
 
   await page.getByRole('button', { name: 'Walk to the pier' }).click();
   await expect(page.getByText('The guide points at the lighthouse.')).toBeVisible();

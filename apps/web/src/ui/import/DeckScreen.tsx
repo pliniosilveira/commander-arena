@@ -17,12 +17,39 @@ import { deckTokens } from './deck-tokens';
 import { deckCardPicture, groupEntries } from './deck-view-model';
 import { TokenSection } from './TokenSection';
 
+/** The most missing cards the screen names: with no connection it is the whole deck. */
+const MISSING_NAMED = 10;
+
+/** The cards of the list the screen could not look up: said, so a deck never looks smaller than it is. */
+export function MissingCards({ report, onRetry }: { report: ImportReport; onRetry: () => void }) {
+  const missing = [
+    ...report.notFound.map(({ name, count }) => ({ name, count })),
+    ...report.fuzzy.map(({ requested, count }) => ({ name: requested, count })),
+  ];
+  if (missing.length === 0) return null;
+  const names = missing.slice(0, MISSING_NAMED).map((card) => card.name);
+  const copies = missing.reduce((n, card) => n + card.count, 0);
+  return (
+    <div role="alert" className="imp-alert">
+      <p>
+        {copies} {copies === 1 ? 'card' : 'cards'} of this deck could not be looked up right now:{' '}
+        {names.join(', ')}
+        {missing.length > names.length && ` and ${missing.length - names.length} more`}.
+      </p>
+      <button type="button" className="scr-btn" onClick={onRetry}>
+        Try again
+      </button>
+    </div>
+  );
+}
+
 export function DeckScreen({
   name,
   text,
   service,
   printingArt = {},
   onBack,
+  backLabel = 'Back to my decks',
   onSave,
   onSaveAll,
 }: {
@@ -32,6 +59,8 @@ export function DeckScreen({
   /** The picture links stored with the deck for the printings its list names: those cards are drawn at once, with no request. */
   printingArt?: PrintingArtMap;
   onBack: () => void;
+  /** Where `onBack` goes, for a deck opened from elsewhere (a campaign). */
+  backLabel?: string;
   /** Stores the deck's new text (a printing was chosen) and that printing's picture links; absent when this deck cannot be changed. */
   onSave?: (text: string, art: PrintingArtMap) => Promise<void>;
   /** Applies a printing to every saved deck of the player and remembers it for decks imported later; absent when not offered. */
@@ -39,11 +68,13 @@ export function DeckScreen({
 }) {
   const [report, setReport] = useState<ImportReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
   // The deck's text as last saved, and the printings chosen in this visit (the grid shows them at once).
   const [current, setCurrent] = useState(text);
   const [picked, setPicked] = useState<ReadonlyMap<string, CardPrint>>(new Map());
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` runs the lookup again
   useEffect(() => {
     let live = true;
     service.run({ text, deckName: name }).then(
@@ -53,7 +84,7 @@ export function DeckScreen({
     return () => {
       live = false;
     };
-  }, [service, text, name]);
+  }, [service, text, name, attempt]);
 
   const listed = printingsInText(current);
   /** The links stored with the deck for the printing its list names for a card. */
@@ -103,7 +134,7 @@ export function DeckScreen({
     <main className="imp-screen" data-testid="deck-screen">
       <header className="imp-head">
         <button type="button" className="scr-btn" onClick={onBack}>
-          Back to my decks
+          {backLabel}
         </button>
         <h1>{name}</h1>
       </header>
@@ -114,6 +145,9 @@ export function DeckScreen({
           </p>
         )}
         {error === null && report === null && <p aria-live="polite">Loading the deck…</p>}
+        {report !== null && (
+          <MissingCards report={report} onRetry={() => setAttempt((n) => n + 1)} />
+        )}
         <DeckGrid groups={groups} imageFor={gridImage} onOpen={(card) => setOpen(card.oracleId)} />
         <TokenSection tokens={tokens} />
       </div>
