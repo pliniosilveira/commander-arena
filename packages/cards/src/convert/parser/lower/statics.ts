@@ -1204,6 +1204,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'boastAbilityCostReduction':
     case 'cyclingAbilityCostReduction':
     case 'ninjutsuAbilityCostReduction':
+    case 'unlockCostReduction':
     case 'graveyardAbilityCostReduction':
     case 'permanentAbilityCostReduction':
     case 'creatureAbilityCostReductionByPower':
@@ -3303,6 +3304,25 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
         {
           kind: 'static',
           static: { kind: 'abilityCostReduction', abilities: 'ninjutsu', amount: first.amount },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
+  // "Unlock costs you pay cost {1} less." (Inquisitive Glimmer, CR 709.5e, 601.2f).
+  if (first.kind === 'unlockCostReduction') {
+    const { statement } = ability;
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures(['ability:static', 'static:abilityCostReduction']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'abilityCostReduction', abilities: 'unlock', amount: first.amount },
         },
       ],
       rule: ability.rule,

@@ -17047,6 +17047,15 @@ export type StaticEffect =
       readonly amount: Amount;
     }
   /**
+   * "Unlock costs you pay cost {1} less." (Inquisitive Glimmer, CR 709.5e, 601.2f, 118.7): a static ability of a permanent that takes `amount` generic mana off the unlock cost of a half
+   * of a Room (the special action) its controller takes. Only the generic part, never below zero; the reductions of several permanents add up (`rules/unlock-legality.ts`).
+   */
+  | {
+      readonly kind: 'abilityCostReduction';
+      readonly abilities: 'unlock';
+      readonly amount: Amount;
+    }
+  /**
    * "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn." (Gavi, Nest Warden), "As long as you have seven or more cards in hand, you may pay {0} rather
    * than pay cycling costs." (New Perspectives) (CR 702.29a, 118.9, 601.2f, 602.2b): a static ability of a permanent on the battlefield that lets its controller pay `cost` (mana) in place of the
    * mana cost of a cycling ability (Cycling or typecycling) they activate: an alternative cost (CR 118.9), so reductions and increases apply to it afterwards. With `firstEachTurn` only the

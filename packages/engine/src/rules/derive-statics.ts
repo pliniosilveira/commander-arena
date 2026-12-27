@@ -214,6 +214,8 @@ export interface AbilityReductionSource {
   readonly cycling?: true;
   /** "Ninjutsu abilities you activate cost {1} less to activate" (Silver-Fur Master, CR 702.49a): see `abilityCostReduction`. */
   readonly ninjutsu?: true;
+  /** "Unlock costs you pay cost {1} less" (Inquisitive Glimmer, CR 709.5e): see `abilityCostReduction`. */
+  readonly unlock?: true;
   readonly amount: Amount;
 }
 
@@ -793,11 +795,13 @@ function abilityReductionsOf(
               ? { object, boast: true, amount: a.static.amount }
               : a.static.abilities === 'cycling'
                 ? { object, cycling: true, amount: a.static.amount }
-                : a.static.abilities === 'ninjutsu'
-                  ? { object, ninjutsu: true, amount: a.static.amount }
-                  : a.static.targeting === undefined
-                    ? { object, equip: true, amount: a.static.amount }
-                    : { object, targeting: a.static.targeting, amount: a.static.amount },
+                : a.static.abilities === 'unlock'
+                  ? { object, unlock: true, amount: a.static.amount }
+                  : a.static.abilities === 'ninjutsu'
+                    ? { object, ninjutsu: true, amount: a.static.amount }
+                    : a.static.targeting === undefined
+                      ? { object, equip: true, amount: a.static.amount }
+                      : { object, targeting: a.static.targeting, amount: a.static.amount },
       );
     }
   }

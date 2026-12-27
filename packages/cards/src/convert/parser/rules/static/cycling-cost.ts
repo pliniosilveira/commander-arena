@@ -126,6 +126,46 @@ export const STATIC_NINJUTSU_ABILITY_COST_REDUCTION = defineRule<IrStatic>({
   },
 });
 
+const UNLOCK_REDUCTION = 'static.unlock-cost-reduction';
+
+/**
+ * `static.unlock-cost-reduction`: "Unlock costs you pay cost {1} less." (Inquisitive Glimmer; CR 709.5e: unlocking a door is a special action whose cost is the half's mana cost; CR 601.2f,
+ * 118.7a: only generic mana). The engine's `abilityCostReduction` of `unlock`. Not read: a colored or {X} reduction, "more", another player, a count after it.
+ */
+export const STATIC_UNLOCK_COST_REDUCTION = defineRule<IrStatic>({
+  id: UNLOCK_REDUCTION,
+  family: 'static',
+  leading: ['unlock'],
+  cites: ['CR 709.5e (Split Cards)', 'CR 601.2f (Casting Spells)', 'CR 118.7a (Costs)'],
+  examples: ['Unlock costs you pay cost {1} less.', 'Unlock costs you pay cost {2} less.'],
+  rejects: [
+    'Unlock costs you pay cost {1} less',
+    'Unlock costs you pay cost {U} less.',
+    'Unlock costs you pay cost {0} less.',
+    'Unlock costs you pay cost {1} more.',
+    'Unlock costs your opponents pay cost {1} less.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('unlock costs you pay cost '),
+      pattern(/\{([1-9]\d*)\}/),
+      literal(' less.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: youSubject(UNLOCK_REDUCTION, pos),
+        effects: [{ kind: 'unlockCostReduction', amount: Number(r.value[1][1]) }],
+        span: { start: pos, end: r.pos },
+        rule: UNLOCK_REDUCTION,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 const REPLACEMENT = 'static.cycling-cost-replacement';
 
 /**
@@ -201,4 +241,5 @@ export const CYCLING_COST_STATIC_RULES = [
   STATIC_CYCLING_ABILITY_COST_REDUCTION,
   STATIC_CYCLING_COST_REPLACEMENT,
   STATIC_NINJUTSU_ABILITY_COST_REDUCTION,
+  STATIC_UNLOCK_COST_REDUCTION,
 ];

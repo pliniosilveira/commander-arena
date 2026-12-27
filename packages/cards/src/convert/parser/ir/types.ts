@@ -3409,6 +3409,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cyclingAbilityCostReduction'; readonly amount: number }
   /** "Ninjutsu abilities you activate cost {1} less to activate." (Silver-Fur Master, CR 702.49a, 601.2f, 602.2b): the engine's `abilityCostReduction` of `ninjutsu`. */
   | { readonly kind: 'ninjutsuAbilityCostReduction'; readonly amount: number }
+  // "Unlock costs you pay cost {1} less." (Inquisitive Glimmer, CR 709.5e, 601.2f).
+  | { readonly kind: 'unlockCostReduction'; readonly amount: number }
   /** "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn." (Gavi, Nest Warden), "you may pay {0} rather than pay cycling costs" (New Perspectives; CR 702.29a, 118.9): the engine's `cyclingCostReplacement`. */
   | {
       readonly kind: 'cyclingCostReplacement';
