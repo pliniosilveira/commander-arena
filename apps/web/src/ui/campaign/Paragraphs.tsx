@@ -1,7 +1,7 @@
 import type { ScryfallClient } from '@commander-arena/cards';
 import { createContext, useContext } from 'react';
+import { type Mention, namesCard, splitMentions } from '../../campaign/mentions';
 import { usePictures } from './DeckPanel';
-import { type Mention, namesCard, splitMentions } from './mentions';
 
 /** The card lookup of the campaign screen, for the pictures of the cards a story names. */
 export const CardClientContext = createContext<ScryfallClient | undefined>(undefined);

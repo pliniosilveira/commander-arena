@@ -5,10 +5,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { specMessage } from '../src/builder/headless';
+import { namesCard, splitMentions } from '../src/campaign/mentions';
 import { DM_SYSTEM } from '../src/campaign/prompt';
 import { campaignStateSchema, newCampaignState } from '../src/campaign/schema';
 import { sceneRecordOf } from '../src/campaign/world';
-import { namesCard, splitMentions } from '../src/ui/campaign/mentions';
 import { Paragraphs } from '../src/ui/campaign/Paragraphs';
 import { scene } from './campaign-fakes';
 

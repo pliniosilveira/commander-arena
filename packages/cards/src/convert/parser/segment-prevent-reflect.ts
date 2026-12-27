@@ -18,6 +18,11 @@ export const PREVENT_REFLECT_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] 
     /^the next time a source of your choice would deal damage to you this turn, prevent that damage\.$/i,
     /^when damage is prevented this way, ~ deals that much damage to that source['’]s controller and you draw that many cards\.$/i,
   ],
+  // Reverse Damage (CR 615.5, 119.9): the life gained is the additional effect of the shield (`effect.prevent-next-source-of-choice-plain`).
+  [
+    /^the next time a source of your choice would deal damage to you this turn, prevent that damage\.$/i,
+    /^you gain life equal to the damage prevented this way\.$/i,
+  ],
   [
     /^choose a creature or planeswalker you control\.$/i,
     /^all damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead(?: \(if it['’]s still on the battlefield\))?\.$/i,

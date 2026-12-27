@@ -109,15 +109,17 @@ describe('a session', () => {
     expect(session.state.battleScenes).toEqual([2]);
   });
 
-  test('a campaign saved before battles were counted counts them from its journal', async () => {
+  test('a campaign saved before battles were counted counts them, and collects its codex, from its journal', async () => {
     const dm = new RecordedDm();
     const { session, campaigns, d1 } = await playing(dm);
-    dm.queue(scene(), scene({ battle }));
+    const mentions = [{ phrase: 'Sol Ring', card: 'Sol Ring' }];
+    dm.queue(scene({ narration: 'Your Sol Ring hums.', mentions }), scene({ battle }));
     await session.play(null);
     await session.play('Go');
     const { campaign } = await campaigns.open(session.id);
     const old = (await unpack(campaign.state)) as Record<string, unknown>;
     delete old.battleScenes;
+    delete old.codex;
     delete old.frequency;
     expect(campaignStateSchema.parse(old)).toMatchObject({
       battleScenes: null,
@@ -129,5 +131,6 @@ describe('a session', () => {
       .run();
     const reopened = await CampaignSession.open({ dm, campaigns }, session.id);
     expect(reopened.state.battleScenes).toEqual([2]);
+    expect(reopened.state.codex).toEqual([{ card: 'Sol Ring', phrase: 'Sol Ring', scene: 1 }]);
   });
 });

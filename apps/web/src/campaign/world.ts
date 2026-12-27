@@ -5,9 +5,12 @@
  */
 import type { CardVerdict } from './cards';
 import { mainCardsOf, sameCard, swapCard } from './deck';
+import { namesCard } from './mentions';
 import {
   type BattleResult,
   type CampaignState,
+  CODEX_CAP,
+  type CodexEntry,
   LENGTH_PRESETS,
   type PendingBattle,
   type PlanReply,
@@ -36,6 +39,36 @@ function upsert<T extends { readonly name: string }>(
     next.push(change);
   }
   return next.slice(Math.max(0, next.length - max));
+}
+
+type Attitude = CampaignState['factions'][number]['attitude'];
+type Seen = CampaignState['factions'][number]['seen'];
+
+/** `changes` marked as seen by the player in scene `seq`, each with the attitude it had before, when the player knew one. */
+function markSeen<T extends { readonly name: string; readonly attitude: Attitude }>(
+  known: readonly { readonly name: string; readonly attitude: Attitude; readonly seen: Seen }[],
+  changes: readonly T[],
+  seq: number,
+): (T & { seen: Seen })[] {
+  return changes.map((change) => {
+    const before = known.find((k) => key(k.name) === key(change.name));
+    const from = before === undefined || before.seen === null ? null : before.attitude;
+    return { ...change, seen: { scene: seq, from } };
+  });
+}
+
+/** The codex with the cards scene `seq` named: each card once, from the first scene that named it. */
+export function withMentions(
+  codex: readonly CodexEntry[],
+  mentions: SceneRecord['mentions'],
+  seq: number,
+): CodexEntry[] {
+  const next = [...codex];
+  for (const mention of mentions ?? []) {
+    if (!namesCard(mention) || next.some((e) => sameCard(e.card, mention.card))) continue;
+    next.push({ card: mention.card, phrase: mention.phrase, scene: seq });
+  }
+  return next.slice(Math.max(0, next.length - CODEX_CAP));
 }
 
 function withTalk(state: CampaignState, from: 'player' | 'dm', text: string): CampaignState {
@@ -83,8 +116,13 @@ export function applyScene(state: CampaignState, reply: SceneReply, seq: number)
     ...state,
     phase: reply.end && reply.battle === null ? 'finished' : state.phase,
     plan,
-    characters: upsert(state.characters, reply.characters, MAX_CHARACTERS),
-    factions: upsert(state.factions, reply.factions, MAX_FACTIONS),
+    characters: upsert(
+      state.characters,
+      markSeen(state.characters, reply.characters, seq),
+      MAX_CHARACTERS,
+    ),
+    factions: upsert(state.factions, markSeen(state.factions, reply.factions, seq), MAX_FACTIONS),
+    codex: state.codex === null ? null : withMentions(state.codex, mentionsOf(reply), seq),
     flags: flags.slice(Math.max(0, flags.length - MAX_FLAGS)),
     enemyShift: reply.enemyShift,
     battleScenes:
@@ -152,6 +190,11 @@ export function awaitsBossChoice(pending: PendingBattle | null): boolean {
   return pending?.spec.boss === true && pending.result?.outcome === 'lose';
 }
 
+/** The reply's mentions whose words really stand in the narration: only those can be highlighted. */
+function mentionsOf(reply: SceneReply): SceneReply['mentions'] {
+  return reply.mentions.filter((m) => reply.narration.includes(m.phrase));
+}
+
 /** The journal's record of a scene. */
 export function sceneRecordOf(reply: SceneReply, input: string | null): SceneRecord {
   return {
@@ -159,8 +202,7 @@ export function sceneRecordOf(reply: SceneReply, input: string | null): SceneRec
     narration: reply.narration,
     choices: reply.battle === null && !reply.end ? reply.choices : [],
     battle: reply.battle?.title ?? null,
-    // Only words that really stand in the narration can be highlighted.
-    mentions: reply.mentions.filter((m) => reply.narration.includes(m.phrase)),
+    mentions: mentionsOf(reply),
   };
 }
 

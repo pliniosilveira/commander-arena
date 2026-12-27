@@ -2652,6 +2652,7 @@ describe('unmatched abilities', () => {
       'effect.redirect-damage-to-enchanted',
       'effect.choose-redirect-damage',
       'effect.prevent-next-source-of-choice',
+      'effect.prevent-next-source-of-choice-plain',
       'effect.prevent-all-reflect-creature',
       'effect.prevent-damage-put-counters',
       'effect.prevent-all-create-tokens',
