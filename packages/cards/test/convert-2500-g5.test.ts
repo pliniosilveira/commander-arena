@@ -505,3 +505,52 @@ describe('Ichormoon Gauntlet', () => {
     g.expect.invariants();
   });
 });
+
+// Kozilek, the Broken Reality: up to two target players each manifest two cards from their hands, and the caster draws a card for each.
+// Pins: CR 603.3d, 101.4, 701.40a, 608.2c; ruling: a player with one card manifests it.
+describe('Kozilek, the Broken Reality', () => {
+  const KOZILEK = real('Kozilek, the Broken Reality');
+  const lands = Array.from({ length: 9 }, () => 'Wastes');
+  const waste = parsed('Wastes', 'Basic Land', '{T}: Add {C}.');
+
+  test('two players manifest, one of them with one card, and the caster draws for each', () => {
+    const g = scenario({ seats: 4 })
+      .define(KOZILEK)
+      .define(waste)
+      .define(bear)
+      .define(ogre)
+      .seat(0)
+      .battlefield(...lands)
+      .hand(KOZILEK.name)
+      .library('Island', { count: 8 })
+      .seat(1)
+      .hand(bear.name, ogre.name, 'Forest')
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .hand(ogre.name)
+      .library('Swamp', { count: 6 })
+      .seat(3)
+      .hand(bear.name)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(KOZILEK.name, { pay: true });
+    g.act(0).chooseTargets({ player: 1 }, { player: 2 });
+    g.passAll();
+    const d = g.state.pending;
+    expect(d?.kind).toBe('chooseCards');
+    if (d?.kind !== 'chooseCards') return;
+    expect(d.seat).toBe(1);
+    expect(d.max).toBe(2);
+    g.act(1).chooseCards(bear.name, ogre.name);
+    settle(g);
+    const faceDown = (seat: number) =>
+      getView(g.state, 0).battlefield.filter((c) => c.faceDown === true && c.controller === seat);
+    expect(faceDown(1)).toHaveLength(2);
+    expect(faceDown(2)).toHaveLength(1);
+    expect(faceDown(3)).toHaveLength(0);
+    // Three cards manifested: three cards drawn.
+    expect(g.state.seats[0]?.hand).toHaveLength(3);
+    g.expect.invariants();
+  });
+});

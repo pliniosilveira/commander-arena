@@ -686,6 +686,12 @@ const manifestAction: Action = (subject, you, rule) => {
     ),
     ({ span }) => actionClause(rule, 'manifest', { player: subject }, span),
   );
+  // Kozilek, the Broken Reality (CR 701.40a): "[up to two target players each] manifest two cards from their hands".
+  if (subject.det === 'target' && manyTargets(subject)) {
+    return map(spanned(literal('manifest two cards from their hands')), ({ span }) =>
+      actionClause(rule, 'manifestFromHands', { player: subject }, span),
+    );
+  }
   if (!(you && subject.det === 'you')) return own;
   // Thieving Amalgam, Orochi Soul-Reaver: "you manifest the top card of that player's library".
   return choice(
@@ -1145,6 +1151,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
   family: 'effect',
   leading: [
     'two',
+    'up',
     'you',
     'target',
     'another',
@@ -1206,6 +1213,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you manifest the top card of your library',
     "you manifest the top card of that player's library",
     'target player manifests the top card of their library',
+    'up to two target players each manifest two cards from their hands',
     'each player manifests the top card of their library',
     'you draw two cards, then lose 2 life',
     'each player discards a card',

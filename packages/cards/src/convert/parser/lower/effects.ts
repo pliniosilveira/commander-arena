@@ -3216,6 +3216,48 @@ const MANIFEST: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Up to two target players each manifest two cards from their hands." (CR 701.40a, 608.2d): each player chooses among their own cards, which enter face down. */
+const MANIFEST_FROM_HANDS: Lowering<IrClause, Effects> = {
+  head: 'manifestFromHands',
+  id: 'lower.manifest-from-hands',
+  needs: ['effect:moveToZone'],
+  lower(clause, ctx) {
+    const who = arg(clause, 'player');
+    if (who?.kind !== 'noun') return failure(clause);
+    const player = playerSelectorOf(who, ctx);
+    if (!player.ok) return player;
+    ctx.manifestedFromHand = true;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: { kind: 'choose', filter: { zone: 'hand', controller: 'you' }, count: 2 },
+          to: 'battlefield',
+          faceDownAs: 'manifest',
+          player: player.value,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "For each card manifested this way, you draw a card." (CR 608.2c): as many cards as the manifest before it put onto the battlefield. */
+const DRAW_PER_MANIFESTED: Lowering<IrClause, Effects> = {
+  head: 'drawPerManifested',
+  id: 'lower.draw-per-manifested',
+  needs: ['effect:draw', 'amount:movedCount'],
+  lower(clause, ctx) {
+    if (ctx.manifestedFromHand !== true) return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'draw', player: { kind: 'you' }, count: { kind: 'movedCount' } }],
+      rule: clause.rule,
+    };
+  },
+};
+
 /**
  * "You draw a card at the beginning of the next turn's upkeep." (CR 603.7, stage P26, D-128): the engine's
  * `delayedTrigger` at the upkeep of each turn (`whose: 'each'`, the next one to begin, whoever's it is), whose effect
@@ -5358,6 +5400,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXTRA_TURN,
   SKIP_TURNS,
   SKIP_UNTAP_STEP,
+  MANIFEST_FROM_HANDS,
+  DRAW_PER_MANIFESTED,
   DELAYED_DRAW,
   DELAYED_TRANSFORM,
   UNATTACH,

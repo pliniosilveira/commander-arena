@@ -2622,6 +2622,8 @@ export type Instruction =
       readonly faceDown?: true;
       /** `eachOpponentChoosesGraveyardCard` with `own`: the cards are in the graveyard of whoever chooses (`seat`), not in one fixed graveyard. */
       readonly ownGraveyard?: true;
+      /** A later move of the cards several players chose: `lastMoved` keeps what the moves before it put somewhere (CR 608.2c). */
+      readonly keepMoved?: true;
       /** `eachPlayerReturnsFromGraveyard`: `chosenType` of the filter is the creature type the chooser (`seat`) chose (`ResolutionContext.chosenCreatureTypeBySeat`). */
       readonly ownChosenType?: true;
       /** The player who chooses among the cards they own (`exileOwnGraveyardCard`, D-231): the controller of the effect when left out. */

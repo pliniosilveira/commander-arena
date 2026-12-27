@@ -14941,9 +14941,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           const sel = e.objects as ChooseSelector;
           // Fiend of the Shadows (CR 608.2d, 701.13, 402.3): "that player exiles a card from their hand": the one card zone a choosing player may choose from is their own hand, and the cards go to exile.
           const handToExile = sel.filter?.zone === 'hand' && e.to === 'exile';
+          // Kozilek, the Broken Reality (CR 701.40a, 608.2d): "target players each manifest two cards from their hands": each chooses their own cards, which enter face down.
+          const handToManifest =
+            sel.filter?.zone === 'hand' && e.to === 'battlefield' && e.faceDownAs === 'manifest';
           if (
-            (sel.filter?.zone !== undefined && sel.filter.zone !== 'battlefield' && !handToExile) ||
-            e.to === 'battlefield' ||
+            (sel.filter?.zone !== undefined &&
+              sel.filter.zone !== 'battlefield' &&
+              !handToExile &&
+              !handToManifest) ||
+            (e.to === 'battlefield' && !handToManifest) ||
             e.to === 'command' ||
             sel.optional !== undefined ||
             sel.chosenBy !== undefined ||

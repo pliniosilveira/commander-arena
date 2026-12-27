@@ -23,7 +23,6 @@ export const NOUN_ANY_NUMBER_TARGET_PLAYERS = defineRule<IrNoun>({
     'any number of target opponents each',
     'any number of players each',
     'any number of target players every',
-    'up to two target players each',
     'any number of other target players each',
     'any target player each',
     'any number of target players each other',
@@ -50,9 +49,10 @@ export const NOUN_ANY_NUMBER_TARGET_PLAYERS = defineRule<IrNoun>({
 export const NOUN_TWO_TARGET_PLAYERS = defineRule<IrNoun>({
   id: 'noun.two-target-players',
   family: 'noun',
-  leading: ['two'],
+  leading: ['two', 'up'],
   cites: ['CR 115.1 (Targets)', 'CR 115.3 (Targets)', 'CR 101.4 (Handling Simultaneous Decisions)'],
-  examples: ['two target players each', 'Two target players each'],
+  // Kozilek, the Broken Reality: "up to two target players each".
+  examples: ['two target players each', 'Two target players each', 'up to two target players each'],
   rejects: [
     'two target players',
     'two target opponents each',
@@ -64,13 +64,13 @@ export const NOUN_TWO_TARGET_PLAYERS = defineRule<IrNoun>({
   ],
   parse: node<string, IrNoun>(
     'noun.two-target-players',
-    map(pattern(new RegExp(`two target players each${BOUNDARY}`, 'iu')), (m) => m[0]),
+    map(pattern(new RegExp(`(?:up to )?two target players each${BOUNDARY}`, 'iu')), (m) => m[0]),
     (raw) => ({
       kind: 'noun',
       det: 'target',
       filter: { player: 'any', raw },
       count: { kind: 'number', value: 2, span: { start: 0, end: 0 } },
-      upTo: false,
+      upTo: /^up to /iu.test(raw),
       plural: true,
       other: false,
     }),
