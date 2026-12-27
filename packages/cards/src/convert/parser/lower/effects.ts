@@ -3002,6 +3002,12 @@ function ownDiscardCount(amount: Amount): Amount | null {
     : null;
 }
 
+function readsHandOf(amount: Amount, who: PlayerSelector): boolean {
+  if (typeof amount !== 'object' || amount.kind !== 'countOf') return false;
+  const { zone, owner, ...rest } = amount.filter;
+  return zone === 'hand' && owner === who && Object.keys(rest).length === 0;
+}
+
 function playerVerb(
   verb:
     | 'draw'
@@ -3069,9 +3075,27 @@ function playerVerb(
       const oneBy = ['target', 'defendingPlayer', 'triggerPlayer'].includes(player.value.kind);
       // Dreamborn Muse (CR 701.17a, 108.3): "that player mills X cards, where X is the number of cards in their hand": the same for a mill.
       ctx.theirPlayer = (verb === 'loseLife' || verb === 'mill') && oneBy ? player.value : null;
+      // Folio of Fancies (CR 402.1, 701.17a): "each opponent mills cards equal to the number of cards in their hand": each player's own hand. "Their" is read as a marker the
+      // count below must carry whole.
+      const perOwnHand =
+        verb === 'mill' && ['eachPlayer', 'eachOpponent'].includes(player.value.kind);
+      const each: PlayerSelector = { kind: 'triggerPlayer' };
+      if (perOwnHand) ctx.theirPlayer = each;
       const amount = amountArg(clause, 'amount', ctx);
       ctx.theirPlayer = null;
       if (!amount.ok) return amount;
+      if (perOwnHand && readsHandOf(amount.value, each)) {
+        const blocked = missingFeatures(['amount:cardsInHandOfAffected']);
+        if (blocked.length > 0) return failure(clause, blocked);
+        return {
+          ok: true,
+          value: [{ kind: 'mill', player: player.value, count: { kind: 'cardsInHandOfAffected' } }],
+          rule: clause.rule,
+        };
+      }
+      if (perOwnHand && JSON.stringify(amount.value).includes('"triggerPlayer"')) {
+        return failure(clause);
+      }
       // Dark Deal: "Each player discards all the cards in their hand, then draws that many cards minus one": each player's own discard, not the total.
       if (verb === 'draw' && ctx.eachDiscarded === JSON.stringify(player.value)) {
         const own = ownDiscardCount(amount.value);

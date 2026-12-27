@@ -11701,7 +11701,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'mill':
       // CR 701.17: each player the selector names mills the amount.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      checkAmount(e.count, `${path}.count`, { ...scope, millAffected: e.player }, out);
+      // CR 402.1 (Folio of Fancies): each milling player's own hand, the whole count of a mill of several players.
+      if (kindOf(e.count) === 'cardsInHandOfAffected') {
+        if (kindOf(e.player) !== 'eachPlayer' && kindOf(e.player) !== 'eachOpponent') {
+          issue(
+            out,
+            `${path}.count`,
+            'cardsInHandOfAffected is the count of a mill of each player',
+          );
+        }
+      } else {
+        checkAmount(e.count, `${path}.count`, { ...scope, millAffected: e.player }, out);
+      }
       break;
     case 'manifest':
       // CR 701.40a (D-309): each player the selector names manifests the top card of a library, theirs or `fromLibraryOf`'s.
