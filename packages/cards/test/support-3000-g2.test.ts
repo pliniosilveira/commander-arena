@@ -494,10 +494,9 @@ describe('Gauntlet of Power: the basic lands of the chosen color make one more, 
     g.expect.pt('goblin', 3, 3);
     g.expect.pt('wolf', 2, 2);
     // {1}{R} from one Mountain: it makes two red mana.
-    g.act(0)
-      .cast(big.name, { targets: [{ player: 1 }] })
-      .payManual(['mine']);
-    g.expect.pool(0, '');
+    // The payment planner counts the extra mana: one Mountain is enough.
+    g.act(0).cast(big.name, { targets: [{ player: 1 }], pay: true });
+    g.expect.tapped('mine');
     g.passAll();
     g.expect.life(1, 39);
     g.act(0).pass();
