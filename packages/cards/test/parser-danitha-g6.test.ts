@@ -110,6 +110,9 @@ describe('Gift of the Viper: "Put a +1/+1 counter, a reach counter, and a deatht
     counter: name,
     count: 1,
   });
+  // One instruction puts the counters of a list at once (CR 122.6): every one after the first says so.
+  const listed = (names: readonly string[]) =>
+    names.map((name, i) => (i === 0 ? counter(name) : { ...counter(name), together: true }));
 
   test('the real text: one counter of each kind on the target, in the order written, and the untap', () => {
     const parsed = readAll(LINE);
@@ -122,12 +125,7 @@ describe('Gift of the Viper: "Put a +1/+1 counter, a reach counter, and a deatht
       ],
       effect: {
         kind: 'sequence',
-        effects: [
-          counter('+1/+1'),
-          counter('reach'),
-          counter('deathtouch'),
-          { kind: 'untap', objects: T1 },
-        ],
+        effects: [...listed(['+1/+1', 'reach', 'deathtouch']), { kind: 'untap', objects: T1 }],
       },
     });
   });
@@ -147,7 +145,7 @@ describe('Gift of the Viper: "Put a +1/+1 counter, a reach counter, and a deatht
     expect(parsed.spell?.targets).toHaveLength(1);
     expect(parsed.spell?.effect).toEqual({
       kind: 'sequence',
-      effects: names.map(counter),
+      effects: listed(names),
     });
   });
 
@@ -209,7 +207,7 @@ describe('Gift of the Viper: "Put a +1/+1 counter, a reach counter, and a deatht
       readAll('Put a decayed counter and a reach counter on target creature.').spell?.effect,
     ).toEqual({
       kind: 'sequence',
-      effects: ['decayed', 'reach'].map(counter),
+      effects: listed(['decayed', 'reach']),
     });
   });
 
