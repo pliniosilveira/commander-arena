@@ -44,5 +44,16 @@ describe('Savage Beating', () => {
       'doubleStrike',
     );
     g.expect.invariants();
+    // The added combat phase follows the one the spell was cast in, with no main phase between.
+    const steps: string[] = [];
+    for (let i = 0; i < 60 && !steps.includes('postcombatMain'); i += 1) {
+      const d = g.state.pending;
+      if (d?.kind === 'priority') g.act(d.seat).pass();
+      else if (d?.kind === 'declareAttackers') g.act(d.seat).declareAttackers([]);
+      else break;
+      if (steps.at(-1) !== g.state.turn.step) steps.push(g.state.turn.step);
+    }
+    expect(steps.indexOf('beginningOfCombat')).toBeGreaterThanOrEqual(0);
+    expect(steps.indexOf('beginningOfCombat')).toBeLessThan(steps.indexOf('postcombatMain'));
   });
 });
