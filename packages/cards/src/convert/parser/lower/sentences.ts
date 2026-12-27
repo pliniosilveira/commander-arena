@@ -682,6 +682,39 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
 const YOU = { kind: 'you' } as const;
 
 /**
+ * An "unless" sentence of a group that replaces the "unless" sentence of the same group before it when a condition holds ("... instead each opponent loses 6 life unless they discard
+ * two cards", CR 608.2c): the condition is tested as the ability resolves, and only one of the two runs.
+ */
+function lowerInsteadUnless(
+  sentence: IrSentence,
+  previous: Step | undefined,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  if (sentence.instead !== true || sentence.condition === undefined) return null;
+  if (sentence.clauses[0]?.condition?.test.kind !== 'unlessPays') return null;
+  const [before, ...rest] = previous?.effects ?? [];
+  if (before?.kind !== 'forEachPlayer' || before.effect.kind !== 'unlessPays' || rest.length > 0) {
+    return null;
+  }
+  const { condition: _guard, instead: _instead, ...unguarded } = sentence;
+  void _guard;
+  void _instead;
+  const bare = lowerUnless(unguarded, ctx);
+  if (bare === null || !bare.ok) return bare ?? refuse(sentence);
+  const [after] = bare.value;
+  if (after?.kind !== 'forEachPlayer' || after.players.kind !== before.players.kind) {
+    return refuse(sentence);
+  }
+  const guard = lowerCondition(sentence.condition, false, ctx);
+  if (!guard.ok) return guard;
+  return {
+    ok: true,
+    value: [{ kind: 'conditional', condition: guard.value, effect: after, else: before }],
+    rule: bare.rule,
+  };
+}
+
+/**
  * The instruction of an "unless" whose payer is "they" or "that player" of a group the instruction names ("Each player loses 4 life unless they sacrifice a creature"): one life or mill
  * effect of every player or every opponent, paid for by a sacrifice of a kind of permanent. The engine runs it for each player on their own, so the payer is that player; null for any other sentence.
  */
@@ -695,7 +728,10 @@ function unlessGroup(
     return null;
   }
   if (test.repeat === true || (test.orCost ?? []).length > 0) return null;
-  if (test.cost.some((c) => c.kind !== 'sacrifice' || c.what.det === 'anaphor')) return null;
+  // "Each opponent loses 3 life unless they discard a card." (Court of Ambition, CR 101.4, 701.9a): a discard is paid the same way.
+  if (test.cost.some((c) => c.kind !== 'discard' && (c.kind !== 'sacrifice' || c.what.det === 'anaphor'))) {
+    return null;
+  }
   if (only.kind !== 'loseLife' && only.kind !== 'gainLife' && only.kind !== 'mill') return null;
   if (only.player.kind !== 'eachPlayer' && only.player.kind !== 'eachOpponent') return null;
   return { effect: only };
@@ -7368,6 +7404,14 @@ function lowerStep(
   // An "If you do" that no offer came before is a test on what the player did, which there is nothing to test.
   if (sentence.condition?.test.kind === 'didPrevious' || sentence.reflexive === true) {
     return stop({ ...refuse(sentence), needs: missingFeatures(['condition:didPrevious']) });
+  }
+  // "If you're the monarch, instead each opponent loses 6 life unless they discard two cards." (Court of Ambition, CR 608.2c, 614.1a).
+  const insteadUnless = lowerInsteadUnless(sentence, steps[steps.length - 1], ctx);
+  if (insteadUnless !== null) {
+    if (!insteadUnless.ok) return stop(insteadUnless);
+    steps.pop();
+    steps.push({ effects: insteadUnless.value, replaceable: false });
+    return { last: i };
   }
   const unless = lowerUnless(sentence, ctx);
   if (unless !== null) {

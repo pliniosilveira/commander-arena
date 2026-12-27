@@ -331,3 +331,66 @@ describe('Hydaelyn, the Mothercrystal', () => {
     });
   }
 });
+
+// Court of Ambition: "When this enchantment enters, you become the monarch. At the beginning of your upkeep, each opponent loses 3 life unless they discard a card. If you're the
+// monarch, instead each opponent loses 6 life unless they discard two cards." CR 118.12a, 701.9a, 724.
+describe('Court of Ambition', () => {
+  const COURT = real('Court of Ambition');
+  const life = (g: ScenarioGame) => g.state.seats.map((s) => s.life);
+  const atUpkeep = (monarch: boolean) => {
+    const g = table(
+      [COURT],
+      (s) => {
+        s.seat(0).hand(COURT.name).battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp');
+        if (!monarch) s.seat(0).battlefield(COURT.name);
+        s.seat(1).hand('Island', 'Island', 'Island');
+        return monarch ? s : s.seat(2).hand('Forest');
+      },
+      3,
+      monarch ? 0 : 2,
+    );
+    if (monarch) {
+      g.act(0).cast(COURT.name).pay();
+      settle(g);
+      g.expect.monarch(0);
+    }
+    g.advanceTo('upkeep');
+    for (let i = 0; i < 6 && g.state.turn.activeSeat !== 0; i += 1) {
+      g.advanceTo('end');
+      g.advanceTo('upkeep');
+    }
+    return g;
+  };
+
+  test('not the monarch: an opponent may discard a card or lose 3', () => {
+    const g = atUpkeep(false);
+    settle(g);
+    let asked = 0;
+    while (g.state.pending !== null && g.state.pending.kind !== 'priority' && asked++ < 6) {
+      const d = g.state.pending;
+      if (d.kind === 'chooseCards' || d.kind === 'discard') g.act(d.seat).chooseCards('Island[1]');
+      else if (d.seat === 1) g.act(d.seat).accept();
+      else g.act(d.seat).decline();
+      settle(g);
+    }
+    expect(life(g)).toEqual([40, 40, 37]);
+    expect(g.state.seats[1]?.hand).toHaveLength(2);
+    expect(g.state.seats[2]?.hand).toHaveLength(1);
+    g.expect.invariants();
+  });
+
+  test('the monarch: two cards or 6 life, and a single card does not pay', () => {
+    const g = atUpkeep(true);
+    settle(g);
+    let asked = 0;
+    while (g.state.pending !== null && g.state.pending.kind !== 'priority' && asked++ < 6) {
+      const d = g.state.pending;
+      if (d.kind === 'chooseCards' || d.kind === 'discard') {
+        g.act(d.seat).chooseCards('Island[1]', 'Island[2]');
+      } else g.act(d.seat).accept();
+      settle(g);
+    }
+    expect(life(g)).toEqual([40, 40, 34]);
+    g.expect.invariants();
+  });
+});
