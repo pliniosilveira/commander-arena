@@ -631,10 +631,18 @@ export function tapPermanentsObjects(
   // "two untapped": the space is before the word; "another " and "an " end in it.
   const word = pattern(/ ?untapped /iu)(ctx, howMany.pos);
   if (!word.ok) return word;
-  const phrase = satisfy(
+  const typed = satisfy(
     map(permanentPhrase(plural, 'all'), withoutZone),
     (filter) => filter.controller === 'you',
   )(ctx, word.pos);
+  // "Tap two untapped tokens you control" (Baylen, CR 111.1): a token of any kind, which no permanent type names; plural only.
+  const phrase =
+    typed.ok || !plural
+      ? typed
+      : map(family<IrNoun>('noun', { only: ['noun.token-permanents'] }), (noun) => noun.filter)(
+          ctx,
+          word.pos,
+        );
   if (!phrase.ok) return phrase;
   if (phrase.value.anyOf !== undefined) return fail(ctx, pos);
   const noun: IrNoun = {
@@ -687,6 +695,7 @@ export const COST_TAP_PERMANENTS = defineRule<IrCost>({
     'Tap two untapped Time Lords you control',
     'Tap two untapped Mice you control',
     'Tap two untapped nontoken creatures you control',
+    'Tap two untapped tokens you control',
   ],
   rejects: [
     'Tap',
