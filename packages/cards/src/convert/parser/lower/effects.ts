@@ -3501,6 +3501,8 @@ function libraryVerb(
         if (who.kind !== 'noun' || verb !== 'scry') return failure(clause);
         const selector = playerSelectorOf(who, ctx);
         if (!selector.ok) return selector;
+        // Only a targeted player: the engine refuses any other player's scry (`validate-parts.ts`).
+        if (selector.value.kind !== 'target') return failure(clause);
         player = selector.value;
       }
       const count = amountArg(clause, 'count', ctx);

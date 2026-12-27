@@ -43,10 +43,10 @@ test('"an Island and a Mountain" is the same kind of condition', () => {
   expect(JSON.stringify(abilities)).toContain('"kind":"and"');
 });
 
-test("a single Urza's kind alone is left unread, never half read", () => {
+test("a single Urza's kind asks for a land with both subtypes (CR 205.3i)", () => {
   const parsed = read("{T}: Add {C}. If you control an Urza's Tower, add {C}{C} instead.", 'land');
-  expect(parsed.abilities).toEqual([]);
-  expect(parsed.unparsed).toHaveLength(1);
+  expect(parsed.unparsed).toEqual([]);
+  expect(JSON.stringify(parsed.abilities)).toContain('"subtypes":["Urza’s","Tower"]');
 });
 
 test('Mana Reflection is the manaDouble replacement effect (CR 106.12, 614.1a)', () => {

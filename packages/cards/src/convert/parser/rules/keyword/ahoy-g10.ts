@@ -167,6 +167,8 @@ export const KEYWORD_EQUIP_COST_REDUCED_BY_TARGET_COLORS = defineRule<readonly I
       'keyword.equip-cost-reduced-by-target-colors',
       map(
         sequence(
+          // Looked at first, so that a plain equip line that stops names `keyword.equip`, not this rule.
+          pattern(/(?=equip [^.]*\. this ability costs \{1\} less to activate for each color)/iu),
           literal('equip '),
           family<IrCost>('cost', { only: ['cost.mana'] }),
           literal('. '),
@@ -174,7 +176,7 @@ export const KEYWORD_EQUIP_COST_REDUCED_BY_TARGET_COLORS = defineRule<readonly I
             /this ability costs \{1\} less to activate for each color of the creature it targets\./iu,
           ),
         ),
-        ([, cost]) => ({ cost }),
+        ([, , cost]) => ({ cost }),
       ),
       ({ cost }) => ({
         kind: 'keyword',
