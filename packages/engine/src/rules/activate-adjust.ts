@@ -118,6 +118,7 @@ export function abilityManaCost(
     adjustedBy(() => targetIncreases(state, seat), targets);
   let free =
     boastReductionFor(state, seat, ability) +
+    equipReductionFor(state, seat, ability) +
     cyclingReductionFor(state, seat, ability) +
     ninjutsuReductionFor(state, seat, ability) +
     adjustedBy(() => targetReductions(state, seat, ability), targets);
@@ -333,6 +334,21 @@ function boastReductionFor(state: GameState, seat: SeatId, ability: ActivatedAbi
   let total = 0;
   for (const s of abilityReductionSources(state)) {
     if (s.boast !== true || controllerOf(state, s.object) !== seat) continue;
+    const ctx = { controller: seat, source: s.object.id };
+    total += Math.max(0, amountOf(state, s.amount, ctx, []));
+  }
+  return total;
+}
+
+/**
+ * "Equip abilities you activate cost {2} less to activate" (Fighter Class, CR 601.2f, 602.2b, 702.6a): the generic mana taken off every Equip ability `seat` activates, from the permanents of
+ * `seat` with an `abilityCostReduction` of `equip` that names no target; the reductions of several permanents add up.
+ */
+function equipReductionFor(state: GameState, seat: SeatId, ability: ActivatedAbility): number {
+  if (ability.equip !== true) return 0;
+  let total = 0;
+  for (const s of abilityReductionSources(state)) {
+    if (s.equip !== true || controllerOf(state, s.object) !== seat) continue;
     const ctx = { controller: seat, source: s.object.id };
     total += Math.max(0, amountOf(state, s.amount, ctx, []));
   }

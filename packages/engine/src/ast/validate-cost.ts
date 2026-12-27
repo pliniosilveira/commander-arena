@@ -994,9 +994,10 @@ export function checkAbilityCostReduction(
       'only Equip abilities or the abilities of some objects are named (abilities: "equip" or "ofObjects")',
     );
   }
-  if (s.targeting === undefined || s.targeting === null || typeof s.targeting !== 'object') {
-    issue(out, `${path}.targeting`, 'an ability cost reduction needs a filter of what it targets');
-  } else {
+  // Fighter Class: "Equip abilities you activate cost {2} less to activate" names no target: `targeting` is left out.
+  if (s.targeting !== undefined && (s.targeting === null || typeof s.targeting !== 'object')) {
+    issue(out, `${path}.targeting`, 'the targets of an ability cost reduction are a filter');
+  } else if (s.targeting !== undefined) {
     // Helitrooper: "that target this creature" is `isSource`, the permanent with the ability, read here as in the filter of what a spell targets.
     checkFilter(s.targeting, `${path}.targeting`, out, undefined, undefined, { sourceOk: true });
     if (

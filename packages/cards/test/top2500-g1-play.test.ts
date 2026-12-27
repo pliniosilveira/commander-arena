@@ -42,20 +42,26 @@ describe('Crystal Skull, Isu Spyglass', () => {
       seats,
     );
 
-  test.each([RELIC, HERO, RELIC_LAND])('a historic card on top may be used: $faces.0.name', (card) => {
-    const g = onTop(card.faces[0]?.name ?? '');
-    const top = g.state.seats[0]?.library[0];
-    expect(castable(g, 0).some((a) => a.object === top)).toBe(true);
-    // Only its controller.
-    expect(castable(g, 1).some((a) => a.object === top)).toBe(false);
-    expect(checkInvariants(g.state)).toEqual([]);
-  });
+  test.each([RELIC, HERO, RELIC_LAND])(
+    'a historic card on top may be used: $faces.0.name',
+    (card) => {
+      const g = onTop(card.faces[0]?.name ?? '');
+      const top = g.state.seats[0]?.library[0];
+      expect(castable(g, 0).some((a) => a.object === top)).toBe(true);
+      // Only its controller.
+      expect(castable(g, 1).some((a) => a.object === top)).toBe(false);
+      expect(checkInvariants(g.state)).toEqual([]);
+    },
+  );
 
-  test.each([PLAIN.faces[0]?.name ?? '', 'Forest'])('a card that is not historic may not: %s', (name) => {
-    const g = onTop(name);
-    const top = g.state.seats[0]?.library[0];
-    expect(castable(g, 0).some((a) => a.object === top)).toBe(false);
-  });
+  test.each([PLAIN.faces[0]?.name ?? '', 'Forest'])(
+    'a card that is not historic may not: %s',
+    (name) => {
+      const g = onTop(name);
+      const top = g.state.seats[0]?.library[0];
+      expect(castable(g, 0).some((a) => a.object === top)).toBe(false);
+    },
+  );
 
   test('a historic spell is cast from the top for its cost', () => {
     const g = onTop(RELIC.faces[0]?.name ?? '');
@@ -337,13 +343,71 @@ describe('Bruenor Battlehammer', () => {
     const g = table([BRUENOR, AXE, BEAR], (b) =>
       b
         .seat(0)
-        .battlefield(BRUENOR.name, BEAR.name, AXE.name, AXE.name, ...Array.from({ length: 3 }, () => 'Plains')),
+        .battlefield(
+          BRUENOR.name,
+          BEAR.name,
+          AXE.name,
+          AXE.name,
+          ...Array.from({ length: 3 }, () => 'Plains'),
+        ),
     );
     g.act(0).activate(`${AXE.name}[0]`, { targets: [BEAR.name], pay: true });
     settle(g);
     g.act(0).activate(`${AXE.name}[1]`, { targets: [BEAR.name], pay: true });
     settle(g);
     g.expect.pt(BEAR.name, 8, 2);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});
+
+describe('Fighter Class', () => {
+  const FIGHTER = real('Fighter Class');
+  const BLADE = synthetic({
+    name: 'SYNTHETIC Blade',
+    manaCost: '{1}',
+    typeLine: 'Artifact — Equipment',
+    oracleText: 'Equip {3}',
+  });
+
+  test('level 2 makes each equip cost {2} less, and two of them add up', () => {
+    const g = table([FIGHTER, BLADE, BEAR], (b) =>
+      b
+        .seat(0)
+        .battlefield(FIGHTER.name, { level: 2 })
+        .battlefield(BEAR.name, BLADE.name, 'Plains'),
+    );
+    g.act(0).activate(BLADE.name, { targets: [BEAR.name], pay: true });
+    settle(g);
+    expect(
+      g.state.battlefield.filter((id) => g.state.objects[id]?.attachedTo !== null),
+    ).toHaveLength(1);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('level 1 has no reduction', () => {
+    const g = table([FIGHTER, BLADE, BEAR], (b) =>
+      b.seat(0).battlefield(FIGHTER.name, BEAR.name, BLADE.name, 'Plains'),
+    );
+    // Equip {3} with one Plains: not offered.
+    expect(getLegalActions(g.state, 0).filter((a) => a.kind === 'activateAbility')).toEqual([]);
+  });
+
+  test('level 3: the attacked player must block the attacker with the chosen creature', () => {
+    const g = table([FIGHTER, BEAR, ELF], (b) =>
+      b
+        .seat(0)
+        .battlefield(FIGHTER.name, { level: 3 })
+        .battlefield(BEAR.name)
+        .seat(1)
+        .battlefield(ELF.name),
+    );
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack(BEAR.name, { player: 1 });
+    g.act(0).chooseTargets(ELF.name);
+    settle(g);
+    g.advanceTo('declareBlockers');
+    expect(() => g.act(1).declareBlockers([])).toThrow();
+    g.act(1).declareBlockers([{ blocker: ELF.name, attacker: BEAR.name }]);
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });

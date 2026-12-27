@@ -9224,13 +9224,14 @@ export type Effect =
   /**
    * "Target creature block it this turn if able." (CR 509.1c, 611.2a; Grappling Hook): each creature `objects` names is required to block the creature `attacker` names (read as the
    * effect runs: it keeps that creature whatever happens to what named it) at each declare blockers step this turn. A requirement, obeyed as far as CR 509.1c allows; it does nothing
-   * for a creature that can't block the attacker.
+   * for a creature that can't block the attacker. With `thisCombat` the requirement lasts this combat only.
    */
   | {
       readonly kind: 'requireBlockOf';
       readonly objects: ObjectSelector;
       readonly attacker: ObjectRef;
-      readonly duration: 'untilEndOfTurn';
+      /** `thisCombat` ("blocks it this combat if able", Fighter Class): it ends as the combat phase ends. */
+      readonly duration: 'untilEndOfTurn' | 'thisCombat';
     }
   /**
    * "Until your next turn, creatures can't attack you." (CR 508.1a, 611.2a, 611.2c, 500.1, Chronomantic Escape): a restriction on a group of creatures that is not a set fixed as the effect
@@ -16893,7 +16894,8 @@ export type StaticEffect =
   | {
       readonly kind: 'abilityCostReduction';
       readonly abilities: 'equip';
-      readonly targeting: ObjectFilter;
+      /** Left out ("Equip abilities you activate cost {2} less to activate", Fighter Class): every Equip ability, whatever it targets. */
+      readonly targeting?: ObjectFilter;
       readonly amount: Amount;
     }
   /**

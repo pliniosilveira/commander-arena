@@ -17654,8 +17654,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else {
         checkRef(e.attacker, 'object', `${path}.attacker`, scope, out);
       }
-      if (e.duration !== 'untilEndOfTurn') {
-        issue(out, `${path}.duration`, 'a block requirement lasts until end of turn');
+      if (e.duration !== 'untilEndOfTurn' && e.duration !== 'thisCombat') {
+        issue(out, `${path}.duration`, 'a block requirement lasts until end of turn or this combat');
       }
       break;
     case 'blockTaxThisTurn':
