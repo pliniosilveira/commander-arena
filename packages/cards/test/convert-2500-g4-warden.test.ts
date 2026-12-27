@@ -8,10 +8,10 @@ const KILL = spell('Kill', 'Destroy target creature.');
 
 const objects = (g: ReturnType<typeof table>) =>
   g.state.battlefield.map((id) => g.state.objects[id]);
-const nameOf = (g: ReturnType<typeof table>, card: string | null | undefined) =>
+const nameOf = (g: ReturnType<typeof table>, card: `c${number}` | null | undefined) =>
   card == null
     ? undefined
-    : g.state.definitions[g.state.cards[card]?.definition ?? '']?.faces[0]?.name;
+    : g.state.definitions[g.state.cards[card]?.definition ?? -1]?.faces[0]?.name;
 const bear = (g: ReturnType<typeof table>) =>
   objects(g).find((o) => nameOf(g, o?.card) === BEAR.name);
 const spirits = (g: ReturnType<typeof table>) => objects(g).filter((o) => o?.card === null);

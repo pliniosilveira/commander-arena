@@ -17,25 +17,16 @@ const WARD = made({
   typeLine: 'Enchantment — Aura',
   oracleText: 'Enchant creature\nEnchanted creature gets +0/+1.',
 });
-const front = HALVAR.name;
 
 const named = (g: ReturnType<typeof table>, name: string) =>
   Object.values(g.state.objects).find(
     (o) =>
       o.zone === 'battlefield' &&
-      g.state.definitions[g.state.cards[o.card ?? '']?.definition ?? '']?.faces[0]?.name === name,
+      g.state.definitions[g.state.cards[o.card ?? 'c0']?.definition ?? -1]?.faces[0]?.name === name,
   );
 
-/** To the beginning of combat; the trigger's targets (if any attachment is there) are left unused. */
-function toAttack(g: ReturnType<typeof table>) {
-  g.advanceTo('beginningOfCombat');
-  if (g.state.pending?.kind === 'targets') {
-    g.act(0).chooseTargets(BLADE.name, BEAR.name);
-    settle(g);
-    if (g.state.pending?.kind === 'confirmOptional') g.act(0).decline();
-  }
-  settle(g);
-}
+/** The kind of the decision waiting now (read through a call, so that answering one is not narrowed by the last). */
+const waiting = (g: ReturnType<typeof table>) => g.state.pending?.kind;
 
 function damageFrom(carried: typeof BLADE | null, seats = 3) {
   const g = table(
@@ -47,10 +38,10 @@ function damageFrom(carried: typeof BLADE | null, seats = 3) {
     seats,
   );
   g.advanceTo('beginningOfCombat');
-  if (g.state.pending?.kind === 'targets') {
+  if (waiting(g) === 'targets') {
     g.act(0).chooseTargets(carried?.name ?? BLADE.name, BEAR.name);
     settle(g);
-    if (g.state.pending?.kind === 'confirmOptional') g.act(0).decline();
+    if (waiting(g) === 'confirmOptional') g.act(0).decline();
   }
   settle(g);
   g.advanceTo('declareAttackers', { attack: false });

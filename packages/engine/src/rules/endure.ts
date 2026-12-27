@@ -9,7 +9,7 @@ import { resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
 /** CR 701.63a: the N/N white Spirit creature token. */
-const spirit = (size: number): Effect => ({
+const spirit = (size: number): Extract<Effect, { kind: 'createToken' }> => ({
   kind: 'createToken',
   token: {
     kind: 'custom',
@@ -53,8 +53,11 @@ export function runEndure(
   if (permanent === undefined) return done(state);
   const chooser = controllerOf(state, permanent);
   const token: Effect = {
-    ...(spirit(size) as Extract<Effect, { kind: 'createToken' }>),
-    controller: { kind: 'controllerOf', of: effect.objects },
+    ...spirit(size),
+    // Endure names "it" or the permanent itself: the token is its controller's.
+    ...(effect.objects.kind === 'this' || effect.objects.kind === 'triggerSubject'
+      ? { controller: { kind: 'controllerOf' as const, of: effect.objects } }
+      : {}),
   };
   const couldPut =
     live !== undefined &&

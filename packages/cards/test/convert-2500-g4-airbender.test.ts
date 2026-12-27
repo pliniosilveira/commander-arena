@@ -8,7 +8,7 @@ const BEAR = creature('Bear', '', 2, 2, '{4}');
 const zone = (g: ReturnType<typeof table>, name: string) =>
   Object.values(g.state.objects).find(
     (o) =>
-      g.state.definitions[g.state.cards[o.card ?? '']?.definition ?? '']?.faces[0]?.name === name,
+      g.state.definitions[g.state.cards[o.card ?? 'c0']?.definition ?? -1]?.faces[0]?.name === name,
   )?.zone;
 
 describe('Airbender Ascension', () => {
@@ -61,9 +61,9 @@ describe('Airbender Ascension', () => {
         .map((id) => g.state.objects[id])
         .find(
           (o) =>
-            o?.card !== null &&
-            o.id !== undefined &&
-            g.state.definitions[g.state.cards[o.card]?.definition ?? '']?.faces[0]?.name ===
+            o != null &&
+            o.card !== null &&
+            g.state.definitions[g.state.cards[o.card]?.definition ?? -1]?.faces[0]?.name ===
               BEAR.name,
         );
     const before = bear()?.id;

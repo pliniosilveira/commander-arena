@@ -117,11 +117,12 @@ export const EFFECT_LOOK_EXILE_FACE_DOWN_ONE = defineRule<Clauses>({
     )(ctx, owner.pos);
     if (!tail.ok) return tail;
     const said = (tail.value[1] ?? '').toLowerCase();
-    const wording = said.startsWith(', then exile it') || said.startsWith(' and exile it')
-      ? 'one'
-      : said.startsWith(', exile one')
-        ? 'graveyard'
-        : 'bottom';
+    const wording =
+      said.startsWith(', then exile it') || said.startsWith(' and exile it')
+        ? 'one'
+        : said.startsWith(', exile one')
+          ? 'graveyard'
+          : 'bottom';
     if (wording === 'one' ? count !== 1 : count < 2) return fail(ctx, pos);
     if (wording === 'graveyard' && owner.value.target) return fail(ctx, pos);
     if (wording === 'bottom' && (count !== 2 || !owner.value.target)) return fail(ctx, pos);

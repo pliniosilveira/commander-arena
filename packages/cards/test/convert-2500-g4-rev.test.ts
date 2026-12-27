@@ -9,8 +9,8 @@ const STOLEN = creature('Stolen Ape', '', 3, 3);
 const KILL = spell('Kill', 'Destroy target creature.');
 
 type Game = ReturnType<typeof table>;
-const nameOf = (g: Game, card: string) =>
-  g.state.definitions[g.state.cards[card]?.definition ?? '']?.faces[0]?.name;
+const nameOf = (g: Game, card: `c${number}`) =>
+  g.state.definitions[g.state.cards[card]?.definition ?? -1]?.faces[0]?.name;
 const exiled = (g: Game) => g.state.exile.map((id) => g.state.objects[id]);
 
 function attack(seats: number) {

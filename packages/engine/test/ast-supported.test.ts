@@ -509,6 +509,7 @@ describe('supported feature gate', () => {
         'entersBatch',
         'entersBattlefield',
         'entersCausesTrigger',
+        'attacksCausesTrigger',
         'evolves',
         // Glorybringer: "When you do" after exerting.
         'exerted',

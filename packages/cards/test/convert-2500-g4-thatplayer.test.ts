@@ -6,15 +6,28 @@ import { made, real, settle, spell, table } from './convert-2500-g2-helpers';
 const HORN = real('Horn of Greed');
 const BARBS = real('Manabarbs');
 const BOLT = spell('Spark', 'This spell deals 1 damage to any target.', '{1}');
-const FETCH = spell('Fetch', 'Search your library for a basic land card, put it onto the battlefield, then shuffle.');
-const WASTES = made({ name: 'SYNTHETIC Field', manaCost: '', typeLine: 'Land', oracleText: '{T}: Add {C}.' });
+const FETCH = spell(
+  'Fetch',
+  'Search your library for a basic land card, put it onto the battlefield, then shuffle.',
+);
+const WASTES = made({
+  name: 'SYNTHETIC Field',
+  manaCost: '',
+  typeLine: 'Land',
+  oracleText: '{T}: Add {C}.',
+});
 
 const life = (g: ReturnType<typeof table>, n: SeatId) => g.state.seats[n]?.life ?? 0;
 const hand = (g: ReturnType<typeof table>, n: SeatId) => g.state.seats[n]?.hand.length ?? 0;
 
 describe('Horn of Greed', () => {
   test.each([3, 4])('%i seats: the player who plays a land draws, nobody else', (seats) => {
-    const g = table([HORN], (b) => b.seat(0).battlefield(HORN.name).seat(1).hand('Plains'), seats, 1);
+    const g = table(
+      [HORN],
+      (b) => b.seat(0).battlefield(HORN.name).seat(1).hand('Plains'),
+      seats,
+      1,
+    );
     const before = [0, 1, 2].map((n) => hand(g, n as SeatId));
     g.act(1).playLand('Plains');
     settle(g);
@@ -27,9 +40,6 @@ describe('Horn of Greed', () => {
     const g = table([HORN, FETCH], (b) => b.seat(0).battlefield(HORN.name).hand(FETCH.name));
     const before = hand(g, 0);
     g.act(0).cast(FETCH.name, { pay: true });
-    settle(g);
-    const d = g.state.pending;
-    if (d?.kind === 'searchLibrary') g.act(0).searchLibrary('Plains');
     settle(g);
     expect(hand(g, 0)).toBe(before - 1);
   });

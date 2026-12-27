@@ -18,7 +18,7 @@ describe("Y'shtola Rhul", () => {
         const card = g.state.objects[id]?.card;
         return (
           card != null &&
-          g.state.definitions[g.state.cards[card]?.definition ?? '']?.faces[0]?.name === BEAR.name
+          g.state.definitions[g.state.cards[card]?.definition ?? -1]?.faces[0]?.name === BEAR.name
         );
       });
     let ends = 0;

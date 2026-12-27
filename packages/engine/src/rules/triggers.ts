@@ -2509,6 +2509,8 @@ function matches(
       return false; // CR 113.6b: found from exile by `findLaterTriggers`, never matched on the battlefield
     case 'votingFinished':
       return true;
+    case 'attacksCausesTrigger':
+      return true; // Firebender Ascension: the occurrence is only made for an ability its creature's attack caused
     case 'ownShuffle':
       return true; // Widespread Panic: the occurrence is only made for a shuffle its own spell or ability caused
     case 'cleanupStep':

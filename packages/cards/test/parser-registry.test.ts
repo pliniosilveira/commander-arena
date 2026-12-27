@@ -473,6 +473,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spells-have-affinity': asIs,
   // Long-Lost Lances (CR 301.5): the creatures of a group that have an Equipment attached.
   'noun.creatures-that-are-equipped': permanent((e) => `${cap(e)} have first strike.`),
+  'noun.target-attached-to-creature': spell((e) => `Attach ${e} to target creature you control.`),
   'noun.each-creature-enchanted-by-you': permanent(
     (e) => `${cap(e)} can't attack you or planeswalkers you control.`,
   ),
@@ -2176,6 +2177,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Desert Warfare: a sacrifice and a card put into a graveyard in one ability.
   'trigger.sacrifice-and-graveyard': whenever,
   'trigger.enters-causes-trigger': permanent((e) => `Whenever ${e}, you gain 1 life.`),
+  'trigger.attacks-causes-trigger': permanent((e) => `Whenever ${e}, you gain 1 life.`),
   'noun.each-of-them': spell((e) => `Tap up to two target creatures. Put a stun counter on ${e}.`),
   'noun.them': spell(
     (e) =>
@@ -2231,6 +2233,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.you-or-permanent-becomes-target': whenever,
   'condition.this-power': permanent((e) => `Whenever ~ attacks, draw a card if ${e}.`),
   'condition.first-combat-phase': spell((e) => `If ${e}, draw a card.`),
+  'condition.first-end-step': spell((e) => `If ${e}, draw a card.`),
   'noun.all-permanents-of-that-player': permanent(
     (e) => `Whenever ~ deals combat damage to a player, gain control of ${e}.`,
   ),
