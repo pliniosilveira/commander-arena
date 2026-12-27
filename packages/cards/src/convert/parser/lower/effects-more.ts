@@ -193,6 +193,7 @@ export const SEARCH: Lowering<IrClause, Effects> = {
       anyNumberTotalManaValue: totalMV,
       anyNumber,
       manaValueAtMostX: atMostX,
+      manaValueExact: exact,
       ...single
     } = cards.filter;
     const shared = sharedLandType === true;
@@ -221,6 +222,8 @@ export const SEARCH: Lowering<IrClause, Effects> = {
     // Eldritch Evolution (CR 107.3c, 202.3): "with mana value X or less, where X is 2 plus the sacrificed creature's mana value": the sentence defines the X, read as the search
     // resolves, and the spell announces none. Said of no noun that does not read an X.
     const limitArg = arg(clause, 'limitAmount');
+    // "With mana value equal to ..." is exact and has an amount of its own.
+    if (exact === true && limitArg === undefined) return failure(clause);
     if (limitArg !== undefined) {
       if (atMostX !== true || !isIrAmount(limitArg) || totalMV !== undefined || ctx.xIs !== null) {
         return failure(clause);
@@ -228,6 +231,7 @@ export const SEARCH: Lowering<IrClause, Effects> = {
       const missing = missingFeatures([
         'selector:manaValueAtMost',
         'selector:searchManaValueAmount',
+        ...(exact === true ? (['selector:manaValueExact'] as const) : []),
       ]);
       if (missing.length > 0)
         return { ok: false, needs: missing, at: cards.span, rule: cards.rule };
@@ -459,7 +463,14 @@ export const SEARCH: Lowering<IrClause, Effects> = {
           kind: 'search',
           player,
           ...(may === undefined ? {} : { optional: true as const }),
-          filter: limit === undefined ? filter.value : { ...filter.value, manaValueAtMost: limit },
+          filter:
+            limit === undefined
+              ? filter.value
+              : {
+                  ...filter.value,
+                  manaValueAtMost: limit,
+                  ...(exact === true ? { manaValueExact: true as const } : {}),
+                },
           max,
           ...(amountValue === null ? {} : { maxAmount: amountValue }),
           ...(totalMV === undefined ? {} : { totalManaValue: totalMV }),

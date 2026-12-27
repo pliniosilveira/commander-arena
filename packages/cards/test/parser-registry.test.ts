@@ -787,6 +787,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.library-card-mana-value-x': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
   ),
+  // Birthing Pod (CR 202.3, 113.7a): the amount after "equal to" is the exact mana value.
+  'noun.library-card-mana-value-equal': spell(
+    (e) => `Search your library for ${e} and put it onto the battlefield.`,
+  ),
   'noun.library-card-mana-value-below-power': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
   ),

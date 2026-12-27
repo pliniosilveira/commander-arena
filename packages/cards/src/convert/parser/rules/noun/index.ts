@@ -93,6 +93,7 @@ import { NOUN_LIBRARY_CARD_LIST } from './library-list';
 import { NOUN_LIBRARY_CARD_MANA_COST } from './library-mana-cost';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER } from './library-mv-below-power';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BOUND } from './library-mv-bound';
+import { NOUN_LIBRARY_CARD_MANA_VALUE_EQUAL } from './library-mv-equal';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_N } from './library-mv-n';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_RESULT } from './library-mv-result';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_X } from './library-mv-x';
@@ -2240,6 +2241,8 @@ export const NOUN_RULES = [
   ...LIBRARY_NOUN_RULES,
   // Finale of Devastation: "a creature card with mana value X or less" in a search.
   NOUN_LIBRARY_CARD_MANA_VALUE_X,
+  // Birthing Pod, Neoform: "a creature card with mana value equal to 1 plus the sacrificed creature's mana value" in a search.
+  NOUN_LIBRARY_CARD_MANA_VALUE_EQUAL,
   NOUN_LIBRARY_CARD_MANA_VALUE_N,
   // Trinket Mage, Ranger-Captain of Eos: "a creature card with mana value 2 or less" in a search.
   NOUN_LIBRARY_CARD_MANA_VALUE_BOUND,

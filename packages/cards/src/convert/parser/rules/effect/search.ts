@@ -28,6 +28,8 @@ const NOUN = 'noun.library-card';
 const COUNTED = 'noun.library-cards-counted';
 /** Finale of Devastation: "a creature card with mana value X or less", tried first: the plain noun would read "a creature card" and leave the rest. */
 const MV_X = 'noun.library-card-mana-value-x';
+/** Birthing Pod: "a creature card with mana value equal to 1 plus the sacrificed creature's mana value", an exact value the words after "equal to" make. */
+const MV_EQUAL = 'noun.library-card-mana-value-equal';
 /** Sisay, Weatherlight Captain: "a legendary permanent card with mana value less than ~'s power". */
 const MV_BELOW_POWER = 'noun.library-card-mana-value-below-power';
 /** Tribute Mage: "an artifact card with mana value 2", tried before the plain noun for the same reason. */
@@ -508,13 +510,25 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       const noun = choice(
         quiet(
           family<IrNoun>('noun', {
-            only: [MV_X, MV_BELOW_POWER, MV_N, MV_BOUND, PT_BOUND, MANA_COST],
+            only: [MV_X, MV_EQUAL, MV_BELOW_POWER, MV_N, MV_BOUND, PT_BOUND, MANA_COST],
           }),
         ),
         family<IrNoun>('noun', { only: [NOUN, COUNTED] }),
       )(ctx, where.pos);
       if (!noun.ok) return noun;
-      const cards = noun.value;
+      // Birthing Pod (CR 202.3, 113.7a): "a creature card with mana value equal to 1 plus the sacrificed creature's mana value": the amount is the limit of the search, exactly, as for
+      // "mana value X or less, where X is ..." below; the filter keeps the flags and not the amount.
+      const exactAmount =
+        noun.value.filter.manaValueExact === true
+          ? (noun.value.filter.manaValueAtMostAmount ?? null)
+          : null;
+      const cards =
+        exactAmount === null
+          ? noun.value
+          : (() => {
+              const { manaValueAtMostAmount: _amount, ...rest } = noun.value.filter;
+              return { ...noun.value, filter: { ...rest, manaValueAtMostX: true as const } };
+            })();
       // Issue 160 (D-626, CR 107.3c): "up to X ... cards, where X is the number of tapped creatures you control": the definition comes right after the noun.
       let after = noun.pos;
       let amount: IrAmount | null = null;
@@ -588,8 +602,12 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       }
       // Eldritch Evolution (CR 107.3c, 701.23): "a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Put that card onto the battlefield, then
       // shuffle.": the definition of the X of the noun comes right after it, and the put is a sentence of its own after it.
-      let limit: IrAmount | null = null;
-      if (cards.filter.manaValueAtMostX === true && cards.count === undefined) {
+      let limit: IrAmount | null = exactAmount;
+      if (
+        exactAmount === null &&
+        cards.filter.manaValueAtMostX === true &&
+        cards.count === undefined
+      ) {
         const whereX = sequence(
           literal(', '),
           family<IrAmount>('amount', { only: ['amount.where-x'] }),
