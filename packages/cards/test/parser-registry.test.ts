@@ -201,6 +201,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-or-turned-up-as-copy': asIs,
   'replacement.life-gain-double': asIs,
   'replacement.life-gain-to-loss': asIs,
+  'replacement.life-gain-none': asIs,
   'static.opponents-must-attack': asIs,
   // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
   'replacement.energy-gain-double': asIs,
@@ -1347,6 +1348,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.damage-batch': whenever,
   'trigger.tapped-for-mana': whenever,
   'trigger.land-adds-chosen-color': whenever,
+  'trigger.basic-land-tapped-for-chosen-color': whenever,
   'trigger.taps-for-mana': whenever,
   'trigger.you-tap-self-for-mana': whenever,
   'trigger.state': whenever,
@@ -1482,6 +1484,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Everlasting Torment: each line stands alone.
   'static.players-cant-gain-life': asIs,
   'static.damage-cant-be-prevented': asIs,
+  'static.combat-damage-by-your-creatures-cant-be-prevented': asIs,
+  'static.base-pt-equal': asIs,
   'static.no-creature-entry-from-graveyard-or-library': asIs,
   'static.no-casting-from-graveyards-or-libraries': asIs,
   'static.everything-is-colorless': asIs,
@@ -1510,6 +1514,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.opponents-who-attacked-cant-cast': asIs,
   'static.players-cant-cast-during-combat': asIs,
   'static.opponents-cant-search': asIs,
+  'static.opponents-cant-cause-own-search': asIs,
   'static.self-protection-chosen-color': asIs,
   'static.self-protection-chosen-player': asIs,
   // Hashaton deck, group 6 (D-377): the statement is a line of its own.
@@ -1712,6 +1717,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-plain': asIs,
   'replacement.redirect-damage': asIs,
   'replacement.damage-bonus': asIs,
+  'replacement.damage-bonus-counters': asIs,
+  'replacement.damage-double-chosen-type': asIs,
   'replacement.damage-mill': asIs,
   'replacement.damage-mill-self': asIs,
   // Harsh Judgment (CR 614.9): damage a spell would deal to you is dealt to its controller.
