@@ -4429,7 +4429,8 @@ function reflexiveModal(
 }
 
 /** "Lightning — ": the name of a chapter of a Saga, between its numeral and its text. */
-const CHAPTER_NAME = /^\p{Lu}[\p{L}']*(?: \p{Lu}[\p{L}']*)? — /u;
+// "Hall of Sorrow — " (Summon: Primal Odin): an "of" may join the two words.
+const CHAPTER_NAME = /^\p{Lu}[\p{L}']*(?: (?:of )?\p{Lu}[\p{L}']*)? — /u;
 
 /** "Boast — " before the cost of an activated ability (CR 702.142a). */
 const BOAST_PREFIX = /^Boast — /u;

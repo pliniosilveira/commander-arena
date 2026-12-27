@@ -277,3 +277,53 @@ describe('Electroduplicate', () => {
     g.expect.invariants();
   });
 });
+
+// Summon: Primal Odin: I destroys a creature of an opponent, II gives Odin "that player loses the game", III draws two and each player loses 2.
+// Pins: CR 714.2, 611.2a (the grant has no duration), 510.3a, 104.3e, 800.4a (a losing player leaves; the others play on).
+describe('Summon: Primal Odin', () => {
+  const ODIN = real('Summon: Primal Odin');
+  const board = (lore: number) =>
+    scenario({ seats: 4 })
+      .define(ODIN)
+      .define(bear)
+      .seat(0)
+      .life(20)
+      .battlefield(ODIN.name, { counters: { lore } })
+      .library('Island', { count: 6 })
+      .seat(1)
+      .life(20)
+      .battlefield(bear.name)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .life(20)
+      .library('Swamp', { count: 6 })
+      .seat(3)
+      .life(20)
+      .library('Swamp', { count: 6 })
+      .at('upkeep', { active: 0 })
+      .build();
+
+  test('the second chapter makes its combat damage lose the game for that player', () => {
+    const g = board(1);
+    g.advanceTo('precombatMain');
+    settle(g);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(ODIN.name, { player: 2 });
+    g.advanceTo('postcombatMain');
+    settle(g);
+    expect(g.state.seats[2]?.hasLost).toBeTruthy();
+    expect(g.state.seats[1]?.hasLost).toBeFalsy();
+    expect(g.state.seats[3]?.hasLost).toBeFalsy();
+    g.expect.invariants();
+  });
+
+  test('the third chapter draws two cards and each player loses 2 life', () => {
+    const g = board(2);
+    g.advanceTo('precombatMain');
+    settle(g);
+    expect([0, 1, 2, 3].map((s) => life(g, s))).toEqual([18, 18, 18, 18]);
+    // The card of the draw step, and two.
+    expect(g.state.seats[0]?.hand).toHaveLength(3);
+    expect(seen(g, ODIN.name)).toHaveLength(0);
+  });
+});
