@@ -1380,7 +1380,7 @@ const IF_YOU_DO_GOADED_WHILE_THEY_CONTROL =
  */
 const LOOK_AT_TOP_CARD = /^look at the top card of your library\.$/i;
 const IF_ITS_CARD_MAY_TAKE =
-  /^if it['’]s an? [^.,]* card(?: of the chosen type)?, you may reveal it and put it into your hand\.$/i;
+  /^if it['’]s an? (?:[^.,]* )?card(?: of the chosen type)?, you may reveal it and put it into your hand\.$/i;
 /**
  * "Look at the top card of your library. You may exile it face down." (Urianger Augurelt, CR 701.20, 406.3): the second sentence says what is done with the card the first one looked at, so
  * the two are one instruction, kept together for `effect.look-top-may-exile-face-down`.
@@ -1394,7 +1394,7 @@ const UNTIL_EOT_PLAY_CARDS_EXILED_WITH = /^until end of turn, you may play cards
 const SPELLS_CAST_THIS_WAY_COST_LESS = /^spells you cast this way cost \{\d+\} less to cast\.$/i;
 /** "If you don't put the card into your hand, put it on the bottom of your library." (Vivien's Grizzly, issue 345): the third sentence of the instruction of `LOOK_AT_TOP_CARD`. */
 const ELSE_BOTTOM_OF_LIBRARY =
-  /^if you don['’]t put the card into your hand, put it on the bottom of your library\.$/i;
+  /^if you don['’]t put the card into your hand, (?:put it on the bottom of your library|you may put it into your graveyard)\.$/i;
 
 /**
  * "Each player exiles a card from their graveyard. When one or more nonland cards are exiled this way, put that many +1/+1 counters on target attacking creature."

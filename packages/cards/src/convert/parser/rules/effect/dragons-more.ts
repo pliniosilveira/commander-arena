@@ -147,6 +147,8 @@ export const EFFECT_LOOK_TOP_TAKE = defineRule<Clauses>({
     "look at the top card of your library. if it's a creature card of the chosen type, you may reveal it and put it into your hand",
     'look at the top card of your library. if it’s a land card, you may reveal it and put it into your hand',
     "look at the top card of your library. if it's a Dragon card, you may reveal it and put it into your hand",
+    // Gathering Stone: any card of the chosen type, and the other may be put into the graveyard.
+    "look at the top card of your library. if it's a card of the chosen type, you may reveal it and put it into your hand. if you don't put the card into your hand, you may put it into your graveyard",
     // Issue 345 (Vivien's Grizzly): the card that is not taken goes to the bottom of the library.
     "look at the top card of your library. if it's a creature or planeswalker card, you may reveal it and put it into your hand. if you don't put the card into your hand, put it on the bottom of your library",
   ],
@@ -182,7 +184,16 @@ export const EFFECT_LOOK_TOP_TAKE = defineRule<Clauses>({
         'iu',
       ),
     )(ctx, tail.pos);
-    const end = bottom.ok ? bottom.pos : tail.pos;
+    // Gathering Stone (CR 608.2d): "you may put it into your graveyard" instead of the bottom.
+    const binned = bottom.ok
+      ? fail(ctx, tail.pos)
+      : pattern(
+          new RegExp(
+            `\\. if you don['’]t put the card into your hand, you may put it into your graveyard${BOUNDARY}`,
+            'iu',
+          ),
+        )(ctx, tail.pos);
+    const end = bottom.ok ? bottom.pos : binned.ok ? binned.pos : tail.pos;
     const span = { start: pos, end };
     const take: IrNoun = {
       ...card.value,
@@ -203,7 +214,8 @@ export const EFFECT_LOOK_TOP_TAKE = defineRule<Clauses>({
             take,
             toGraveyard: flag(id, false, span),
             ontoBattlefield: flag(id, false, span),
-            onTop: flag(id, !bottom.ok, span),
+            onTop: flag(id, !bottom.ok && !binned.ok, span),
+            ...(binned.ok ? { mayGraveyard: flag(id, true, span) } : {}),
           },
           span,
         ),

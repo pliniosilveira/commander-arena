@@ -1021,6 +1021,8 @@ export interface ChooseCardsDecision extends DecisionBase {
    * for each card chosen. `max` already holds only as many cards as the life total pays for. Absent otherwise.
    */
   readonly lifePerCard?: number;
+  /** For `'lookTake'` that offers the card looked at to the graveyard ("you may put it into your graveyard"): the cards chosen go there, not into the hand. */
+  readonly toGraveyard?: true;
   /**
    * For `'lookSplit'` (D-216, "Put one of them into your hand, put one of them on the bottom of your library, and exile one of them"): every card looked
    * at is in `looked` (only `seat` sees them), `legal` are those still to place and exactly `min` = `max` of them are chosen for this pile, `to` says which:

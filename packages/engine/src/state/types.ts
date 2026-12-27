@@ -2951,7 +2951,8 @@ export type Instruction =
    */
   | {
       readonly kind: 'lookTake';
-      readonly stage: 'take' | 'rest';
+      /** `mayGraveyard`: the card not taken is being offered to the graveyard (`rest` `mayGraveyard`). */
+      readonly stage: 'take' | 'rest' | 'mayGraveyard';
       readonly seat: SeatId;
       readonly count: number;
       readonly filter: ObjectFilter;
@@ -3012,7 +3013,14 @@ export type Instruction =
       /** With `otherChosenToHand`, once every kind has its card: the cards chosen (more than one), of which the controller chooses the one that goes onto the battlefield. */
       readonly splitFrom?: readonly ObjectId[];
       /** The remaining cards are left, ordered or randomized as the effect says. */
-      readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand';
+      readonly rest:
+        | 'bottomRandom'
+        | 'graveyard'
+        | 'mayGraveyard'
+        | 'top'
+        | 'bottomChosen'
+        | 'topChosen'
+        | 'hand';
       readonly chosen: readonly ObjectId[] | null;
       readonly left?: readonly ObjectId[];
     }

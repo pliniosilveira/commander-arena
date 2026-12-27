@@ -10041,7 +10041,16 @@ export type Effect =
        * looked at) chooses, an `arrangeCards` decision of purpose `bottom`; the order stays hidden. `hand` (Genesis Ultimatum, "Put any number of permanent cards from among them onto the
        * battlefield and the rest into your hand", CR 401.2, 701.20): the cards not taken go into the hand of the controller, unrevealed; with `take.any` it need not be a reveal.
        */
-      readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand';
+      /** `mayGraveyard` (Gathering Stone, "If you don't put the card into your hand, you may put it into your graveyard", CR 608.2d): the one card looked at and not taken is
+       * put into the graveyard if the controller says so, and stays on top otherwise. Only with `count` 1, `take.max` 1 and no `from` or other destination. */
+      readonly rest:
+        | 'bottomRandom'
+        | 'graveyard'
+        | 'mayGraveyard'
+        | 'top'
+        | 'bottomChosen'
+        | 'topChosen'
+        | 'hand';
       /**
        * "Create a Treasure token for each card put into your graveyard this way" (Dihada, CR 608.2c): the effects after it read `moved` and `movedCount` as the cards the rest
        * put into the graveyard only, not the cards taken. Only with `rest` `graveyard`.

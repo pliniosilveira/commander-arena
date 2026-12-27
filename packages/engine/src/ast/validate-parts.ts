@@ -16058,9 +16058,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       if (
-        !isOneOf(e.rest, ['bottomRandom', 'graveyard', 'top', 'bottomChosen', 'topChosen', 'hand'])
+        !isOneOf(e.rest, [
+          'bottomRandom',
+          'graveyard',
+          'mayGraveyard',
+          'top',
+          'bottomChosen',
+          'topChosen',
+          'hand',
+        ])
       ) {
         issue(out, `${path}.rest`, `unknown place for the rest ${JSON.stringify(e.rest)}`);
+      }
+      // CR 608.2d: "you may put it into your graveyard" is said of the one card looked at and not taken into the hand.
+      if (
+        e.rest === 'mayGraveyard' &&
+        (e.count !== 1 || e.take?.max !== 1 || e.take?.to !== undefined || e.from !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.rest`,
+          'mayGraveyard is for one card looked at and taken into the hand',
+        );
       }
       // CR 701.20, 608.2c: "Put all land cards from among them onto the battlefield" and "Put all land cards revealed this way into your hand": every matching card goes, in a reveal of the top.
       if (

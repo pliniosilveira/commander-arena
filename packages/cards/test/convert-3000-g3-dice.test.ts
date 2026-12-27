@@ -46,8 +46,7 @@ describe('Magmakin Artillerist', () => {
     g.act(0).cast(PURGE.name, { pay: true });
     for (let i = 0; i < 50; i += 1) {
       const d = g.state.pending;
-      if (d?.kind === 'discardCards') g.act(d.seat).discard('Forest', 'Forest');
-      else if (d?.kind === 'priority' && g.state.stack.length > 0) g.act(d.seat).pass();
+      if (d?.kind === 'priority' && g.state.stack.length > 0) g.act(d.seat).pass();
       else break;
     }
     settle(g);

@@ -36,6 +36,7 @@ const LOOK_TAKE_WORDS = {
   top: ' to put on top of your library',
   manifest: ' to manifest', // CR 701.62a, manifest dread
   reveal: ' to reveal', // CR 701.20a: the card stays on top of the library (Fisher's Talent)
+  graveyard: ' to put into your graveyard, or none to leave it on top', // Gathering Stone
 } as const;
 
 /** What a look-and-take question whose cards are paid for with life does with them (`lifePerCard`, CR 119.4). */
