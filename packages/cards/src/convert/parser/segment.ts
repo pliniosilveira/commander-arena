@@ -2415,6 +2415,11 @@ const THEY_PUT_RANDOM_ORDER =
 const REVEAL_OUTSIDE_OR_EXILE =
   /^(?:you may )?reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile\.$/i;
 const PUT_THAT_CARD_INTO_HAND = /^put that card into your hand\.$/i;
+/** Eladamri, Korvecdal: the second sentence reads what the first revealed (`effect.reveal-hand-or-top-put-creature`). */
+const REVEAL_HAND_OR_TOP =
+  /^reveal a card from your hand or the top card of your library\.$/i;
+const IF_REVEALED_CREATURE_PUT =
+  /^if you reveal a creature card this way, put it onto the battlefield\.$/i;
 const THE_PLAYER_PUTS_ANY_ORDER =
   /^the player puts that card onto the battlefield and the rest on the bottom of their library in any order\.$/i;
 /**
@@ -3142,6 +3147,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       ((said(a, EXILE_UNTIL_YOU_EXILE) && said(b, MAY_CAST_THAT_CARD_ENERGY)) ||
         (said(a, THAT_PLAYER_EXILES_UNTIL) && said(b, MAY_CAST_THAT_CARD_LIFE)))
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // Eladamri, Korvecdal: the reveal and what it puts onto the battlefield are one instruction.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, REVEAL_HAND_OR_TOP) &&
+      said(b, IF_REVEALED_CREATURE_PUT)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

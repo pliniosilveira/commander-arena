@@ -263,8 +263,36 @@ export const EFFECT_TARGET_OPPONENT_REVEALS_UNTIL_BECOMES_COPY = defineRule<Clau
   ),
 });
 
+/**
+ * `effect.reveal-hand-or-top-put-creature` (Eladamri, Korvecdal; CR 701.20a, 608.2c, 608.2d): "reveal a card from your hand or the top card of your library. If you reveal a creature card
+ * this way, put it onto the battlefield." The controller chooses the source as the ability resolves. Revealing a card of the hand that is no creature card does nothing, so the hand
+ * is offered as the choice of one of its creature cards. Not read: another card kind, another destination.
+ */
+export const EFFECT_REVEAL_HAND_OR_TOP_PUT_CREATURE = defineRule<Clauses>({
+  id: 'effect.reveal-hand-or-top-put-creature',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: ['CR 701.20a (Reveal)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: [
+    'reveal a card from your hand or the top card of your library. If you reveal a creature card this way, put it onto the battlefield',
+  ],
+  rejects: [
+    'reveal a card from your hand. If you reveal a creature card this way, put it onto the battlefield',
+    'reveal a card from your hand or the top card of your library. If you reveal a land card this way, put it onto the battlefield',
+    'reveal a card from your hand or the top card of your library. If you reveal a creature card this way, put it into your hand',
+  ],
+  parse: single(
+    'effect.reveal-hand-or-top-put-creature',
+    literal(
+      'reveal a card from your hand or the top card of your library. if you reveal a creature card this way, put it onto the battlefield',
+    ),
+    () => ({ verb: 'revealHandOrTopPutCreature', args: {} }),
+  ),
+});
+
 export const REVEAL_UNTIL_OTHER_EFFECT_RULES = [
   EFFECT_PLAYER_REVEALS_UNTIL_YOU_PUT,
+  EFFECT_REVEAL_HAND_OR_TOP_PUT_CREATURE,
   EFFECT_CONTROLLER_REVEALS_UNTIL_PUTS,
   EFFECT_THAT_PLAYER_REVEALS_UNTIL_YOU_PUT_REST_GRAVEYARD,
   EFFECT_SELF_OWNER_SHUFFLES_REVEALS_UNTIL_NAMED,

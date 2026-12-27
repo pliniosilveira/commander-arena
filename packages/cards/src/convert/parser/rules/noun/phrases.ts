@@ -2307,7 +2307,7 @@ export function graveyardPhrase(
     return {
       ok: true,
       value: {
-        // Overlord of the Balemurk (CR 205.3d): "a non-Avatar creature card or a planeswalker card": each kind says its own "card", so the "non-" words are about that kind alone.
+        // Overlord of the Balemurk (CR 205.3d): the "non-" words of a kind are read only where the next kind has its own article (checked by the union).
         ...(notSubtypes === undefined ? {} : { notSubtypes }),
         ...(types.length > 0 ? { types } : {}),
         ...(subtypes.length > 0 ? { subtypes } : {}),
@@ -2325,7 +2325,7 @@ export function graveyardPhrase(
           // "A card or a B card": a kind of its own article ("or a planeswalker card"), only in the two-kind form.
           choice(
             literal(', or '),
-            map(pattern(/ or an? /iu), () => ' or '),
+            map(pattern(/ or an? /iu), () => ' or a '),
             literal(' or '),
             literal(', '),
           ),
@@ -2344,8 +2344,14 @@ export function graveyardPhrase(
     // "A or B": one " or ". "A, B, or C": commas, then ", or " before the last (anything else is not English).
     const shaped =
       items.slice(0, -1).every((i) => i.sep === ', ') &&
-      (items.length > 1 ? last.sep === ', or ' : last.sep === ' or ');
+      (items.length > 1 ? last.sep === ', or ' : last.sep === ' or ' || last.sep === ' or a ');
     if (!shaped) return fail(ctx, pos);
+    // "Non-Dragon creature card or Ugin planeswalker card" leaves open what "non-" reaches; "non-Avatar creature card or a planeswalker card" does not.
+    const negated = [first.value, ...items.slice(0, -1).map((i) => i.kind)];
+    if (negated.some((k) => k.notSubtypes !== undefined) && last.sep !== ' or a ') {
+      return fail(ctx, pos);
+    }
+    if (last.kind.notSubtypes !== undefined) return fail(ctx, pos);
     const from = owner(ctx, more.pos);
     if (!from.ok) return from;
     const base = toFilter(

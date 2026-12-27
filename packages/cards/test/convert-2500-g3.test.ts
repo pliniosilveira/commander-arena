@@ -417,3 +417,55 @@ describe('Karn, the Great Creator', () => {
     g.expect.invariants();
   });
 });
+
+describe('Eladamri, Korvecdal', () => {
+  const ELADAMRI = real('Eladamri, Korvecdal');
+  const spell = parsed('SYNTHETIC Spell', 'Sorcery', 'Draw a card.', { manaCost: '{U}' });
+  const four = creature('SYNTHETIC Four', '{G}');
+  const board = (top: string) =>
+    scenario({ seats: 3 })
+      .define(ELADAMRI)
+      .define(four)
+      .define(one)
+      .define(two)
+      .define(three)
+      .define(spell)
+      .seat(0)
+      .library(top, 'Forest', 'Forest')
+      .battlefield(ELADAMRI.name, one.name, two.name, 'Forest')
+      .hand(three.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .seat(2)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+  const run = (g: ReturnType<typeof board>, source: string) => {
+    g.act(0).activate(ELADAMRI.name, { ability: 2, pay: true });
+    if (g.state.pending?.kind === 'choosePayOptions') g.act(0).payOptions(one.name, two.name);
+    g.passAll();
+    g.act(0).chooseOption(source);
+  };
+
+  test('the top card revealed enters if it is a creature card', () => {
+    const g = board(four.name);
+    run(g, 'the top card of your library');
+    g.expect.zone(four.name, 'battlefield', { seat: 0 });
+    g.expect.zone(three.name, 'hand');
+    g.expect.invariants();
+  });
+
+  test('a top card that is no creature card stays on top', () => {
+    const g = board(spell.name);
+    run(g, 'the top card of your library');
+    g.expect.zone(spell.name, 'library', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('a creature card of the hand can be chosen instead', () => {
+    const g = board(spell.name);
+    run(g, 'a creature card from your hand');
+    g.expect.zone(three.name, 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+});
