@@ -16360,6 +16360,8 @@ export type StaticEffect =
        * "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Bolas's Citadel;
        * CR 118.9, 119.4, 601.3, 401.5): with `from` `libraryTop` and `lifeForMana` the permission is every spell `spells` matches on top of the library, in any turn, and the spell is cast
        * for that alternative cost only. The permission to play lands from there is `playLandsFromTopOfLibrary`.
+       * "You may cast Dragon spells without paying their mana costs." (Dracogenesis; CR 118.9, 601.3): `free` with no `from`: every spell `spells` matches, from wherever its
+       * controller could cast it (the hand, the command zone, the top of the library or exile when something lets the card be cast from there).
        */
       readonly unlimited?: true;
     }

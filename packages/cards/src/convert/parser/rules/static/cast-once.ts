@@ -4,8 +4,9 @@
  * from your hand or the top of your library without paying its mana cost." (One with the Multiverse). CR 118.9: an alternative cost a static ability of a permanent gives one spell in
  * each turn of its controller, chosen as the spell is cast (CR 601.2b). The engine's `castOnceEachTurn`.
  */
-import { pattern } from '../../combinators';
+import { literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrStatic } from '../../ir/types';
+import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule } from '../registry';
 import { staticOf, subjectNoun } from './angels-words';
 
@@ -92,6 +93,55 @@ const FREE_ID = 'static.cast-from-hand-free';
  * alternative cost a static ability gives every spell its controller casts from their hand, in any turn and as often as they like (at the timing of each spell's types, CR 601.3; additional
  * costs are paid, CR 118.9d; an {X} is 0, CR 107.3b). The engine's `castOnceEachTurn` with `unlimited`. Not read: a kind of spell, another zone, "a spell", another cost, "this turn", more text.
  */
+/**
+ * `static.cast-subtype-free`: "You may cast Dragon spells without paying their mana costs." (Dracogenesis; CR 118.9, 118.9a, 601.2b, 601.3, 107.3b): an alternative cost the permanent gives every
+ * spell of one creature type its controller casts, from whichever zone the spell is cast (the words name none), in any turn. The engine's `castOnceEachTurn` with `unlimited` and no
+ * `from`. Not read: several types, a card type, a zone, "a spell", "this turn", more text.
+ */
+export const STATIC_CAST_SUBTYPE_FREE = defineRule<IrStatic>({
+  id: 'static.cast-subtype-free',
+  family: 'static',
+  leading: ['you'],
+  cites: [
+    'CR 118.9 (Costs)',
+    'CR 118.9a (Costs)',
+    'CR 601.2b (Casting Spells)',
+    'CR 601.3 (Casting Spells)',
+    'CR 107.3b (Numbers and Symbols)',
+  ],
+  examples: ['You may cast Dragon spells without paying their mana costs.'],
+  rejects: [
+    'You may cast Dragon spells without paying their mana costs',
+    'You may cast Dragons spells without paying their mana costs.',
+    'You may cast creature spells without paying their mana costs.',
+    'You may cast Dragon spells from your hand without paying their mana costs.',
+    'You may cast Dragon spells without paying their mana costs this turn.',
+    'You may cast a Dragon spell without paying its mana cost.',
+    'You may cast Dragon spells without paying their mana costs. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.cast-subtype-free';
+    const r = sequence(
+      literal('you may cast '),
+      satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
+      pattern(/ spells without paying their mana costs\.(?![\p{L}\p{N}])(?!\s*\S)/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { subtype } = r.value[1];
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('you', 'you', { start: pos, end: r.pos }, id),
+        [{ kind: 'castOnceEachTurn', alternative: 'free', subtypes: [subtype], unlimited: true }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 export const STATIC_CAST_FROM_HAND_FREE = defineRule<IrStatic>({
   id: FREE_ID,
   family: 'static',

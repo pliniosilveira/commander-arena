@@ -3965,6 +3965,8 @@ export type IrStaticEffect =
       readonly kind: 'castOnceEachTurn';
       readonly alternative: 'lifeForMana' | 'free';
       readonly types?: readonly string[];
+      /** "You may cast Dragon spells without paying their mana costs." (Dracogenesis): the creature type the spell must have. */
+      readonly subtypes?: readonly string[];
       readonly from?: readonly ('hand' | 'libraryTop')[];
       /** "You may cast spells from your hand without paying their mana costs." (Tamiyo, Field Researcher's emblem, CR 118.9): every spell, in any turn. */
       readonly unlimited?: true;

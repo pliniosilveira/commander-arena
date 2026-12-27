@@ -2652,7 +2652,10 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
           kind: 'static',
           static: {
             kind: 'castOnceEachTurn',
-            spells: first.types === undefined ? {} : { types: [...first.types] as never },
+            spells: {
+              ...(first.types === undefined ? {} : { types: [...first.types] as never }),
+              ...(first.subtypes === undefined ? {} : { subtypes: [...first.subtypes] }),
+            },
             ...(first.from === undefined ? {} : { from: [...first.from] }),
             alternative: first.alternative,
             ...(first.unlimited === true ? { unlimited: true as const } : {}),

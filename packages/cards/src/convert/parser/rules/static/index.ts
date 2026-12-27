@@ -30,7 +30,11 @@ import { BLITZ_GRANT_STATIC_RULES } from './blitz-grant';
 import { BLOCK_POWER_STATIC_RULES } from './block-power';
 import { BOAST_COST_REDUCTION_STATIC_RULES } from './boast-cost-reduction';
 import { CANT_BE_SACRIFICED_STATIC_RULES } from './cant-be-sacrificed';
-import { STATIC_CAST_FROM_HAND_FREE, STATIC_CAST_ONCE_EACH_TURN } from './cast-once';
+import {
+  STATIC_CAST_FROM_HAND_FREE,
+  STATIC_CAST_ONCE_EACH_TURN,
+  STATIC_CAST_SUBTYPE_FREE,
+} from './cast-once';
 import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
 import { CHOSEN_COLOR_COST_STATIC_RULES } from './chosen-color-cost';
@@ -303,6 +307,7 @@ export const STATIC_RULES = [
   // Miracle Worker deck (issue 109): "Once during each of your turns, you may cast a spell from your hand by paying life equal to its mana value rather than paying its mana cost."
   STATIC_CAST_ONCE_EACH_TURN,
   STATIC_CAST_FROM_HAND_FREE,
+  STATIC_CAST_SUBTYPE_FREE,
   // Stage P70 (D-232): "Once during each of your turns, you may play a land from your graveyard or cast ... from your graveyard."
   ...HOFRI_STATIC_RULES,
   // Hashaton deck, group 2 (D-363): "Your opponents can't gain life."

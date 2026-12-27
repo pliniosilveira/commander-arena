@@ -1144,20 +1144,22 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       // CR 118.9 (Tamiyo, Field Researcher's emblem, Bolas's Citadel): the permission with no limit is "cast spells from your hand without paying their mana costs" or "pay life equal
       // to its mana value rather than pay its mana cost" for the spells cast from the top of the library.
+      // Dracogenesis (CR 118.9): "You may cast Dragon spells without paying their mana costs" names no zone: `free` with no `from`.
       if (
         s.unlimited !== undefined &&
         (s.unlimited !== true ||
-          s.from === undefined ||
-          s.from.length !== 1 ||
-          !(
-            (s.alternative === 'free' && s.from[0] === 'hand') ||
-            (s.alternative === 'lifeForMana' && s.from[0] === 'libraryTop')
-          ))
+          (s.from === undefined
+            ? s.alternative !== 'free'
+            : s.from.length !== 1 ||
+              !(
+                (s.alternative === 'free' && s.from[0] === 'hand') ||
+                (s.alternative === 'lifeForMana' && s.from[0] === 'libraryTop')
+              )))
       ) {
         issue(
           out,
           `${path}.unlimited`,
-          "a permission with no limit is 'free' from the 'hand', or 'lifeForMana' from the 'libraryTop'",
+          "a permission with no limit is 'free' (from the 'hand', or from any zone), or 'lifeForMana' from the 'libraryTop'",
         );
       }
       checkFilter(s.spells, `${path}.spells`, out);

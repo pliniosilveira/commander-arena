@@ -253,3 +253,58 @@ describe('Semblance Anvil', () => {
     expect(offered(g, 1)).toBe(true);
   });
 });
+
+describe('Dracogenesis', () => {
+  const GENESIS = real('Dracogenesis');
+  const DRAKE = creature('SYNTHETIC Wyvern', 'Creature — Dragon', '4', '4');
+  const IMPULSE = synthetic({
+    name: 'SYNTHETIC Impulse',
+    manaCost: '{R}',
+    typeLine: 'Sorcery',
+    oracleText: 'Exile the top card of your library. You may play it this turn.',
+  });
+  const free = (g: ReturnType<typeof table>, id: string | undefined) =>
+    getLegalActions(g.state, 0).some(
+      (a) => a.kind === 'castSpell' && a.object === id && a.alternative === 'free',
+    );
+
+  test('a Dragon in hand is cast without paying; another creature is not', () => {
+    const g = table([GENESIS, DRAKE, BEAR], (b) =>
+      b.seat(0).hand(DRAKE.name, BEAR.name).battlefield(GENESIS.name),
+    );
+    const [dragon, bear] = g.state.seats[0]?.hand ?? [];
+    expect(free(g, dragon)).toBe(true);
+    expect(free(g, bear)).toBe(false);
+    g.act(0).cast(DRAKE.name, { alternative: 'free' });
+    settle(g);
+    g.expect.zone(DRAKE.name, 'battlefield');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('a Dragon exiled with a permission to play it is free too', () => {
+    const g = table([GENESIS, DRAKE, IMPULSE], (b) =>
+      b.seat(0).library(DRAKE.name).hand(IMPULSE.name).battlefield(GENESIS.name, 'Mountain'),
+    );
+    g.act(0).cast(IMPULSE.name, { pay: true });
+    settle(g);
+    const exiled = g.state.exile[0];
+    expect(free(g, exiled)).toBe(true);
+    g.act(0).cast(DRAKE.name, { alternative: 'free' });
+    settle(g);
+    g.expect.zone(DRAKE.name, 'battlefield');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('not for another player', () => {
+    const g = table(
+      [GENESIS, DRAKE],
+      (b) => b.seat(0).battlefield(GENESIS.name).seat(1).hand(DRAKE.name),
+      3,
+      1,
+    );
+    const theirs = g.state.seats[1]?.hand[0];
+    expect(
+      getLegalActions(g.state, 1).some((a) => a.kind === 'castSpell' && a.object === theirs),
+    ).toBe(false);
+  });
+});
