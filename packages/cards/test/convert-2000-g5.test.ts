@@ -277,3 +277,44 @@ describe('Mirror Box', () => {
     expect(pts(g, king.name)).toEqual(['0:3/3', '0:3/3']);
   });
 });
+
+// Vaultborn Tyrant: "... When this creature dies, if it's not a token, create a token that's a copy of it, except it's an artifact in addition to its other types."
+// Pins: CR 603.4 (the intervening "if"), 603.10a, 707.2, 707.9b; ruling: the token's own enters ability triggers, and the token's death makes no further token.
+describe('Vaultborn Tyrant', () => {
+  const TYRANT = real('Vaultborn Tyrant');
+  const bolt = parsed('SYNTHETIC Zap', 'Instant', '~ deals 9 damage to target creature.', {
+    manaCost: '{1}',
+  });
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(TYRANT)
+      .define(bolt)
+      .seat(0)
+      .life(20)
+      .battlefield(TYRANT.name, 'Mountain', 'Mountain')
+      .hand(bolt.name, bolt.name)
+      .library('Island', { count: 8 })
+      .seat(1)
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('dying leaves a token copy that is also an artifact, which gains 3 and draws, and dies for good', () => {
+    const g = board();
+    g.act(0).cast(`${bolt.name}[0]`, { pay: true, targets: [TYRANT.name] });
+    settle(g);
+    const tokens = () => getView(g.state, 0).battlefield.filter((o) => o.name === TYRANT.name);
+    expect(tokens()).toHaveLength(1);
+    expect(tokens()[0]?.types).toEqual(expect.arrayContaining(['artifact', 'creature']));
+    expect(life(g)).toBe(23);
+    g.act(0).cast(bolt.name, {
+      pay: true,
+      targets: [{ name: TYRANT.name, zone: 'battlefield' }],
+    });
+    settle(g);
+    expect(tokens()).toHaveLength(0);
+    g.expect.invariants();
+  });
+});

@@ -895,6 +895,11 @@ function triggerSubjectFilter(t: Trigger): ObjectFilter | null {
   }
 }
 
+/** Whether the trigger is about the permanent the ability sits on ("when this creature dies"): its `triggerSubject` is that card, checked by `copiesThisIssues`. */
+function triggersOnThis(t: Trigger): boolean {
+  return 'what' in t && typeof t.what === 'object' && 'kind' in t.what && t.what.kind === 'this';
+}
+
 /**
  * The modes of a modal spell or ability (CR 700.2, D-114): each mode is a small spell, walked with its own
  * targets, and the condition that widens how many may be chosen must be one the engine evaluates.
@@ -1121,7 +1126,8 @@ function walkAbility(
         out,
         targetMap(a.targets),
         { current: null },
-        triggerSubjectFilter(a.trigger),
+        // CR 707.2, 603.10a: "create a token that's a copy of it" in "when this creature dies": the subject is the card itself, which is known.
+        triggerSubjectFilter(a.trigger) ?? (triggersOnThis(a.trigger) ? {} : null),
       );
       return;
     }
@@ -1361,16 +1367,23 @@ function walkAbility(
 }
 
 /** Whether the effect creates a token that is a copy of `this` permanent, at any depth. */
-function copiesThis(effect: Effect): boolean {
+function copiesThis(effect: Effect, subjectIsThis: boolean): boolean {
   switch (effect.kind) {
     case 'createToken':
-      return effect.token.kind === 'copyOf' && effect.token.object.kind === 'this';
+      return (
+        effect.token.kind === 'copyOf' &&
+        (effect.token.object.kind === 'this' ||
+          (subjectIsThis && effect.token.object.kind === 'triggerSubject'))
+      );
     case 'repeatable':
-      return copiesThis(effect.effect);
+      return copiesThis(effect.effect, subjectIsThis);
     case 'sequence':
-      return effect.effects.some(copiesThis);
+      return effect.effects.some((e) => copiesThis(e, subjectIsThis));
     case 'conditional':
-      return copiesThis(effect.effect) || (effect.else !== undefined && copiesThis(effect.else));
+      return (
+        copiesThis(effect.effect, subjectIsThis) ||
+        (effect.else !== undefined && copiesThis(effect.else, subjectIsThis))
+      );
     default:
       return false;
   }
@@ -1383,7 +1396,8 @@ function copiesThis(effect: Effect): boolean {
 function copiesThisIssues(face: CardFace, base: string, out: AstIssue[]): void {
   const copies = face.abilities.some(
     (a) =>
-      ((a.kind === 'triggered' || a.kind === 'activated') && copiesThis(a.effect)) ||
+      (a.kind === 'triggered' && copiesThis(a.effect, triggersOnThis(a.trigger))) ||
+      (a.kind === 'activated' && copiesThis(a.effect, false)) ||
       // D-384: Eternalize (CR 702.129a) makes a token copy of this card.
       (a.kind === 'keyword' && (a.keyword.kind === 'eternalize' || a.keyword.kind === 'embalm')),
   );
