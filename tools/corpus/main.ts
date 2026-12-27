@@ -165,8 +165,8 @@ export async function run(argv: readonly string[], io: Io, deps: Deps): Promise<
     const stops = stopPositions(result.unsupported);
     await write(outDir, 'coverage.md', renderCoverage(result, stats, reasons, stops, backlog), io);
     io.out(
-      `Supported: ${percent(stats.top500)} of the top 500, ${percent(stats.top1000)} of the top 1,000, ` +
-        `${percent(stats.top1500)} of the top 1,500, ${percent(stats.all)} of all.`,
+      `Supported: ${percent(stats.top1500)} of the top 1,500, ${percent(stats.top2000)} of the top 2,000, ` +
+        `${percent(stats.all)} of all.`,
     );
     if (options.updateBaseline) {
       const baseline = makeBaseline(stats, {
