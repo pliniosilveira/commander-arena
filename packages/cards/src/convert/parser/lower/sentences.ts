@@ -1430,8 +1430,15 @@ function lowerMayPay(
         };
   const outerX = ctx.xIs;
   if (defined !== null) ctx.xIs = defined;
-  const inner =
-    delayedBody ?? lowerClauses([...next.clauses, ...tail.flatMap((t) => t.clauses)], ctx);
+  const bought = () => {
+    if (tail[0]?.instead !== true)
+      return lowerClauses([...next.clauses, ...tail.flatMap((t) => t.clauses)], ctx);
+    // The "instead" sentence replaces the one the payment buys: read the two as sentences, without the "If you do" the payment already says.
+    const { condition: _paid, ...body } = next;
+    void _paid;
+    return lowerSentences([body, ...tail], ctx);
+  };
+  const inner = delayedBody ?? bought();
   ctx.xIs = outerX;
   if (!inner.ok) return inner;
   if (defined !== null) {
@@ -7217,7 +7224,10 @@ function lowerStep(
     // Cadric, Soul Kindler (CR 608.2c, 111.1, 603.7): "If you do, create a token that's a copy of it. That token gains haste. Sacrifice it at the beginning of the next end step.": the
     // sentences about the tokens the payment made (`grantKeywordToMade`, `sacrificeAtEndStepMade`) are part of what the payment buys.
     const makes = sentences[i + 1]?.clauses.some((c) => c.verb === 'createToken') === true;
-    for (let j = i + 2; j < sentences.length; j += 1) {
+    // Emiel the Blessed (CR 608.2c, 614.1a): "If you do, put a +1/+1 counter on it. If it's a Unicorn, put two +1/+1 counters on it instead.": the sentence replaces what the payment buys.
+    const replacing = sentences[i + 2];
+    if (replacing?.instead === true && replacing.condition !== undefined) tail.push(replacing);
+    for (let j = i + 2 + tail.length; j < sentences.length; j += 1) {
       const more = sentences[j];
       const verb = more?.clauses[0]?.verb;
       if (

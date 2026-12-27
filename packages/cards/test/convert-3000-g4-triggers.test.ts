@@ -2,7 +2,7 @@
 import { getView } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { creature, real, settle, spell, table } from './convert-2500-g2-helpers';
+import { creature, made, real, settle, spell, table } from './convert-2500-g2-helpers';
 
 const hand = (g: ScenarioGame, seat: number) => g.state.seats[seat]?.hand.length;
 
@@ -204,5 +204,40 @@ describe('Fecund Greenshell', () => {
     const none = run(bear.name, 'Forest');
     expect(none.state.pending?.kind).toBe('priority');
     expect(hand(none, 0)).toBe(0);
+  });
+});
+
+// Emiel the Blessed: "{3}: Exile another target creature you control, then return it ... Whenever another creature you control enters, you may pay {G/W}. If you do, put a +1/+1
+// counter on it. If it's a Unicorn, put two +1/+1 counters on it instead." CR 107.4e (hybrid), 614.1a ("instead"), 603.6a.
+describe('Emiel the Blessed', () => {
+  const EMIEL = real('Emiel the Blessed');
+  const bear = creature('Bear', '', 2, 2);
+  const unicorn = made({
+    name: 'SYNTHETIC Unicorn',
+    manaCost: '{0}',
+    typeLine: 'Creature — Unicorn',
+    oracleText: '',
+    power: '2',
+    toughness: '2',
+  });
+  const run = (card: typeof bear, pay: boolean) => {
+    const g = table([EMIEL, card], (s) =>
+      s.seat(0).battlefield(EMIEL.name, 'Forest').hand(card.name),
+    );
+    g.act(0).cast(card.name).pay();
+    settle(g);
+    if (pay) {
+      g.act(0).accept();
+      g.act(0).payAuto();
+    } else g.act(0).decline();
+    settle(g);
+    g.expect.invariants();
+    return getView(g.state, 0).battlefield.find((o) => o.name === card.name)?.power;
+  };
+
+  test('one counter on another creature, two on a Unicorn, none when declined', () => {
+    expect(run(bear, true)).toBe(3);
+    expect(run(unicorn, true)).toBe(4);
+    expect(run(unicorn, false)).toBe(2);
   });
 });
