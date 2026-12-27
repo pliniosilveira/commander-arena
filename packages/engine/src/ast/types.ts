@@ -5636,6 +5636,13 @@ export type Effect =
        * the stack (CR 108.3). Valid where `triggerPlayer` is.
        */
       readonly graveyardOf?: Extract<PlayerSelector, { readonly kind: 'triggerPlayer' }>;
+      /**
+       * "... from any graveyard" (The Great Work, the back of Urabrask; CR 601.2, 108.3): the cards are those of every player's graveyard, cast by the controller of this effect. Not with
+       * `graveyardOf` or `lands`.
+       */
+      readonly anyGraveyard?: true;
+      /** "If a spell cast this way would be put into a graveyard, exile it instead" (CR 614.1a): each spell cast with this permission carries `StackData.exileInstead`. */
+      readonly exileInstead?: true;
       /** "... and you may spend mana as though it were mana of any color to cast that spell" (CR 609.4b): the spell cast with this permission carries `StackData.anyManaColor`. */
       readonly anyManaColor?: true;
       /** "You may cast a creature spell ..." (one spell, not every one): casting a spell with this permission uses it up (`rules/cast.ts`). */

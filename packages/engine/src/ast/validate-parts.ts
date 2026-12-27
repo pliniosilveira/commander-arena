@@ -18048,9 +18048,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       } else if (e.afterRoll !== undefined) {
         // CR 603.12, 706.2: "Roll a d20. When you do, ...": the roll of the same sequence is what makes the ability.
-        if (e.afterRoll !== true) issue(out, `${path}.afterRoll`, 'afterRoll must be true when present');
+        if (e.afterRoll !== true)
+          issue(out, `${path}.afterRoll`, 'afterRoll must be true when present');
         if (scope.dieSides === undefined) {
-          issue(out, `${path}.afterRoll`, 'a reflexive trigger after a roll needs a rollDie before it');
+          issue(
+            out,
+            `${path}.afterRoll`,
+            'a reflexive trigger after a roll needs a rollDie before it',
+          );
         }
       } else if (scope.mayAvailable !== true && e.perThisWay !== true) {
         issue(
@@ -18115,7 +18120,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       const declared =
         e.afterRoll === true
           ? e.targets?.map((t: TargetSpec) =>
-              kindOf(t.totalManaValueAtMost) === 'dieResult' ? { ...t, totalManaValueAtMost: 0 } : t,
+              kindOf(t.totalManaValueAtMost) === 'dieResult'
+                ? { ...t, totalManaValueAtMost: 0 }
+                : t,
             )
           : e.targets;
       const own = declareTargets(
@@ -18608,6 +18615,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.duration`, 'a cast permission lasts until end of turn');
       }
       // Whispersteel Dagger (CR 601.2, 609.4b): the graveyard of the player the trigger is about, any color of mana, one spell.
+      for (const flag of ['anyGraveyard', 'exileInstead'] as const) {
+        if (e[flag] !== undefined && e[flag] !== true) {
+          issue(out, `${path}.${flag}`, `${flag} must be true when present`);
+        }
+      }
+      if (e.anyGraveyard !== undefined && (e.graveyardOf !== undefined || e.lands !== undefined)) {
+        issue(out, `${path}.anyGraveyard`, 'anyGraveyard goes with no graveyardOf or lands');
+      }
       if (e.graveyardOf !== undefined) {
         if (e.graveyardOf.kind !== 'triggerPlayer') {
           issue(

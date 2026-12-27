@@ -49,7 +49,6 @@ import { ANIMATE_LANDS_EFFECT_RULES } from './animate-lands';
 import { ANOTHER_TOKEN_PER_PLAYER_EFFECT_RULES } from './another-token-per-player';
 import { ARCANUM_EFFECT_RULES } from './arcanum';
 import { ARDEN_EFFECT_RULES, EFFECT_RETURN_OR_TOP_IF_WON } from './arden';
-import { EFFECT_ROLL_FOR_COPY_TOKEN } from './delina';
 import { ARTIFACT_EFFECT_RULES } from './artifacts';
 import { ARVINOX_EFFECT_RULES } from './arvinox';
 import { ASSIMILATE_EFFECT_RULES } from './assimilate';
@@ -178,6 +177,7 @@ import { DEFENDER_RAD_ON_CAST_EFFECT_RULES } from './defender-rad-on-cast';
 import { DEFENDING_EXILES_EFFECT_RULES } from './defending-exiles';
 import { DELAYED_RULES } from './delayed';
 import { DELAYED_INTO_HAND_EFFECT_RULES } from './delayed-into-hand';
+import { EFFECT_ROLL_FOR_COPY_TOKEN } from './delina';
 import { DESTROY_AT_END_OF_COMBAT_EFFECT_RULES } from './destroy-at-end-of-combat';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
 import { DICE_TABLE_EFFECT_RULES } from './dice-table';
@@ -292,6 +292,7 @@ import { GRAVEYARD_COPY_EFFECT_RULES } from './graveyard-copy';
 import { EFFECT_RETURN_GREATEST_POWER_CARD_TO_HAND } from './graveyard-greatest';
 import { GRAVEYARD_TOP_EFFECT_RULES } from './graveyard-top';
 import { GRAVEYARDS_EXILE_COPY_RANDOM_EFFECT_RULES } from './graveyards-exile-copy-random';
+import { EFFECT_EXILE_SELF_THEN_RETURN } from './great-work';
 import { GRELL_EFFECT_RULES } from './grell';
 import { GRILKA_EFFECT_RULES } from './grilka';
 import { GROUP_BASE_PT_RULES } from './group-base-pt';
@@ -2457,6 +2458,8 @@ export const EFFECT_RULES = [
   EFFECT_VILLAINOUS_CHOICE,
   // Delina, Wild Mage: the whole table starts like a plain "choose target creature", and is tried first.
   EFFECT_ROLL_FOR_COPY_TOKEN,
+  // The Great Work: "exile ~, then return it to the battlefield" starts like the plain exile, and is tried first.
+  EFFECT_EXILE_SELF_THEN_RETURN,
   // The Cyberman wordings start like the plain turn, put and mill rules, and are tried first.
   ...CYBERMAN_EFFECT_RULES,
   // Necropotence: "exile the top card of your library face down. Put that card into your hand ..." starts like the plain face-down exile, and is tried first.

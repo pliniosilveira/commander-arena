@@ -152,7 +152,7 @@ describe('Fomori Vault', () => {
 
   test('looks at as many cards as artifacts controlled and keeps one', () => {
     const g = build(3);
-    g.act(0).activate(VAULT.name, { discard: [ELF.name] });
+    g.act(0).activate(VAULT.name);
     settle(g);
     expect(g.state.pending?.kind).toBe('chooseCards');
     g.act(0).chooseCards(BEAR.name);
@@ -165,7 +165,7 @@ describe('Fomori Vault', () => {
 
   test('with no artifacts nothing is looked at', () => {
     const g = build(0);
-    g.act(0).activate(VAULT.name, { discard: [ELF.name] });
+    g.act(0).activate(VAULT.name);
     settle(g);
     expect(g.state.pending?.kind).toBe('priority');
     expect(seatOf(g, 0).library.length).toBe(25);
@@ -343,7 +343,7 @@ describe('Ulamog, the Defiler', () => {
     expect(seatOf(g, 1).library.length).toBe(11);
     g.expect.zone(GIANT.name, 'exile');
     g.expect.pt(ULAMOG.name, 14, 14);
-    expect(g.state.objects[g.state.battlefield.at(-1) ?? '']?.counters['+1/+1']).toBe(7);
+    expect(g.state.objects[g.state.battlefield.at(-1) ?? 'o0']?.counters['+1/+1']).toBe(7);
     expect(checkInvariants(g.state)).toEqual([]);
   });
 
@@ -508,7 +508,7 @@ describe('Delina, Wild Mage', () => {
       expect(rolls).toBe(1);
       for (let i = 0; i < 40 && g.state.turn.phase === 'combat'; i += 1) {
         const d = g.state.pending;
-        if (d?.kind === 'declareBlockers') g.act(d.seat).block();
+        if (d?.kind === 'declareBlockers') g.act(d.seat).noBlocks();
         else if (d?.kind === 'priority') g.act(d.seat).pass();
         else if (d?.kind === 'orderTriggers') g.act(d.seat).orderTriggers();
         else break;
@@ -518,5 +518,110 @@ describe('Delina, Wild Mage', () => {
       );
       expect(checkInvariants(g.state)).toEqual([]);
     }
+  });
+});
+
+describe('Walk-In Closet // Forgotten Cellar', () => {
+  const ROOM = real('Walk-In Closet // Forgotten Cellar');
+  const ZAP = synthetic({
+    name: 'SYNTHETIC Zap',
+    manaCost: '{R}',
+    typeLine: 'Instant',
+    oracleText: 'You gain 1 life.',
+  });
+
+  test('unlocking the Cellar lets spells be cast from the graveyard this turn, and cards are exiled instead', () => {
+    const g = table([ROOM, ZAP, BEAR], (b) =>
+      b
+        .seat(0)
+        .battlefield(
+          ...Array.from({ length: 6 }, () => 'Swamp'),
+          'Forest',
+          'Forest',
+          'Forest',
+          'Forest',
+          'Mountain',
+        )
+        .hand(ROOM.name)
+        .graveyard(ZAP.name),
+    );
+    g.act(0).cast(ROOM.name, { face: 0, pay: true });
+    settle(g);
+    g.act(0).unlock(ROOM.name, 1, { pay: true });
+    settle(g);
+    g.act(0).cast(ZAP.name);
+    g.act(0).payAuto();
+    settle(g);
+    expect(life(g, 0)).toBe(41);
+    // Cast from the graveyard, and as it would go back there it is exiled.
+    g.expect.zone(ZAP.name, 'exile');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});
+
+describe('Urabrask // The Great Work', () => {
+  const URABRASK = real('Urabrask // The Great Work');
+  const ZAP = synthetic({
+    name: 'SYNTHETIC Zap',
+    manaCost: '{R}',
+    typeLine: 'Instant',
+    oracleText: 'You gain 1 life.',
+  });
+
+  test('three spells, then it transforms and chapter I hits an opponent and their creatures', () => {
+    const g = table([URABRASK, ZAP, BEAR], (b) =>
+      b
+        .seat(0)
+        .battlefield(URABRASK.name, 'Mountain', 'Mountain', 'Mountain', 'Mountain')
+        .hand(ZAP.name, { count: 3 })
+        .seat(1)
+        .battlefield(BEAR.name)
+        .seat(2)
+        .battlefield(BEAR.name),
+    );
+    for (let i = 0; i < 3; i += 1) {
+      g.act(0).cast(`${ZAP.name}[0]`);
+      g.act(0).payAuto();
+      g.act(0).chooseTargets({ player: 1 });
+      settle(g);
+    }
+    g.act(0).activate(URABRASK.name);
+    g.act(0).payAuto();
+    settle(g);
+    g.act(0).chooseTargets({ player: 1 });
+    settle(g);
+    expect(life(g, 1)).toBe(40 - 3 - 3);
+    expect(life(g, 2)).toBe(40);
+    // The targeted player's creature dies; the other opponent's is not theirs to hit.
+    const inZone = (zone: string, seat: number) =>
+      Object.values(g.state.objects).filter((o) => o.zone === zone && o.owner === seat).length;
+    expect(inZone('graveyard', 1)).toBe(1);
+    expect(inZone('battlefield', 2)).toBe(1);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('chapter III casts instants from any graveyard, exiles them and returns the front face', () => {
+    let s = scenario({ seats: 3 }).define(URABRASK).define(ZAP);
+    s = s
+      .seat(0)
+      .battlefield(URABRASK.name, { face: 1, counters: { lore: 2 } })
+      .battlefield('Mountain', 'Mountain')
+      .seat(2)
+      .graveyard(ZAP.name);
+    for (let i = 0; i < 3; i += 1) s = s.seat(i).library('Plains', 'Plains', 'Plains');
+    const g = s.at('upkeep', { active: 0, turn: 3 }).build();
+    for (let i = 0; i < 10 && g.state.turn.phase !== 'precombatMain'; i += 1) g.passAll();
+    settle(g);
+    expect(g.state.battlefield.map((id) => g.state.objects[id]?.face ?? 0)).toContain(0);
+    g.act(0).cast({ name: ZAP.name, zone: 'graveyard', seat: 2 });
+    g.act(0).payAuto();
+    settle(g);
+    // The returned front face sees the spell cast, and pings an opponent.
+    g.act(0).chooseTargets({ player: 2 });
+    settle(g);
+    expect(life(g, 2)).toBe(39);
+    expect(life(g, 0)).toBe(41);
+    g.expect.zone(ZAP.name, 'exile');
+    expect(checkInvariants(g.state)).toEqual([]);
   });
 });

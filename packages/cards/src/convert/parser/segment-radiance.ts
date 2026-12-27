@@ -14,7 +14,14 @@ const CHOOSE_AT_RANDOM_FROM_OPPONENT =
 const PUT_THAT_CARD_UNDER_YOUR_CONTROL =
   /^put that card onto the battlefield under your control\.$/i;
 
+/** The Great Work (CR 601.2, 614.1a): the permission and the exile rider are one instruction (`effect.cast-from-any-graveyard-and-exile`). */
+const MAY_CAST_FROM_ANY_GRAVEYARD =
+  /(?:^|[:—] ?)until end of turn, you may cast instant and sorcery spells from any graveyard\.$/i;
+const CAST_THIS_WAY_EXILE =
+  /^if a spell cast this way would be put into a graveyard, exile it instead\.$/i;
+
 export const RADIANCE_JOINS: readonly (readonly [RegExp, RegExp])[] = [
+  [MAY_CAST_FROM_ANY_GRAVEYARD, CAST_THIS_WAY_EXILE],
   [CHOOSE_A_COLOR, GAIN_PROTECTION_FROM_CHOSEN],
   [CHOOSE_AT_RANDOM_FROM_OPPONENT, PUT_THAT_CARD_UNDER_YOUR_CONTROL],
 ];

@@ -407,6 +407,8 @@ export function runMayCastSpells(
       ...(effect.anyManaColor === true ? { anyManaColor: true as const } : {}),
       ...(effect.once === true ? { once: true as const } : {}),
       ...(effect.lands === true ? { lands: true as const } : {}),
+      ...(effect.anyGraveyard === true ? { anyGraveyard: true as const } : {}),
+      ...(effect.exileInstead === true ? { exileInstead: true as const } : {}),
     },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });

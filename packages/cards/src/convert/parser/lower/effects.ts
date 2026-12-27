@@ -477,7 +477,13 @@ import { WILDFIRE_DEVILS_LOWERINGS } from './wildfire-devils';
 import { WIN_GAME_LOWERINGS } from './win-game';
 import { revealTopBranchesLowering, WITHERBLOOM_A_LOWERINGS } from './witherbloom-a';
 import { WITHERBLOOM_C_LOWERINGS } from './witherbloom-c';
-import { EXILE_YOUR_CARDS_THIS_TURN, PLAY_AND_CAST_FROM_GRAVEYARD } from './yawgmoth-turn';
+import {
+  CAST_FROM_ANY_GRAVEYARD_AND_EXILE,
+  CAST_SPELLS_FROM_GRAVEYARD_THIS_TURN,
+  EXILE_SELF_THEN_RETURN,
+  EXILE_YOUR_CARDS_THIS_TURN,
+  PLAY_AND_CAST_FROM_GRAVEYARD,
+} from './yawgmoth-turn';
 
 /**
  * "Untap ~", "exile ~", "return ~ to its owner's hand": the effect acts on the permanent the
@@ -5727,6 +5733,9 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_INSTEAD_THIS_TURN_RETURN,
   PLAY_AND_CAST_FROM_GRAVEYARD,
   EXILE_YOUR_CARDS_THIS_TURN,
+  CAST_FROM_ANY_GRAVEYARD_AND_EXILE,
+  CAST_SPELLS_FROM_GRAVEYARD_THIS_TURN,
+  EXILE_SELF_THEN_RETURN,
   RETURN_COMBAT_PARTNERS,
   ...ETERNAL_BARGAIN_B_LOWERINGS,
   ...ADD_MANA_COMBINATION_LOWERINGS,

@@ -1759,7 +1759,19 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
             : ''
         }`;
       }
-      return `You may cast ${effect.spells.subtypes?.[0] ?? effect.spells.types?.[0] ?? ''} spells from your graveyard this turn`;
+      // The Great Work: instant and sorcery spells of every graveyard, exiled as they would return to one.
+      if (effect.anyGraveyard === true) {
+        const kinds = (effect.spells.anyOf ?? [effect.spells])
+          .flatMap((f) => f.types ?? [])
+          .join(' and ');
+        return `Until end of turn, you may cast ${kinds} spells from any graveyard${
+          effect.exileInstead === true ? '; they are exiled instead of returning to one' : ''
+        }`;
+      }
+      // Forgotten Cellar names no kind of spell.
+      return `You may cast ${[effect.spells.subtypes?.[0] ?? effect.spells.types?.[0], 'spells']
+        .filter((w) => w !== undefined)
+        .join(' ')} from your graveyard this turn`;
     case 'gainFlashbackToTarget':
       // CR 702.34a, 611.2a: "target instant or sorcery card in your graveyard gains flashback until end of turn".
       return `${capital(object(effect.objects))} gains flashback until end of turn`;
