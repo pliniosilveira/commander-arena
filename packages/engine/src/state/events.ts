@@ -727,7 +727,13 @@ export type GameEvent =
        */
       readonly by?: SeatId;
     }
-  | { readonly kind: 'died'; readonly object: ObjectId; readonly card: CardId | null }
+  | {
+      readonly kind: 'died';
+      readonly object: ObjectId;
+      readonly card: CardId | null;
+      /** CR 702.2b (Deathtouch): it had been dealt damage by a source with deathtouch, so the page can show that death apart. */
+      readonly deathtouch?: true;
+    }
   /**
    * CR 701.21 (Sacrifice): `permanent` is the id the permanent had on the battlefield (its
    * last-known information is in `GameState.lki`); emitted after its zone change.

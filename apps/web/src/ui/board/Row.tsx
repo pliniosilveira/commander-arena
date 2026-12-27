@@ -15,6 +15,7 @@ import { useInteraction } from '../interaction';
 import { useTextScale } from '../panels/text-size';
 import { HostStack } from './Attached';
 import { CARD_ASPECT, cardHeight, TILE_HEIGHT } from './card-image';
+import { useDeparting } from './departing';
 import { LandRow } from './LandRow';
 import { layoutRow, type RowSpec } from './layout';
 import { type CombatRole, roleKey } from './resolve';
@@ -46,7 +47,10 @@ function GroupTile({
   const ref = useRef<HTMLSpanElement>(null);
   const [pos, setPos] = useState<CSSProperties>({});
   const open = hovered || pinned;
-  const first = objects[0];
+  // A member that just died is not the face of the pile while its ghost plays.
+  const departing = useDeparting();
+  const live = objects.filter((o) => !departing.has(o.id));
+  const first = live[0] ?? objects[0];
   const ix = useInteraction();
   // While the game asks for some of them, a click on the pile answers with one member: it then
   // differs from the rest (selected), leaves the pile, and the next click takes the next one.
@@ -114,7 +118,7 @@ function GroupTile({
         object={first}
         w={w}
         h={h}
-        count={objects.length}
+        count={live.length || objects.length}
         role={roles.get(first.id)}
         onActivate={() => (pick === null ? setPinned((p) => !p) : ix.onObject(pick))}
       />
