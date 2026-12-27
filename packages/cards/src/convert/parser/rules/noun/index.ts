@@ -1661,6 +1661,8 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
     'all creatures except for Krakens, Leviathans, Octopuses, and Serpents',
     'all creatures except for Merfolk, Krakens, Leviathans, Octopuses, and Serpents',
     'all creatures except for Elves',
+    // Force of Despair (CR 400.7): the ones that entered the battlefield during this turn.
+    'all creatures that entered this turn',
   ],
   rejects: [
     'all creatures except for Elf',
@@ -1684,6 +1686,8 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
     'all other creature',
     'all other',
     'other creatures',
+    'all creatures that entered last turn',
+    'all creatures that entered this turn or last turn',
   ],
   parse: node<{ filter: IrFilter; other: boolean }, IrNoun>(
     ID.allPermanents,
@@ -1713,6 +1717,10 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
           ),
           // Whelming Wave (CR 205.3m): "all creatures except for Krakens, Leviathans, Octopuses, and Serpents", the creatures with none of those types.
           optional(EXCEPT_FOR_SUBTYPES, null),
+          optional(
+            map(pattern(new RegExp(` that entered this turn${BOUNDARY}`, 'iu')), () => true),
+            false,
+          ),
         ),
         ([, other, filter, otherThanSelf, except, exceptTypes]) =>
           !(other && otherThanSelf) &&
@@ -1731,17 +1739,20 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
               filter.token !== undefined)
           ),
       ),
-      ([, other, filter, otherThanSelf, except, exceptTypes]) => ({
-        filter:
+      ([, other, filter, otherThanSelf, except, exceptTypes, entered]) => {
+        const narrowed =
           exceptTypes !== null
             ? { ...filter, notSubtypes: [...exceptTypes] }
             : except === 'artifacts'
-              ? { ...filter, notTypes: ['artifact', 'land'] }
+              ? { ...filter, notTypes: ['artifact' as const, 'land' as const] }
               : except
-                ? { ...filter, notTypes: ['land'], token: false }
-                : filter,
-        other: other || otherThanSelf,
-      }),
+                ? { ...filter, notTypes: ['land' as const], token: false }
+                : filter;
+        return {
+          filter: entered ? { ...narrowed, enteredThisTurn: true as const } : narrowed,
+          other: other || otherThanSelf,
+        };
+      },
     ),
     ({ filter, other }) => bare('each', filter, { plural: true, other }),
   ),
