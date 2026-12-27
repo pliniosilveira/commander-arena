@@ -11132,6 +11132,21 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'permanentType is true, and has no players, planeswalker or landType',
         );
       }
+      // CR 205.3i, 305.6 (Tideshaper Mystic): "the basic land type of your choice" is one choice of the controller among the five basic land types.
+      if (
+        e.basicLandType !== undefined &&
+        (e.basicLandType !== true ||
+          e.players !== undefined ||
+          e.planeswalker !== undefined ||
+          e.landType !== undefined ||
+          e.permanentType !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.basicLandType`,
+          'basicLandType is true, and has no players, planeswalker, landType or permanentType',
+        );
+      }
       break;
     case 'addManaCombination':
       // CR 106.1b (Xenagos): two different colors of the five, and an amount read as the effect runs.

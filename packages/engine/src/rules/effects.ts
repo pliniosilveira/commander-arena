@@ -19,6 +19,7 @@ import type {
 } from '../ast/types';
 import { isManaOfTargetValue } from '../ast/validate-later';
 import {
+  BASIC_LAND_TYPES,
   type CardType,
   COLORS,
   type Color,
@@ -575,11 +576,13 @@ export function runInstruction(
         options:
           instruction.permanentType === true
             ? PERMANENT_TYPES
-            : instruction.landType !== undefined
-              ? NONBASIC_LAND_TYPES
-              : instruction.planeswalker === true
-                ? PLANESWALKER_TYPES
-                : CREATURE_TYPES,
+            : instruction.basicLandType === true
+              ? Object.keys(BASIC_LAND_TYPES)
+              : instruction.landType !== undefined
+                ? NONBASIC_LAND_TYPES
+                : instruction.planeswalker === true
+                  ? PLANESWALKER_TYPES
+                  : CREATURE_TYPES,
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
@@ -1996,6 +1999,10 @@ function runEffect(
     case 'chooseCommanderValue':
       return done(state, [], [{ kind: 'chooseCommanderValue', zones: effect.zones, chosen: null }]);
     case 'chooseCreatureType':
+      if (effect.basicLandType === true) {
+        // CR 205.3i, 305.6, 608.2d (Tideshaper Mystic): "the basic land type of your choice".
+        return done(state, [], [{ kind: 'chooseCreatureType', chosen: null, basicLandType: true }]);
+      }
       if (effect.landType !== undefined) {
         // CR 205.3i, 608.2d (March from Velis Vel): "Choose a nonbasic land type".
         return done(
@@ -9140,6 +9147,13 @@ function runEffect(
     case 'grantAbility':
     case 'grantKeyword':
     case 'restrict':
+      // CR 305.7, 608.2d (Tideshaper Mystic): "becomes the basic land type of your choice": the type `chooseCreatureType` chose earlier in this resolution is fixed into the effect (CR 611.2c).
+      if (effect.kind === 'setTypes' && effect.chosenBasicLandType === true) {
+        const type = ctx.sourceChosen?.creatureType;
+        if (type === undefined || !(type in BASIC_LAND_TYPES)) return done(state);
+        const { chosenBasicLandType: _chosen, ...fixed } = effect;
+        return runContinuous(state, { ...fixed, subtypes: [type] }, ctx, targets);
+      }
       // CR 105.1, 608.2d: "becomes the color of your choice": the color `chooseColor` chose earlier in this resolution is fixed into the effect (CR 611.2c).
       if (effect.kind === 'setColors' && effect.chosenColor === true) {
         const color = ctx.sourceChosen?.color;

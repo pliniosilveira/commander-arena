@@ -262,6 +262,25 @@ function checkSetTypes(
     }
     return;
   }
+  if (e.chosenBasicLandType !== undefined) {
+    // CR 305.7, 608.2d (Tideshaper Mystic): "becomes the basic land type of your choice": the type comes from the choice of this resolution, so nothing else is said.
+    if (e.chosenBasicLandType !== true) {
+      issue(out, `${path}.chosenBasicLandType`, 'chosenBasicLandType must be true when present');
+    }
+    if (
+      e.types !== undefined ||
+      e.subtypes !== undefined ||
+      e.additive !== undefined ||
+      e.supertypes !== undefined ||
+      e.name !== undefined ||
+      e.basePt !== undefined ||
+      e.whileHasCounter !== undefined ||
+      e.remember !== undefined
+    ) {
+      issue(out, path, 'chosenBasicLandType sets the chosen land type alone: nothing else with it');
+    }
+    return;
+  }
   if (e.allCreatureTypes !== undefined) {
     // CR 205.3m, 702.73a: "gain all creature types" is its own effect: added to what the object has, with nothing else to say.
     if (e.allCreatureTypes !== true) {
