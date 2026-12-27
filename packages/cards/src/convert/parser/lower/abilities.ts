@@ -972,6 +972,22 @@ function lowerTypecycling(
 
 /** "Protection from black" (CR 702.16, stage P68, D-229): the colors it names; the engine reads damage, enchanting, blocking and targeting. */
 function lowerProtection(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  if (
+    ability.cardTypes !== undefined &&
+    ability.subtypes !== undefined &&
+    ability.colors === undefined
+  ) {
+    // CR 702.16g (Greensleeves): "from planeswalkers and from Wizards" is two protections.
+    const { subtypes, ...byType } = ability;
+    const { cardTypes, ...bySubtype } = ability;
+    const first = lowerProtection(byType);
+    if (!first.ok) return first;
+    const second = lowerProtection(bySubtype);
+    if (!second.ok) return second;
+    void subtypes;
+    void cardTypes;
+    return { ok: true, value: [...first.value, ...second.value], rule: 'keyword.line' };
+  }
   if (ability.cardTypes !== undefined && ability.colors === undefined) {
     // CR 702.16a, 205.2a (Teysa, Envoy of Ghosts): protection from sources that are of a card type.
     const types = ability.cardTypes.filter((t): t is CardType =>

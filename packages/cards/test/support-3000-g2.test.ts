@@ -398,3 +398,56 @@ describe('Porcelain Gallery: creatures you control have base power and toughness
     g.expect.invariants();
   });
 });
+
+describe('Greensleeves, Maro-Sorcerer: protection from planeswalkers and from Wizards (CR 702.16)', () => {
+  const greensleeves = real('Greensleeves, Maro-Sorcerer');
+  const wizard = creature('SYNTHETIC Apprentice', 'Human Wizard', '', 'R', '3');
+  const jace = parsed(
+    'SYNTHETIC Sparker',
+    'Legendary Planeswalker — Chandra',
+    '+1: SYNTHETIC Sparker deals 2 damage to target creature.',
+    { manaCost: '{2}{R}', colors: ['R'], loyalty: '4' },
+  );
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(greensleeves)
+      .define(wizard)
+      .define(jace)
+      .define(BOLT)
+      .seat(0)
+      .hand('Forest')
+      .battlefield(greensleeves.name, { label: 'maro' })
+      .battlefield('Forest', 'Forest')
+      .library(...FILLER)
+      .seat(1)
+      .battlefield(wizard.name, { label: 'wizard' })
+      .battlefield(jace.name, { label: 'walker', counters: { loyalty: 4 } })
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('size is the number of lands, and a land makes a Badger', () => {
+    const g = board();
+    g.expect.pt('maro', 2, 2);
+    g.act(0).playLand('Forest');
+    g.passAll();
+    g.expect.pt('maro', 3, 3);
+    expect(g.find({ name: 'Badger', zone: 'battlefield', seat: 0 })).toHaveLength(1);
+  });
+
+  test('a Wizard cannot block it and a planeswalker ability cannot target it', () => {
+    const g = board();
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: 'maro', target: { player: 1 } }]);
+    g.advanceTo('declareBlockers');
+    const tried = g.act(1).try.declareBlockers([{ blocker: 'wizard', attacker: 'maro' }]);
+    expect(tried.ok).toBe(false);
+
+    const h = board();
+    h.advanceTo('precombatMain', { turn: h.state.turn.number + 1 });
+    expect(() => h.act(1).activate('walker', { targets: ['maro'] })).toThrow();
+    h.expect.invariants();
+  });
+});
