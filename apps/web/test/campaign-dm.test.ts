@@ -81,7 +81,13 @@ describe('the world', () => {
       2,
     );
     expect(state.characters).toEqual([
-      { name: 'mira', card: null, attitude: 'ally', note: 'joined the hero' },
+      {
+        name: 'mira',
+        card: null,
+        attitude: 'ally',
+        note: 'joined the hero',
+        seen: { scene: 2, from: 'wary' },
+      },
     ]);
     expect(state.flags).toEqual(['the bridge is burned']);
   });

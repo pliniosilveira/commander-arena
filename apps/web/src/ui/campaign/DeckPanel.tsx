@@ -4,11 +4,12 @@
  * battles; a finished campaign shows all this read-only. Each change is saved at once.
  */
 import type { ScryfallClient } from '@commander-arena/cards';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { commanderNamesOf, mainCardsOf, sameCard } from '../../campaign/deck';
 import type { CampaignState } from '../../campaign/schema';
 import { isLocked } from '../../campaign/world';
 import { imageOf } from '../import/deck-view-model';
+import { useCards } from './use-cards';
 
 export interface DeckActions {
   /** `card` (from the inventory, or a quest card) goes into the deck in place of `cut`. */
@@ -28,29 +29,17 @@ export interface DeckPanelProps {
   readonly client?: ScryfallClient;
 }
 
-/** The pictures of `names`, once looked up (the lookups are cached, so this costs a request only the first time). */
+/** The pictures of `names`, once looked up. */
 export function usePictures(client: ScryfallClient | undefined, names: readonly string[]) {
-  const [pictures, setPictures] = useState<ReadonlyMap<string, string>>(new Map());
-  const key = names.join('\n');
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `names`
-  useEffect(() => {
-    if (client === undefined || names.length === 0) return;
-    let live = true;
-    void client.resolveNames(names).then((resolved) => {
-      if (!live) return;
-      const found = new Map<string, string>();
-      for (const name of names) {
-        const card = [...resolved.found.values()].find((c) => sameCard(name, c.name));
-        const url = card === undefined ? null : imageOf(card, 'normal');
-        if (url !== null) found.set(name, url);
-      }
-      setPictures(found);
-    });
-    return () => {
-      live = false;
-    };
-  }, [client, key]);
-  return pictures;
+  const { cards } = useCards(client, names);
+  return useMemo(() => {
+    const pictures = new Map<string, string>();
+    for (const [name, card] of cards) {
+      const url = imageOf(card, 'normal');
+      if (url !== null) pictures.set(name, url);
+    }
+    return pictures;
+  }, [cards]);
 }
 
 export function CardFace({ name, picture }: { name: string; picture: string | undefined }) {
