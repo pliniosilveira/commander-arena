@@ -17496,7 +17496,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // cast instant or sorcery spells": the card types the spell must have one of. One list, not both.
       if (e.mana?.kind === 'fixed' && e.mana.spendOnly !== undefined) {
         const only = e.mana.spendOnly;
-        const list = only.notTypes ?? only.types;
+        const list = only.notTypes ?? only.types ?? only.noSpellsWithout;
         // CR 106.6, 702.143a (Niko Defies Destiny): "Spend this mana only to foretell cards or cast spells that have foretell": the one restriction with no card type.
         if (Object.keys(only).length === 1 && only.foretell === true) {
           // valid as it stands
@@ -17509,12 +17509,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(
             out,
             `${path}.mana.spendOnly`,
-            'an effect restricts its mana by the card types the spell must not have (notTypes) or must have one of (types)',
+            'an effect restricts its mana by card types: notTypes, types or noSpellsWithout',
           );
         } else {
           checkEnumList(
             out,
-            `${path}.mana.spendOnly.${only.notTypes === undefined ? 'types' : 'notTypes'}`,
+            `${path}.mana.spendOnly.${Object.keys(only)[0]}`,
             list,
             CARD_TYPES,
             'card type',

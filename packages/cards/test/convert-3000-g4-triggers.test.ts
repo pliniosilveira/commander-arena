@@ -488,3 +488,44 @@ describe('Tinybones, the Pickpocket', () => {
     g.expect.invariants();
   });
 });
+
+// Karn, Legacy Reforged: "Karn's power and toughness are each equal to the greatest mana value among artifacts you control. At the beginning of your upkeep, add {C} for each artifact
+// you control. This mana can't be spent to cast nonartifact spells. Until end of turn, you don't lose this mana as steps and phases end." CR 106.4, 106.6, 500.5.
+describe('Karn, Legacy Reforged', () => {
+  const KARN = real('Karn, Legacy Reforged');
+  const trinket = made({
+    name: 'SYNTHETIC Trinket',
+    manaCost: '{2}',
+    typeLine: 'Artifact',
+    oracleText: '',
+  });
+  const bear = made({
+    name: 'SYNTHETIC Bear',
+    manaCost: '{2}',
+    typeLine: 'Creature — Bear',
+    oracleText: '',
+    power: '2',
+    toughness: '2',
+  });
+
+  test('the mana stays into the main phase and pays for artifacts only', () => {
+    const g = table(
+      [KARN, trinket, bear],
+      (s) => s.seat(0).battlefield(KARN.name, trinket.name).hand(trinket.name, bear.name),
+      3,
+      2,
+    );
+    for (let i = 0; i < 6 && g.state.turn.activeSeat !== 0; i += 1) {
+      g.advanceTo('upkeep');
+      if (g.state.turn.activeSeat !== 0) g.advanceTo('end');
+    }
+    settle(g);
+    g.advanceTo('precombatMain');
+    expect(getView(g.state, 0).seats[0]?.manaPool).toHaveLength(2);
+    expect(() => g.act(0).cast(bear.name).pay()).toThrow();
+    g.act(0).cast(`${trinket.name}`).pay();
+    settle(g);
+    expect(getView(g.state, 0).seats[0]?.manaPool).toHaveLength(0);
+    g.expect.invariants();
+  });
+});

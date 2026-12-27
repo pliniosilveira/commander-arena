@@ -1035,6 +1035,9 @@ const SHARE_KEYWORD_SENTENCE =
 const RETURN_TO_BATTLEFIELD_SENTENCE = /^return [^.]* to the battlefield\.$/i;
 const IF_X_THOSE_ARE_CREATURES_SENTENCE =
   /^if x is \d+ or more, those permanents are \d+\/\d+ creatures in addition to their other types\.$/i;
+/** Karn, Legacy Reforged: the restriction between the sentence that adds mana and the one that keeps it (`effect.add-mana-stays`). */
+const MANA_NOT_NONARTIFACT_SENTENCE =
+  /^this mana can['’]t be spent to cast nonartifact spells\.$/i;
 const MANA_STAYS_SENTENCE =
   /^until end of turn, you don['’]t lose this mana as steps and phases end\.$/i;
 /** Avatar Roku, Firebender (CR 500.5a, 106.4): the same for the steps of combat, "Until end of combat, you don't lose this mana as steps end." */
@@ -4041,8 +4044,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       b !== undefined &&
       c !== undefined &&
-      said(a, ADD_X_COMBINATION_SENTENCE) &&
-      said(b, SPEND_ONLY_SPELLS_SENTENCE) &&
+      ((said(a, ADD_X_COMBINATION_SENTENCE) && said(b, SPEND_ONLY_SPELLS_SENTENCE)) ||
+        (said(a, ADD_MANA_SENTENCE) && said(b, MANA_NOT_NONARTIFACT_SENTENCE))) &&
       said(c, MANA_STAYS_SENTENCE)
     ) {
       out.push({ start: a.start, end: c.end });

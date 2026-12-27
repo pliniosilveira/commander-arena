@@ -118,6 +118,8 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
     "add six {R}. until end of combat, you don't lose this mana as steps end",
     // Tanuki Transplanter: an amount of mana equal to a power.
     "add an amount of {G} equal to its power. until end of turn, you don't lose this mana as steps and phases end",
+    // Karn, Legacy Reforged: a restriction on the mana.
+    "add {C} for each artifact you control. this mana can't be spent to cast nonartifact spells. until end of turn, you don't lose this mana as steps and phases end",
     // Colossal Plow: a life gain joined to the mana.
     "add {W}{W}{W} and you gain 3 life. until end of turn, you don't lose this mana as steps and phases end",
   ],
@@ -163,6 +165,10 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
       [] as Clauses,
     )(ctx, added.pos);
     const after = also.ok ? also : { ok: true as const, value: [] as Clauses, pos: added.pos };
+    // Karn, Legacy Reforged (CR 106.6): a restriction on the mana between the two sentences.
+    const restricted = spanned(
+      pattern(/\. this mana can['’]t be spent to cast nonartifact spells(?![\p{L}\p{N}])/iu),
+    )(ctx, after.pos);
     const stays = spanned(
       pattern(
         new RegExp(
@@ -170,10 +176,10 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
           'iu',
         ),
       ),
-    )(ctx, after.pos);
+    )(ctx, restricted.ok ? restricted.pos : after.pos);
     if (!stays.ok) return fail(ctx, pos);
     // Avatar Roku, Firebender (CR 500.5a): "until end of combat" keeps the mana through the steps of combat only.
-    const combat = /^\. until end of combat/iu.test(ctx.text.slice(after.pos));
+    const combat = /\. until end of combat/iu.test(ctx.text.slice(after.pos, stays.pos));
     const span = { start: pos, end: stays.pos };
     const clause: IrClause = {
       ...only,
@@ -182,6 +188,7 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
       args: {
         ...only.args,
         [combat ? 'staysCombat' : 'stays']: flag(id, true, stays.value.span),
+        ...(restricted.ok ? { noNonartifact: flag(id, true, restricted.value.span) } : {}),
       },
     };
     return {
