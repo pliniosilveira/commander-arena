@@ -188,7 +188,7 @@ function tokenDefinedPtAfter(text: string): string {
  * from such a text, since `~` could be either.
  */
 export function namesItselfInQuotes(text: string, options: NormalizeOptions): boolean {
-  const names = selfNames(options).map(
+  const names = namesIn(text, options).map(
     (name) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, 'u'),
   );
   return [...stripReminderText(text).matchAll(QUOTED_SPAN)].some(
@@ -201,7 +201,7 @@ const SELF_NOUN_TEST = new RegExp(`\\bthis (?:${SELF_NOUNS})\\b`, 'i');
 
 /** The card's names inside a quotation that also says "this creature" are written `¤`: there `~` stays the holder of the quoted ability, which "this creature" names. */
 function granterInQuotes(text: string, options: NormalizeOptions): string {
-  const names = selfNames(options).map(
+  const names = namesIn(text, options).map(
     (name) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, 'gu'),
   );
   return text.replace(QUOTED_SPAN, (quoted) =>
@@ -260,6 +260,14 @@ const SHORT_NAME_THE =
  * is capitalized words only, so a name with a lower-case word before "and" has no such short form.
  */
 const SHORT_NAME_AND_THE = /^(\p{Lu}[\p{L}'’-]*(?: \p{Lu}[\p{L}'’-]*)*) and the \p{Lu}/u;
+
+/**
+ * The self names the text holds. A pattern for a name can match only a text that holds it, and building one is slow (a Unicode pattern per card: most of the time of a card
+ * with no text), so a name that is not there gets none.
+ */
+function namesIn(text: string, options: NormalizeOptions): string[] {
+  return selfNames(options).filter((name) => text.includes(name));
+}
 
 /** The names a card uses for itself, longest first. */
 export function selfNames(options: NormalizeOptions): string[] {
@@ -466,6 +474,7 @@ function endsSentenceWithName(name: string, after: string): boolean {
 export function normalizeOracleText(text: string, options: NormalizeOptions): string {
   let out = granterInQuotes(stripReminderText(text), options);
   for (const name of selfNames(options)) {
+    if (!out.includes(name)) continue;
     // CR 205.3j (Garruk, Cursed Huntsman: "put a loyalty counter on each Garruk you control"): a planeswalker type is also the short name of the card, but after a word that makes it a
     // kind of permanent ("each", "another", "a", ...) it is the type, which the noun rules read, and not the card itself.
     const type = PLANESWALKER_TYPES.includes(name);
@@ -482,7 +491,7 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
   const walker = options.legendary
     ? /^(\p{Lu}[\p{L}'’-]{2,}) of (?:the )?\p{Lu}/u.exec(options.name)?.[1]
     : undefined;
-  if (walker !== undefined && PLANESWALKER_TYPES.includes(walker)) {
+  if (walker !== undefined && PLANESWALKER_TYPES.includes(walker) && out.includes(walker)) {
     const re = new RegExp(
       `(?<![\\p{L}\\p{N}])${escapeRegExp(walker)}(?![\\p{L}\\p{N}'’])(?! planeswalker)`,
       'gu',

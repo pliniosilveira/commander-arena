@@ -64,7 +64,7 @@ function tokenSelfName(oracleText: string, options: NormalizeOptions): string {
   const names = selfNames(options);
   const short = names.at(-1) ?? '';
   const whole = names[0] ?? '';
-  if (short === whole) return short;
+  if (short === whole || !oracleText.includes(whole)) return short;
   // Issue 81 (Kher Keep, CR 111.4): "named Kobolds of Kher Keep" ends with the whole name of the card, which a short given name ("Kher") would cut.
   const endsWithWhole = new RegExp(
     `\\bnamed (?:[\\p{Lu}][\\p{L}'’-]* )+of ${escapeRegExp(whole)}(?![\\p{L}\\p{N}])`,
@@ -78,7 +78,7 @@ function tokenSelfName(oracleText: string, options: NormalizeOptions): string {
 /** The text says "named" and then the whole name of the card ("a creature named Gollum, Obsessed Stalker"): the `~` after "named" is that name, not a shorter one. */
 function namesWholeName(oracleText: string, options: NormalizeOptions): boolean {
   const whole = selfNames(options)[0] ?? '';
-  if (whole === '') return false;
+  if (whole === '' || !oracleText.includes(whole)) return false;
   return new RegExp(`\\bnamed ${escapeRegExp(whole)}(?![\\p{L}\\p{N}])`, 'u').test(oracleText);
 }
 
