@@ -10064,6 +10064,8 @@ export const MAY_EFFECT_KINDS = [
   'moveToZone',
   'draw',
   'mill',
+  // Generous Plunderer (CR 603.12, 111.2): "you may create a Treasure token. When you do, ...": the tokens made are something done (`performed`).
+  'createToken',
   'tap',
   // CR 701.26a, 608.2c (issue 128, Innocuous Researcher): "you may untap all lands you control. If you do, ...".
   'untap',

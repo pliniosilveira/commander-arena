@@ -2114,6 +2114,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'moveToZone',
   'draw',
   'mill',
+  // Generous Plunderer (CR 603.12): "you may create a Treasure token. When you do, ...".
+  'createToken',
   // D-151: "you may behold a Dragon. If you do, ..." (CR 701.4).
   'behold',
   // Merciful Mandate (CR 724.2): "If it's a combat phase, you may end the combat phase."
