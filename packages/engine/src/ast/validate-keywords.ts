@@ -672,7 +672,8 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
 /** CR 702.139a: one of the closed set of companion conditions (`CompanionCondition`). */
 function isCompanionCondition(condition: unknown): boolean {
   if (typeof condition !== 'object' || condition === null) return false;
-  const c = condition as { kind?: unknown; min?: unknown };
+  const c = condition as { kind?: unknown; min?: unknown; max?: unknown };
   if (c.kind === 'noRepeatedManaSymbol') return true;
+  if (c.kind === 'permanentMaxManaValue') return isCount(c.max) && c.max >= 1;
   return c.kind === 'minManaValueOrLand' && isCount(c.min) && c.min >= 1;
 }

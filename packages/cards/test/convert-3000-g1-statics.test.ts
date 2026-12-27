@@ -117,3 +117,38 @@ describe('Charred Foyer // Warped Space', () => {
     expect(() => g.act(0).cast(BIG.name, { alternative: 'energyGrant' })).toThrow();
   });
 });
+
+describe('Lurrus of the Dream-Den', () => {
+  const LURRUS = real('Lurrus of the Dream-Den');
+  const PUP = creature('Pup', '', 1, 1, '{1}');
+  const PUP2 = creature('Second Pup', '', 1, 1, '{2}');
+  const BEAR = creature('Bear', '', 3, 3, '{3}');
+  const NOTE = made({
+    name: 'SYNTHETIC Note',
+    manaCost: '{1}',
+    typeLine: 'Sorcery',
+    oracleText: 'You gain 1 life.',
+  });
+  const board = (active = 0) =>
+    table(
+      [LURRUS, PUP, PUP2, BEAR, NOTE],
+      (b) =>
+        b
+          .seat(0)
+          .battlefield(LURRUS.name, 'Plains', 'Plains', 'Plains', 'Plains')
+          .graveyard(PUP.name, PUP2.name, BEAR.name, NOTE.name),
+      3,
+      active,
+    );
+
+  test('once on its turn a permanent spell with mana value 2 or less is cast from the graveyard', () => {
+    const g = board();
+    expect(() => g.act(0).cast(BEAR.name, { pay: true })).toThrow();
+    expect(() => g.act(0).cast(NOTE.name, { pay: true })).toThrow();
+    g.act(0).cast(PUP.name, { pay: true });
+    settle(g);
+    g.expect.zone(PUP.name, 'battlefield');
+    expect(() => g.act(0).cast(PUP2.name, { pay: true })).toThrow();
+    g.expect.invariants();
+  });
+});

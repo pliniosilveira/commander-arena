@@ -1289,6 +1289,14 @@ export function lowerKeyword(
       min.value >= 1
     ) {
       condition = { kind: 'minManaValueOrLand', min: min.value };
+    } else if (
+      named.name === 'permanentMaxManaValue' &&
+      ability.params.length === 2 &&
+      min?.kind === 'number' &&
+      Number.isSafeInteger(min.value) &&
+      min.value >= 1
+    ) {
+      condition = { kind: 'permanentMaxManaValue', max: min.value };
     } else {
       return failure(ability);
     }

@@ -12761,7 +12761,9 @@ export type Restriction =
  */
 export type CompanionCondition =
   | { readonly kind: 'noRepeatedManaSymbol' }
-  | { readonly kind: 'minManaValueOrLand'; readonly min: number };
+  | { readonly kind: 'minManaValueOrLand'; readonly min: number }
+  /** "Each permanent card in your starting deck has mana value N or less." (Lurrus of the Dream-Den: N is 2). */
+  | { readonly kind: 'permanentMaxManaValue'; readonly max: number };
 
 export type Keyword =
   | { readonly kind: 'flying' }
