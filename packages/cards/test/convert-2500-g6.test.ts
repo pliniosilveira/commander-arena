@@ -342,3 +342,39 @@ describe('Akiri, Fearless Voyager', () => {
     expect(view(g, bear.name)?.keywords).not.toContain('indestructible');
   });
 });
+
+// Overpowering Attack: "Untap all creatures you control that attacked this turn. If it's your main phase, there is an additional combat phase after this phase, followed by an additional main phase."
+// Pins: CR 508.1 (who attacked), CR 500.8 (the added phases), CR 505.1a (the added main phase).
+describe('Overpowering Attack', () => {
+  const ATTACK = real('Overpowering Attack');
+  const bear = parsed('SYNTHETIC Bear', 'Creature — Bear', '', { power: '2', toughness: '2' });
+  const idle = parsed('SYNTHETIC Idle', 'Creature — Bear', '', { power: '1', toughness: '1' });
+
+  test('after combat it untaps the attackers and adds a combat phase and a main phase', () => {
+    const g = scenario()
+      .define(ATTACK)
+      .define(bear)
+      .define(idle)
+      .seat(0)
+      .library('Mountain', { count: 4 })
+      .hand(ATTACK.name)
+      .battlefield(bear.name, idle.name, 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain')
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([bear.name]);
+    g.advanceTo('postcombatMain');
+    const state = (name: string) => getView(g.state, 0).battlefield.find((o) => o.name === name);
+    expect(state(bear.name)?.tapped).toBe(true);
+    g.act(0).cast(ATTACK.name).pay();
+    g.passAll();
+    expect(state(bear.name)?.tapped).toBe(false);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([bear.name]);
+    g.advanceTo('postcombatMain');
+    expect(g.state.turn.activeSeat).toBe(0);
+    g.expect.invariants();
+  });
+});
