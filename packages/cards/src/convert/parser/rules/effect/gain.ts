@@ -704,6 +704,8 @@ const LEAD_GRANTED_ABILITY: Parser<Clauses> = (ctx, pos) => {
       'noun.that-object',
       // Open into Wonder (CR 608.2c): "those creatures", the group the sentence before chose.
       'noun.those-creatures',
+      // Vorpal Sword: "~ gains \"Whenever equipped creature ...\"", the permanent with the ability.
+      'noun.self',
     ],
   })(ctx, comma.pos);
   if (!subject.ok) return subject;
@@ -715,7 +717,10 @@ const LEAD_GRANTED_ABILITY: Parser<Clauses> = (ctx, pos) => {
   // "target Time Lord you control" (Time Lord Regeneration): a creature type names a creature (CR 205.3m).
   const namesCreatureType =
     subject.value.filter.subtypes?.every((type) => CREATURE_TYPES.has(type)) === true;
+  // `~` is the permanent itself, of whatever type; only the printed word "gains" follows it here.
+  const itself = subject.value.det === 'self';
   if (
+    !itself &&
     subject.value.filter.types?.includes('creature') !== true &&
     !namesCreatureType &&
     !thatCreature &&
@@ -785,6 +790,8 @@ export const EFFECT_LEAD_GRANTED_ABILITY = defineRule<Clauses>({
     'Until end of turn, those creatures gain "Whenever ~ deals combat damage to a player, draw a card."',
     // Time Lord Regeneration.
     'Until end of turn, target Time Lord you control gains "When ~ dies, draw a card."',
+    // Vorpal Sword.
+    'Until end of turn, ~ gains "Whenever equipped creature deals combat damage to a player, that player loses the game."',
   ],
   rejects: [
     'Until end of turn, those creatures gains "Whenever ~ attacks, draw a card."',
