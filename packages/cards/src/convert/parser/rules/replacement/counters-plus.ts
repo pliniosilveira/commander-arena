@@ -2,11 +2,44 @@
  * Replacement rule of the Quandrix Unlimited deck, group A: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are
  * put on it instead." (CR 614.1a, 122.6, 616.1: a replacement effect of the permanent that makes the counters put on the permanents it names more).
  */
-import { fail, literal, pattern, quiet, satisfy, sequence } from '../../combinators';
+import {
+  choice,
+  fail,
+  literal,
+  map,
+  type Parser,
+  pattern,
+  quiet,
+  satisfy,
+  sequence,
+} from '../../combinators';
 import type { IrAbility, IrClause, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { replacement } from './shared';
+
+/** "A creature, Spacecraft, or Planet you control" (Loading Zone, CR 205.3): one permanent that is any of the three. */
+const CREATURE_SPACECRAFT_OR_PLANET: Parser<IrNoun> = map(
+  spanned(literal('a creature, spacecraft, or planet you control')),
+  ({ span }): IrNoun => ({
+    kind: 'noun',
+    det: 'a',
+    filter: {
+      raw: 'creature, Spacecraft, or Planet you control',
+      controller: 'you',
+      anyOf: [
+        { raw: 'creature', types: ['creature'] },
+        { raw: 'Spacecraft', subtypes: ['Spacecraft'] },
+        { raw: 'Planet', subtypes: ['Planet'] },
+      ],
+    },
+    upTo: false,
+    plural: false,
+    other: false,
+    span,
+    rule: 'replacement.counters-double-each-kind',
+  }),
+);
 
 /** The kind of counter: +1/+1 or a one-word kind ("charge"); "counters" alone, -1/-1 and kinds of two words are not read. */
 const COUNTER_KIND = /(?:\+1\/\+1|[a-z]+)(?= counters)/iu;
@@ -312,6 +345,8 @@ export const REPLACEMENT_COUNTERS_DOUBLE_EACH_KIND = defineRule<IrAbility>({
   examples: [
     'If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead.',
     'If an effect would put one or more counters on a creature you control, it puts twice that many of those counters on that creature instead.',
+    // Loading Zone: every putting, not only one by an effect.
+    'If one or more counters would be put on a creature, Spacecraft, or Planet you control, twice that many of each of those kinds of counters are put on it instead.',
   ],
   rejects: [
     'If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead',
@@ -327,7 +362,20 @@ export const REPLACEMENT_COUNTERS_DOUBLE_EACH_KIND = defineRule<IrAbility>({
   ],
   parse: (ctx, pos) => {
     const id = 'replacement.counters-double-each-kind';
-    const r = sequence(
+    const put = sequence(
+      literal('if one or more counters would be put on '),
+      choice(
+        CREATURE_SPACECRAFT_OR_PLANET,
+        quiet(family<IrNoun>('noun', { only: ['noun.a-permanent'] })),
+      ),
+      literal(', twice that many of each of those kinds of counters are put on '),
+      pattern(/(?:it|that (?:permanent|creature))(?![\p{L}\p{N}])/iu),
+      pattern(/ instead(?![\p{L}\p{N}])/iu),
+      literal('.'),
+    )(ctx, pos);
+    const r = put.ok
+      ? put
+      : sequence(
       literal('if an effect would put one or more counters on '),
       quiet(family<IrNoun>('noun', { only: ['noun.a-permanent'] })),
       literal(', it puts twice that many of those counters on '),
