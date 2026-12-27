@@ -2490,6 +2490,9 @@ export function objectRefOf(
         }
       );
     }
+    // Hidden Gibbons (CR 603.4): "..., if ~ is an enchantment, it becomes a 4/4 Ape creature": "it" is the permanent the condition is about.
+    if (ctx.itIsConditionSubject && noun.rule === 'noun.it')
+      return objectRefOf({ ...noun, det: 'self' }, ctx);
     const to = followed(noun);
     if ('needs' in to) {
       if (options.triggerSubject === true && noun.det === 'triggerSubject') {

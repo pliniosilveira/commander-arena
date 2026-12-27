@@ -2798,6 +2798,7 @@ function lowerTriggeredAbility(
   // ability. "It" is the source only when every event is about the source itself.
   const itIsSelf = events.every((e) => e.subject?.det === 'self');
   ctx.itIsSelf = itIsSelf;
+  ctx.itIsConditionSubject = false;
   let interveningIf: Condition | undefined;
   let foldedCounters = false;
   const ifWritten = ability.interveningIf ?? lift.condition;
@@ -2949,6 +2950,8 @@ function lowerTriggeredAbility(
     ctx.interveningCondition = false;
     if (!lowered.ok) return lowered;
     interveningIf = lowered.value;
+    // Hidden Gibbons (CR 603.4): "When an opponent casts an instant spell, if ~ is an enchantment, it becomes a 4/4 Ape creature.": the "it" after the permanent's own condition is that permanent.
+    ctx.itIsConditionSubject = ifWritten.rule === 'condition.this-is-type';
     // Kodama of the East Tree (CR 400.7): "if it wasn't put onto the battlefield with this ability": the card this ability puts onto the battlefield remembers this ability's source.
     ctx.putWithThis = ifWritten.test.kind === 'notPutWithThisAbility' && ctx.entersPermanentTrigger;
     if (ifWritten.test.kind === 'notPutWithThisAbility' && !ctx.entersPermanentTrigger) {
@@ -3240,7 +3243,9 @@ function lowerTriggeredAbility(
   }
   // "It" in the body of "you cast a spell" is the spell on the stack: a counter or a continuous effect on it is not
   // something the engine runs (`triggerSubject` there is a permanent, D-133). Copying it is another verb.
+  // Hidden Gibbons (CR 603.4): after "if ~ is an enchantment," the "it" is that permanent, which is on the battlefield.
   if (
+    !ctx.itIsConditionSubject &&
     triggers.some((t) => t.kind === 'castSpell') &&
     clauses.some(
       (c) =>

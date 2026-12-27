@@ -1185,6 +1185,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.life-totals-both': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.life-below-half-starting': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.this-tapped': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
+  // Hidden Gibbons (CR 603.4): the intervening "if" of a trigger of the permanent itself.
+  'condition.this-is-type': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.your-permanent-is-attacking': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Azula deck (issue 597): "~ is attacking", the "while" of a cast trigger; Thousand-Faced Shadow: "it's attacking", the intervening "if" of the creature's own enters trigger.
   'condition.this-attacking': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),

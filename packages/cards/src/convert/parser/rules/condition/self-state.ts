@@ -249,6 +249,51 @@ export const CONDITION_THIS_TAPPED = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.this-is-type`: "~ is an enchantment", "~ is a creature" (Hidden Gibbons, Hidden Stag; CR 205.2, 611.3a): the permanent the ability is on has that card type now, read when the
+ * condition is checked (an intervening "if", CR 603.4). The engine's `thisMatches` with the type. Not read: another subject ("it", "that creature"), a negative, two types, "an
+ * enchantment creature", a type the grammar has no filter for.
+ */
+export const CONDITION_THIS_IS_TYPE = defineRule<IrCondition>({
+  id: 'condition.this-is-type',
+  family: 'condition',
+  leading: ['~'],
+  cites: ['CR 205.2 (Card Types)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: ['~ is an enchantment', '~ is a creature', '~ is an artifact', '~ is a land'],
+  rejects: [
+    '~ is an enchantment.',
+    '~ is not an enchantment',
+    '~ is an enchantment creature',
+    '~ is an enchantment and a creature',
+    'it is an enchantment',
+    '~ is a Bird',
+    '~ is enchanted',
+    '~ is a creature or an enchantment',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /~ is an? (enchantment|creature|artifact|land)(?![\p{L}\p{N}])(?! (?:creature|and|or)\b)/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const type = (r.value.value[1] ?? '').toLowerCase() as
+      | 'enchantment'
+      | 'creature'
+      | 'artifact'
+      | 'land';
+    return {
+      ok: true,
+      value: condition('condition.this-is-type', pos, r.pos, {
+        kind: 'thisMatches',
+        filter: { types: [type], raw: type },
+        who: 'self',
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.this-attacking`: "~ is attacking", "it's attacking" (CR 506.4: a creature is attacking from the declare attackers step until it leaves combat). The permanent is the one the
  * ability is on (`~`, or "it" in an ability about itself, which the lowering checks): the engine's `thisMatches` with the attacking status. Read as the "while" of a trigger (Fire Lord
  * Azula: "Whenever you cast a spell while ~ is attacking") and as an intervening "if" (Thousand-Faced Shadow: "When ~ enters from your hand, if it's attacking", CR 603.4).
@@ -707,6 +752,7 @@ export const SELF_STATE_CONDITION_RULES = [
   CONDITION_LIFE_TOTALS_BOTH,
   CONDITION_LIFE_TOTAL,
   CONDITION_THIS_TAPPED,
+  CONDITION_THIS_IS_TYPE,
   CONDITION_THIS_ATTACKING,
   CONDITION_THIS_ATTACKING_OR_BLOCKING,
   CONDITION_ATTACHED_TO,
