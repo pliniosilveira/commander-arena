@@ -25,6 +25,7 @@ import { EVERY_CREATURE_TYPE, hasEveryCreatureType, kickedWords, typeLine } from
 import { useInteraction } from '../interaction';
 import { useDefinedPt, usePrintedTypes } from '../store-context';
 import { Art, artOf } from './art';
+import { useDeparting } from './departing';
 import { FaceDownArt } from './face-down-art';
 import { useHoverPreview } from './hover';
 import { chipsOf, restrictionName } from './keywords';
@@ -110,6 +111,7 @@ function ariaLabel(
 
 export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps) {
   const hover = useHoverPreview(o.id);
+  const departed = useDeparting().has(o.id);
   const pairing = usePairFocus();
   const numbers = pairNumbers(role);
   const firstPair = numbers[0];
@@ -191,6 +193,7 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
       className={classes}
       style={style}
       data-object-id={o.id}
+      data-departed={departed ? '' : undefined}
       data-count={count > 1 ? count : undefined}
       aria-label={ariaLabel(o, count, role, against, typeChange)}
       aria-pressed={selected}

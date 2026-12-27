@@ -10,14 +10,14 @@
  *   outlined number pops, rises and lingers, and a life total pulses. A recipient with no attacker to
  *   show (a spell) gets the same blow after 0.2 s.
  * - gain, loss, poison (1.4 s): a glow and a pulse on the life total and a signed number.
- * - death (2 s): the dying creature's tile is kept as a copy from the moment the snapshot arrives;
- *   when its turn comes it cracks and shakes for a quarter second, then desaturates, blurs, shrinks
- *   and fades while shards fly off it and ash drifts up.
+ * - death or exile (2 s): the leaving permanent's tile is kept as a copy from the moment the
+ *   snapshot arrives, and leaves when its turn comes (`combat-fx-death.ts`).
  *
  * Boxes are measured when the snapshot arrives (a dying tile is still on the page then) and again
  * when a blow lands (the board may have moved); every duration is multiplied by the speed.
  */
 import type { Plan, PlannedBeat } from './combat-effects';
+import { type Ghost, playDeparture } from './combat-fx-death';
 import {
   addFx,
   boxAt,
@@ -34,18 +34,11 @@ import {
 
 type Tone = 'damage' | 'heal' | 'loss' | 'poison';
 
-interface Ghost {
-  readonly el: HTMLElement;
-  readonly rect: Rect;
-}
-
 export interface Player {
   play(plan: Plan, scale: number): void;
   /** Removes everything on screen and every effect still waiting for its turn. */
   clear(): void;
 }
-
-const NS = 'http://www.w3.org/2000/svg';
 
 export function createPlayer(layer: HTMLElement): Player {
   const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -307,146 +300,11 @@ export function createPlayer(layer: HTMLElement): Player {
     });
   }
 
-  function crack(): SVGSVGElement {
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 100 100');
-    svg.setAttribute('preserveAspectRatio', 'none');
-    svg.setAttribute('class', 'fx-crack');
-    for (const [d, cls] of [
-      ['M52 0 L44 22 L58 38 L40 58 L55 78 L46 100', 'fx-crack-dark'],
-      ['M52 0 L44 22 L58 38 L40 58 L55 78 L46 100', 'fx-crack-line'],
-      ['M58 38 L84 46 L100 40', 'fx-crack-line'],
-      ['M40 58 L16 66 L0 62', 'fx-crack-line'],
-    ] as const) {
-      const path = document.createElementNS(NS, 'path');
-      path.setAttribute('d', d);
-      path.setAttribute('class', cls);
-      svg.appendChild(path);
-    }
-    return svg;
-  }
-
   function die(beat: Extract<PlannedBeat, { kind: 'died' }>, s: number): void {
     const ghost = ghosts.get(beat.id);
     if (ghost === undefined) return;
     ghosts.delete(beat.id);
-    const total = beat.duration;
-    const split = beat.impact / total;
-    const { x, y } = centreOf(ghost.rect);
-    const size = Math.max(ghost.rect.width, ghost.rect.height);
-    ghost.el.appendChild(crack());
-    const cracks = ghost.el.querySelector('.fx-crack');
-    cracks?.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: beat.impact * 0.5,
-      fill: 'forwards',
-    });
-    const dissolve = ghost.el.animate(
-      [
-        {
-          opacity: 1,
-          filter: 'grayscale(0) blur(0px) brightness(1)',
-          scale: '1',
-          translate: '0 0',
-        },
-        {
-          opacity: 1,
-          filter: 'grayscale(0.7) blur(0px) brightness(1.4)',
-          scale: '1',
-          translate: '0 0',
-          offset: split,
-        },
-        {
-          opacity: 0.6,
-          filter: 'grayscale(1) blur(2px) brightness(0.9)',
-          scale: '0.94',
-          translate: '0 4px',
-          offset: 0.62,
-        },
-        {
-          opacity: 0,
-          filter: 'grayscale(1) blur(7px) brightness(0.7)',
-          scale: '0.8',
-          translate: '0 12px',
-        },
-      ],
-      { duration: total, fill: 'forwards', easing: 'linear' },
-    );
-    const gone = () => ghost.el.remove();
-    dissolve.onfinish = gone;
-    dissolve.oncancel = gone;
-    // The crack: a hard shake on top of the dissolve, which holds still for that quarter second.
-    ghost.el.animate(
-      [
-        { translate: '0 0', rotate: '0deg' },
-        { translate: '-5px 1px', rotate: '-2deg', offset: 0.15 },
-        { translate: '5px -1px', rotate: '2deg', offset: 0.3 },
-        { translate: '-4px 0', rotate: '-1.5deg', offset: 0.5 },
-        { translate: '3px 1px', rotate: '1deg', offset: 0.7 },
-        { translate: '0 0', rotate: '0deg' },
-      ],
-      { duration: beat.impact, easing: 'linear' },
-    );
-    // Shards fly off as the dissolve begins.
-    const shards = 12;
-    for (let i = 0; i < shards; i += 1) {
-      const angle = ((360 / shards) * i + (i % 3) * 9) * (Math.PI / 180);
-      const reach = size * 0.45 + (i % 4) * 16;
-      const shard = dotAt('fx-shard', x + Math.cos(angle) * size * 0.12, y, 9 + (i % 3) * 4);
-      shard.style.clipPath =
-        i % 2 === 0 ? 'polygon(0 100%, 50% 0, 100% 100%)' : 'polygon(0 0, 100% 30%, 40% 100%)';
-      addFx(
-        layer,
-        shard,
-        [
-          { opacity: 0, translate: '0 0', rotate: '0deg', offset: 0 },
-          { opacity: 1, offset: 0.1 },
-          {
-            opacity: 0,
-            translate: `${Math.cos(angle) * reach}px ${Math.sin(angle) * reach + 36}px`,
-            rotate: `${(i % 2 === 0 ? 1 : -1) * (180 + i * 30)}deg`,
-          },
-        ],
-        { duration: (total - beat.impact) * 0.8, delay: beat.impact, easing: 'ease-out' },
-      );
-    }
-    // Ash drifts up from where it stood.
-    for (let i = 0; i < 8; i += 1) {
-      const ash = dotAt('fx-ash', x + (i - 3.5) * (size * 0.1), y + size * 0.15, 14 + (i % 3) * 6);
-      addFx(
-        layer,
-        ash,
-        [
-          { opacity: 0, translate: '0 0', scale: '0.5' },
-          { opacity: 0.7, offset: 0.25 },
-          {
-            opacity: 0,
-            translate: `${(i % 2 === 0 ? 1 : -1) * 14}px ${-40 - (i % 4) * 14}px`,
-            scale: '1.6',
-          },
-        ],
-        {
-          duration: (total - beat.impact) * 0.85,
-          delay: beat.impact + i * 40 * s,
-          easing: 'ease-out',
-        },
-      );
-    }
-    const label = document.createElement('span');
-    label.className = 'fx-ghost-label';
-    label.textContent = 'Dies';
-    label.style.left = `${x}px`;
-    label.style.top = `${ghost.rect.top + ghost.rect.height + 4}px`;
-    addFx(
-      layer,
-      label,
-      [
-        { opacity: 0, translate: '-50% 0' },
-        { opacity: 1, translate: '-50% 0', offset: 0.35 },
-        { opacity: 1, translate: '-50% 6px', offset: 0.7 },
-        { opacity: 0, translate: '-50% 12px' },
-      ],
-      { duration: total - beat.impact, delay: beat.impact * 0.6 },
-    );
+    playDeparture(layer, ghost, beat, s);
   }
 
   return {

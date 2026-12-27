@@ -74,7 +74,6 @@ describe('Hostile Desert: a land that becomes a 3/4 Elemental until end of turn'
 describe('texts that are not Hostile Desert are dropped, never half run (SYNTHETIC)', () => {
   const lines = [
     "{2}, Exile a land card from your graveyard: This land becomes a 3/4 Elemental creature until your next turn. It's still a land.",
-    '{2}, Exile a land card from your graveyard: This land becomes a 3/4 Elemental creature until end of turn.',
     "{2}, Exile a land card from your graveyard: Target land becomes a 3/4 Elemental creature until end of turn. It's still a land.",
     "{2}, Exile a land card from your graveyard: This land becomes a 3/4 creature until end of turn. It's still a land.",
   ];

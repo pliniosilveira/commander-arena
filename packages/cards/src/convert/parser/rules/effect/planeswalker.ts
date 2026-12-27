@@ -184,9 +184,9 @@ export const EFFECT_LEAD_BECOMES_CREATURE = defineRule<Clauses>({
     "Until end of turn, ~ becomes a 5/5 Human Soldier Ally creature with indestructible that's still a planeswalker",
     "Until end of turn, ~ becomes a 4/4 Elemental creature that's still a planeswalker",
     'Until end of turn, ~ becomes a 5/5 Werewolf creature with trample, indestructible, and haste',
-    'Until end of turn, ~ becomes a 6/6 Human Soldier creature',
   ],
   rejects: [
+    'Until end of turn, ~ becomes a 6/6 Human Soldier creature',
     "Until end of turn, ~ becomes a 6/6 Human Soldier creature that's still a land",
     "Until end of turn, ~ becomes a Human Soldier creature that's still a planeswalker",
     "Until end of turn, ~ becomes a 6/6 creature that's still a planeswalker",
@@ -211,6 +211,8 @@ export const EFFECT_LEAD_BECOMES_CREATURE = defineRule<Clauses>({
     )(ctx, pos);
     if (!r.ok) return r;
     const [duration, , subject, , pt, types, , keywords, still] = r.value;
+    // With neither, the words are the plain ones `effect.lead-becomes` reads.
+    if (keywords === null && still === null) return fail(ctx, pos);
     const basePt: IrBasePt = {
       kind: 'basePt',
       power: Number(pt.value[1]),

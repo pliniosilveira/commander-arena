@@ -8,23 +8,6 @@ import { amountArg, arg, type Effects, eachObject, failure } from './clauses';
 import { objectRefOf } from './nouns';
 import type { Lowering } from './types';
 
-const BECOME_ARTIFACT_CREATURE: Lowering<IrClause, Effects> = {
-  head: 'becomeArtifactCreature',
-  id: 'lower.become-artifact-creature',
-  needs: ['effect:setTypes'],
-  lower(clause, ctx) {
-    return eachObject(clause, ctx, (objects) => ({
-      kind: 'setTypes',
-      objects,
-      types: ['artifact', 'creature'],
-      additive: true,
-      basePt: { power: 0, toughness: 0 },
-      duration: 'permanent',
-      remember: true,
-    }));
-  },
-};
-
 /**
  * "If it's not a creature, it becomes a 0/0 Robot artifact creature." (Tezzeret, Cruel Captain): only right after an instruction on one target, which "it" is.
  */
@@ -198,7 +181,6 @@ const EXILE_OPPONENT_TOP_TREASURE_CAST: Lowering<IrClause, Effects> = {
 };
 
 export const TEN_MOM_LOWERINGS = [
-  BECOME_ARTIFACT_CREATURE,
   COUNTERS_ON_BECAME_CREATURE,
   NOT_A_CREATURE_BECOMES_ROBOT,
   RETURN_WITHIN_TOTAL_POWER,

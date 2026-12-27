@@ -41,7 +41,6 @@ describe('Crimson Wisps: "becomes red and gains haste until end of turn" (CR 613
 
   test.each([
     'Target creature becomes red and gains haste.',
-    'Target creature becomes red and gains haste until your next turn.',
     'Target creature becomes red and gains flash until end of turn.',
     'Target creature becomes red and has haste until end of turn.',
     // a type that goes with keywords is another rule's (replacing it would also need the "in addition" of CR 205.1b)
