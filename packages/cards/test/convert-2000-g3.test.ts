@@ -370,3 +370,55 @@ describe("Smuggler's Surprise", () => {
     g.expect.invariants();
   });
 });
+
+// Winds of Abandon: "Exile target creature you don't control. For each creature exiled this way, its controller searches their library for a basic land card. Those players put those
+// cards onto the battlefield tapped, then shuffle. Overload {4}{W}{W}". Pins: CR 702.96 (Overload), CR 701.23 (Search), CR 101.4.
+describe('Winds of Abandon', () => {
+  const WINDS = real('Winds of Abandon');
+  const board = (lands: number) =>
+    scenario({ seats: 3 })
+      .define(WINDS)
+      .seat(0)
+      .battlefield(...Array.from({ length: lands }, () => 'Plains'), 'Grizzly Bears')
+      .hand(WINDS.name)
+      .seat(1)
+      .battlefield('Grizzly Bears', 'Grizzly Bears')
+      .library('Island', 'Forest', 'Swamp', 'Mountain')
+      .seat(2)
+      .battlefield('Grizzly Bears')
+      .library('Island', 'Forest')
+      .at('precombatMain', { active: 0 })
+      .build();
+  const permanents = (g: ReturnType<typeof board>, seat: number) =>
+    getView(g.state, 0)
+      .battlefield.filter((o) => o.controller === seat)
+      .map((o) => o.name)
+      .sort();
+
+  test('overloaded: each player gets a tapped basic land for each creature of theirs exiled, and you none', () => {
+    const g = board(6);
+    g.act(0).cast(WINDS.name, { alternative: 'overload', pay: true });
+    g.passAll();
+    g.act(1).chooseCards('Island', 'Forest');
+    g.act(2).chooseCards('Forest');
+    g.passAll();
+    expect(permanents(g, 1)).toEqual(['Forest', 'Island']);
+    expect(permanents(g, 2)).toEqual(['Forest']);
+    expect(permanents(g, 0)).toContain('Grizzly Bears');
+    expect(getView(g.state, 0).battlefield.filter((o) => o.controller !== 0 && !o.tapped)).toEqual(
+      [],
+    );
+    g.expect.invariants();
+  });
+
+  test('cast normally: only the controller of the one exiled creature searches', () => {
+    const g = board(2);
+    g.act(0).cast(WINDS.name, { pay: true, targets: [{ name: 'Grizzly Bears', seat: 2 }] });
+    g.passAll();
+    g.act(2).chooseCards('Island');
+    g.passAll();
+    expect(permanents(g, 2)).toEqual(['Island']);
+    expect(permanents(g, 1)).toEqual(['Grizzly Bears', 'Grizzly Bears']);
+    g.expect.invariants();
+  });
+});

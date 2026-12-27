@@ -1393,6 +1393,7 @@ export function runInstruction(
         ? grantExilePlay(hidden, [result.newObject], instruction.grantPlay.seats)
         : hidden;
     // D-135: an object that moved is something done, for "if you do".
+    const exiledSeat = exiledCreatureLeft ? instruction.exiledPower?.seat : undefined;
     return {
       ...done(granted, announced),
       lastMoved,
@@ -1422,6 +1423,7 @@ export function runInstruction(
               ...(exiledPower === undefined
                 ? {}
                 : { exiledPowerBy: { [exiledPower.seat]: exiledPower.power } }),
+              ...(exiledSeat === undefined ? {} : { exiledCreaturesBy: { [exiledSeat]: 1 } }),
             },
           }
         : {}),
@@ -1694,13 +1696,15 @@ function searchInstructions(
   ctx: SelectContext,
   targets: readonly ChosenTarget[],
 ): Instruction[] {
-  // From the Ashes (CR 608.2c, 101.4): only the players who controlled a land destroyed this way search, each for up to that many cards.
+  // From the Ashes (CR 608.2c, 101.4): only the players who controlled a land destroyed this way search, each for up to that many cards. Winds of Abandon: the same for creatures exiled.
   const landsBy =
-    effect.perDestroyedLand === true
-      ? (ctx.thisWay?.destroyedLandsBy ?? {})
-      : effect.perSacrificedLand === true
-        ? (ctx.thisWay?.sacrificedLandsBy ?? {})
-        : null;
+    effect.perExiledCreature === true
+      ? (ctx.thisWay?.exiledCreaturesBy ?? {})
+      : effect.perDestroyedLand === true
+        ? (ctx.thisWay?.destroyedLandsBy ?? {})
+        : effect.perSacrificedLand === true
+          ? (ctx.thisWay?.sacrificedLandsBy ?? {})
+          : null;
   const seats = resolvePlayers(state, effect.player, ctx, targets).filter(
     (seat) => landsBy === null || (landsBy[seat] ?? 0) > 0,
   );

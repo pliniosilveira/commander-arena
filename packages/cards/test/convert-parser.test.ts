@@ -1791,6 +1791,7 @@ describe('unmatched abilities', () => {
       'effect.block-tax-this-turn',
       'effect.damage-divided-evenly',
       'effect.each-destroyed-land-controller-searches',
+      'effect.each-exiled-creature-controller-searches',
       'effect.each-player-chooses-type-returns-cards',
       'effect.reveal-top-enters-with-total-mana-value',
       'effect.tap-fight-opponent-choice',

@@ -4102,6 +4102,8 @@ export interface ThisWayCounts {
   readonly searched?: number;
   /** The total power of the creatures each player controlled that `exile` effects exiled, by seat (Oversimplify: "the total power of creatures they controlled that were exiled this way"). */
   readonly exiledPowerBy?: Readonly<Record<number, number>>;
+  /** The creatures each player controlled, by seat, that `exile` effects moved off the battlefield, wherever they went (Winds of Abandon: "for each creature exiled this way, its controller searches"). */
+  readonly exiledCreaturesBy?: Readonly<Record<number, number>>;
   /** The creatures each player controlled, by seat, that `destroy` effects destroyed, as they were just before they died (Deadly Tempest: "the number of creatures they controlled that were destroyed this way"). */
   readonly destroyedCreaturesBy?: Readonly<Record<number, number>>;
   /** The lands each player controlled, by seat, that `destroy` effects destroyed, as they were just before they were destroyed (From the Ashes: "for each land destroyed this way, its controller"). */

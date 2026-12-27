@@ -61,3 +61,48 @@ export const EFFECT_EACH_DESTROYED_LAND_CONTROLLER_SEARCHES = defineRule<Clauses
     };
   },
 });
+
+const EXILED_ID = 'effect.each-exiled-creature-controller-searches';
+
+/**
+ * `effect.each-exiled-creature-controller-searches`: "for each creature exiled this way, its controller searches their library for a basic land card. Those players put those cards onto
+ * the battlefield tapped, then shuffle" (Winds of Abandon; CR 701.23, 701.24, 608.2c, 101.4): after an `exile` of the same resolution, each player whose creatures were exiled searches for
+ * that many basic lands. Two sentences the segmenter keeps together. Not read: "may", another kind of card, untapped, a permanent other than a creature.
+ */
+export const EFFECT_EACH_EXILED_CREATURE_CONTROLLER_SEARCHES = defineRule<Clauses>({
+  id: EXILED_ID,
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 701.23 (Search)',
+    'CR 701.24 (Shuffle)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 101.4 (General)',
+  ],
+  examples: [
+    'for each creature exiled this way, its controller searches their library for a basic land card. Those players put those cards onto the battlefield tapped, then shuffle',
+  ],
+  rejects: [
+    'for each creature exiled this way, its controller may search their library for a basic land card. Those players put those cards onto the battlefield tapped, then shuffle',
+    'for each creature exiled this way, its controller searches their library for a basic land card',
+    'for each creature exiled this way, its controller searches their library for a basic land card. Those players put those cards into their hand, then shuffle',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /for each creature exiled this way, its controller searches their library for a basic land card\. those players put those cards onto the battlefield tapped, then shuffle(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          EXILED_ID,
+          'eachExiledCreatureControllerSearches',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});

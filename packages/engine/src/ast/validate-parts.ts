@@ -19073,6 +19073,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Winds of Abandon (CR 608.2c): the controller of each creature exiled this way searches, once for each; not a "may".
+      if (e.perExiledCreature !== undefined) {
+        if (
+          e.perExiledCreature !== true ||
+          e.perDestroyedLand !== undefined ||
+          e.perSacrificedLand !== undefined ||
+          kindOf(e.player) !== 'eachPlayer' ||
+          e.optional !== undefined ||
+          e.max !== 1 ||
+          e.maxAmount !== undefined ||
+          e.anyNumber !== undefined ||
+          e.totalManaValue !== undefined ||
+          e.zones !== undefined ||
+          e.byController !== undefined ||
+          e.controlledBy !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.perExiledCreature`,
+            'a search for each creature exiled is a search of each player for one card a creature, with nothing else that sets how many',
+          );
+        }
+      }
       // From the Ashes (CR 608.2c): each player who controlled a destroyed land may search, once for each. The same for lands sacrificed (`perSacrificedLand`).
       if (e.perDestroyedLand !== undefined || e.perSacrificedLand !== undefined) {
         if (
