@@ -117,7 +117,10 @@ import { PREVENT_N_STATIC_RULES } from './prevent-n';
 import { PREVENT_TOKENS_STATIC_RULES } from './prevent-tokens';
 import { PRISMARI_G1_STATIC_RULES } from './prismari-g1';
 import { PT_COUNT_STATIC_RULES } from './pt-count';
-import { PT_COUNTERS_ON_AFFECTED_STATIC_RULES } from './pt-counters-on-affected';
+import {
+  PT_COUNTERS_ON_AFFECTED_STATIC_RULES,
+  STATIC_PT_ATTACHED_TO_AFFECTED,
+} from './pt-counters-on-affected';
 import { PT_COUNTERS_ON_IT_STATIC_RULES } from './pt-counters-on-it';
 import { PT_COUNTERS_ON_SOURCE_STATIC_RULES } from './pt-counters-on-source';
 import { RADIATION_STATIC_RULES } from './radiation';
@@ -226,6 +229,8 @@ export const STATIC_RULES = [
   ...GRANT_STATIC_RULES,
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,
+  // Bruenor Battlehammer: "for each Equipment attached to it" of each creature, which `static.pt-count` reads as the source's own count.
+  STATIC_PT_ATTACHED_TO_AFFECTED,
   ...PT_COUNT_STATIC_RULES,
   // Phyrexian Ingester and Infinite Reflection (issue 235).
   ...EXILED_CARD_PT_STATIC_RULES,

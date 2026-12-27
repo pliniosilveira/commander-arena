@@ -308,3 +308,42 @@ describe('Dracogenesis', () => {
     ).toBe(false);
   });
 });
+
+describe('Bruenor Battlehammer', () => {
+  const BRUENOR = real('Bruenor Battlehammer');
+  const AXE = synthetic({
+    name: 'SYNTHETIC Axe',
+    manaCost: '{1}',
+    typeLine: 'Artifact — Equipment',
+    oracleText: 'Equipped creature gets +1/+0.\nEquip {3}',
+  });
+
+  test('creatures get +2/+0 for each Equipment attached, and the first equip each turn is free', () => {
+    const g = table([BRUENOR, AXE, BEAR], (b) =>
+      b.seat(0).battlefield(BRUENOR.name, BEAR.name, AXE.name, `${AXE.name}`),
+    );
+    g.expect.pt(BEAR.name, 2, 2);
+    g.act(0).activate(`${AXE.name}[0]`, { targets: [BEAR.name], pay: true });
+    settle(g);
+    // +1/+0 of the Equipment and +2/+0 of Bruenor.
+    g.expect.pt(BEAR.name, 5, 2);
+    // The second equip of the turn has its cost: with no mana it is not offered.
+    const second = getLegalActions(g.state, 0).filter((a) => a.kind === 'activateAbility');
+    expect(second).toEqual([]);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('two Equipment give +4/+0 besides their own bonus', () => {
+    const g = table([BRUENOR, AXE, BEAR], (b) =>
+      b
+        .seat(0)
+        .battlefield(BRUENOR.name, BEAR.name, AXE.name, AXE.name, ...Array.from({ length: 3 }, () => 'Plains')),
+    );
+    g.act(0).activate(`${AXE.name}[0]`, { targets: [BEAR.name], pay: true });
+    settle(g);
+    g.act(0).activate(`${AXE.name}[1]`, { targets: [BEAR.name], pay: true });
+    settle(g);
+    g.expect.pt(BEAR.name, 8, 2);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});

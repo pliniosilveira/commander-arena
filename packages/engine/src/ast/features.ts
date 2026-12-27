@@ -3580,6 +3580,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countersOnSource',
     // CR 122.1 (Clamavus): "for each +1/+1 counter on it" of each creature a group static ability affects (a static ability's +N/+N).
     'countersOnAffected',
+    'attachedToAffected',
     // CR 119.1, 903.7 (Anya, Merciless Angel): "for each opponent whose life total is less than half their starting life total" (a static ability's +N/+N).
     'opponentsBelowHalfStartingLife',
     // CR 104.3, 800.4a (Rampant Frogantua): "for each player who has lost the game" (a static ability's +N/+N).
@@ -6209,6 +6210,8 @@ export const AMOUNT_KINDS = [
   'countersOnSource',
   /** "For each +1/+1 counter on it" of each creature a static ability affects (CR 122.1, 613.4c, Clamavus): the engine's `countersOnAffected`, a static ability's +N/+N. */
   'countersOnAffected',
+  /** "For each Equipment attached to it" of each creature a static ability affects (CR 301.5, 613.4c, Bruenor Battlehammer): the engine's `attachedToAffected`, a static ability's +N/+N. */
+  'attachedToAffected',
   /** "For each opponent whose life total is less than half their starting life total" (CR 119.1, 903.7): the engine's `opponentsBelowHalfStartingLife`, a static ability's +N/+N. */
   'opponentsBelowHalfStartingLife',
   /** "For each player who has lost the game" (CR 104.3, 800.4a): the engine's `playersLost`, a static ability's +N/+N. */

@@ -3241,6 +3241,13 @@ export type IrStaticEffect =
       /** Toxrill: "gets -1/-1 for each slime counter on it": each counter takes 1 away. */
       readonly negative?: boolean;
     }
+  /** "+2/+0 for each Equipment attached to it" (Bruenor Battlehammer, CR 301.5): `power` and `toughness` per attached permanent of the subtype (the engine's `attachedToAffected`). */
+  | {
+      readonly kind: 'ptAttachedToAffected';
+      readonly power: number;
+      readonly toughness: number;
+      readonly subtype: 'Equipment' | 'Aura';
+    }
   /**
    * "~'s power and toughness are each equal to the number of cards in your hand", "~'s power is equal to
    * ..." (stage P20, CR 604.3, 208.2a): a characteristic-defining ability; `stats` is what the text
@@ -4057,7 +4064,7 @@ export type IrStaticEffect =
   // `yourTurn` (Forge Anew): "During your turn, you may activate ...".
   | { readonly kind: 'instantSpeedEquip'; readonly yourTurn?: true }
   // Forge Anew (CR 118.9): {0} in place of the equip cost of the first equip ability of each of your turns.
-  | { readonly kind: 'firstEquipCostReplacement' }
+  | { readonly kind: 'firstEquipCostReplacement'; readonly everyTurn?: true }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /** "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn." (Leonin Arbiter, CR 116.2d): `ignore` is the mana symbols, absent with no such sentence. */

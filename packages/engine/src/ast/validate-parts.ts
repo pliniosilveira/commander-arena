@@ -6076,6 +6076,18 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 301.5, 303.4 (Bruenor Battlehammer): "for each Equipment attached to it": plain (+N/+N) only.
+  if (amount?.kind === 'attachedToAffected') {
+    if (!plain) issue(out, path, 'attachedToAffected is a +N/+N of a static ability');
+    const { subtype, factor } = a as { subtype?: unknown; factor?: unknown };
+    if (subtype !== 'Equipment' && subtype !== 'Aura') {
+      issue(out, `${path}.subtype`, "attachedToAffected counts 'Equipment' or 'Aura'");
+    }
+    if (factor !== undefined && (!Number.isInteger(factor) || (factor as number) < 1)) {
+      issue(out, `${path}.factor`, 'attachedToAffected factor is a whole number of 1 or more');
+    }
+    return;
+  }
   if (amount?.kind === 'commanderManaValue' || amount?.kind === 'commanderCasts') {
     if ((amount as { zones?: unknown }).zones !== undefined) {
       issue(out, path, 'a static power or toughness reads every commander, not those in a zone');

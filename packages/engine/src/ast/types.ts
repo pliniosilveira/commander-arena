@@ -1315,6 +1315,12 @@ export type StaticPtAmount =
       readonly negative?: true;
     }
   /**
+   * "Each creature you control gets +2/+0 for each Equipment attached to it." (Bruenor Battlehammer; CR 301.5, 303.4, 613.4c, 611.3a): the permanents with the subtype `subtype` attached to
+   * the permanent this static ability affects, each creature of a group its own, times `factor` (a whole number of 1 or more; 1 when left out). Read with the types layer 4 gives the
+   * attached permanents, each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents.
+   */
+  | { readonly kind: 'attachedToAffected'; readonly subtype: Subtype; readonly factor?: number }
+  /**
    * "Enchanted creature gets +1/+1 for each card in its controller's hand" (Righteous Authority; CR 402.1, 108.3, 613.4c, 611.3a): the cards in the hand of the controller of the permanent
    * this static ability affects (each member of a group has its own controller), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked
    * out so it follows each card drawn or played. A hand size is no layer 7 value (CR 613.8), so it cannot loop. Plain (+N/+N) only, in a `modifyPt`.
@@ -17219,9 +17225,14 @@ export type StaticEffect =
   | { readonly kind: 'instantSpeedEquip' }
   /**
    * "You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns." (Forge Anew; CR 702.6a, 118.9): during its controller's
-   * turn, the first equip ability they activate costs no more than `cost`, in place of its whole printed cost.
+   * turn, the first equip ability they activate costs no more than `cost`, in place of its whole printed cost. With `everyTurn` ("... the first equip ability you activate each turn",
+   * Bruenor Battlehammer) the same in any player's turn, for the first of each turn.
    */
-  | { readonly kind: 'firstEquipCostReplacement'; readonly cost: readonly string[] }
+  | {
+      readonly kind: 'firstEquipCostReplacement';
+      readonly cost: readonly string[];
+      readonly everyTurn?: true;
+    }
   /**
    * "As long as there are fewer than eight cards in your graveyard, ~ isn't a creature" (D-229, CR 613.1d, 205.1a): in layer 4 the subject loses these card types
    * (with the permanent's timestamp). The subtypes correlated with a type that is removed go with it unless the object still has another type they belong to

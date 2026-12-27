@@ -827,6 +827,20 @@ function effectOf(
         toughness: effect.toughness ? counters : 0,
       });
     }
+    case 'ptAttachedToAffected': {
+      // CR 301.5, 613.4c (Bruenor Battlehammer): only a group has "it" for each member.
+      if (subject.kind !== 'filter') return failure(at);
+      const per = (factor: number) =>
+        factor === 0
+          ? 0
+          : { kind: 'attachedToAffected' as const, subtype: effect.subtype, factor };
+      return ok({
+        kind: 'modifyPt',
+        subject,
+        power: per(effect.power),
+        toughness: per(effect.toughness),
+      });
+    }
     case 'ptTimesAttacked':
       // CR 508.1, 613.4c (stage P41, D-188): +1 for each time the creature affected has attacked this turn, read from the turn log as it is looked at.
       return ok({
@@ -1225,6 +1239,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:modifyPt', 'amount:countersOnSource'];
     case 'ptCountersOnAffected':
       return ['static:modifyPt', 'amount:countersOnAffected'];
+    case 'ptAttachedToAffected':
+      return ['static:modifyPt', 'amount:attachedToAffected'];
     case 'loseAllAbilities':
       return ['static:loseAllAbilities'];
     case 'loseCreatureTypes':
