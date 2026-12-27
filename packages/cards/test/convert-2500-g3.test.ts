@@ -394,6 +394,27 @@ describe('Wild Magic Surge', () => {
 describe('Karn, the Great Creator', () => {
   const KARN = real('Karn, the Great Creator');
   const relic = parsed('SYNTHETIC Relic', 'Artifact', '', {});
+  test('a card exiled face down is no candidate', () => {
+    const g = scenario({ seats: 2 })
+      .define(KARN)
+      .define(relic)
+      .seat(0)
+      .library('Forest', { count: 4 })
+      .exile(relic.name)
+      .battlefield(KARN.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    const id = g.state.exile[0] ?? '';
+    // The builder has no face-down exile: set the engine's flag on the card (CR 406.3).
+    Object.assign(g.state.objects[id] ?? {}, { exiledFaceDown: true });
+    g.act(0).activate(KARN.name, { ability: 2 });
+    g.passAll();
+    g.expect.zone(relic.name, 'exile');
+    expect(g.state.pending?.kind).toBe('priority');
+  });
+
   test('-2 puts a face-up artifact card you own in exile into your hand, not another card or another owner', () => {
     const g = scenario({ seats: 3 })
       .define(KARN)
