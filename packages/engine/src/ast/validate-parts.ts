@@ -7352,6 +7352,8 @@ export function checkCondition(
         }
       }
       break;
+    case 'firstEndStep':
+      break;
     case 'yourCombatPhase':
       // Issue 144: no parameters but `first` (Tifa, Martial Artist).
       if (c.first !== undefined && c.first !== true)
@@ -18985,6 +18987,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 701.63a: a permanent and an amount.
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
       checkAmount(e.amount, `${path}.amount`, scope, out);
+      break;
+    case 'extraEndStep':
       break;
     case 'doubleCounters':
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);

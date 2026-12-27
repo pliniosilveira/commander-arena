@@ -1220,6 +1220,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'extraCombat',
     // D-356: "there is an additional beginning phase after this phase" (CR 500.8).
     'extraBeginningPhase',
+    // CR 500.9 (Y'shtola Rhul).
+    'extraEndStep',
     'enterAttacking',
     // CR 506.3, 509.1g (Brimaz): "create a token that's blocking that creature".
     'enterBlocking',
@@ -2952,6 +2954,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'yourMainPhase',
     // Issue 144: "If it's your combat phase" (`yourCombatPhase`).
     'yourCombatPhase',
+    // Y'shtola Rhul: "if it's the first end step of the turn".
+    'firstEndStep',
     // D-206: "during your turn" (`yourTurn`), "if a card left your graveyard this turn", "if at least four mana was spent to cast it", "if this spell was cast from a graveyard".
     'yourTurn',
     // CR 513.1: "during each opponent's end step" (`opponentsEndStep`), the condition of a permission to cast as though with flash.
@@ -5491,6 +5495,8 @@ export const CONDITION_KINDS = [
   'yourMainPhase',
   /** "If it's your combat phase" (CR 506.1, issue 144): the engine's `yourCombatPhase`. */
   'yourCombatPhase',
+  /** "If it's the first end step of the turn" (CR 513.1): the engine's `firstEndStep`. */
+  'firstEndStep',
   /** "During your turn" (CR 611.3a, D-206): the engine's `yourTurn`. */
   'yourTurn',
   /** "During each opponent's end step" (CR 513.1): the engine's `opponentsEndStep`. */
@@ -7091,6 +7097,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   becomePlotted: true,
   extraCombat: true,
   extraBeginningPhase: true,
+  extraEndStep: true,
   enterAttacking: true,
   enterBlocking: true,
   exileUntilCast: true,

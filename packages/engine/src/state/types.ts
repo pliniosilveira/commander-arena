@@ -1399,6 +1399,10 @@ export interface TurnState {
    * ends, another begins while this is above zero. Absent when none is waiting.
    */
   readonly extraUpkeeps?: number;
+  /** End steps added after the end step that is going on, not begun yet (CR 500.9, Y'shtola Rhul): as an end step ends, another begins while this is above zero. Absent when none waits. */
+  readonly extraEndSteps?: number;
+  /** How many end steps have begun this turn (CR 513.1), for "the first end step of the turn". Absent before the first. */
+  readonly endStepsBegun?: number;
   /** Present while an added phase with `upkeepOnly` goes on (CR 500.10, 500.11): its draw step is skipped, so the phase ends with its upkeep step. */
   readonly upkeepOnly?: true;
   /**

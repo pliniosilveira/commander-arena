@@ -1958,6 +1958,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:yourMainPhase']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'yourMainPhase' });
     }
+    case 'firstEndStep': {
+      // CR 513.1: the first end step of the turn.
+      const blocked = missingFeatures(['condition:firstEndStep']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'firstEndStep' });
+    }
     case 'yourCombatPhase': {
       // CR 506.1 (issue 144): the combat phase of the controller's turn, as the instruction runs.
       const blocked = missingFeatures(['condition:yourCombatPhase']);
@@ -2324,6 +2329,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:enteredThisTurn',
   'condition:yourMainPhase',
   'condition:yourCombatPhase',
+  'condition:firstEndStep',
   'condition:thisAttackedThisTurn',
   'condition:thisInCombat',
   'condition:thisDiscardedThisTurn',

@@ -248,6 +248,7 @@ import { EXILECAST1_EFFECT_RULES } from './exilecast1';
 import { EXILED_WITH_EFFECT_RULES } from './exiled-with';
 import { EXILEPLAY_EFFECT_RULES } from './exileplay';
 import { EXPAND_SPHERE_EFFECT_RULES } from './expand-sphere';
+import { EXTRA_END_STEP_EFFECT_RULES } from './extra-end-step';
 import { EXTRA_TURN_EFFECT_RULES } from './extra-turns';
 import { F144_EFFECT_RULES, F144_FIRST_EFFECT_RULES } from './f144';
 import { FAE_DOMINION_EFFECT_RULES } from './fae-dominion';
@@ -2997,6 +2998,7 @@ export const EFFECT_RULES = [
   ...GRAVEYARD_CAST_EFFECT_RULES,
   ...AIRBEND_EFFECT_RULES,
   ...ENDURE_EFFECT_RULES,
+  ...EXTRA_END_STEP_EFFECT_RULES,
   ...CANT_GAIN_LIFE_EFFECT_RULES,
   ...PLOTTED_EFFECT_RULES,
   ...ANIMATE_FOR_GOOD_EFFECT_RULES,

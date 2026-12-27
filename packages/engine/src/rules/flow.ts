@@ -405,6 +405,10 @@ export function beginStep(input: GameState, step: StepId): Outcome {
       state = beginCombatRecord(state, active);
       break;
     case 'end':
+      state = {
+        ...state,
+        turn: { ...state.turn, endStepsBegun: (state.turn.endStepsBegun ?? 0) + 1 },
+      };
       // D-151: "until your next end step": the permission ends as that step begins (nothing it allows can be done in it).
       {
         const expired = expireEndStepEffects(state);
@@ -736,6 +740,15 @@ export function endStep(input: GameState): Outcome {
     };
     return join({ state, events }, beginStep(state, 'upkeep'));
   }
+  // CR 500.9 (Y'shtola Rhul): an end step added "after this step" begins as this one ends.
+  if (step === 'end' && state.turn.extraEndSteps !== undefined) {
+    const { extraEndSteps, ...turn } = state.turn;
+    state = {
+      ...state,
+      turn: extraEndSteps > 1 ? { ...turn, extraEndSteps: extraEndSteps - 1 } : turn,
+    };
+    return join({ state, events }, beginStep(state, 'end'));
+  }
   // The combat phase ends with its end step: everything is removed from combat (CR 511.3).
   if (step === 'endOfCombat') {
     state = endCombat(state);
@@ -1053,6 +1066,7 @@ function endTurnNow(input: GameState, prior: readonly GameEvent[]): Outcome {
     addedPhases: _added,
     addedAfter: _after,
     upkeepOnly: _upkeep,
+    extraEndSteps: _endSteps,
     ...turn
   } = input.turn;
   const sba = performStateBasedActionsOnly({ ...input, turn, pending: null });

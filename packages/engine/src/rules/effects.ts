@@ -5648,6 +5648,14 @@ function runEffect(
         },
       });
     }
+    case 'extraEndStep':
+      // CR 500.9: only an end step can be followed by another.
+      return state.turn.step === 'end'
+        ? done({
+            ...state,
+            turn: { ...state.turn, extraEndSteps: (state.turn.extraEndSteps ?? 0) + 1 },
+          })
+        : done(state);
     case 'extraBeginningPhase': {
       // CR 500.8 (D-356): a whole beginning phase directly after the phase that is going on; the most recently created one occurs first, so a second
       // one added in the same step goes before the first (both happen before the end step they were added in front of).

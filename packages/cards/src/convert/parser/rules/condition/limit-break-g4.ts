@@ -106,4 +106,42 @@ export const CONDITION_FIRST_COMBAT_PHASE = defineRule<IrCondition>({
   },
 });
 
-export const LIMIT_BREAK_G4_CONDITION_RULES = [CONDITION_THIS_POWER, CONDITION_FIRST_COMBAT_PHASE];
+/**
+ * `condition.first-end-step`: "it's the first end step of the turn" (Y'shtola Rhul; CR 513.1, 500.9: an additional end step is a later one). The engine's `firstEndStep`.
+ */
+export const CONDITION_FIRST_END_STEP = defineRule<IrCondition>({
+  id: 'condition.first-end-step',
+  family: 'condition',
+  leading: ["it's", 'it’s', 'it'],
+  cites: ['CR 513.1 (End Step)', 'CR 500.9 (General)'],
+  examples: ["it's the first end step of the turn", 'it is the first end step of the turn'],
+  rejects: [
+    "it's the first end step of your turn",
+    "it's the second end step of the turn",
+    "it's not the first end step of the turn",
+    "it's the first end step of the turn and",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(new RegExp(`it(?:['’]s| is) the first end step of the turn${END}`, 'iu'))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'firstEndStep' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.first-end-step',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const LIMIT_BREAK_G4_CONDITION_RULES = [
+  CONDITION_THIS_POWER,
+  CONDITION_FIRST_COMBAT_PHASE,
+  CONDITION_FIRST_END_STEP,
+];

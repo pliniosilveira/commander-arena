@@ -2430,6 +2430,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return 'You may exile one of them from your graveyard';
     case 'createToken':
       return tokenText(effect, ability, self, defs);
+    case 'extraEndStep':
+      // CR 500.9.
+      return 'There is an additional end step after this step';
     case 'endure':
       // CR 701.63a.
       return `${capital(object(effect.objects))} endures ${defs.say(effect.amount, { self })}`;

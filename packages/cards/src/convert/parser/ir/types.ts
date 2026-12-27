@@ -1833,6 +1833,7 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'yourMainPhase' }
     // Issue 144 (CR 506.1): "it's your combat phase"
     // `first` (Limit Break deck, Tifa, Martial Artist): "it's the first combat phase of your turn"
+    | { readonly kind: 'firstEndStep' }
     | { readonly kind: 'yourCombatPhase'; readonly first?: true; readonly anyTurn?: true }
     // Stage P49 (D-206): "during your turn" (CR 611.3a)
     | { readonly kind: 'yourTurn' }

@@ -70,7 +70,9 @@ export const TRIGGER_DIES_BATCH = defineRule<IrTrigger>({
     if (!r.ok) return r;
     const [, other, group] = r.value;
     // D-466: a group of the controller's ('you'), of the opponents' ("your opponents control", Spiteful Banditry) or of every player's (no controller); another controller is not read.
-    const theirs = /your opponents control$/iu.test(ctx.text.slice(group.span.start, group.span.end));
+    const theirs = /your opponents control$/iu.test(
+      ctx.text.slice(group.span.start, group.span.end),
+    );
     if (group.value.controller !== undefined && group.value.controller !== 'you' && !theirs)
       return fail(ctx, pos);
     const subject: IrNoun = {

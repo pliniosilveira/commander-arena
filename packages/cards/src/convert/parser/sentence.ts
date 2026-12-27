@@ -256,6 +256,8 @@ const TURN_CONDITIONS = [
   'condition.a-combat-phase',
   // Limit Break deck, group 4 (Tifa, Martial Artist): "If it's the first combat phase of your turn, there is an additional combat phase after this phase."
   'condition.first-combat-phase',
+  // Y'shtola Rhul: "Then if it's the first end step of the turn, there is an additional end step after this step." (CR 513.1, 500.9).
+  'condition.first-end-step',
   // Food and Fellowship deck, group B (Motivated Pony): "If a Food entered the battlefield under your control this turn, untap those creatures ..." (CR 400.7: the turn log).
   'condition.entered-this-turn',
   // Mind Flayarrrs deck (River of Tears): "{T}: Add {U}. If you played a land this turn, add {B} instead." (CR 305.1, 605.3b).
