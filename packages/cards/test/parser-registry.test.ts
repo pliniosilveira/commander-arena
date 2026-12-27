@@ -1177,6 +1177,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.self-and-group': permanent((e) => `${cap(e)} get +1/+1.`),
   'cost.tap-permanents': permanent((e) => `${e}: Draw a card.`),
   'cost.untap': permanent((e) => `${e}: Draw a card.`),
+  'cost.forage': permanent((e) => `{2}, ${e}: Draw a card.`),
   'cost.untap-permanents': permanent((e) => `{T}, ${e}: Draw a card.`),
   'cost.tap-permanents-x': permanent((e) => `{T}, ${e}: Add X mana in any combination of colors.`),
   'condition.control-your-commander': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),

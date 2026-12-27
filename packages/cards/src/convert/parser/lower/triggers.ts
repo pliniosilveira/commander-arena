@@ -1757,7 +1757,8 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       // "Whenever you sacrifice one or more Foods" (CR 603.2c): one trigger for those sacrificed together.
       if (t.batch === true) {
-        if (by !== 'you' || t.duringTurn !== undefined || t.subject === undefined) return failure(t);
+        if (by !== 'you' || t.duringTurn !== undefined || t.subject === undefined)
+          return failure(t);
         const blocked = missingFeatures(['trigger:sacrificedBatch']);
         if (blocked.length > 0) return failure(t, blocked);
         const filter = lowerFilter(t.subject);

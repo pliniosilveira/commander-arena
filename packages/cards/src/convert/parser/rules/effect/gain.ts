@@ -641,12 +641,7 @@ export function leadParser(
     ),
   );
   return map(
-    sequence(
-      durationParser,
-      literal(', '),
-      family<IrNoun>('noun', { only: subjects }),
-      tail,
-    ),
+    sequence(durationParser, literal(', '), family<IrNoun>('noun', { only: subjects }), tail),
     ([duration, , subject, { pt, gains: grants, count }]): Clauses => {
       const out: IrClause[] = [];
       // The clauses are in the order of the words: the keywords first when the text says "gain ... and get ...".

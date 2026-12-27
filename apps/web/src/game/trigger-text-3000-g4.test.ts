@@ -7,12 +7,12 @@ describe('the words of a trigger', () => {
     expect(
       triggerWording(
         { kind: 'permanentSacrificed', by: 'you', filter: { subtypes: ['Food'] }, batch: true },
-        {},
+        { self: 'Kefka' },
       ),
     ).toBe('Whenever you sacrifice one or more Foods');
-    expect(triggerWording({ kind: 'lifeLost', who: 'opponent', duringTurn: 'you' }, { self: 'Kefka' })).toBe(
-      'Whenever an opponent loses life during your turn',
-    );
+    expect(
+      triggerWording({ kind: 'lifeLost', who: 'opponent', duringTurn: 'you' }, { self: 'Kefka' }),
+    ).toBe('Whenever an opponent loses life during your turn');
   });
 
   test("an X/1 token is said with the amount as its power (Urabrask's Forge)", () => {

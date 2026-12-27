@@ -190,7 +190,11 @@ export const AMOUNT_FOR_EACH_OPPONENT_WHO_CANT = defineRule<IrAmount>({
   leading: ['for'],
   cites: ['CR 101.3 (The Magic Golden Rules)', 'CR 609.3 (Effects)'],
   examples: ["for each opponent who can't"],
-  rejects: ["for each player who can't", "for each opponent who can't block", 'for each opponent who can'],
+  rejects: [
+    "for each player who can't",
+    "for each opponent who can't block",
+    'for each opponent who can',
+  ],
   parse: (ctx, pos) => {
     const r = pattern(/for each opponent who can(?:'|’)t(?![\p{L}\p{N}])(?=[,.]|$)/iu)(ctx, pos);
     if (!r.ok) return r;

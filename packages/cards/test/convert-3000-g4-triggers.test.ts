@@ -11,11 +11,7 @@ describe('Shoreline Looter', () => {
   const LOOTER = real('Shoreline Looter');
   const run = (graveyard: number) => {
     const g = table([LOOTER], (s) =>
-      s
-        .seat(0)
-        .battlefield(LOOTER.name)
-        .hand('Island')
-        .graveyard('Island', { count: graveyard }),
+      s.seat(0).battlefield(LOOTER.name).hand('Island').graveyard('Island', { count: graveyard }),
     );
     g.advanceTo('declareAttackers');
     g.act(0).attack(LOOTER.name, { player: 1 });
@@ -75,7 +71,7 @@ describe('Kefka, Ruler of Ruin', () => {
   const KEFKA = real('Kefka, Court Mage // Kefka, Ruler of Ruin');
   const drain = spell('Drain', 'Each opponent loses 2 life.', '{0}');
 
-  test('draws the life each opponent lost, in its controller\'s turn only', () => {
+  test("draws the life each opponent lost, in its controller's turn only", () => {
     const g = table([KEFKA, drain], (s) =>
       s.seat(0).battlefield(KEFKA.name, { face: 1 }).hand(drain.name),
     );
@@ -85,7 +81,7 @@ describe('Kefka, Ruler of Ruin', () => {
     g.expect.invariants();
   });
 
-  test('no draw for a loss in another player\'s turn', () => {
+  test("no draw for a loss in another player's turn", () => {
     const g = table(
       [KEFKA, drain],
       (s) => s.seat(0).battlefield(KEFKA.name, { face: 1 }).seat(1).hand(drain.name),
@@ -441,7 +437,9 @@ describe('Ratadrabik of Urborg', () => {
     const g = table([RATADRABIK, legend, murder], (s) =>
       s.seat(0).battlefield(RATADRABIK.name, legend.name).hand(murder.name),
     );
-    g.act(0).cast(murder.name, { targets: [legend.name] }).pay();
+    g.act(0)
+      .cast(murder.name, { targets: [legend.name] })
+      .pay();
     settle(g);
     const copy = getView(g.state, 0).battlefield.find((o) => o.name === legend.name);
     expect([copy?.power, copy?.toughness]).toEqual([2, 2]);
@@ -478,8 +476,7 @@ describe('Tinybones, the Pickpocket', () => {
     for (let i = 0; i < 4 && g.state.pending?.kind !== 'priority'; i += 1) {
       const d = g.state.pending;
       if (d === null) break;
-      if (d.kind === 'chooseTargets') g.act(d.seat).chooseTargets([beast.name]);
-      else if (d.kind === 'payMana') g.act(d.seat).payAuto();
+      if (d.kind === 'payMana') g.act(d.seat).payAuto();
       else g.act(d.seat).accept();
       settle(g);
     }

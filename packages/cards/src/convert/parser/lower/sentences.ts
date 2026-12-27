@@ -729,7 +729,11 @@ function unlessGroup(
   }
   if (test.repeat === true || (test.orCost ?? []).length > 0) return null;
   // "Each opponent loses 3 life unless they discard a card." (Court of Ambition, CR 101.4, 701.9a): a discard is paid the same way.
-  if (test.cost.some((c) => c.kind !== 'discard' && (c.kind !== 'sacrifice' || c.what.det === 'anaphor'))) {
+  if (
+    test.cost.some(
+      (c) => c.kind !== 'discard' && (c.kind !== 'sacrifice' || c.what.det === 'anaphor'),
+    )
+  ) {
     return null;
   }
   if (only.kind !== 'loseLife' && only.kind !== 'gainLife' && only.kind !== 'mill') return null;

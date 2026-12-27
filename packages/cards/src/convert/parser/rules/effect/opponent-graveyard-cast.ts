@@ -158,10 +158,7 @@ export const EFFECT_CAST_THAT_PLAYERS_GRAVEYARD_CARD_FREE = defineRule<Clauses>(
     sequence(
       optional(spanned(literal('you may ')), null),
       literal('cast '),
-      satisfy(
-        thatPlayersGraveyardTarget(THAT_ID),
-        (noun) => isInstantOrSorcery(noun.filter),
-      ),
+      satisfy(thatPlayersGraveyardTarget(THAT_ID), (noun) => isInstantOrSorcery(noun.filter)),
       literal(' without paying its mana cost'),
       optional(spanned(EXILE_INSTEAD_ANY), null),
       pattern(/(?=\.|$)/u),
@@ -204,7 +201,7 @@ export const EFFECT_CAST_THAT_PLAYERS_GRAVEYARD_CARD = defineRule<Clauses>({
     "you may cast target permanent card from that player's graveyard",
     "you may cast target card from that player's graveyard",
     "you may cast target land card from that player's graveyard",
-    "you may cast target creature card from your graveyard",
+    'you may cast target creature card from your graveyard',
     "you may cast up to one target creature card from that player's graveyard",
     "you may cast target creature card from that player's graveyard without paying its mana cost",
     "you may cast target creature card from that player's graveyard this turn",
@@ -238,8 +235,10 @@ export const EFFECT_CAST_THAT_PLAYERS_GRAVEYARD_CARD = defineRule<Clauses>({
 /** Whether every card the filter names is a card that can be cast: "nonland ...", or card types none of which is land. */
 function castableOnly(filter: IrNoun['filter']): boolean {
   if (filter.notTypes?.includes('land') === true) return true;
-  const types = filter.anyOf?.flatMap((m) => m.types ?? [null]) ?? filter.types;
-  return types !== undefined && types.every((t) => t !== null && t !== 'land');
+  const members = filter.anyOf ?? [filter];
+  return members.every(
+    (member) => member.types !== undefined && [member.types].flat().every((t) => t !== 'land'),
+  );
 }
 
 export const OPPONENT_GRAVEYARD_CAST_EFFECT_RULES = [
