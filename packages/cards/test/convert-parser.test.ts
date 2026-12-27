@@ -1527,6 +1527,7 @@ describe('unmatched abilities', () => {
       'effect.each-other-becomes-copy-of-target',
       'effect.exchange-control-spell-retarget',
       'effect.exchange-control-energy-or-sacrifice',
+      'effect.exchange-control-or-sacrifice',
       'effect.gain-control-spell-retarget',
       'effect.gain-control-per-opponent-each',
       'effect.damage-unpreventable-instead',

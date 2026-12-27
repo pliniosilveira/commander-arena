@@ -129,8 +129,57 @@ export const EFFECT_EXCHANGE_CONTROL_ENERGY_OR_SACRIFICE = defineRule<Clauses>({
   },
 });
 
+const OR_SACRIFICE_RULE = 'effect.exchange-control-or-sacrifice';
+
+/**
+ * `effect.exchange-control-or-sacrifice` (Gilded Drake; CR 701.12a, 701.12b, 608.2b): "exchange control of ~ and up to one target creature an opponent controls. If you don't or can't make
+ * an exchange, sacrifice ~. This ability still resolves if its target becomes illegal." The whole of the three sentences: the exchange, the sacrifice when it was not made, and the
+ * ability resolving even when its one target is illegal then (an exception to CR 608.2b that the text itself states).
+ */
+export const EFFECT_EXCHANGE_CONTROL_OR_SACRIFICE = defineRule<Clauses>({
+  id: OR_SACRIFICE_RULE,
+  family: 'effect',
+  leading: ['exchange'],
+  cites: [
+    'CR 701.12a (Exchange)',
+    'CR 701.12b (Exchange)',
+    'CR 608.2b (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    "exchange control of ~ and up to one target creature an opponent controls. If you don't or can't make an exchange, sacrifice ~. This ability still resolves if its target becomes illegal",
+  ],
+  rejects: [
+    'exchange control of ~ and up to one target creature an opponent controls',
+    "exchange control of ~ and up to one target creature an opponent controls. If you don't or can't make an exchange, sacrifice ~",
+    'exchange control of ~ and up to one target creature an opponent controls. This ability still resolves if its target becomes illegal',
+    "exchange control of ~ and up to one target creature an opponent controls. If you don't or can't make an exchange, sacrifice that creature. This ability still resolves if its target becomes illegal",
+    "exchange control of ~ and up to two target creatures. If you don't or can't make an exchange, sacrifice ~. This ability still resolves if its target becomes illegal",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('exchange control of ~ and '),
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+        (noun) => noun.upTo && !noun.plural && noun.filter.types?.join() === 'creature',
+      ),
+      pattern(
+        /\. if you don['’]t or can['’]t make an exchange, sacrifice ~\. this ability still resolves if its target becomes illegal(?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, creature] = r.value;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(OR_SACRIFICE_RULE, 'exchangeControlOrSacrifice', { creature }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 /** Quiet: "Exchange control of ..." lines this rule does not read keep the diagnostic they had. */
 export const EXCHANGE_SPELL_EFFECT_RULES = [
   EFFECT_EXCHANGE_CONTROL_SPELL_RETARGET,
   EFFECT_EXCHANGE_CONTROL_ENERGY_OR_SACRIFICE,
+  EFFECT_EXCHANGE_CONTROL_OR_SACRIFICE,
 ].map(quietly);

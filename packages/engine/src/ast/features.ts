@@ -450,6 +450,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersUntilFaceDown',
     // Sudden Substitution (CR 701.12b, 112.2, 110.2b): "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it" (`exchangeControl` with a spell side, `chooseNewTargets.chooser`).
     'exchangeControlOfSpell',
+    // Gilded Drake: "This ability still resolves if its target becomes illegal." (`exchangeControl.resolvesWithIllegalTarget`).
+    'resolvesWithIllegalTarget',
     // "Gain control of target spell" (CR 112.2, Aethersnatch): `gainControl` of a spell on the stack.
     'gainControlOfSpell',
     // "... and the damage can't be prevented" (CR 615.12, Urza's Rage): `dealDamage.unpreventable`.
@@ -4386,6 +4388,8 @@ export const ABILITY_FEATURES = [
   'copyEntersUntilFaceDown',
   /** "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it" (CR 701.12b, 112.2, 110.2b): the engine's `exchangeControl` with a spell on the stack as a side (`rules/spell-control.ts`) and `chooseNewTargets.chooser`. */
   'exchangeControlOfSpell',
+  /** "This ability still resolves if its target becomes illegal." (Gilded Drake, an exception to CR 608.2b): the engine's `exchangeControl.resolvesWithIllegalTarget`. */
+  'resolvesWithIllegalTarget',
   /** "Gain control of target spell" (CR 112.2, Aethersnatch): `gainControl` of a spell on the stack. */
   'gainControlOfSpell',
   /** "... and the damage can't be prevented" (CR 615.12, Urza's Rage): `dealDamage.unpreventable`. */
@@ -6705,6 +6709,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyAsTurnedFaceUp: true,
   copyEntersUntilFaceDown: true,
   exchangeControlOfSpell: true,
+  resolvesWithIllegalTarget: true,
   gainControlOfSpell: true,
   dealDamageUnpreventable: true,
   dealtDamageToPlayerBySourceController: true,

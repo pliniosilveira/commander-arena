@@ -9657,6 +9657,11 @@ export type Effect =
       readonly kind: 'exchangeControl';
       readonly first: ObjectSelector;
       readonly second?: ObjectSelector;
+      /**
+       * "This ability still resolves if its target becomes illegal." (Gilded Drake): an exception to CR 608.2b that the text states. A triggered ability whose first instruction has it resolves
+       * with every target illegal; the illegal target is not affected, so no exchange is made.
+       */
+      readonly resolvesWithIllegalTarget?: true;
     }
   /**
    * "You and that opponent each gain control of all creatures the other controls until end of turn." (CR 701.12a, 613.1b, 611.2a, 611.2c): `objects` is an `each` selector naming a
