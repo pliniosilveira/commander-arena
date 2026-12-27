@@ -77,6 +77,46 @@ const EACH_PLAYER_SHUFFLES_HAND_GRAVEYARD_DRAWS: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Each player shuffles the cards from their hand into their library, then draws that many cards." (Winds of Change, CR 701.24, 608.2c, 121.1): each player draws their own number. */
+const EACH_PLAYER_SHUFFLES_HAND_DRAWS_THAT_MANY: Lowering<IrClause, Effects> = {
+  head: 'eachPlayerShufflesHandDrawsThatMany',
+  id: 'lower.each-player-shuffles-hand-draws-that-many',
+  needs: [
+    'effect:forEachPlayer',
+    'effect:moveToZone',
+    'effect:shuffle',
+    'effect:draw',
+    'selector:each',
+  ],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'forEachPlayer',
+        players: { kind: 'eachPlayer' },
+        runsAs: 'each',
+        effect: {
+          kind: 'sequence',
+          effects: [
+            {
+              kind: 'moveToZone',
+              objects: { kind: 'each', filter: { zone: 'hand', controller: 'you' } },
+              to: 'library',
+            },
+            { kind: 'shuffle', player: { kind: 'you' } },
+          ],
+        },
+      },
+      {
+        kind: 'draw',
+        player: { kind: 'eachPlayer' },
+        count: { kind: 'thisWay', what: 'handPutByAffected' },
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
 /** "Each player shuffles their graveyard into their library." (Struggle // Survive, CR 701.24, 404.1, 101.4): each player in turn order puts their graveyard into their library and shuffles it. */
 const EACH_PLAYER_SHUFFLES_GRAVEYARD: Lowering<IrClause, Effects> = {
   head: 'eachPlayerShufflesGraveyardIntoLibrary',
@@ -162,4 +202,5 @@ export const STACK_SPELLS_D_LOWERINGS: readonly Lowering<IrClause, Effects>[] = 
   EACH_PLAYER_SHUFFLES_HAND_GRAVEYARD_DRAWS,
   EACH_PLAYER_MAY_SHUFFLE_HAND_GRAVEYARD_DRAWS,
   EACH_PLAYER_SHUFFLES_GRAVEYARD,
+  EACH_PLAYER_SHUFFLES_HAND_DRAWS_THAT_MANY,
 ];

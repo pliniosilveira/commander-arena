@@ -1079,6 +1079,9 @@ export type ThisWayKind =
   // Dark Deal (CR 608.2c, 701.9a): "each player discards all the cards in their hand, then draws that many cards minus one": the cards each affected player discarded to the
   // `discard` effects of this resolution, read for each player of the `draw` whose whole `count` it is (alone or inside a `minus`).
   | 'discardedByAffected'
+  // Winds of Change (CR 608.2c): "each player shuffles the cards from their hand into their library, then draws that many cards": the cards of each affected player's own hand that
+  // really reached their library by a move of this resolution, read for each player of the `draw` whose whole `count` it is (alone or inside a `minus`).
+  | 'handPutByAffected'
   // Revival Experiment (CR 608.2c): "You lose 3 life for each card returned this way": the cards a `moveToZone` of a `choose` selector put from a graveyard onto the battlefield in this resolution.
   | 'returned'
   // Disorienting Choice (CR 608.2c, 400.7): "the chosen permanents ... still on the battlefield": the permanents a `controllersMayExile` effect of this resolution named that are, as this is read, still on the

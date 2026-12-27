@@ -222,9 +222,9 @@ import { runGrantPlayFromLibraryTop } from './library-top-grant';
 import {
   costWithAmounts,
   costWithHandSizeX,
-  discardedByAffectedDraws,
   lifeAmountFor,
   millAmountFor,
+  ownCountDraws,
   resolveMayPayCost,
 } from './life-amounts';
 import { runLookSplit } from './look-split';
@@ -1354,6 +1354,12 @@ export function runInstruction(
       hidden.objects[result.newObject]?.zone === 'exile'
         ? instruction.exiledPower
         : undefined;
+    // CR 608.2c (Winds of Change): a card of a hand that really reached the library is counted for its owner.
+    const putFromHand =
+      instruction.to === 'library' &&
+      subject.zone === 'hand' &&
+      result.newObject !== null &&
+      hidden.objects[result.newObject]?.zone === 'library';
     // CR 608.2c (Grey Host Reinforcements): a creature card that really went to exile counts, "the number of creature cards exiled this way".
     const countedCreatureCard =
       instruction.countsCreatureCard === true &&
@@ -1409,7 +1415,8 @@ export function runInstruction(
       countedToHand ||
       exiledPower !== undefined ||
       exiledCreature ||
-      exiledCreatureLeft
+      exiledCreatureLeft ||
+      putFromHand
         ? {
             thisWay: {
               ...(countedToHand ? { returnedToHand: 1 } : {}),
@@ -1419,6 +1426,7 @@ export function runInstruction(
               ...(exiledCreature ? { exiledCreatures: 1 } : {}),
               ...(exiledCreatureLeft ? { exiledCreaturesLeft: 1 } : {}),
               ...(countedCreatureCard ? { exiledCreatureCards: 1 } : {}),
+              ...(putFromHand ? { handPutBy: { [subject.owner]: 1 } } : {}),
               ...(countedKind === 'land' ? { exiledTopLandCards: 1 } : {}),
               ...(countedKind === 'nonland' ? { exiledTopNonlandCards: 1 } : {}),
               ...(countedArtifactOrLand ? { exiledArtifactOrLandCards: 1 } : {}),
@@ -5810,7 +5818,7 @@ function runEffect(
 
     case 'draw': {
       // Dark Deal (CR 608.2c): "that many cards minus one" is each affected player's own number of cards discarded.
-      const perSeat = discardedByAffectedDraws(effect.count, ctx);
+      const perSeat = ownCountDraws(effect.count, ctx);
       if (perSeat !== null) {
         return done(
           state,

@@ -15,7 +15,11 @@ const offered = (g: ReturnType<ReturnType<typeof scenario>['build']>): string[] 
   expect(d?.kind).toBe('chooseCards');
   if (d?.kind !== 'chooseCards') return [];
   return (d.legal ?? [])
-    .map((id) => g.state.definitions[g.state.cards[g.state.objects[id]?.card ?? '']?.definition ?? -1]?.name ?? id)
+    .map(
+      (id) =>
+        g.state.definitions[g.state.cards[g.state.objects[id]?.card ?? 'c0']?.definition ?? -1]
+          ?.name ?? id,
+    )
     .sort();
 };
 
@@ -104,6 +108,31 @@ describe('Hermit Druid', () => {
     g.passAll();
     expect(g.state.seats[0]?.graveyard).toHaveLength(2);
     expect(g.state.seats[0]?.library).toHaveLength(0);
+    g.expect.invariants();
+  });
+});
+
+describe('Winds of Change', () => {
+  const WINDS = real('Winds of Change');
+  test('each player draws as many cards as they shuffled away (3 seats)', () => {
+    const g = scenario({ seats: 3 })
+      .define(WINDS)
+      .define(one)
+      .seat(0)
+      .library('Swamp', { count: 9 })
+      .battlefield('Mountain')
+      .hand(WINDS.name, one.name, one.name)
+      .seat(1)
+      .library('Forest', { count: 9 })
+      .hand('Forest', 'Forest', 'Forest', 'Forest')
+      .seat(2)
+      .library('Island', { count: 9 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(WINDS.name, { pay: true });
+    g.passAll();
+    expect(g.state.seats.map((s) => s.hand.length)).toEqual([2, 4, 0]);
+    expect(g.state.seats.map((s) => s.library.length)).toEqual([9, 9, 9]);
     g.expect.invariants();
   });
 });

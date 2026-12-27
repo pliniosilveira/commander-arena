@@ -650,6 +650,7 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   res.thisWay?.discardedCountBy,
                   out.thisWay.discardedCountBy,
                 ),
+                ...mergeHandPut(res.thisWay?.handPutBy, out.thisWay.handPutBy),
                 // Issue 279: the greatest number one player discarded, not a sum.
                 discardedMost: Math.max(
                   res.thisWay?.discardedMost ?? 0,
@@ -988,6 +989,19 @@ function mergeGreatest(
     by[Number(seat)] = Math.max(by[Number(seat)] ?? 0, value);
   }
   return { discardedGreatest: Math.max(a ?? 0, b ?? 0), discardedGreatestBy: by };
+}
+
+/** The cards of their hand each player put into their library, of two `thisWay` tallies, added by seat (Winds of Change); nothing when neither has any. */
+function mergeHandPut(
+  a: Readonly<Record<number, number>> | undefined,
+  b: Readonly<Record<number, number>> | undefined,
+): { readonly handPutBy?: Readonly<Record<number, number>> } {
+  if (a === undefined && b === undefined) return {};
+  const total: Record<number, number> = { ...a };
+  for (const [seat, n] of Object.entries(b ?? {})) {
+    total[Number(seat)] = (total[Number(seat)] ?? 0) + n;
+  }
+  return { handPutBy: total };
 }
 
 /** The cards each player discarded, of two `thisWay` tallies, added by seat (Dark Deal); nothing when neither has any. */
