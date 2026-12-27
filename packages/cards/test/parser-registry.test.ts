@@ -3542,6 +3542,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Destroy all creatures, then create an X/X colorless Phyrexian Horror artifact creature token, ${e}.`,
   ),
+  'amount.where-x-cards-revealed-this-way': spell(
+    (e) =>
+      `Reveal any number of black cards in your hand. Target creature gets -X/-X until end of turn, ${e}.`,
+  ),
   'amount.where-x-destroyed-nonartifact-creatures': spell(
     (e) => `Destroy all creatures. Create X 1/1 colorless Borg artifact creature tokens, ${e}.`,
   ),

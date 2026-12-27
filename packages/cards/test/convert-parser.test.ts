@@ -3102,6 +3102,7 @@ describe('unmatched abilities', () => {
       'amount.where-x-exiled-creatures',
       'amount.where-x-destroyed-creatures',
       'amount.where-x-destroyed-nonartifact-creatures',
+      'amount.where-x-cards-revealed-this-way',
       'amount.for-each-creature-card-among-those-cards',
       'amount.number-of-counters-among',
       'amount.for-each-goaded-this-way',

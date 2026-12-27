@@ -4,7 +4,7 @@ import { possessedNoun } from '../noun/controller';
 import { defineRule, spanned } from '../registry';
 import { ATTACKED_THIS_TURN_AMOUNT_RULES } from './attacked-this-turn';
 import { CARD_TYPES_AMOUNT_RULES } from './card-types';
-import { CARDS_REVEALED_AMOUNT_RULES } from './cards-revealed';
+import { CARDS_REVEALED_AMOUNT_RULES, WHERE_X_CARDS_REVEALED_AMOUNT_RULES } from './cards-revealed';
 import { CHOSEN_PLAYER_LEAD_AMOUNT_RULES } from './chosen-player-lead';
 import { COUNT_AMOUNT_RULES } from './count';
 import { COUNTERS_AMONG_AMOUNT_RULES } from './counters-among';
@@ -617,6 +617,7 @@ export const AMOUNT_RULES = [
   // Issue 144 (Glimpse the Impossible): "for each card put into your graveyard this way".
   ...F144_AMOUNT_RULES,
   ...DISCARDED_TYPES_AMOUNT_RULES,
+  ...WHERE_X_CARDS_REVEALED_AMOUNT_RULES,
   ...CREATURE_CARDS_AMONG_AMOUNT_RULES,
   // Dimension X Pizzasaur: "the number of counters among permanents you control", bare.
   ...COUNTERS_AMONG_AMOUNT_RULES,
