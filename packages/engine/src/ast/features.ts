@@ -3523,6 +3523,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackersOfAffected',
     // CR 402.1: "the number of cards in that player's hand", read for each player a `dealDamage` hurts.
     'cardsInHandOfAffected',
+    // "The number of nonbasic lands that player controls" (CR 109.4), read for each player a `dealDamage` hurts.
+    'permanentsOfAffected',
     'lifeGainedThisTurn',
     'controllerLifeLostThisTurn',
     'opponentsLifeLostThisTurn',
@@ -6159,6 +6161,8 @@ export const AMOUNT_KINDS = [
   'attackersOfAffected',
   /** "The number of cards in that player's hand" (CR 402.1): the engine's `cardsInHandOfAffected`, the whole amount of a `dealDamage` to players. */
   'cardsInHandOfAffected',
+  /** "Twice the number of nonbasic lands that player controls" (CR 109.4, 120.3): the engine's `permanentsOfAffected`, the whole amount of a `dealDamage` to players. */
+  'permanentsOfAffected',
   'lifeGainedThisTurn',
   /** "The amount of life you lost this turn" (Betor, CR 119.3): the engine's `controllerLifeLostThisTurn`, the controller's own life lost, valid anywhere an amount is. */
   'controllerLifeLostThisTurn',

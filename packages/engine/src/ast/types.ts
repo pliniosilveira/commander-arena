@@ -240,6 +240,11 @@ export type Amount =
    * is a player selector and nothing else (as `lifeLostThisTurn` is for a `loseLife`), so it is not valid inside another amount or in any other effect.
    */
   | { readonly kind: 'cardsInHandOfAffected' }
+  /**
+   * "Twice the number of nonbasic lands that player controls" (Price of Progress; CR 120.3, 109.4, 608.2h): the permanents `filter` matches that the player the effect applies to controls
+   * (the filter states no controller), times `factor`, counted for each of them as the damage is dealt. The whole `amount` of a `dealDamage` whose recipient is a player selector and nothing else.
+   */
+  | { readonly kind: 'permanentsOfAffected'; readonly filter: ObjectFilter; readonly factor?: number }
   /** Life actually gained by this instruction's controller this turn, before this instruction runs. */
   | { readonly kind: 'lifeGainedThisTurn' }
   /**

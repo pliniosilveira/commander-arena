@@ -744,6 +744,7 @@ export function amountOf(
   // CR 402.1: "the number of cards in that player's hand" is read for each player the `dealDamage` effect hurts (`runDealDamage`), never here: `validateCard` allows it only
   // as the whole amount of that effect.
   if (amount.kind === 'cardsInHandOfAffected') return 0;
+  if (amount.kind === 'permanentsOfAffected') return 0;
   // D-194: "the number of profit votes": the players who voted for that option in the vote of this resolution (CR 701.38a).
   if (amount.kind === 'votesFor') return ctx.votes?.[amount.option] ?? 0;
   // Wheel of Misfortune: the highest number every player revealed.

@@ -5618,6 +5618,13 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         'cardsInHandOfAffected is the whole amount of a dealDamage to players, not part of another amount',
       );
       break;
+    case 'permanentsOfAffected':
+      issue(
+        out,
+        path,
+        'permanentsOfAffected is the whole amount of a dealDamage to players, not part of another amount',
+      );
+      break;
     case 'attackersOfAffected':
       // Issue 101: only as the whole amount of a `loseLife` (checked with the effect).
       issue(
@@ -11539,6 +11546,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             `${path}.amount`,
             'cardsInHandOfAffected is the amount of a dealDamage to players',
           );
+        }
+      } else if (kindOf(e.amount) === 'permanentsOfAffected') {
+        // CR 109.4: the player each count is of is the recipient, so the filter states no controller.
+        const amount = e.amount as {
+          filter?: { controller?: unknown; zone?: unknown };
+          factor?: unknown;
+        };
+        if (!PLAYER_ONLY.includes(kindOf(e.to))) {
+          issue(
+            out,
+            `${path}.amount`,
+            'permanentsOfAffected is the amount of a dealDamage to players',
+          );
+        }
+        if (amount.filter === undefined || amount.filter.controller !== undefined) {
+          issue(out, `${path}.amount.filter`, 'needs a filter with no controller');
+        }
+        if (amount.factor !== undefined && !Number.isInteger(amount.factor)) {
+          issue(out, `${path}.amount.factor`, 'factor must be a whole number');
         }
       } else {
         checkAmount(e.amount, `${path}.amount`, scope, out);
