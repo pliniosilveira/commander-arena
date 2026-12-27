@@ -282,6 +282,8 @@ export interface Scope {
   readonly mayAvailable?: boolean;
   /** The number of sides of the latest `rollDie` earlier in the same sequence: the condition `dieResult` reads its result (CR 706.2, D-271). */
   readonly dieSides?: number;
+  /** A reflexive ability made after a roll: the amount `dieResult` is written into it as a number (CR 603.12). */
+  readonly fixedDie?: boolean;
   /** True after a `rollDie` of two dice earlier in the same sequence: the amount `otherDieResult` reads the result not chosen (CR 706.3, Reckless Endeavor). */
   readonly otherDie?: boolean;
   /** True after a `rollDie` of several dice (`dice`) earlier in the same sequence: `diceResultCount` counts their results (CR 706.1, Luck Bobblehead). */
@@ -4371,7 +4373,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'dieResult':
       // CR 706.2 (Galadriel group 3): "Scry X, where X is the result": the die rolled earlier in the same sequence (`scope.dieSides` is set after a `rollDie`).
-      if (scope.dieSides === undefined) {
+      if (scope.dieSides === undefined && scope.fixedDie !== true) {
         issue(
           out,
           path,
@@ -18365,6 +18367,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         ...(scope.sacrificedEarlier === true ? { sacrificedEarlier: true } : {}),
         // CR 603.12, 608.2h (Biting-Palm Ninja): "that player" of the creating ability is the player of its event, which the reflexive ability reads too (`rules/may-effects.ts`).
         ...(scope.triggerPlayer === true ? { triggerPlayer: true } : {}),
+        // CR 603.12, 706.2: after "Roll a d20. When you do," the reflexive ability reads the result, fixed as it is created (`rules/may-effects.ts`).
+        ...(e.afterRoll === true ? { fixedDie: true } : {}),
         // D-231: and the count the `ifThisWay` names.
         // Summon: Kujata: a reflexive ability of the cards discarded also reads their total mana value ("that card's mana value", `discardedValue`), counted with them.
         ...(e.ifThisWay === undefined

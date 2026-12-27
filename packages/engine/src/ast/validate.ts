@@ -3419,6 +3419,8 @@ function hasDamage(t: Trigger): boolean {
     t?.kind === 'lifeGained' ||
     // CR 602.2b, 119.4 (Verrak): "pay that much life again": the life the ability's cost paid.
     (t?.kind === 'activatesAbility' && t.lifePaidAsCost === true) ||
+    // CR 603.2c (Magmakin Artillerist's wording): "that much" of "you discard one or more cards" is how many cards the trigger names.
+    (t?.kind === 'discarded' && t.batch === true) ||
     // CR 603.2c (Hero of Bretagard): "that many" is the cards and permanents the batch exiled.
     t?.kind === 'exiledBatch' ||
     // CR 603.2c (Ingenious Artillerist): "that much" of "one or more artifacts enter" is how many entered.
