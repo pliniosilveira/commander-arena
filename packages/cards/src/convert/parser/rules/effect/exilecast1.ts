@@ -138,7 +138,7 @@ export const EFFECT_CAST_SPELLS_AMONG_THEM = defineRule<Clauses>({
     const r = spanned(
       pattern(
         new RegExp(
-          `(?:(until end of turn), )?(?:you may )?cast spells from among (?:them|those cards)( this turn| for as long as (?:they|those cards) remain exiled)?(, and mana of any type can be spent to cast (?:them|those spells))?${BOUNDARY}(?!,| and\\b| then\\b)`,
+          `(?:(until end of turn), )?(?:you may )?cast spells from among (?:them|those cards)( this turn| for as long as (?:they|those cards) remain exiled)?(, and mana of any type can be spent to cast (?:them|those spells))?${BOUNDARY}(?!,| and\\b| then\\b|\\. if you cast)`,
           'iu',
         ),
       ),

@@ -314,6 +314,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.blitz-discard': asIs,
   'keyword.mayhem': asIs,
   'keyword.sneak': asIs,
+  'keyword.web-slinging': asIs,
   'static.eminence-cost-reduction': asIs,
   'static.each-spell-cost-reduction': asIs,
   // Stage P25: Echo and Cumulative upkeep are lines of their own.
@@ -1379,6 +1380,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.all-they-control': spell((e) => `Each player sacrifices ${e}.`),
   'static.cast-as-though-flash': asIs,
+  'static.unlock-cost-reduction': asIs,
+  'static.opposing-creatures-lose-hexproof-and-ward': asIs,
+  'static.return-alt-cost': asIs,
   'static.linked-exile': asIs,
   'static.attached-unless-monarch': asIs,
   // Stage P32 (D-145, D-147): the Dinosaurs slice. Escalate and the statics are lines of their own; the trigger follows "Whenever"; the
@@ -2556,6 +2560,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.triggers-additional-time-combat-damage': asIs,
   'static.triggers-additional-time-entering': asIs,
   'static.triggers-additional-time-dying': asIs,
+  'static.triggers-additional-time-legendary-or-artifact': asIs,
   'static.triggers-additional-time-colorless': asIs,
   'static.pt-unspent-mana': asIs,
   'static.unspent-mana-colorless': asIs,
