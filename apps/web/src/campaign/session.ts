@@ -24,6 +24,7 @@ import {
   type BattleSpec,
   type CampaignLength,
   type CampaignState,
+  type CodexEntry,
   campaignStateSchema,
   type Frequency,
   newCampaignState,
@@ -48,6 +49,7 @@ import {
   withBattleResult,
   withBattleStarted,
   withEnemyDeck,
+  withMentions,
   withPlayerTalk,
   withProposal,
   withSummary,
@@ -173,32 +175,43 @@ export class CampaignSession {
     if (from < first) {
       session.scenes = [...(await session.scenesBetween(from, first - 1)), ...session.scenes];
     }
-    await session.countBattles();
+    await session.readJournal();
     return session;
   }
 
   /**
-   * Counts the chapter's battles from the journal, for a campaign saved before the state held them; saved with the next step. If
-   * the journal cannot be read now, the DM is told no count, and the next opening tries again.
+   * Counts the chapter's battles and collects the codex from the journal, for a campaign saved before the state held them; saved
+   * with the next step. If the journal cannot be read now, the DM is told no count, the codex shows no cards, and the next
+   * opening tries again.
    */
-  private async countBattles(): Promise<void> {
-    const { battleScenes, chapterStart } = this.stateNow;
-    if (battleScenes !== null) return;
+  private async readJournal(): Promise<void> {
+    const { battleScenes, codex, chapterStart } = this.stateNow;
+    if (battleScenes !== null && codex !== null) return;
+    // The codex holds every chapter's cards; the battle count is this chapter's only.
+    const from = codex === null ? 0 : chapterStart;
     const found: number[] = [];
+    const scenes: NumberedScene[] = [];
     try {
       let before = this.row.sceneCount + 1;
-      while (before > chapterStart + 1) {
+      while (before > from + 1) {
         const page = await readScenes(await this.deps.campaigns.scenes(this.row.id, before));
         const first = page[0];
         if (first === undefined) break;
         const inChapter = page.filter((s) => s.seq > chapterStart && s.scene.battle !== null);
         found.unshift(...inChapter.map((s) => s.seq));
+        scenes.unshift(...page);
         before = first.seq;
       }
     } catch {
       return;
     }
-    this.stateNow = { ...this.stateNow, battleScenes: found };
+    this.stateNow = {
+      ...this.stateNow,
+      battleScenes: battleScenes ?? found,
+      codex:
+        codex ??
+        scenes.reduce<CodexEntry[]>((all, s) => withMentions(all, s.scene.mentions, s.seq), []),
+    };
   }
 
   get id(): string {

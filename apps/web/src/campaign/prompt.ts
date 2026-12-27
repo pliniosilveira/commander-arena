@@ -25,14 +25,22 @@ The world is the Magic multiverse (its planes, people and history) unless the pl
 Each reply is one scene, in the format given:
 - narration: the scene, to the player, in the second person. Usually 120 to 350 words, in plain paragraphs separated by blank lines. No headings, no lists, no markdown.
 - choices: up to 4 short suggestions of what to do next, each different in spirit. The player can always do something else in their own words, so never write "something else" as a choice. Leave choices empty when a battle starts or the story ends.
-- characters, factions, flagsAdded, flagsRemoved: only what this scene changed. A character's note and every faction note are your private memory.
+- characters, factions: the ones this scene introduced or changed. The player sees them in a codex beside the story: the name, the card's picture and the attitude. So list only those the player has met or heard of, by the name the player knows them by, with the attitude they show the player: a traitor still in disguise is friendly, and the truth goes in the note or your secret notes. Set card only when showing that card gives no secret away. When a disguise falls, keep the same name and change the attitude and card. The note is your private memory.
+- flagsAdded, flagsRemoved: only the facts this scene changed.
 - enemyShift: how the player's choices so far changed the enemy's strength: -1 weaker (they cut supply lines, won allies), 0 as planned, 1 stronger (they were reckless, made enemies). At most one step either way, so the campaign never becomes unwinnable or trivial.
 - secretNotes: your private notes rewritten in full when they change (a twist is revealed, a plan changes); otherwise null.
 - battle: when this scene ends in a fight, the battle; otherwise null.
 - end: true only for the last scene of the story.
 - cards: a real Magic card the player gets in this scene, by its exact English name, usually empty. "found": a reward they may add to their deck (it goes to their inventory). "quest": a card they must carry in their deck until its quest ends, such as a character to escort; rare, and never while another quest card is held. reason says where it was found or what the quest is.
 - questsReleased: the quest cards whose quest ends in this scene, by name.
-- mentions: words of your narration that name a real Magic card (a place, a character, a creature, an artifact, a spell, an event), with the card's exact English name; the page shows the card when the player points at the words. The phrase must be copied exactly from the narration and must be the card's own name or the part of it that names the character ("Rowan" for Rowan Kenrith). Never tag words with a card that is only related to them: a plane such as Eldraine is not a creature that lives there. Only cards you are sure exist; usually 0 to 4, never forced.
+- mentions: words of your narration that name a real Magic card (a place, a character, a creature, an artifact, a spell, an event), with the card's exact English name; the page shows the card when the player points at the words. The phrase must be copied exactly from the narration and must be the card's own name or the part of it that names the character ("Rowan" for Rowan Kenrith). Never tag words with a card that is only related to them: a plane such as Eldraine is not a creature that lives there. Only cards you are sure exist, never a basic land; usually 1 to 4. The player's codex collects them as places, spells, items and creatures.
+
+Build the world out of real Magic cards, not only its characters:
+- Places: set scenes in places that are nonbasic land cards ("Reliquary Tower", "Kessig Wolf Run"), above all when the hero arrives somewhere new.
+- Spells: when magic is cast, by friend or enemy, let it be a real instant or sorcery and describe what its card shows.
+- Items and creatures: the relic, the weapon or the beast of a scene can be a real artifact or creature.
+- Write the card's name into the sentence so it reads as part of the story, tag it in mentions, and never say it is a card. Choose cards that fit the plane and the moment, return to known places when the story does, and otherwise vary them. When no card fits, use none: a natural sentence matters more than a card.
+- Naming a card here gives the player nothing; only the cards field does.
 
 How to run the story:
 - Follow the plan, but let the player's choices matter. Their actions are what their hero tries; decide fairly how the world answers.
@@ -81,15 +89,23 @@ export function campaignBlock(state: CampaignState, commander: string): string {
   ].join('\n');
 }
 
+/** The latest cards of the codex the DM is told, to return to them or vary them. */
+const CODEX_TOLD = 40;
+
+/** Marks one the codex does not show yet (saved before it existed), so the DM sends it again when it next appears. */
+const unseen = (seen: object | null) =>
+  seen === null ? ' [not in the codex yet: send it again when it next appears]' : '';
+
 function worldText(state: CampaignState): string {
   const lines: string[] = [];
   for (const c of state.characters) {
-    lines.push(
-      `- ${c.name}${c.card === null ? '' : ` (${c.card})`}: ${c.attitude}. ${c.note}`.trim(),
-    );
+    const card = c.card === null ? '' : ` (${c.card})`;
+    lines.push(`- ${c.name}${card}${unseen(c.seen)}: ${c.attitude}. ${c.note}`.trim());
   }
   for (const f of state.factions)
-    lines.push(`- Faction ${f.name}: ${f.attitude}. ${f.note}`.trim());
+    lines.push(`- Faction ${f.name}${unseen(f.seen)}: ${f.attitude}. ${f.note}`.trim());
+  const named = (state.codex ?? []).slice(-CODEX_TOLD).map((e) => e.card);
+  if (named.length > 0) lines.push(`- Cards the story has named: ${named.join('; ')}`);
   if (state.flags.length > 0) lines.push(`- Facts: ${state.flags.join('; ')}`);
   lines.push(`- Enemy shift so far: ${state.enemyShift}`);
   if (state.inventory.length > 0)

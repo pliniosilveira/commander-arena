@@ -3,12 +3,16 @@
  * A battle the story reached waits in its own card; a finished story offers a new chapter. A failed step shows its problem with
  * Try again, and nothing was saved from it.
  */
-import { useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import type { CampaignState } from '../../campaign/schema';
 import type { NumberedScene } from '../../campaign/session';
 import { type BattleActions, BattleCard } from './BattleCard';
+import { Codex } from './Codex';
+import { codexNames, codexView } from './codex-model';
 import { DeckPanel, type DeckPanelProps } from './DeckPanel';
-import { Paragraphs } from './Paragraphs';
+import { CardClientContext, Paragraphs } from './Paragraphs';
+import { SceneArt, SceneCards } from './SceneCards';
+import { useCards } from './use-cards';
 
 export interface StoryViewProps {
   readonly state: CampaignState;
@@ -27,26 +31,11 @@ export interface StoryViewProps {
   readonly deck: Omit<DeckPanelProps, 'state' | 'busy'>;
 }
 
-const CARD_WORDS = { found: 'You found', quest: 'Quest card' } as const;
-
-/** What a scene gave: found cards, a quest card, and the cards the DM named that could not be given (with why). */
-function SceneCards({ cards }: { cards: NonNullable<NumberedScene['scene']['cards']> }) {
-  return (
-    <ul className="cmp-scene-cards">
-      {cards.map((card) => (
-        <li key={card.name} className={card.refused === null ? undefined : 'cmp-refused'}>
-          {card.refused === null
-            ? `${CARD_WORDS[card.kind]}: ${card.name}${card.kind === 'found' ? ' (in your inventory)' : ''}`
-            : `${card.name} could not be given: ${card.refused}.`}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function SceneBlock({ scene }: { scene: NumberedScene }) {
+/** One scene; `latest` when it is the newest of the story, whose cards are turned face up. */
+export function SceneBlock({ scene, latest }: { scene: NumberedScene; latest?: boolean }) {
   return (
     <article className="cmp-scene" aria-label={`Scene ${scene.seq}`}>
+      <SceneArt scene={scene.scene} />
       {scene.scene.input !== null && <p className="cmp-you">You: {scene.scene.input}</p>}
       <Paragraphs
         text={scene.scene.narration}
@@ -54,7 +43,7 @@ export function SceneBlock({ scene }: { scene: NumberedScene }) {
         mentions={scene.scene.mentions ?? []}
       />
       {scene.scene.cards !== undefined && scene.scene.cards.length > 0 && (
-        <SceneCards cards={scene.scene.cards} />
+        <SceneCards cards={scene.scene.cards} reveal={latest === true} />
       )}
     </article>
   );
@@ -98,6 +87,9 @@ export function StoryView(props: StoryViewProps) {
   const waiting = state.quests.some((q) => q.replaced === null) || state.offers.length > 0;
   const [deckOpen, setDeckOpen] = useState(false);
   const last = scenes.at(-1);
+  const [codexOpen, setCodexOpen] = useState(false);
+  const { cards } = useCards(useContext(CardClientContext), codexNames(state));
+  const codex = useMemo(() => codexView(state, cards, last?.seq ?? 0), [state, cards, last?.seq]);
   const canAct = state.phase === 'playing' && state.pending === null && !busy;
   const send = (input: string) => {
     if (input.trim() === '') return;
@@ -105,105 +97,116 @@ export function StoryView(props: StoryViewProps) {
     setAction('');
   };
   return (
-    <section className="cmp-story" aria-label="The story">
-      <div className="cmp-row cmp-story-links">
-        {scenes.length > 0 && (
-          <button type="button" className="scr-link" onClick={onJournal}>
-            Read the whole story
-          </button>
-        )}
-        {!waiting && (
+    <div className="cmp-with-codex">
+      <section className="cmp-story" aria-label="The story">
+        <div className="cmp-row cmp-story-links">
           <button
             type="button"
-            className="scr-link"
-            aria-expanded={deckOpen}
-            onClick={() => setDeckOpen((open) => !open)}
+            className="scr-link cmp-codex-toggle"
+            aria-expanded={codexOpen}
+            onClick={() => setCodexOpen((open) => !open)}
           >
-            {deckOpen ? 'Hide your deck' : `Your deck and inventory (${state.inventory.length})`}
+            Codex ({codex.count})
           </button>
-        )}
-      </div>
-      <div className="cmp-scenes" aria-live="polite">
-        {scenes.map((s) => (
-          <SceneBlock key={s.seq} scene={s} />
-        ))}
-        {streaming !== null && (
-          <article className="cmp-scene cmp-writing" aria-busy="true">
-            {streaming === '' ? (
-              <p className="cmp-help">Claude is writing the next scene…</p>
-            ) : (
-              <Paragraphs text={streaming} className="cmp-narration" />
-            )}
-          </article>
-        )}
-      </div>
-
-      {problem !== null && (
-        <div className="cmp-problem" role="alert">
-          <p>{problem}</p>
-          <p className="cmp-help">Nothing was saved, and the story did not move on.</p>
-          <button type="button" className="scr-btn" disabled={busy} onClick={onRetry}>
-            Try again
-          </button>
-        </div>
-      )}
-
-      {/* After the newest scene, which is where a quest card or a found card was just told. */}
-      {(waiting || deckOpen) && streaming === null && (
-        <DeckPanel {...props.deck} state={state} busy={busy} />
-      )}
-
-      {state.pending !== null && streaming === null && (
-        <BattleCard pending={state.pending} busy={busy} actions={props.battle} />
-      )}
-      {state.phase === 'finished' && <NewChapter onStart={onNewChapter} busy={busy} />}
-
-      {state.phase === 'playing' && state.pending === null && last === undefined && !busy && (
-        <button type="button" className="scr-btn scr-btn-primary" onClick={() => onPlay(null)}>
-          Begin the story
-        </button>
-      )}
-
-      {canAct && last !== undefined && (
-        <div className="cmp-act">
-          {last.scene.choices.length > 0 && (
-            <div className="cmp-choices">
-              {last.scene.choices.map((choice) => (
-                <button
-                  key={choice}
-                  type="button"
-                  className="scr-btn cmp-choice"
-                  onClick={() => onPlay(choice)}
-                >
-                  {choice}
-                </button>
-              ))}
-            </div>
+          {scenes.length > 0 && (
+            <button type="button" className="scr-link" onClick={onJournal}>
+              Read the whole story
+            </button>
           )}
-          <label className="cmp-field">
-            <span>Or do something else</span>
-            <textarea
-              rows={2}
-              maxLength={2000}
-              value={action}
-              placeholder="What do you do?"
-              onChange={(e) => setAction(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(action);
-              }}
-            />
-          </label>
-          <button
-            type="button"
-            className="scr-btn"
-            disabled={action.trim() === ''}
-            onClick={() => send(action)}
-          >
-            Do it
-          </button>
+          {!waiting && (
+            <button
+              type="button"
+              className="scr-link"
+              aria-expanded={deckOpen}
+              onClick={() => setDeckOpen((open) => !open)}
+            >
+              {deckOpen ? 'Hide your deck' : `Your deck and inventory (${state.inventory.length})`}
+            </button>
+          )}
         </div>
-      )}
-    </section>
+        <div className="cmp-scenes" aria-live="polite">
+          {scenes.map((s) => (
+            <SceneBlock key={s.seq} scene={s} latest={s === last} />
+          ))}
+          {streaming !== null && (
+            <article className="cmp-scene cmp-writing" aria-busy="true">
+              {streaming === '' ? (
+                <p className="cmp-help">Claude is writing the next scene…</p>
+              ) : (
+                <Paragraphs text={streaming} className="cmp-narration" />
+              )}
+            </article>
+          )}
+        </div>
+
+        {problem !== null && (
+          <div className="cmp-problem" role="alert">
+            <p>{problem}</p>
+            <p className="cmp-help">Nothing was saved, and the story did not move on.</p>
+            <button type="button" className="scr-btn" disabled={busy} onClick={onRetry}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        {/* After the newest scene, which is where a quest card or a found card was just told. */}
+        {(waiting || deckOpen) && streaming === null && (
+          <DeckPanel {...props.deck} state={state} busy={busy} />
+        )}
+
+        {state.pending !== null && streaming === null && (
+          <BattleCard pending={state.pending} busy={busy} actions={props.battle} />
+        )}
+        {state.phase === 'finished' && <NewChapter onStart={onNewChapter} busy={busy} />}
+
+        {state.phase === 'playing' && state.pending === null && last === undefined && !busy && (
+          <button type="button" className="scr-btn scr-btn-primary" onClick={() => onPlay(null)}>
+            Begin the story
+          </button>
+        )}
+
+        {canAct && last !== undefined && (
+          <div className="cmp-act">
+            {last.scene.choices.length > 0 && (
+              <div className="cmp-choices">
+                {last.scene.choices.map((choice) => (
+                  <button
+                    key={choice}
+                    type="button"
+                    className="scr-btn cmp-choice"
+                    onClick={() => onPlay(choice)}
+                  >
+                    {choice}
+                  </button>
+                ))}
+              </div>
+            )}
+            <label className="cmp-field">
+              <span>Or do something else</span>
+              <textarea
+                rows={2}
+                maxLength={2000}
+                value={action}
+                placeholder="What do you do?"
+                onChange={(e) => setAction(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(action);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="scr-btn"
+              disabled={action.trim() === ''}
+              onClick={() => send(action)}
+            >
+              Do it
+            </button>
+          </div>
+        )}
+      </section>
+      <Codex view={codex} open={codexOpen} onClose={() => setCodexOpen(false)} />
+    </div>
   );
 }
 

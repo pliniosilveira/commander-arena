@@ -55,6 +55,13 @@ const character = z.object({
   note: z.string().max(300),
 });
 
+/**
+ * What the codex may show of a character or faction: the scene that last changed it, and the attitude it had before that scene
+ * (null when it was new). Null for one saved before the codex existed: its attitude was written as the DM's private knowledge
+ * and could give a twist away, so it stays hidden until a scene names it again.
+ */
+const seen = z.object({ scene: z.number().int().min(1), from: z.enum(ATTITUDES).nullable() });
+
 const cardEvent = z.object({
   name: cardName,
   /** found: the player may add it to their deck. quest: it must go in the deck until its quest ends. */
@@ -165,7 +172,19 @@ export const foldReplySchema = z.object({
   summary: line(6000),
 });
 
-const savedCharacter = character;
+const savedCharacter = character.extend({ seen: seen.nullable().default(null) });
+const savedFaction = faction.extend({ seen: seen.nullable().default(null) });
+
+/** The most cards the codex keeps; past it the oldest go. */
+export const CODEX_CAP = 150;
+
+/** A real card the story named: the words it used, and the first scene that did. */
+const codexEntry = z.object({
+  card: z.string().max(150),
+  phrase: z.string().max(80),
+  scene: z.number().int().min(1),
+});
+export type CodexEntry = z.infer<typeof codexEntry>;
 
 export const planSchema = planReplySchema.omit({ message: true });
 export type CampaignPlan = z.infer<typeof planSchema>;
@@ -204,7 +223,12 @@ export const campaignStateSchema = z.object({
   summary: z.string().max(8000),
   foldedThrough: z.number().int().min(0),
   characters: z.array(savedCharacter).max(40),
-  factions: z.array(faction).max(16),
+  factions: z.array(savedFaction).max(16),
+  /**
+   * The cards the story has named, in the order it did. Null in a campaign saved before they were kept, until opening it collects
+   * them from the journal.
+   */
+  codex: z.array(codexEntry).max(CODEX_CAP).nullable().default(null),
   flags: z.array(z.string().max(120)).max(40),
   enemyShift: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
   /** Cards found in the story and not in the deck, by name; the player swaps them in between battles. */
@@ -286,6 +310,7 @@ export function newCampaignState(
     foldedThrough: 0,
     characters: [],
     factions: [],
+    codex: [],
     flags: [],
     enemyShift: 0,
     inventory: [],

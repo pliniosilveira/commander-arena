@@ -79,9 +79,14 @@ test('a campaign is planned, played and saved on the account', async ({ page }) 
     scenes: [
       scene(),
       scene({
-        narration: 'Your Sol Ring hums. The bell rings once, far below the water.',
+        narration:
+          'Your Sol Ring hums under the Reliquary Tower. The bell rings once, far below the water.',
         choices: ['Dive', 'Wait'],
+        characters: [
+          { name: 'The harbor master', card: null, attitude: 'wary', note: 'Rings it.' },
+        ],
         mentions: [
+          { phrase: 'Reliquary Tower', card: 'Reliquary Tower' },
           { phrase: 'Sol Ring', card: 'Sol Ring' },
           { phrase: 'Not in the text', card: 'Mind Stone' },
         ],
@@ -97,10 +102,18 @@ test('a campaign is planned, played and saved on the account', async ({ page }) 
   // A card the story names is highlighted, with its real picture on hover; words not in the text are dropped.
   const mention = page.locator('.cmp-mention', { hasText: 'Sol Ring' });
   await expect(mention).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.cmp-mention')).toHaveCount(1);
+  await expect(page.locator('.cmp-mention')).toHaveCount(2);
   await mention.hover();
   await expect(mention.getByRole('img', { name: 'Sol Ring' })).toBeVisible();
   expect(calls[2]?.text).toContain('Ask about the bell');
+  // The scene opens with the art of its place, and the codex files each card by its type.
+  await expect(page.locator('.cmp-scene-art figcaption')).toContainText('Reliquary Tower');
+  const codex = page.getByRole('complementary', { name: 'Codex' });
+  await expect(codex.locator('section', { hasText: 'Places' })).toContainText('Reliquary Tower');
+  await expect(codex.locator('section', { hasText: 'Items' })).toContainText('Sol Ring');
+  await expect(codex.locator('section', { hasText: 'People' })).toContainText('Wary');
+  await codex.getByRole('button', { name: /Reliquary Tower/ }).click();
+  await expect(codex.getByRole('img', { name: 'Reliquary Tower' })).toBeVisible();
 
   // Saved on the account: a fresh page lists the campaign and opens its story.
   await openCampaigns(page, 0);
