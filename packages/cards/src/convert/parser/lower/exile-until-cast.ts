@@ -168,7 +168,30 @@ const PLAYER_EXILES_TOP_CAST_BOTTOM: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * Jodah, the Unifier: the engine's `exileUntilCast` of a legendary (or any) nonland card whose mana value is less than that of the triggering spell (`foundBelow`), which may be cast
+ * without paying; the card not cast stays in exile and the others go to the bottom in a random order. Only in a cast trigger, whose spell is the one compared with.
+ */
+const EXILE_UNTIL_LESSER_CAST_FREE: Lowering<IrClause, Effects> = {
+  head: 'exileUntilLesserCastFree',
+  id: 'lower.exile-until-lesser-cast-free',
+  needs: ['effect:exileUntilCast', 'amount:manaValueOf', 'selector:triggerSubject'],
+  lower(clause, ctx) {
+    const legendary = arg(clause, 'legendary');
+    if (legendary?.kind !== 'flag' || !ctx.castTrigger) return failure(clause);
+    const effect: Effect = {
+      kind: 'exileUntilCast',
+      ...(legendary.value ? { filter: { supertypes: ['legendary'] } } : {}),
+      foundBelow: { kind: 'manaValueOf', of: { kind: 'triggerSubject' } },
+      rest: 'bottomRandom',
+      notCast: 'exile',
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
 export const EXILE_UNTIL_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  EXILE_UNTIL_LESSER_CAST_FREE,
   EXILE_UNTIL_CAST_FREE,
   THAT_PLAYER_EXILES_UNTIL_CAST,
   PLAYER_EXILES_TOP_CAST_BOTTOM,

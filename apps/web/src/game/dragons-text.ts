@@ -162,6 +162,11 @@ const capital = (text: string): string => `${text.charAt(0).toUpperCase()}${text
  */
 export function exileUntilCastText(effect: Extract<Effect, { kind: 'exileUntilCast' }>): string {
   if (effect.foundAtMost !== undefined) return `Discover ${effect.foundAtMost}`;
+  // Jodah, the Unifier: a lesser mana value than the spell cast, and the rest to the bottom.
+  if (effect.foundBelow !== undefined) {
+    const kind = effect.filter?.supertypes?.includes('legendary') === true ? 'legendary ' : '';
+    return `Exile cards from the top of your library until you exile a ${kind}nonland card with lesser mana value. You may cast it without paying its mana cost. Put the rest on the bottom of your library in a random order`;
+  }
   const limit =
     effect.castAtMost === undefined
       ? ''

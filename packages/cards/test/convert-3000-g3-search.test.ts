@@ -1,7 +1,7 @@
 // Top 3,000 group 3: library searches. Each card is the real text of the golden corpus, played through applyAction.
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { creature, made, real, spell, table, zoneNames } from './convert-2500-g2-helpers';
+import { creature, made, real, settle, spell, table, zoneNames } from './convert-2500-g2-helpers';
 
 const relic = spell('Relic', '', '{1}', 'Artifact');
 
@@ -185,5 +185,71 @@ describe('Gathering Stone', () => {
     g.act(0).chooseCards();
     g.expect.zone('Forest', 'library');
     g.expect.invariants();
+  });
+});
+
+describe('Jodah, the Unifier', () => {
+  const JODAH = real('Jodah, the Unifier');
+  const legend = (name: string, manaCost: string) =>
+    made({
+      name: `SYNTHETIC ${name}`,
+      manaCost,
+      typeLine: 'Legendary Creature — Beast',
+      oracleText: '',
+      power: '1',
+      toughness: '1',
+    });
+  const big = legend('Big Legend', '{3}');
+  const same = legend('Same Legend', '{3}');
+  const small = legend('Small Legend', '{2}');
+  const plain = creature('Plain', '', 1, 1, '{1}');
+  const board = () => {
+    let builder = scenario({ seats: 4 });
+    for (const card of [JODAH, big, same, small, plain]) builder = builder.define(card);
+    for (let i = 1; i < 4; i += 1) builder = builder.seat(i).library('Plains', 'Plains');
+    const g = builder
+      .seat(0)
+      .battlefield(JODAH.name, 'Forest', 'Forest', 'Forest')
+      .hand(big.name)
+      .library('Plains', same.name, plain.name, small.name, 'Island')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(big.name, { pay: true });
+    for (let i = 0; i < 20 && g.state.pending?.kind === 'priority'; i += 1) {
+      const d = g.state.pending;
+      g.act(d.seat).pass();
+    }
+    return g;
+  };
+
+  test('exiles until a legendary nonland card with lesser mana value, and may cast it (CR 202.3, 608.2g)', () => {
+    const g = board();
+    const d = g.state.pending;
+    expect(d?.kind).toBe('confirmOptional');
+    g.act(0).accept();
+    settle(g);
+    g.expect.zone(small.name, 'battlefield');
+    g.expect.zone(big.name, 'battlefield');
+    g.expect.zone(same.name, 'library');
+    g.expect.zone(plain.name, 'library');
+    g.expect.invariants();
+  });
+
+  test('a card not cast stays in exile and the others go to the bottom (CR 401.4)', () => {
+    const g = board();
+    g.act(0).decline();
+    settle(g);
+    g.expect.zone(small.name, 'exile');
+    g.expect.zone(same.name, 'library');
+    expect(g.state.seats[0]?.library.length).toBe(4);
+    g.expect.invariants();
+  });
+
+  test('each legendary creature gets +X/+X for the legendary creatures you control', () => {
+    const g = board();
+    g.act(0).accept();
+    settle(g);
+    g.expect.pt(JODAH.name, 8, 8);
+    g.expect.pt(small.name, 4, 4);
   });
 });

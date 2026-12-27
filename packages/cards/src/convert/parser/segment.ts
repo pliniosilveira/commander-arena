@@ -2362,6 +2362,9 @@ const DAMAGE_DIFFERENCE_OF_SPELL_AND_FOUND =
  */
 const EXILE_UNTIL_YOU_EXILE =
   /(?:^|, )exile cards from the top of your library until you exile [^.]*\.$/i;
+/** Jodah, the Unifier: the third sentence of `effect.exile-until-lesser-cast-free`. */
+const PUT_THE_REST_BOTTOM_RANDOM =
+  /^put the rest on the bottom of your library in a random order\.$/i;
 const MAY_CAST_THAT_CARD_ENERGY =
   /^you may cast that card by paying an amount of \{E\} equal to its mana value rather than paying its mana cost\.$/i;
 /**
@@ -3051,6 +3054,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, EACH_OPPONENT_REVEALS_TOP) &&
       said(b, IF_ANY_SHARES_TYPE_COPY) &&
       said(c, OTHERWISE_YOU_DRAW)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Jodah, the Unifier (CR 608.2g, 401.4): the exile until a legendary card, the cast of it and the rest to the bottom are one instruction (`effect.exile-until-lesser-cast-free`).
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EXILE_UNTIL_YOU_EXILE) &&
+      said(b, MAY_CAST_THAT_CARD_FREE) &&
+      said(c, PUT_THE_REST_BOTTOM_RANDOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

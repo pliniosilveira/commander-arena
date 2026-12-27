@@ -2,7 +2,7 @@
  * Effect rules of Strago and Relm (deck support issue 97): "Target opponent exiles cards from the top of their library until they exile an instant, sorcery, or creature card. You may
  * cast that card without paying its mana cost. If you cast a creature spell this way, it gains haste and "At the beginning of the end step, sacrifice this creature."".
  */
-import { literal, optional, pattern, satisfy, sequence } from '../../combinators';
+import { literal, map, optional, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrNoun } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
@@ -55,6 +55,55 @@ export const EFFECT_EXILE_UNTIL_CAST_FREE = defineRule<Clauses>({
           rule: 'effect.exile-until-cast-free',
         } satisfies IrNoun,
         card: { ...card, upTo: false, plural: false },
+      },
+    }),
+  ),
+});
+
+/**
+ * `effect.exile-until-lesser-cast-free`: "exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. You may cast that card without paying
+ * its mana cost. Put the rest on the bottom of your library in a random order." (Jodah, the Unifier; CR 701.13, 608.2g, 118.9, 401.4, 202.3): "lesser mana value" is than that of the
+ * spell that caused the cast trigger. The card found that is not cast stays in exile. Not read: another library, no "you may", another place for the rest, "equal or lesser".
+ */
+export const EFFECT_EXILE_UNTIL_LESSER_CAST_FREE = defineRule<Clauses>({
+  id: 'effect.exile-until-lesser-cast-free',
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 701.13 (Exile)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 401.4 (Library)',
+    'CR 202.3 (Mana Value)',
+  ],
+  examples: [
+    'exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+    'exile cards from the top of your library until you exile a nonland card with lesser mana value. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+  ],
+  rejects: [
+    'exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. You may cast that card without paying its mana cost',
+    'exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. Cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+    'exile cards from the top of your library until you exile a legendary nonland card with equal or lesser mana value. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+    'exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. You may cast that card without paying its mana cost. Put the rest into your graveyard',
+    'target opponent exiles cards from the top of their library until they exile a nonland card with lesser mana value. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+  ],
+  parse: single(
+    'effect.exile-until-lesser-cast-free',
+    map(
+      pattern(
+        /exile cards from the top of your library until you exile a (legendary )?nonland card with lesser mana value\. you may cast that card without paying its mana cost\. put the rest on the bottom of your library in a random order(?![\p{L}\p{N}])/iu,
+      ),
+      (m) => m[1] !== undefined,
+    ),
+    (legendary) => ({
+      verb: 'exileUntilLesserCastFree',
+      args: {
+        legendary: {
+          kind: 'flag' as const,
+          value: legendary,
+          span: { start: 0, end: 0 },
+          rule: 'effect.exile-until-lesser-cast-free',
+        },
       },
     }),
   ),
@@ -348,4 +397,5 @@ export const EXILE_UNTIL_CAST_EFFECT_RULES = [
   EFFECT_PLAYER_EXILES_UNTIL_CAST,
   EFFECT_EXILE_UNTIL_CAST_FREE,
   EFFECT_THAT_PLAYER_EXILES_UNTIL_CAST,
+  EFFECT_EXILE_UNTIL_LESSER_CAST_FREE,
 ];

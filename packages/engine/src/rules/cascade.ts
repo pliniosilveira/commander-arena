@@ -112,7 +112,15 @@ function exileUntilFound(
     const fits =
       variant === undefined
         ? value < limit
-        : variant.foundAtMost === undefined || value <= variant.foundAtMost;
+        : (variant.foundAtMost === undefined || value <= variant.foundAtMost) &&
+          (variant.foundBelow === undefined || value < variant.foundBelow) &&
+          (variant.filter === undefined ||
+            matchesFilter(
+              next,
+              card,
+              { ...variant.filter, zone: 'exile' },
+              { controller: seat, source: res.source },
+            ));
     if (!d.types.includes('land') && fits) {
       found = moved.newObject;
       break;
@@ -218,11 +226,12 @@ function bottomExiled(
   // Descendants' Path: "If you don't cast it, put it on the bottom of your library."
   // Ryan Sinclair: the card found goes to the bottom with the rest, in the random order.
   const bottomFound = variant?.notCast === 'bottom';
-  const toHand = bottomFound
-    ? []
-    : variant?.revealTop?.bottom === true
-      ? moveInstructions(notCast, 'library', 'bottom')
-      : moveInstructions(notCast, 'hand');
+  const toHand =
+    bottomFound || variant?.notCast === 'exile'
+      ? []
+      : variant?.revealTop?.bottom === true
+        ? moveInstructions(notCast, 'library', 'bottom')
+        : moveInstructions(notCast, 'hand');
   if (variant?.rest === 'stayExiled') return done(state, [], toHand);
   const left = ins.exiled.filter(
     (id) => state.objects[id]?.zone === 'exile' && (bottomFound || id !== ins.found),

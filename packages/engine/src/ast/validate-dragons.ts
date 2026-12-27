@@ -584,9 +584,23 @@ export function checkDragonsEffect(
           issue(out, `${path}.castAtMost`, 'castAtMost must be a non-negative whole number');
         }
       }
-      if (e.notCast !== undefined && (e.notCast !== 'bottom' || e.rest !== 'bottomRandom')) {
-        issue(out, `${path}.notCast`, 'notCast is "bottom" and goes with rest "bottomRandom"');
+      if (
+        e.notCast !== undefined &&
+        ((e.notCast !== 'bottom' && e.notCast !== 'exile') || e.rest !== 'bottomRandom')
+      ) {
+        issue(
+          out,
+          `${path}.notCast`,
+          'notCast is "bottom" or "exile" and goes with rest "bottomRandom"',
+        );
       }
+      if (e.foundBelow !== undefined) {
+        if (e.foundAtMost !== undefined) {
+          issue(out, `${path}.foundBelow`, 'foundBelow and foundAtMost say the same limit twice');
+        }
+        checkAmount(e.foundBelow, `${path}.foundBelow`, scope, out);
+      }
+      if (e.filter !== undefined) checkFilter(e.filter, `${path}.filter`, out);
       if (!isOneOf(e.rest, ['bottomRandom', 'stayExiled'])) {
         issue(out, `${path}.rest`, `unknown place for the rest ${JSON.stringify(e.rest)}`);
       }

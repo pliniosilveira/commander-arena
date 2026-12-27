@@ -8913,6 +8913,10 @@ function runEffect(
               ...(effect.castAtMost === undefined
                 ? {}
                 : { castAtMost: amountOf(state, effect.castAtMost, ctx, targets) }),
+              ...(effect.foundBelow === undefined
+                ? {}
+                : { foundBelow: amountOf(state, effect.foundBelow, ctx, targets) }),
+              ...(effect.filter === undefined ? {} : { filter: effect.filter }),
               rest: effect.rest,
               ...(effect.notCast === undefined ? {} : { notCast: effect.notCast }),
             },

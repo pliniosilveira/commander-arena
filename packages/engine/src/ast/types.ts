@@ -6698,12 +6698,16 @@ export type Effect =
       /** An amount read as the effect runs ("Discover X, where X is its toughness", CR 701.57a, 608.2c; a dead creature is read from last-known information, CR 113.7a). */
       readonly foundAtMost?: Amount;
       readonly castAtMost?: Amount;
+      /** "... until you exile a card with lesser mana value" (Jodah, the Unifier, CR 202.3): the card found has a mana value below this amount, read as the effect runs. Not with `foundAtMost`. */
+      readonly foundBelow?: Amount;
+      /** "... until you exile a legendary nonland card": the card found also matches this filter (it is described as a card in a library: no zone, controller or owner). */
+      readonly filter?: ObjectFilter;
       readonly rest: 'bottomRandom' | 'stayExiled';
       /**
        * "Put the exiled cards not cast this way on the bottom of your library in a random order." (Ryan Sinclair; CR 401.4): the card found is put there with the others when it is not cast,
-       * not into the hand. Only with `rest` "bottomRandom".
+       * not into the hand. Only with `rest` "bottomRandom". `exile` (Jodah): the card found that is not cast stays in exile.
        */
-      readonly notCast?: 'bottom';
+      readonly notCast?: 'bottom' | 'exile';
     }
   /**
    * "Until end of turn, for each nonland card type, you may cast a spell of that type from among the exiled cards without paying its mana cost" (CR 601.2, 118.9, 611.2a):

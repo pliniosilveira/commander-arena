@@ -191,7 +191,7 @@ export function cascadeKind(
   d: Pick<ConfirmOptionalDecision, 'source'>,
   index: Index,
 ): {
-  readonly kind: 'cascade' | 'discover' | 'cast' | 'spell' | 'revealDraw' | 'bottom';
+  readonly kind: 'cascade' | 'discover' | 'cast' | 'spell' | 'revealDraw' | 'bottom' | 'exiled';
   readonly limit?: number;
 } {
   const source = index.get(d.source);
@@ -211,6 +211,8 @@ export function cascadeKind(
   }
   // Ryan Sinclair: a card that is not cast goes to the bottom of the library with the others, and the limit is worked out as the ability resolves.
   if (found?.notCast === 'bottom') return { kind: 'bottom' };
+  // Jodah: a card not cast stays in exile.
+  if (found?.notCast === 'exile') return { kind: 'exiled' };
   if (typeof found?.castAtMost === 'number') return { kind: 'cast', limit: found.castAtMost };
   return { kind: 'spell' };
 }
@@ -235,6 +237,8 @@ export function cascadePrompt(
       return `Cast ${card} without paying its mana cost (its mana value is ${ask.limit} or less), or put it into your hand?`;
     case 'spell':
       return `Cast ${card} without paying its mana cost, or put it into your hand?`;
+    case 'exiled':
+      return `Cast ${card} without paying its mana cost? If you don't, it stays in exile.`;
     case 'bottom':
       return `Cast ${card} without paying its mana cost? If you don't, it goes to the bottom of your library.`;
     case 'revealDraw':
@@ -246,7 +250,7 @@ export function cascadePrompt(
 export function cascadeDecline(d: Pick<ConfirmOptionalDecision, 'source'>, index: Index): string {
   const kind = cascadeKind(d, index).kind;
   if (kind === 'revealDraw') return 'Leave it';
-  return kind === 'cascade' ? "Don't cast it" : 'Put it into your hand';
+  return kind === 'cascade' || kind === 'exiled' ? "Don't cast it" : 'Put it into your hand';
 }
 
 /**
