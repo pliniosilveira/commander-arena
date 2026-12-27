@@ -291,6 +291,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   summoningSick: 'public',
   controlEnds: 'public',
   ringBearer: 'public',
+  sector: 'public',
   goadedBy: 'public',
   affectedBy: 'public',
   pairedWith: 'public',

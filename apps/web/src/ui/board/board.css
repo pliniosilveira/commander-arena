@@ -2167,6 +2167,24 @@
 }
 
 /* The creature type or color chosen as the permanent entered (CR 614.12a, D-100). */
+/* Space sculptor's sectors: a solid badge, told apart by its Greek letter and name as well as its colour. */
+.board-flag-sector {
+  color: #fff;
+  font-weight: 700;
+}
+.board-flag-sector[data-sector="alpha"] {
+  background: #b3341f;
+  border-color: #ff9a88;
+}
+.board-flag-sector[data-sector="beta"] {
+  background: #1f5fb3;
+  border-color: #8fc0ff;
+}
+.board-flag-sector[data-sector="gamma"] {
+  background: #1f7a3f;
+  border-color: #86e0a6;
+}
+
 .board-flag-chosen {
   color: var(--text);
   border-color: var(--selected);
