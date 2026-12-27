@@ -73,3 +73,37 @@ describe('Neoform', () => {
     g.expect.invariants();
   });
 });
+
+describe('Hermit Druid', () => {
+  const DRUID = real('Hermit Druid');
+  const board = (...library: string[]) =>
+    scenario({ seats: 3 })
+      .define(DRUID)
+      .define(one)
+      .seat(0)
+      .library(...library)
+      .battlefield(DRUID.name, 'Forest')
+      .seat(1)
+      .library('Island', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the first basic land goes to the hand, every other card revealed to the graveyard (CR 701.20)', () => {
+    const g = board(one.name, one.name, 'Swamp', one.name);
+    g.act(0).activate(DRUID.name).pay();
+    g.passAll();
+    g.expect.zone('Swamp', 'hand');
+    expect(g.state.seats[0]?.graveyard).toHaveLength(2);
+    expect(g.state.seats[0]?.library).toHaveLength(1);
+    g.expect.invariants();
+  });
+
+  test('a library with no basic land is revealed to its end and all of it goes to the graveyard', () => {
+    const g = board(one.name, one.name);
+    g.act(0).activate(DRUID.name).pay();
+    g.passAll();
+    expect(g.state.seats[0]?.graveyard).toHaveLength(2);
+    expect(g.state.seats[0]?.library).toHaveLength(0);
+    g.expect.invariants();
+  });
+});
