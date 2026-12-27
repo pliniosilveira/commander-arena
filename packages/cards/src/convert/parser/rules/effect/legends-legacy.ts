@@ -6,7 +6,7 @@ import { literal, map, type Parser, pattern, satisfy, sequence } from '../../com
 import type { IrArg, IrDuration } from '../../ir/types';
 import { NO_PARTS, toFilter } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
-import { gainParser } from './gain';
+import { gainParser, leadParser } from './gain';
 import { lookTakeParse } from './library';
 import { type Clauses, single } from './operands';
 
@@ -141,6 +141,42 @@ export const EFFECT_GAIN_KEYWORD_IT_UNTIL_NEXT_TURN = defineRule<Clauses>({
     false,
     undefined,
     untilYourNextTurn(IT_GAIN_ID),
+  ),
+});
+
+const LEAD_IT_GAIN_ID = 'effect.lead-gain-it-until-next-turn';
+
+/**
+ * `effect.lead-gain-it-until-next-turn`: "Until your next turn, it gains indestructible." (Hydaelyn, the Mothercrystal; CR 611.2a, 613.1f, 500.1): `effect.gain-keyword-it-until-next-turn`
+ * with the duration first. Not read: a target (the duration of a target is read elsewhere), another duration, a plural verb.
+ */
+export const EFFECT_LEAD_GAIN_IT_UNTIL_NEXT_TURN = defineRule<Clauses>({
+  id: LEAD_IT_GAIN_ID,
+  family: 'effect',
+  leading: ['until'],
+  cites: [
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 500.1 (Beginning of Turn)',
+  ],
+  examples: [
+    'Until your next turn, it gains indestructible',
+    'Until your next turn, that creature gains reach and vigilance',
+  ],
+  rejects: [
+    'Until your next turn, it gains',
+    'Until your next turn, it gain indestructible',
+    'Until your next turn it gains indestructible',
+    'Until your next turn, it gains flash',
+    'Until end of turn, it gains indestructible',
+    'Until your next turn, target creature gains indestructible',
+    'it gains indestructible',
+  ],
+  parse: leadParser(
+    LEAD_IT_GAIN_ID,
+    ['noun.that-object', 'noun.it'],
+    false,
+    untilYourNextTurn(LEAD_IT_GAIN_ID),
   ),
 });
 
@@ -293,6 +329,7 @@ export const LEGENDS_LEGACY_EFFECT_RULES = [
   EFFECT_LOOK_TAKE_X,
   EFFECT_GAIN_KEYWORD_UP_TO_ONE,
   EFFECT_GAIN_KEYWORD_IT_UNTIL_NEXT_TURN,
+  EFFECT_LEAD_GAIN_IT_UNTIL_NEXT_TURN,
   EFFECT_REVEAL_PUT_ANY_HAND_REST_GRAVEYARD,
   EFFECT_REVEAL_PUT_UP_TO_HAND_REST_GRAVEYARD,
 ];

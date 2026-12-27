@@ -1991,7 +1991,36 @@ export function lowerActivated(
     const mana = lowerManaAbility(ability, clauses, ctx.faceTypes);
     if (mana !== null) return mana;
   }
+  if (ability.costs.some((c) => c.kind === 'forage')) return lowerForage(ability, ctx);
   return lowerOrdinary(ability, ctx);
+}
+
+/**
+ * "{2}, Forage: ..." (Camellia, the Seedmiser; CR 701.61a: to forage means "Exile three cards from your graveyard or sacrifice a Food", a choice of the cost): two activated
+ * abilities with the same effect, one paid by each way, so both choices are offered where abilities are chosen. Only one "forage" beside other costs that are no sacrifice and no
+ * exile, and an ability with no target and no modes.
+ */
+function lowerForage(ability: Activated, ctx: LowerContext): LowerResult<readonly Ability[]> {
+  const rest = ability.costs.filter((c) => c.kind !== 'forage');
+  if (
+    rest.length !== ability.costs.length - 1 ||
+    rest.some((c) => c.kind !== 'mana' && c.kind !== 'tap')
+  ) {
+    return failure(ability);
+  }
+  const blocked = missingFeatures(['cost:exileFromGraveyard', 'cost:sacrifice']);
+  if (blocked.length > 0) return failure(ability, blocked);
+  const plain = lowerOrdinary({ ...ability, costs: rest }, ctx);
+  if (!plain.ok) return plain;
+  const [only] = plain.value;
+  if (plain.value.length !== 1 || only?.kind !== 'activated' || only.targets !== undefined) {
+    return failure(ability);
+  }
+  const ways: readonly Cost[] = [
+    { kind: 'exileFromGraveyard', filter: {}, count: 3 },
+    { kind: 'sacrifice', what: { subtypes: ['Food'] } },
+  ];
+  return { ...plain, value: ways.map((way) => ({ ...only, cost: [...only.cost, way] })) };
 }
 
 /**

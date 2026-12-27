@@ -1952,6 +1952,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'mana'; readonly symbols: readonly string[] }
     | { readonly kind: 'tap' }
     | { readonly kind: 'untap' }
+    // "Forage" (CR 701.61a): exile three cards from your graveyard or sacrifice a Food; only the cost of an activated ability, lowered as one ability for each way.
+    | { readonly kind: 'forage' }
     // `count` is "Sacrifice two artifacts" (stage P29, D-133): 2 or more, a plural noun
     // `also` is "Sacrifice a Swamp and a Forest" (CR 701.21a): the other parts, each a noun of "a ..."
     | {
@@ -2366,7 +2368,7 @@ export interface IrToken extends IrNode {
   readonly investigate?: true;
   readonly power?: number;
   readonly toughness?: number;
-  /** "X/X creature token": use the X value bound by the enclosing ability's where-X clause. */
+  /** "X/X creature token": use the X value bound by the enclosing ability's where-X clause. With `toughness`, "X/1": the value is the power only. */
   readonly ptAmount?: true;
   /** "... with base power and toughness each equal to <amount>" (The Skullspore Nexus): the amount both numbers are set to as the token is created. */
   readonly ptFrom?: IrAmount;
@@ -2430,6 +2432,8 @@ export interface IrToken extends IrNode {
     readonly keywords: readonly string[];
     /** "..., except it's a 3/3 black Zombie creature in addition to its other types" (Anikthea, CR 707.9b): the copy is exactly these colors, instead of the ones it copies. */
     readonly colors?: readonly string[];
+    /** "... in addition to its other colors and types" (Ratadrabik of Urborg, CR 707.9b): these colors besides the ones copied. */
+    readonly addColors?: readonly string[];
   };
   /**
    * "..., except it's not legendary and its starting loyalty is 1" (Galadriel deck group 3, CR 707.9b, 205.4a, 306.5b): with `copyOf`, the copy has no legendary supertype

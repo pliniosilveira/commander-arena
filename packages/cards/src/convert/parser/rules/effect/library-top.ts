@@ -133,6 +133,8 @@ export const EFFECT_LOOK_TOP_LAND_ELSE_HAND = defineRule<Clauses>({
     // N'Yami-Class Mother Ship (CR 608.2c, 110.4a): a permanent card put onto the battlefield untapped, the card named again as "it".
     "look at the top card of your library. If it's a permanent card, you may put it onto the battlefield. If you don't put it onto the battlefield, put it into your hand",
     "look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. If you don't put it onto the battlefield, put it into your hand",
+    // Fecund Greenshell (CR 608.2c): "Otherwise" covers a card of another kind and a declined offer alike.
+    "look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. Otherwise, put it into your hand",
   ],
   rejects: [
     "look at the top card of your library. if it's a land card, you may put it onto the battlefield tapped",
@@ -152,7 +154,7 @@ export const EFFECT_LOOK_TOP_LAND_ELSE_HAND = defineRule<Clauses>({
       TAKEN_CARD,
       pattern(
         new RegExp(
-          `, you may put it onto the battlefield( tapped)?\\. if you don['’]t put (?:the card|it) onto the battlefield, put it into your hand${BOUNDARY}`,
+          `, you may put it onto the battlefield( tapped)?\\. (?:if you don['’]t put (?:the card|it) onto the battlefield|otherwise), put it into your hand${BOUNDARY}`,
           'iu',
         ),
       ),

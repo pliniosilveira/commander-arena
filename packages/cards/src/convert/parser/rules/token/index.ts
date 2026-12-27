@@ -39,6 +39,7 @@ import {
   TOKEN_COPY_EXCEPT,
   TOKEN_COPY_EXCEPT_ADDITIVE,
   TOKEN_COPY_EXCEPT_ADDITIVE_COLORED,
+  TOKEN_COPY_NOT_LEGENDARY_ADDS_COLOR,
 } from './copy-except';
 import { COPY_EXCEPT_NAME_TOKEN_RULES } from './copy-except-name';
 import {
@@ -512,7 +513,8 @@ export function customToken(count: Parser<IrAmount>, pluralOnly = false): Parser
       ),
       ([amount, , , pt, , , , , plural, named, withs, , , , namedAfter]) =>
         ((amount.kind !== 'x' && amount.kind !== 'half' && !pluralOnly) || plural) &&
-        ((pt[1] === 'X' && pt[2] === 'X') || (pt[1] !== 'X' && pt[2] !== 'X')) &&
+        // "X/1" too: the amount is the power only. A number then X is not read.
+        (pt[1] === 'X' || pt[2] !== 'X') &&
         (namedAfter === null ||
           (named === null && withs.keywords.length > 0 && withs.abilities.length === 0)),
     ),
@@ -542,7 +544,7 @@ export function customToken(count: Parser<IrAmount>, pluralOnly = false): Parser
       ...(tapped === 'attacking' ? { attacking: true as const } : {}),
       ...(named === null && namedAfter === null ? {} : { named: named ?? namedAfter ?? '' }),
       ...(pt[1] === 'X'
-        ? { ptAmount: true as const }
+        ? { ptAmount: true as const, ...(pt[2] === 'X' ? {} : { toughness: Number(pt[2]) }) }
         : { power: Number(pt[1]), toughness: Number(pt[2]) }),
       colors,
       types,
@@ -1381,6 +1383,7 @@ export const TOKEN_RULES = [
   TOKEN_NUMBER_OF,
   // Before `token.copy`: a family takes the first rule that reads, and the plain copy would stop short of ", except it's ...".
   TOKEN_COPY_EXCEPT_ADDITIVE_COLORED,
+  TOKEN_COPY_NOT_LEGENDARY_ADDS_COLOR,
   // Mishra deck, group C: "..., except its name is ~'s Warform and it's a 4/4 Construct artifact creature in addition to its other types"; "a copy of that artifact".
   ...COPY_EXCEPT_NAME_TOKEN_RULES,
   TOKEN_COPY_EXCEPT,

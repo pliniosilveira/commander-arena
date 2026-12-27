@@ -148,6 +148,16 @@ export function lowerCopyToken(
       }
       exceptions = { ...exceptions, setColors: colors };
     }
+    // Ratadrabik of Urborg: "in addition to its other colors".
+    if (extra.addColors !== undefined) {
+      const colors: Color[] = [];
+      for (const word of extra.addColors) {
+        const letter = colorLetter(word);
+        if (letter === undefined) return { ok: false, needs: [], ...at };
+        colors.push(letter);
+      }
+      exceptions = { ...exceptions, addColors: colors };
+    }
   }
   // "..., except its name is ~'s Warform" (Mishra, Eminent One, CR 707.9a, 707.9b): the name of the copy, with the card's own short name where the text said the tilde.
   if (token.copyName !== undefined) {

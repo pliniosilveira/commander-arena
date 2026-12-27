@@ -6610,7 +6610,10 @@ function runEffect(
           ? {
               ...described,
               power: amountOf(state, effect.token.ptAmount, ctx, targets),
-              toughness: amountOf(state, effect.token.ptAmount, ctx, targets),
+              toughness:
+                effect.token.ptAmountIsPower === true
+                  ? described.toughness
+                  : amountOf(state, effect.token.ptAmount, ctx, targets),
             }
           : described;
       const creators =

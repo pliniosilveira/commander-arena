@@ -95,7 +95,10 @@ const COLOR_OF_WORD: Readonly<Record<string, Color>> = {
   green: 'G',
 };
 
-function compares(cmp: NumberComparison | undefined, value: number | null | undefined): boolean {
+export function compares(
+  cmp: NumberComparison | undefined,
+  value: number | null | undefined,
+): boolean {
   if (cmp === undefined) return true;
   if (value === null || value === undefined) return false;
   if (cmp.cmp === 'atLeast') return value >= cmp.value;

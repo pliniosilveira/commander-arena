@@ -9426,6 +9426,13 @@ function checkCopyExceptions(
       );
     }
   }
+  if (spec.addColors !== undefined) {
+    if (!Array.isArray(spec.addColors) || spec.addColors.length === 0 || spec.setColors) {
+      issue(out, `${path}.addColors`, 'addColors is a non-empty list of colors, without setColors');
+    } else {
+      checkEnumList(out, `${path}.addColors`, spec.addColors, COLORS, 'color');
+    }
+  }
   if (spec.setColors !== undefined) {
     if (!Array.isArray(spec.setColors) || spec.setColors.some((c) => !isOneOf(c, COLORS))) {
       issue(out, `${path}.setColors`, 'setColors is a list of colors');
@@ -9569,6 +9576,12 @@ function checkTokenSpec(
     case 'custom':
       checkTokenDefinition(spec.definition, `${path}.definition`, scope, out);
       if (spec.ptAmount !== undefined) checkAmount(spec.ptAmount, `${path}.ptAmount`, scope, out);
+      if (
+        spec.ptAmountIsPower !== undefined &&
+        (spec.ptAmountIsPower !== true || spec.ptAmount === undefined)
+      ) {
+        issue(out, `${path}.ptAmountIsPower`, 'ptAmountIsPower is true, with a ptAmount');
+      }
       break;
     case 'copyOf':
       checkCopySource(spec.object, `${path}.object`, scope, out);
@@ -17533,7 +17546,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // cast instant or sorcery spells": the card types the spell must have one of. One list, not both.
       if (e.mana?.kind === 'fixed' && e.mana.spendOnly !== undefined) {
         const only = e.mana.spendOnly;
-        const list = only.notTypes ?? only.types;
+        const list = only.notTypes ?? only.types ?? only.noSpellsWithout;
         // CR 106.6, 702.143a (Niko Defies Destiny): "Spend this mana only to foretell cards or cast spells that have foretell": the one restriction with no card type.
         if (Object.keys(only).length === 1 && only.foretell === true) {
           // valid as it stands
@@ -17546,12 +17559,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(
             out,
             `${path}.mana.spendOnly`,
-            'an effect restricts its mana by the card types the spell must not have (notTypes) or must have one of (types)',
+            'an effect restricts its mana by card types: notTypes, types or noSpellsWithout',
           );
         } else {
           checkEnumList(
             out,
-            `${path}.mana.spendOnly.${only.notTypes === undefined ? 'types' : 'notTypes'}`,
+            `${path}.mana.spendOnly.${Object.keys(only)[0]}`,
             list,
             CARD_TYPES,
             'card type',

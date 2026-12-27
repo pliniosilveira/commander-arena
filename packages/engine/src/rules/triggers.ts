@@ -64,6 +64,7 @@ import { derive } from './derive';
 import { findDungeonTriggers } from './dungeon';
 import { emblemsOf } from './emblem';
 import { entryDoesNotTrigger } from './enter-silence';
+import { compares } from './filter-match';
 import { findInitiativeTriggers } from './initiative';
 import { findLaterTriggers } from './later-triggers';
 import { isLoyaltyAbility } from './loyalty';
@@ -2078,6 +2079,9 @@ function matches(
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       // CR 603.2: "during each of their turns" is a loss in a turn of the player who lost the life.
       if (trigger.duringTheirTurn === true && state.turn.activeSeat !== occ.seat) return false;
+      // CR 603.2 (Kefka, Ruler of Ruin): "during your turn" is the turn of the controller of this ability.
+      if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller)
+        return false;
       return trigger.firstEachTurn !== true || occ.firstLoss === true;
     case 'countersAdded':
       if (trigger.counter !== undefined && occ.counter !== trigger.counter) return false;
@@ -2308,9 +2312,12 @@ function matches(
         // CR 601.2a, 404.1 (Sevinne, the Chronoclasm): "your first instant or sorcery spell from your graveyard each turn": only the spells cast from the caster's own graveyard count,
         // whether or not this permanent was on the battlefield then (the turn's log is the game's).
         const ownGraveyardOnly = trigger.filter.castFromOwnGraveyard === true;
+        // CR 105.2, 601.2i (Zenith Chronicler): "their first multicolored spell each turn": the number of colors the spell had as it was cast.
+        const colorCount = trigger.filter.colorCount;
         const same = state.turnLog.castSpells.filter(
           (s) =>
             s.seat === occ.seat &&
+            (colorCount === undefined || compares(colorCount, s.colorCount ?? 0)) &&
             (!outlawOnly || s.outlaw === true) &&
             (!ownGraveyardOnly || s.fromOwnGraveyard === true) &&
             (wanted.length + wantedSubtypes.length === 0 ||
@@ -3072,6 +3079,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           }
           if (
             (ability.trigger.kind === 'discarded' && ability.trigger.batch === true) ||
+            (ability.trigger.kind === 'permanentSacrificed' && ability.trigger.batch === true) ||
             ability.trigger.kind === 'diesBatch' ||
             ability.trigger.kind === 'leavesBatch' ||
             ability.trigger.kind === 'entersBatch' ||

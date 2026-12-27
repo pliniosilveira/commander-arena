@@ -72,6 +72,9 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       return ok({ kind: 'mana', symbols: [...cost.symbols] });
     case 'tap':
       return ok({ kind: 'tap' });
+    case 'forage':
+      // CR 701.61a: only the cost of an ordinary activated ability, which `lowerActivated` reads itself.
+      return failure(cost);
     case 'untap':
       return ok({ kind: 'untap' });
     case 'payLife': {

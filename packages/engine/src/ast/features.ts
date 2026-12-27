@@ -1509,6 +1509,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificedDuringYourTurn',
     // CR 701.21a, 603.10a (Ordeal of Nylea): "When you sacrifice this Aura" (`permanentSacrificed` with `self`).
     'sacrificedSelf',
+    // "Whenever you sacrifice one or more Foods" (`permanentSacrificed` with `batch`).
+    'sacrificedBatch',
     // Desert Warfare: "a Desert card is put into your graveyard from your hand or library" (`putIntoGraveyard` with `from` `handOrLibrary`).
     'putIntoGraveyardFromHand',
     // "A permanent is put into an opponent's graveyard" (CR 404.1, 700.4): `dies` with `graveyardOwner: 'opponent'`.
@@ -1547,6 +1549,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lifeLostBatch',
     // "Whenever an opponent loses life for the first time during each of their turns" (`lifeLost` with `duringTheirTurn`).
     'lifeLostDuringTheirTurn',
+    // "Whenever an opponent loses life during your turn" (`lifeLost` with `duringTurn` "you").
+    'lifeLostDuringYourTurn',
     // Whispering Snitch: "Whenever you surveil for the first time each turn" (`surveils` with `firstEachTurn`).
     'surveilsFirstEachTurn',
     // "At the beginning of the monarch's end step" (`step` with `whose: 'monarch'`).
@@ -4583,6 +4587,8 @@ export const TRIGGER_FEATURES = [
   'sacrificedDuringYourTurn',
   /** "When you sacrifice this Aura" (CR 701.21a, 603.10a, Ordeal of Nylea): `permanentSacrificed` with `self`. */
   'sacrificedSelf',
+  /** "Whenever you sacrifice one or more Foods" (CR 603.2c): the engine's `permanentSacrificed` with `batch`. */
+  'sacrificedBatch',
   /** "Whenever a Desert card is put into your graveyard from your hand or library" (CR 603.2, Desert Warfare): `putIntoGraveyard` with `from` `handOrLibrary`. */
   'putIntoGraveyardFromHand',
   /** "A permanent is put into an opponent's graveyard" (CR 404.1, 700.4): `dies` with `graveyardOwner: 'opponent'`. */
@@ -4635,6 +4641,8 @@ export const TRIGGER_FEATURES = [
   'lifeLostBatch',
   /** "Whenever an opponent loses life for the first time during each of their turns" (CR 119.3, 603.2): the engine's `lifeLost` with `duringTheirTurn`. */
   'lifeLostDuringTheirTurn',
+  /** "Whenever an opponent loses life during your turn" (CR 603.2): the engine's `lifeLost` with `duringTurn` "you". */
+  'lifeLostDuringYourTurn',
   /** "Whenever you surveil for the first time each turn" (CR 701.25, 603.2): the engine's `surveils` with `firstEachTurn`, only the first surveil of the player in the turn. */
   'surveilsFirstEachTurn',
   /** "At the beginning of the monarch's end step" (CR 725.2, 603.2b): the engine's `step` with `whose: 'monarch'`. */
@@ -7177,6 +7185,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   cleanupStep: true,
   permanentSacrificed: true,
   sacrificedSelf: true,
+  sacrificedBatch: true,
   becomesAttached: true,
   becomesUnattached: true,
   becomesTapped: true,
@@ -7316,6 +7325,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   countersAddedByOpponent: true,
   lifeLostBatch: true,
   lifeLostDuringTheirTurn: true,
+  lifeLostDuringYourTurn: true,
   surveilsFirstEachTurn: true,
   votingFinished: true,
   stepMonarch: true,

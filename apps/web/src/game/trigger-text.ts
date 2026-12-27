@@ -1040,6 +1040,14 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
         ? `Whenever ${trigger.who === 'you' ? 'you create' : `${BY_WORDS[trigger.who]} creates`} one or more tokens for the first time each turn`
         : `Whenever ${trigger.who === 'you' ? 'you create' : `${BY_WORDS[trigger.who]} creates`} a token`;
     case 'permanentSacrificed': {
+      // CR 603.2c (Camellia, the Seedmiser): "one or more Foods", one trigger for those sacrificed together.
+      if (trigger.batch === true) {
+        // One subtype is said in the plural ("Foods"); any other kind is left to the card's own text.
+        const { subtypes, ...rest } = trigger.filter ?? {};
+        return subtypes?.length === 1 && Object.keys(rest).length === 0
+          ? `Whenever you sacrifice one or more ${subtypes[0]}s`
+          : null;
+      }
       const what = trigger.filter === undefined ? 'a permanent' : filterPhrase(trigger.filter);
       if (what === null) return null;
       return `Whenever ${trigger.by === 'you' ? 'you sacrifice' : 'a player sacrifices'} ${what}`;
@@ -1063,7 +1071,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'lifeLost': {
       // CR 119.3: "Whenever you lose life", once for each loss; with "for the first time each turn" only the first.
       const who = trigger.who === 'you' ? 'you lose' : `${BY_WORDS[trigger.who]} loses`;
-      return `Whenever ${who} life${trigger.firstEachTurn === true ? ' for the first time each turn' : ''}`;
+      // CR 603.2: "during your turn" (Kefka, Ruler of Ruin).
+      const during = trigger.duringTurn === 'you' ? ' during your turn' : '';
+      return `Whenever ${who} life${trigger.firstEachTurn === true ? ' for the first time each turn' : ''}${during}`;
     }
     case 'countersPut':
       // CR 122.6, 603.2c: once for each permanent or player the counters were put on.

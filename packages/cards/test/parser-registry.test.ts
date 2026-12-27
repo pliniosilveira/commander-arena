@@ -423,6 +423,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever another creature enters, create ${e}`,
   ),
   // Anikthea, Hand of Erebos: the same, with the color the copy has instead of its own.
+  'token.copy-not-legendary-adds-color': permanent(
+    (e) => `Whenever another creature you control dies, create ${e}.`,
+  ),
   'token.copy-except-additive-colored': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
@@ -822,6 +825,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.sacrifice': whenever,
   // Ordeal of Nylea (CR 701.21a, 603.10a): "When you sacrifice this Aura".
   'trigger.sacrifice-self': permanent((e) => `When ${e}, you gain 1 life.`),
+  'trigger.sacrifice-one-or-more': permanent((e) => `Whenever ${e}, you gain 1 life.`),
   'trigger.or-subjects': whenever,
   'trigger.dies-or-subjects': whenever,
   'trigger.attached-or-another': whenever,
@@ -1174,6 +1178,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.self-and-group': permanent((e) => `${cap(e)} get +1/+1.`),
   'cost.tap-permanents': permanent((e) => `${e}: Draw a card.`),
   'cost.untap': permanent((e) => `${e}: Draw a card.`),
+  'cost.forage': permanent((e) => `{2}, ${e}: Draw a card.`),
   'cost.untap-permanents': permanent((e) => `{T}, ${e}: Draw a card.`),
   'cost.tap-permanents-x': permanent((e) => `{T}, ${e}: Add X mana in any combination of colors.`),
   'condition.control-your-commander': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
@@ -3159,6 +3164,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Group 3-c (D-354): the cast of a card of a graveyard is read in the body of a trigger (a second rider sentence is joined to the first).
   'effect.cast-graveyard-card': permanent((e) => `When ~ enters, ${e}.`),
   // Wrexial, the Risen Deep: the player of the event is "that player".
+  'effect.cast-that-players-graveyard-card': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
+  ),
   'effect.cast-that-players-graveyard-card-free': permanent(
     (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
   ),
@@ -3697,6 +3705,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponent-you-have': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
+  // Aclazotz, Deepest Betrayal.
+  'amount.for-each-opponent-who-cant': permanent(
+    (e) => `Whenever ~ attacks, each opponent discards a card. You draw a card ${e}.`,
+  ),
   // Sudden Salvation: the opponents who control one of the permanents the instruction before put onto the battlefield.
   'amount.for-each-opponent-who-controls-those': spell(
     (e) =>
@@ -3894,6 +3906,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
   ), // Read the Runes: the count of the cards the draw before it drew.
   'effect.for-each-discard-unless-sacrifice': spell((e) => `Draw two cards. ${cap(e)}.`),
+  'effect.for-each-cant-draw': permanent(
+    (e) => `Whenever ~ attacks, each opponent discards a card. ${cap(e)}.`,
+  ),
 };
 
 function embedding(rule: PhraseRule<unknown>): Embed {

@@ -590,6 +590,8 @@ const TRAILING_UNLESS_CONDITIONS = [
   'condition.this-counter-count',
   // Tainted Indulgence (CR 202.3, 608.2c): "Then discard a card unless there are five or more mana values among cards in your graveyard."
   'condition.mana-values-among',
+  // Shoreline Looter (CR 608.2c): "Then discard a card unless there are seven or more cards in your graveyard."
+  'condition.amount-count',
 ] as const;
 
 /**

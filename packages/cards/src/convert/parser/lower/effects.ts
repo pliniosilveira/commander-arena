@@ -2697,6 +2697,19 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
   // Issue 345 (Soulbright Flamekin, CR 608.2c): "If this is the third time this ability has resolved this turn, you may add {R}{R}...": the offer is the engine's `may` of the mana.
   acceptsOptional: true,
   lower(clause, ctx) {
+    // Karn, Legacy Reforged: "This mana can't be spent to cast nonartifact spells." (CR 106.6), the restriction of a Powerstone on the mana the instruction adds.
+    if (arg(clause, 'noNonartifact') !== undefined) {
+      const { noNonartifact: _flag, ...args } = clause.args;
+      void _flag;
+      const added = ADD_MANA.lower({ ...clause, args }, ctx);
+      if (!added.ok) return added;
+      const [only, ...more] = added.value;
+      if (more.length > 0 || only?.kind !== 'addMana' || only.mana.kind !== 'fixed') {
+        return failure(clause);
+      }
+      const mana = { ...only.mana, spendOnly: { noSpellsWithout: ['artifact' as const] } };
+      return { ...added, value: [{ ...only, mana }] };
+    }
     if (clause.optional) {
       const blocked = missingFeatures(['effect:may']);
       if (blocked.length > 0) return failure(clause, blocked);
@@ -5212,7 +5225,15 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     value: [
       {
         kind: 'createToken',
-        token: { kind: 'custom', definition, ...(ptAmount === undefined ? {} : { ptAmount }) },
+        token: {
+          kind: 'custom',
+          definition,
+          ...(ptAmount === undefined ? {} : { ptAmount }),
+          // "X/1": the toughness is printed.
+          ...(token.ptAmount === true && token.toughness !== undefined
+            ? { ptAmountIsPower: true as const }
+            : {}),
+        },
         count: count.value,
         ...entersTapped,
         ...by,

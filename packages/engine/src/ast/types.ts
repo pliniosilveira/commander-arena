@@ -4298,6 +4298,8 @@ export type TokenSpec =
        * as the token is created (the numbers of `definition` are placeholders).
        */
       readonly ptAmount?: Amount;
+      /** "An X/1 red Phyrexian Horror creature token" (Urabrask's Forge, CR 111.4): `ptAmount` is the power only; the toughness is the number of `definition`. */
+      readonly ptAmountIsPower?: true;
     }
   /**
    * "Create a token that's a copy of target creature" / "of it" (CR 707.2, 111.4): a token with the
@@ -4331,6 +4333,8 @@ export type TokenSpec =
       readonly setCreatureTypes?: readonly Subtype[];
       /** "..., except it's black" (D-382, CR 707.9b, 707.9d): the copy is exactly these colors; a color-defining ability (devoid) is not copied. */
       readonly setColors?: readonly Color[];
+      /** "..., except it's a 2/2 black Zombie in addition to its other colors and types" (Ratadrabik of Urborg, CR 707.9b): these colors besides the ones copied. Not with `setColors`. */
+      readonly addColors?: readonly Color[];
       /**
        * "..., except their power is half that creature's power and their toughness is half that creature's toughness. Round up each time." (Saw in Half, CR 707.9b, 107.1a, 608.2h): the
        * copy has half the power and half the toughness the copied object had, rounded up, as it was (its last-known information when it has left the battlefield: power and toughness with
@@ -11881,6 +11885,11 @@ export type Trigger =
        * battlefield. Not with `filter`.
        */
       readonly self?: true;
+      /**
+       * "Whenever you sacrifice one or more Foods" (Camellia, the Seedmiser; CR 603.2c): one trigger for all the permanents the filter matches that one run of events sacrificed. Only
+       * with `by` "you", not with `self`.
+       */
+      readonly batch?: true;
     }
   /**
    * "Whenever this becomes tapped" (CR 603.2e): not when it enters tapped.
@@ -12442,6 +12451,11 @@ export type Trigger =
        * player who loses the life, and with `firstEachTurn` the first loss of that player in that turn. Not with `batch`.
        */
       readonly duringTheirTurn?: true;
+      /**
+       * "Whenever an opponent loses life during your turn" (Kefka, Ruler of Ruin; CR 603.2, 119.3): only a loss that happens while the controller of this ability is the active
+       * player. Not with `batch` or `duringTheirTurn`.
+       */
+      readonly duringTurn?: 'you';
       /**
        * "Whenever one or more opponents lose life" (CR 603.2c, 119.3): one trigger for the whole run of events in which any player `who` names lost life, however many players
        * lost it and however many times, not one for each player. `triggerPlayer` is the first of them. Not with `firstEachTurn`, and not with `who` "you" (one player is one event).

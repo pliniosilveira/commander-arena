@@ -18,6 +18,7 @@ export type CopyExceptions = Pick<
   | 'setTypes'
   | 'setCreatureTypes'
   | 'setColors'
+  | 'addColors'
   | 'setPt'
   | 'noManaCost'
   | 'notLegendary'
@@ -121,6 +122,10 @@ function withCopyExceptionsTo(values: CopiableValues, exceptions: CopyExceptions
           ? {}
           : { types: [...original.types, ...addedTypes] }),
       ...(exceptions.setColors === undefined ? {} : { colors: [...exceptions.setColors] }),
+      // CR 707.9b (Ratadrabik of Urborg): the colors the exception adds to the ones copied.
+      ...(exceptions.addColors === undefined
+        ? {}
+        : { colors: [...new Set([...original.colors, ...exceptions.addColors])] }),
       ...(exceptions.setPt === undefined
         ? {}
         : { power: exceptions.setPt.power, toughness: exceptions.setPt.toughness }),

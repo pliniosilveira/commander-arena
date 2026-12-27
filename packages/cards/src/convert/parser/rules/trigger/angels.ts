@@ -171,6 +171,8 @@ export const TRIGGER_LIFE_LOST = defineRule<IrTrigger>({
     'a player loses life',
     'an opponent loses life for the first time each turn',
     'an opponent loses life for the first time during each of their turns',
+    // Kefka, Ruler of Ruin (CR 603.2): only in the controller's own turn.
+    'an opponent loses life during your turn',
   ],
   rejects: [
     'one or more opponents lose life for the first time each turn',
@@ -229,6 +231,12 @@ export const TRIGGER_LIFE_LOST = defineRule<IrTrigger>({
       ? { ok: true as const, value: 'x', pos: theirTurn.pos }
       : optional(literal(' for the first time each turn'), null)(ctx, who.pos);
     if (!first.ok) return first;
+    // CR 603.2: "during your turn", only for the plain "an opponent loses life" (no ordinal).
+    const yourTurn =
+      kind === 'opponent' && !theirTurn.ok && first.value === null
+        ? optional(literal(' during your turn'), null)(ctx, first.pos)
+        : { ok: true as const, value: null, pos: first.pos };
+    if (!yourTurn.ok) return yourTurn;
     const actor: IrNoun =
       kind === 'you'
         ? makeNoun(id, who.value.span, 'you', { raw: 'you' })
@@ -243,11 +251,12 @@ export const TRIGGER_LIFE_LOST = defineRule<IrTrigger>({
         actor,
         ...(first.value === null ? {} : { firstEachTurn: true as const }),
         ...(theirTurn.ok ? { duringTheirTurn: true as const } : {}),
+        ...(yourTurn.value === null ? {} : { duringTurn: 'you' as const }),
         args: {},
-        span: { start: pos, end: first.pos },
+        span: { start: pos, end: yourTurn.pos },
         rule: id,
       },
-      pos: first.pos,
+      pos: yourTurn.pos,
     };
   },
 });

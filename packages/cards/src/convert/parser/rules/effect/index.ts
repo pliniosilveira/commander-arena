@@ -268,6 +268,7 @@ import { FLICKERFORM_EFFECT_RULES } from './flickerform';
 import { FLINT_RIDER_EFFECT_RULES } from './flint-riders';
 import { FLORIAN_EFFECT_RULES } from './florian';
 import { FOOD_D_EFFECT_RULES } from './food-d';
+import { FOR_EACH_CANT_EFFECT_RULES } from './for-each-cant';
 import { FORETELL_EXILE_EFFECT_RULES } from './foretell-exile';
 import { FRIEND_OR_FOE_EFFECT_RULES } from './friend-or-foe';
 import { EFFECT_CHOOSE_COLOR_GAIN_PROTECTION, GAIN_RULES } from './gain';
@@ -2720,6 +2721,7 @@ export const EFFECT_RULES = [
   ...DRAW_GAP_TO_MOST_EFFECT_RULES,
   ...REMOVE_ALL_OF_THEM_EFFECT_RULES,
   ...DISCARD_UNLESS_SACRIFICE_EFFECT_RULES,
+  ...FOR_EACH_CANT_EFFECT_RULES,
   ...DAMAGE_IT_COUNT_EFFECT_RULES,
   // Mercurial Chemister (CR 602.2b): "~ deals damage to target creature equal to the discarded card's mana value", before the plain damage rules it starts like.
   ...DAMAGE_DISCARDED_VALUE_EFFECT_RULES,

@@ -5341,6 +5341,8 @@ export interface TurnLog {
     readonly object: ObjectId;
     /** The spell's mana cost has an {X} (CR 107.3). */
     readonly hasX?: true;
+    /** How many colors the spell had as it was cast (CR 105.2): "their first multicolored spell each turn". Absent for a colorless spell. */
+    readonly colorCount?: number;
     /** The spell was cast from a graveyard (issue 159, CR 601.2a: "if you've cast a spell from a graveyard this turn"). */
     readonly fromGraveyard?: true;
     /** The spell was cast from its caster's own graveyard (CR 601.2a, 404.1; Sevinne, the Chronoclasm: "your first instant or sorcery spell from your graveyard each turn"). */
