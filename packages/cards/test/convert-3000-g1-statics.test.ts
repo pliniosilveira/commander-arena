@@ -267,6 +267,8 @@ describe('Mnemonic Betrayal', () => {
     settle(g);
     g.expect.zone(BEAR.name, 'battlefield');
     g.advanceTo('end');
+    // One delayed ability for all the cards, never one each to be ordered.
+    expect(g.state.stack).toHaveLength(1);
     settle(g);
     expect(zoneNames(g, g.state.seats[2]?.graveyard ?? []).sort()).toEqual(['Plains', OGRE.name]);
     expect(g.state.seats[1]?.graveyard).toEqual([]);

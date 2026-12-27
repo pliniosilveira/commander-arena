@@ -4465,6 +4465,30 @@ function runEffect(
           ],
         });
       }
+      // Mnemonic Betrayal (CR 603.7, 603.7c, 400.7): "if any of those cards remain exiled, return them to their owners' graveyards": ONE delayed ability for all the cards the exile
+      // moved, bound as they are now; one that left exile since is a new object and is not found. With none in exile there is nothing to wait for.
+      if (
+        effect.effect.kind === 'moveToZone' &&
+        effect.effect.to === 'graveyard' &&
+        effect.effect.objects.kind === 'moved'
+      ) {
+        const ids = (res.lastMoved ?? []).filter(
+          (id) => state.objects[id]?.zone === 'exile' && state.objects[id]?.token === null,
+        );
+        if (ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { ...effect.effect, objects: { kind: 'boundObjects', ids, zone: 'exile' } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       if (
         (effect.effect.kind === 'exile' ||
           effect.effect.kind === 'sacrifice' ||
@@ -4712,16 +4736,6 @@ function runEffect(
       } else if (inner.kind === 'castFree' && inner.objects.kind === 'moved') {
         // CR 603.7c, 400.7, 608.2g (Power Pack): "At the beginning of your next upkeep, you may cast that card without paying its mana cost": the card the effect before it exiled, bound
         // as it is now (`boundObjects` in exile: a card that left exile since is a new object and is not found). With none in exile there is nothing to wait for.
-        const ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'exile');
-        if (ids.length === 0) return done(state);
-        baked = { ...inner, objects: { kind: 'boundObjects', ids, zone: 'exile' } };
-      } else if (
-        inner.kind === 'moveToZone' &&
-        inner.to === 'graveyard' &&
-        inner.objects.kind === 'moved'
-      ) {
-        // Mnemonic Betrayal (CR 603.7c, 400.7): "if any of those cards remain exiled, return them to their owners' graveyards": the cards exiled, bound as they are now; one that
-        // left exile since is a new object and is not found. With none in exile there is nothing to wait for.
         const ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'exile');
         if (ids.length === 0) return done(state);
         baked = { ...inner, objects: { kind: 'boundObjects', ids, zone: 'exile' } };
