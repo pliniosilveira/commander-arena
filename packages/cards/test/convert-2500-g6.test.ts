@@ -534,3 +534,46 @@ describe('Lightning, Army of One', () => {
     expect(life(1)).toBe(30);
   });
 });
+
+// Dance of the Dead: "Enchant creature card in a graveyard. When this Aura enters, ... Put enchanted creature card onto the battlefield tapped under your control and attach this Aura to it. When
+// this Aura leaves the battlefield, that creature's controller sacrifices it. Enchanted creature gets +1/+1 and doesn't untap ... At the beginning of the upkeep of enchanted creature's
+// controller, that player may pay {1}{B}. If the player does, untap that creature."
+// Pins: CR 110.5b (enters tapped), CR 502.3 (does not untap), CR 608.2d (the payment).
+describe('Dance of the Dead', () => {
+  const DANCE = real('Dance of the Dead');
+  const bear = parsed('SYNTHETIC Bear', 'Creature — Bear', '', { power: '2', toughness: '2' });
+
+  test('returns the creature tapped, and its controller may pay at their upkeep to untap it', () => {
+    const g = scenario({ seats: 3 })
+      .define(DANCE)
+      .define(bear)
+      .seat(0)
+      .library('Swamp', { count: 4 })
+      .hand(DANCE.name)
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .graveyard(bear.name)
+      .seat(2)
+      .library('Island', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(DANCE.name).targets([bear.name]).pay();
+    g.passAll();
+    const view = () => getView(g.state, 0).battlefield.find((o) => o.name === bear.name);
+    expect(view()).toMatchObject({ tapped: true, power: 3, toughness: 3 });
+    const toMyDraw = () => {
+      while (g.state.turn.activeSeat !== 0 || g.state.turn.step !== 'upkeep') {
+        g.advanceTo(g.state.turn.step === 'upkeep' ? 'draw' : 'upkeep');
+      }
+    };
+    g.advanceTo('end');
+    toMyDraw();
+    expect(view()?.tapped).toBe(true);
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    expect(view()?.tapped).toBe(false);
+    g.expect.invariants();
+  });
+});

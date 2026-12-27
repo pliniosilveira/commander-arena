@@ -44,6 +44,8 @@ export const PEACE_OFFERING_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] =
     /sacrifice it and attach ~ to a creature you control\.$/i,
     /^if you do, untap all creatures you control and after this phase, there is an additional combat phase\.$/i,
   ],
+  // Dance of the Dead (`effect.that-player-may-pay-untap`, CR 118.3): the second sentence happens when the first was paid.
+  [/that player may pay [^.]*\.$/i, /^if the player does, untap that creature\.$/i],
   // Akiri, Fearless Voyager (`effect.unattach-then-protect`, CR 701.3d): the second sentence reads what the first took off.
   [
     /(?:^|: )you may unattach an equipment from a creature you control\.$/i,

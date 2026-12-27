@@ -3,9 +3,9 @@
  * enters ability changes the enchant ability of the Aura, returns the card and attaches the Aura to it, and the leaves ability makes the creature's controller sacrifice that creature.
  */
 import { choice, fail, literal, map, pattern, sequence } from '../../combinators';
-import type { IrNoun } from '../../ir/types';
-import { defineRule, family, quietly } from '../registry';
-import { type Clauses, single } from './operands';
+import type { IrCost, IrNoun } from '../../ir/types';
+import { defineRule, family, quietly, spanned } from '../registry';
+import { type Clauses, makeClause, single } from './operands';
 
 /** `enchant <noun>`, as the quoted ability of an Aura says it: "enchant creature card in a graveyard", "enchant creature put onto the battlefield with ~". */
 const enchantWords = (only: readonly string[]) =>
@@ -68,10 +68,12 @@ export const EFFECT_AURA_SWAPS_ENCHANT = defineRule<Clauses>({
 export const EFFECT_RETURN_ENCHANTED_CARD_ATTACH = defineRule<Clauses>({
   id: 'effect.return-enchanted-card-attach',
   family: 'effect',
-  leading: ['return'],
+  leading: ['return', 'put'],
   cites: ['CR 400.7 (General)', 'CR 110.2a (Permanents)', 'CR 303.4 (Auras)', 'CR 701.3 (Attach)'],
   examples: [
     'return enchanted creature card to the battlefield under your control and attach ~ to it',
+    // Dance of the Dead: "put ... onto the battlefield tapped" (CR 110.5b).
+    'put enchanted creature card onto the battlefield tapped under your control and attach ~ to it',
   ],
   rejects: [
     'return enchanted creature card to the battlefield under your control',
@@ -86,11 +88,13 @@ export const EFFECT_RETURN_ENCHANTED_CARD_ATTACH = defineRule<Clauses>({
   ],
   parse: single(
     'effect.return-enchanted-card-attach',
-    sequence(
-      literal('return enchanted creature card to the battlefield under your control'),
-      pattern(/ and attach ~ to it(?![\p{L}\p{N}])(?!\s*(?:,|and\b|then\b))/iu),
+    pattern(
+      /(?:return enchanted creature card to the battlefield|put enchanted creature card onto the battlefield( tapped)) under your control and attach ~ to it(?![\p{L}\p{N}])(?!\s*(?:,|and\b|then\b))/iu,
     ),
-    () => ({ verb: 'returnEnchantedCardAttach', args: {} }),
+    (read) => ({
+      verb: 'returnEnchantedCardAttach',
+      args: read[1] === undefined ? {} : { tapped: { kind: 'flag', value: true } },
+    }),
   ),
 });
 
@@ -285,7 +289,54 @@ export const EFFECT_FOR_EACH_ATTACHMENT_ATTACH_TO_CREATURE = defineRule<Clauses>
   ),
 });
 
+const MAY_PAY_UNTAP_ID = 'effect.that-player-may-pay-untap';
+
+/**
+ * `effect.that-player-may-pay-untap`: "that player may pay {1}{B}. If the player does, untap that creature" (Dance of the Dead; CR 118.3, 608.2d): the player of the trigger, the controller of
+ * the enchanted creature, is asked and pays; "that creature" is the enchanted one. Plain mana only. The two sentences are kept together by the segmenter.
+ */
+export const EFFECT_THAT_PLAYER_MAY_PAY_UNTAP = defineRule<Clauses>({
+  id: MAY_PAY_UNTAP_ID,
+  family: 'effect',
+  leading: ['that'],
+  cites: ['CR 118.3 (Costs)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: ['that player may pay {1}{B}. If the player does, untap that creature'],
+  rejects: [
+    'that player may pay {1}{B}',
+    'that player may pay {X}. If the player does, untap that creature',
+    'you may pay {1}{B}. If you do, untap that creature',
+    'that player may pay {1}{B}. If the player does, untap it',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('that player may pay '),
+      spanned(family<IrCost>('cost', { only: ['cost.mana'] })),
+      pattern(
+        /\. if the player does, untap that creature(?![\p{L}\p{N}])(?!\s*(?:,|and\b|then\b))/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, cost] = r.value;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          MAY_PAY_UNTAP_ID,
+          'thatPlayerMayPayUntap',
+          {
+            cost: { kind: 'costList', costs: [cost.value], span: cost.span },
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const AURA_GRAVEYARD_EFFECT_RULES = [
+  EFFECT_THAT_PLAYER_MAY_PAY_UNTAP,
   EFFECT_IT_BECOMES_AURA_WITH_ENCHANT,
   EFFECT_AURA_SWAPS_ENCHANT,
   EFFECT_RETURN_ENCHANTED_CARD_ATTACH,
