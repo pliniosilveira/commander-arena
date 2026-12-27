@@ -335,3 +335,33 @@ describe('the Animation speed setting', () => {
     expect(SPEED_FACTOR).toEqual({ fast: 0.5, normal: 1, slow: 1.5 });
   });
 });
+
+describe('how a permanent left', () => {
+  const how = (...events: GameEvent[]) =>
+    combatBeats([step(...events)], before).map((b) =>
+      b.kind === 'died' ? (b.how ?? 'dies') : b.kind,
+    );
+  const died = (extra: object = {}) =>
+    ({ kind: 'died', object: 'o2', card: null, ...extra }) as GameEvent;
+
+  test('a death is plain, by deathtouch or a sacrifice; a sacrifice wins', () => {
+    const sacrificed = { kind: 'sacrificed', permanent: 'o2', controller: 0 } as GameEvent;
+    expect(how(died())).toEqual(['dies']);
+    expect(how(died({ deathtouch: true }))).toEqual(['deathtouch']);
+    expect(how(died({ deathtouch: true }), sacrificed)).toEqual(['sacrificed']);
+  });
+
+  test('exile from the battlefield shows; exile from another zone does not', () => {
+    const moved = (fromZone: string) =>
+      ({
+        kind: 'zoneChanged',
+        card: null,
+        from: 'o2',
+        to: 'o9',
+        fromZone,
+        toZone: 'exile',
+      }) as GameEvent;
+    expect(how(moved('battlefield'))).toEqual(['exiled']);
+    expect(how(moved('graveyard'))).toEqual([]);
+  });
+});

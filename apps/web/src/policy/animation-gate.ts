@@ -1,7 +1,7 @@
 /**
  * The animation gate (issue 9, D-228): the one place where the page's autopilot may wait for a
- * picture. The combat effects (`ui/board/CombatEffects.tsx`) `hold` it for as long as the effects of
- * a snapshot play; the autopilot of the store `wait`s on it before each automatic pass it sends for
+ * picture. The dice rolls (`ui/board/DiceRolls.tsx`) `hold` it for as long as they roll (the combat
+ * effects do not: the game goes on under them); the autopilot of the store `wait`s on it before each automatic pass it sends for
  * the human, so the next step of the game does not start while a hit or a death is still on screen.
  *
  * It is small on purpose, and never a way to block anything:
