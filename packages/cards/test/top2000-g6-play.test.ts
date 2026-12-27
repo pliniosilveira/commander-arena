@@ -1,7 +1,7 @@
 // The last cards of the top 2,000, group 6: their REAL Oracle texts (the golden corpus) go through the grammar with no override and are played through applyAction.
 import { readFileSync } from 'node:fs';
 import type { CardDefinition, SeatId } from '@commander-arena/engine';
-import { checkInvariants, validateCard } from '@commander-arena/engine';
+import { checkInvariants, getLegalActions, validateCard } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
@@ -82,7 +82,10 @@ describe('Ingenious Artillerist', () => {
 
   test('each opponent is dealt as much damage as artifacts entered together', () => {
     const g = table([ARTILLERIST, TWO_TREASURES, RELIC], (b) =>
-      b.seat(0).battlefield(ARTILLERIST.name, 'Forest', 'Forest').hand(TWO_TREASURES.name, RELIC.name),
+      b
+        .seat(0)
+        .battlefield(ARTILLERIST.name, 'Forest', 'Forest')
+        .hand(TWO_TREASURES.name, RELIC.name),
     );
     const before = [life(g, 0), life(g, 1), life(g, 2)];
     g.act(0).cast(TWO_TREASURES.name);
@@ -236,5 +239,65 @@ describe("Galadriel's Dismissal", () => {
     expect(phasedOut(g)).toBe(2);
     g.expect.zone(BEAR.name, 'battlefield');
     expect(checkInvariants(g.state)).toEqual([]);
+  });
+});
+
+describe('Case of the Locked Hothouse', () => {
+  const CASE = real('Case of the Locked Hothouse');
+  const PINE = synthetic({
+    name: 'SYNTHETIC Pine',
+    manaCost: '{G}',
+    typeLine: 'Enchantment',
+    oracleText: '',
+  });
+  const TOME = synthetic({
+    name: 'SYNTHETIC Tome',
+    manaCost: '{G}',
+    typeLine: 'Sorcery',
+    oracleText: 'You gain 1 life.',
+  });
+  const LANDS = Array.from({ length: 7 }, () => 'Forest');
+
+  const build = (top: string, lands: readonly string[]) =>
+    table([CASE, PINE, TOME, BEAR], (b) =>
+      b
+        .seat(0)
+        .battlefield(CASE.name, ...lands)
+        .library(...(lands.length === 7 ? ['Island', top] : [top])),
+    );
+
+  const legalTop = (g: ScenarioGame) => {
+    const top = seatOf(g, 0).library[0];
+    return getLegalActions(g.state, 0).filter(
+      (a) => (a.kind === 'castSpell' || a.kind === 'playLand') && a.object === top,
+    ).length;
+  };
+
+  test('unsolved, the top card cannot be played', () => {
+    const g = build(BEAR.name, LANDS.slice(0, 6));
+    expect(legalTop(g)).toBe(0);
+  });
+
+  test('solved at the end step with seven lands: lands, creatures and enchantments from the top', () => {
+    for (const [top, playable] of [
+      [BEAR.name, true],
+      [PINE.name, true],
+      ['Forest', true],
+      [TOME.name, false],
+    ] as const) {
+      const g = build(top, LANDS);
+      // End step: the Case solves; then it is turn 4 of seat 1, so come back round to seat 0.
+      for (let i = 0; i < 200; i += 1) {
+        const d = g.state.pending;
+        if (g.state.turn.activeSeat === 0 && g.state.turn.step === 'precombatMain' && i > 5) break;
+        if (d?.kind === 'declareAttackers') g.act(d.seat).noAttackers();
+        else if (d?.kind === 'priority') g.act(d.seat).pass();
+        else if (d?.kind === 'chooseCards') g.act(d.seat).chooseCards(...d.legal.slice(0, d.min));
+        else break;
+      }
+      expect(g.state.turn.activeSeat).toBe(0);
+      expect(legalTop(g) > 0, top).toBe(playable);
+      expect(checkInvariants(g.state)).toEqual([]);
+    }
   });
 });
