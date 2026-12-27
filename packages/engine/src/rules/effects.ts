@@ -8944,6 +8944,10 @@ function runEffect(
                 ...(effect.ifMatches === undefined ? {} : { matches: effect.ifMatches }),
                 ...(effect.otherwiseTo === 'bottom' ? { bottom: true as const } : {}),
                 ...(effect.otherwiseTo === 'draw' ? { draw: true as const } : {}),
+                ...(effect.otherwiseTo === 'stay' ? { stay: true as const } : {}),
+                ...(effect.manaValueEquals === undefined
+                  ? {}
+                  : { equals: amountOf(state, effect.manaValueEquals, ctx, targets) }),
                 ...(effect.manaValueAtMost === undefined
                   ? {}
                   : { atMost: amountOf(state, effect.manaValueAtMost, ctx, targets) }),

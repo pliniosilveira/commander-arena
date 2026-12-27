@@ -175,7 +175,10 @@ export function exileUntilCastText(effect: Extract<Effect, { kind: 'exileUntilCa
 }
 
 /** "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand" (CR 701.20a, 608.2g). */
-export function revealTopCastText(): string {
+export function revealTopCastText(effect?: Extract<Effect, { kind: 'revealTopCast' }>): string {
+  if (effect?.otherwiseTo === 'stay') {
+    return 'Reveal the top card of your library. You may cast it without paying its mana cost if the two spells have the same mana value';
+  }
   return "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand";
 }
 

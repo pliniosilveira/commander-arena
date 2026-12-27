@@ -181,6 +181,7 @@ function revealTopCard(
     !d.types.includes('land') &&
     (limit.below === undefined || manaValueOfCost(d.manaCost, card) < limit.below) &&
     (limit.atMost === undefined || manaValueOfCost(d.manaCost, card) <= limit.atMost) &&
+    (limit.equals === undefined || manaValueOfCost(d.manaCost, card) === limit.equals) &&
     (limit.matches === undefined ||
       matchesFilter(
         state,
@@ -227,7 +228,7 @@ function bottomExiled(
   // Ryan Sinclair: the card found goes to the bottom with the rest, in the random order.
   const bottomFound = variant?.notCast === 'bottom';
   const toHand =
-    bottomFound || variant?.notCast === 'exile'
+    bottomFound || variant?.notCast === 'exile' || variant?.revealTop?.stay === true
       ? []
       : variant?.revealTop?.bottom === true
         ? moveInstructions(notCast, 'library', 'bottom')

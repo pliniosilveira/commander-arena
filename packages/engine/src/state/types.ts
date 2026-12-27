@@ -3410,6 +3410,10 @@ export type Instruction =
           readonly landTapped?: true;
           /** Commander Spock: a card still on top of the library, neither cast nor put onto the battlefield, is drawn. */
           readonly draw?: true;
+          /** Powerbalance: the card may be cast only when its mana value is exactly this (read as the effect ran). */
+          readonly equals?: number;
+          /** Powerbalance: a card that is not cast stays on top of the library. */
+          readonly stay?: true;
         };
       };
     }

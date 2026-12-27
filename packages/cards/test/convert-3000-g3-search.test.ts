@@ -253,3 +253,61 @@ describe('Jodah, the Unifier', () => {
     g.expect.pt(small.name, 4, 4);
   });
 });
+
+describe('Powerbalance', () => {
+  const POWERBALANCE = real('Powerbalance');
+  const theirs = spell('Instant', 'You gain 1 life.', '{1}{R}');
+  const match = creature('Match', '', 2, 2, '{2}');
+  const other = creature('Other', '', 3, 3, '{3}');
+  const board = (top: typeof match) =>
+    scenario({ seats: 3 })
+      .define(POWERBALANCE)
+      .define(theirs)
+      .define(match)
+      .define(other)
+      .seat(0)
+      .battlefield(POWERBALANCE.name)
+      .library(top.name, 'Plains')
+      .seat(1)
+      .battlefield('Mountain', 'Mountain')
+      .hand(theirs.name)
+      .library('Plains', 'Plains')
+      .seat(2)
+      .library('Plains', 'Plains')
+      .at('precombatMain', { active: 1, turn: 3 })
+      .build();
+  const castAndReveal = (top: typeof match) => {
+    const g = board(top);
+    g.act(1).cast(theirs.name, { pay: true });
+    for (let i = 0; i < 10 && g.state.pending?.kind === 'priority'; i += 1) {
+      g.act(g.state.pending.seat).pass();
+    }
+    expect(g.state.pending).toMatchObject({ kind: 'confirmOptional', seat: 0 });
+    g.act(0).accept();
+    return g;
+  };
+
+  test('a card of the same mana value may be cast without paying, during the resolution (CR 608.2g)', () => {
+    const g = castAndReveal(match);
+    expect(g.state.pending).toMatchObject({ kind: 'confirmOptional', seat: 0 });
+    g.act(0).accept();
+    settle(g);
+    g.expect.zone(match.name, 'battlefield');
+    g.expect.invariants();
+  });
+
+  test('declining the cast leaves the card on top (CR 401.4)', () => {
+    const g = castAndReveal(match);
+    g.act(0).decline();
+    settle(g);
+    expect(zoneNames(g, g.state.seats[0]?.library ?? [])[0]).toBe(match.name);
+  });
+
+  test('a card of another mana value stays on top, with no question', () => {
+    const g = castAndReveal(other);
+    settle(g);
+    g.expect.zone(other.name, 'library');
+    expect(zoneNames(g, g.state.seats[0]?.library ?? [])[0]).toBe(other.name);
+    g.expect.invariants();
+  });
+});

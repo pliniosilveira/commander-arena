@@ -610,12 +610,13 @@ export function checkDragonsEffect(
       if (
         e.manaValueBelow === undefined &&
         e.manaValueAtMost === undefined &&
+        e.manaValueEquals === undefined &&
         e.ifMatches === undefined
       ) {
         issue(
           out,
           path,
-          'a revealTopCast needs manaValueBelow, manaValueAtMost or ifMatches to say which card may be cast',
+          'a revealTopCast needs manaValueBelow, manaValueAtMost, manaValueEquals or ifMatches to say which card may be cast',
         );
       }
       if (e.manaValueBelow !== undefined && e.manaValueAtMost !== undefined) {
@@ -631,12 +632,18 @@ export function checkDragonsEffect(
       if (e.manaValueAtMost !== undefined) {
         checkAmount(e.manaValueAtMost, `${path}.manaValueAtMost`, scope, out);
       }
+      if (e.manaValueEquals !== undefined) {
+        if (e.manaValueBelow !== undefined || e.manaValueAtMost !== undefined) {
+          issue(out, path, 'manaValueEquals is the only limit of its revealTopCast');
+        }
+        checkAmount(e.manaValueEquals, `${path}.manaValueEquals`, scope, out);
+      }
       if (e.ifMatches !== undefined) checkFilter(e.ifMatches, `${path}.ifMatches`, out);
-      if (e.otherwiseTo !== undefined && e.otherwiseTo !== 'bottom' && e.otherwiseTo !== 'draw') {
+      if (e.otherwiseTo !== undefined && !isOneOf(e.otherwiseTo, ['bottom', 'draw', 'stay'])) {
         issue(
           out,
           `${path}.otherwiseTo`,
-          'a card that is not cast goes on the bottom of the library, is drawn when it is still on top, or, by default, goes into the hand',
+          'a card that is not cast goes on the bottom of the library, is drawn when it is still on top, stays on top, or, by default, goes into the hand',
         );
       }
       if (e.landEntersTapped !== undefined && e.landEntersTapped !== true) {

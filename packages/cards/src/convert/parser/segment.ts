@@ -2365,6 +2365,10 @@ const EXILE_UNTIL_YOU_EXILE =
 /** Jodah, the Unifier: the third sentence of `effect.exile-until-lesser-cast-free`. */
 const PUT_THE_REST_BOTTOM_RANDOM =
   /^put the rest on the bottom of your library in a random order\.$/i;
+/** Powerbalance: the two sentences of `effect.reveal-top-may-cast-same-value`. */
+const MAY_REVEAL_TOP_CARD = /(?:^|, )you may reveal the top card of your library\.$/i;
+const IF_DO_CAST_IF_SAME_VALUE =
+  /^if you do, you may cast that card without paying its mana cost if the two spells have the same mana value\.$/i;
 const MAY_CAST_THAT_CARD_ENERGY =
   /^you may cast that card by paying an amount of \{E\} equal to its mana value rather than paying its mana cost\.$/i;
 /**
@@ -3057,6 +3061,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
+      continue;
+    }
+    // Powerbalance (CR 608.2c, 701.20a): the offer to reveal and the cast of the card revealed are one instruction (`effect.reveal-top-may-cast-same-value`).
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, MAY_REVEAL_TOP_CARD) &&
+      said(b, IF_DO_CAST_IF_SAME_VALUE)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
       continue;
     }
     // Jodah, the Unifier (CR 608.2g, 401.4): the exile until a legendary card, the cast of it and the rest to the bottom are one instruction (`effect.exile-until-lesser-cast-free`).

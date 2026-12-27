@@ -110,6 +110,43 @@ export const EFFECT_EXILE_UNTIL_LESSER_CAST_FREE = defineRule<Clauses>({
 });
 
 /**
+ * `effect.reveal-top-may-cast-same-value`: "you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have the same
+ * mana value." (Powerbalance; CR 701.20a, 608.2g, 118.9, 202.3): "the two spells" are the triggering spell and the one the card would become. The card not cast stays on top. Not read:
+ * no "you may", another limit, another place for the card.
+ */
+export const EFFECT_REVEAL_TOP_MAY_CAST_SAME_VALUE = defineRule<Clauses>({
+  id: 'effect.reveal-top-may-cast-same-value',
+  family: 'effect',
+  leading: ['you', 'reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 202.3 (Mana Value)',
+  ],
+  examples: [
+    'you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have the same mana value',
+  ],
+  rejects: [
+    'you may reveal the top card of your library',
+    'you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost',
+    'you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have different mana values',
+    'reveal the top card of your library. You may cast that card without paying its mana cost if the two spells have the same mana value',
+    'exile the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have the same mana value',
+  ],
+  parse: single(
+    'effect.reveal-top-may-cast-same-value',
+    map(
+      pattern(
+        /(?:you may )?reveal the top card of your library\. if you do, you may cast that card without paying its mana cost if the two spells have the same mana value(?![\p{L}\p{N}])/iu,
+      ),
+      () => null,
+    ),
+    () => ({ verb: 'revealTopMayCastSameValue', args: {} }),
+  ),
+});
+
+/**
  * `effect.player-exiles-until-cast`: "target opponent exiles cards from the top of their library until they exile an instant, sorcery, or creature card. You may cast that card without
  * paying its mana cost." with, optionally, "If you cast a creature spell this way, it gains haste and "<an ability>"" (CR 701.13, 608.2g, 118.9, 613.1f): the three sentences are one
  * instruction that `splitSentences` keeps together. The engine's `exileUntilFound` of the library of that player, then the `castFree` of the card found by the controller, with the
@@ -398,4 +435,5 @@ export const EXILE_UNTIL_CAST_EFFECT_RULES = [
   EFFECT_EXILE_UNTIL_CAST_FREE,
   EFFECT_THAT_PLAYER_EXILES_UNTIL_CAST,
   EFFECT_EXILE_UNTIL_LESSER_CAST_FREE,
+  EFFECT_REVEAL_TOP_MAY_CAST_SAME_VALUE,
 ];

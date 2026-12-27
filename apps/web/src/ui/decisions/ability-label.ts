@@ -2236,7 +2236,7 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return exileUntilCastText(effect);
     case 'revealTopCast':
       // CR 701.20a, 608.2g: "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value ...".
-      return revealTopCastText();
+      return revealTopCastText(effect);
     case 'behold':
       // D-151 (CR 701.4a): "Behold a Dragon".
       return beholdText(effect) ?? UNSAID;

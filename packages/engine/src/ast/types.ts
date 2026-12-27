@@ -6820,7 +6820,12 @@ export type Effect =
        * draw a card", Commander Spock, CR 121.1, 608.2c): the card is not moved by the effect itself; when it was neither cast nor put onto the battlefield and is still the top card of the
        * library, the controller draws a card (the draw itself, with every replacement and trigger of a draw).
        */
-      readonly otherwiseTo?: 'bottom' | 'draw';
+      readonly otherwiseTo?: 'bottom' | 'draw' | 'stay';
+      /**
+       * "... if the two spells have the same mana value" (Powerbalance, CR 202.3, 608.2g): the card may be cast only when it is not a land and its mana value (an {X} counts as 0)
+       * equals this amount. With no other limit.
+       */
+      readonly manaValueEquals?: Amount;
     }
 
   /**

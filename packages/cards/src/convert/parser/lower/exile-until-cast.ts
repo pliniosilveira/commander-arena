@@ -190,7 +190,26 @@ const EXILE_UNTIL_LESSER_CAST_FREE: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * Powerbalance: the engine's `revealTopCast` of a card whose mana value equals that of the triggering spell, offered ("you may reveal") and staying on top when it is not cast. Only in a cast trigger.
+ */
+const REVEAL_TOP_MAY_CAST_SAME_VALUE: Lowering<IrClause, Effects> = {
+  head: 'revealTopMayCastSameValue',
+  id: 'lower.reveal-top-may-cast-same-value',
+  needs: ['effect:revealTopCast', 'amount:manaValueOf', 'selector:triggerSubject'],
+  lower(clause, ctx) {
+    if (!ctx.castTrigger) return failure(clause);
+    const effect: Effect = {
+      kind: 'revealTopCast',
+      manaValueEquals: { kind: 'manaValueOf', of: { kind: 'triggerSubject' } },
+      otherwiseTo: 'stay',
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
 export const EXILE_UNTIL_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  REVEAL_TOP_MAY_CAST_SAME_VALUE,
   EXILE_UNTIL_LESSER_CAST_FREE,
   EXILE_UNTIL_CAST_FREE,
   THAT_PLAYER_EXILES_UNTIL_CAST,
