@@ -1574,7 +1574,13 @@ export interface IrCondition extends IrNode {
     // Valakut Exploration (CR 603.4, 607.2a): "there are cards exiled with ~": at least one card the permanent exiled with its linked ability is still in exile
     // `atLeast` (Colfenor's Urn, "if three or more cards have been exiled with ~"): at least that many of them; left out, one.
     // `viaIt` (Evercoat Ursine, "if there are cards exiled with it"): the permanent is named by the pronoun "it", which the lowering reads only where "it" is the subject of the trigger, `~`.
-    | { readonly kind: 'cardsExiledWithSelf'; readonly atLeast?: number; readonly viaIt?: true }
+    // `anyUse` ("a card is exiled with ~", Ugin's Labyrinth): a test read wherever a condition is, not only as the intervening "if" of a trigger.
+    | {
+        readonly kind: 'cardsExiledWithSelf';
+        readonly atLeast?: number;
+        readonly viaIt?: true;
+        readonly anyUse?: true;
+      }
     /** "cards with five or more different mana values are exiled with ~" (Azor's Gateway, CR 202.3, 607.2a): the engine's `amountIs` of `differentManaValuesAmong` the cards `exiledWithSource`. */
     | { readonly kind: 'differentManaValuesExiledWithSelf'; readonly atLeast: number }
     // D-278 (CR 701.42a, 712.4a): "you both own and control ~ and a creature named Bruna, the Fading Light": the card itself and a permanent of the type with that name

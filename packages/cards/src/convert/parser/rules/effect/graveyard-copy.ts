@@ -138,9 +138,11 @@ export const EFFECT_EXILE_CHOSEN_HAND_NONLAND_CARD_BY_MANA_VALUE = defineRule<Cl
     'exile a nonland card with mana value 3 or less from your hand',
     'exile a nonland card with mana value 2 from your hand',
     'exile a nonland card with mana value 4 or greater from your hand',
+    'exile a colorless card with mana value 7 or greater from your hand',
   ],
   rejects: [
     'exile a nonland card from your hand',
+    'exile a colorless card from your hand',
     'exile a card with mana value 3 or less from your hand',
     'exile a creature card with mana value 3 or less from your hand',
     'exile target nonland card with mana value 3 or less from your hand',
@@ -156,11 +158,13 @@ export const EFFECT_EXILE_CHOSEN_HAND_NONLAND_CARD_BY_MANA_VALUE = defineRule<Cl
     HAND_NONLAND_BY_VALUE,
     spanned(
       pattern(
-        /exile a nonland card with mana value (\d{1,3})(?: or (less|greater|more))? from your hand(?=[.,;:]|$)/iu,
+        /exile a (nonland|colorless) card with mana value (\d{1,3})(?: or (less|greater|more))? from your hand(?=[.,;:]|$)/iu,
       ),
     ),
     (phrase): { verb: string; args: Record<string, IrNoun> } => {
-      const [, amount, word = ''] = phrase.value;
+      const [, kind = '', amount, word = ''] = phrase.value;
+      // Ugin's Labyrinth (CR 105.2c): "a colorless card with mana value 7 or greater".
+      const colorless = kind.toLowerCase() === 'colorless';
       const cmp = word.toLowerCase() === 'less' ? 'atMost' : word === '' ? 'equal' : 'atLeast';
       return {
         verb: 'exileChosenCard',
@@ -173,7 +177,7 @@ export const EFFECT_EXILE_CHOSEN_HAND_NONLAND_CARD_BY_MANA_VALUE = defineRule<Cl
               zone: 'hand',
               controller: 'you',
               card: true,
-              notTypes: ['land'],
+              ...(colorless ? { colorless: true as const } : { notTypes: ['land'] }),
               manaValue: { cmp, value: Number(amount) },
             },
             upTo: false,

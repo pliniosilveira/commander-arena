@@ -1149,7 +1149,13 @@ function lowerManaInstead(
   if (base === null || !base.ok) return base;
   const [mana] = base.value;
   if (mana?.kind !== 'mana') return failure(ability);
-  const condition = lowerCondition(second.condition, false, newContext('ability', faceTypes));
+  // "If a card is exiled with ~" (Ugin's Labyrinth, CR 607.2a): a test of the linked cards, read as the mana is asked for, not only as an intervening "if".
+  const test = second.condition.test;
+  const asked =
+    test.kind === 'cardsExiledWithSelf'
+      ? { ...second.condition, test: { ...test, anyUse: true as const } }
+      : second.condition;
+  const condition = lowerCondition(asked, false, newContext('ability', faceTypes));
   if (!condition.ok) return condition;
   // "add three mana of that type instead" (Incubation Druid, CR 106.7, 605.3b): the first sentence's "could produce" production, with all `count` mana of the type chosen.
   const production =
