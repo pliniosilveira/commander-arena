@@ -4606,6 +4606,8 @@ export interface SearchDestination {
    * the top: 2 or more (without it the card goes on top). Only with `zone` `library`.
    */
   readonly position?: number;
+  /** "put that card onto the battlefield with an additional +1/+1 counter on it" (CR 122.6, 614.1c): the card enters with these counters. Only with `zone` `battlefield`. */
+  readonly withCounters?: EnteringCounters;
 }
 
 /**

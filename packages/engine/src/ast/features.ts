@@ -3726,6 +3726,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'graveyard',
     'library',
     'libraryNth',
+    'withCounters',
     'exile',
     'cast',
   ],
@@ -6376,6 +6377,8 @@ export const SEARCH_DESTINATION_KINDS = [
   // CR 701.24b, 401.7: the card found stays in the library and is put Nth from the top once the rest is shuffled (`SearchDestination.position`).
   'libraryNth',
   'exile',
+  // CR 122.6, 614.1c: the card put onto the battlefield enters with counters on it (`SearchDestination.withCounters`, Neoform).
+  'withCounters',
   // CR 608.2g, 118.9, 701.23: "cast that card without paying its mana cost" (`SearchDestination` `cast`): the card found is cast as the search resolves.
   'cast',
 ] as const;

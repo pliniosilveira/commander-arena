@@ -185,10 +185,15 @@ function placeFound(
           d.unrevealed === true ? searcher : undefined,
         );
         // CR 110.2a (`search.controlledBy`): a card put onto the battlefield enters under the control of the player the effect names.
-        now.push(
+        const placed =
           controlSeat !== undefined && move.kind === 'move' && d.zone === 'battlefield'
-            ? { ...move, controller: 'you', controlSeat }
-            : move,
+            ? { ...move, controller: 'you' as const, controlSeat }
+            : move;
+        // CR 122.6, 614.1c (Neoform): the card enters with the counters the destination names.
+        now.push(
+          d.withCounters !== undefined && placed.kind === 'move'
+            ? { ...placed, withCounters: d.withCounters }
+            : placed,
         );
       }
     }

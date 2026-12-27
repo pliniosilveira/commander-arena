@@ -1,0 +1,75 @@
+// The last cards of the top 2,500, group 3: library search and reveal. Each card is the real text of the golden corpus, played through applyAction.
+import { scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { real } from './agatha-helpers';
+import { parsed } from './convert-grammar-helpers';
+
+const creature = (name: string, manaCost: string) =>
+  parsed(name, 'Creature — Bear', '', { power: '1', toughness: '1', manaCost });
+const one = creature('SYNTHETIC One', '{G}');
+const two = creature('SYNTHETIC Two', '{1}{G}');
+const three = creature('SYNTHETIC Three', '{2}{G}');
+
+const offered = (g: ReturnType<ReturnType<typeof scenario>['build']>): string[] => {
+  const d = g.state.pending;
+  expect(d?.kind).toBe('chooseCards');
+  if (d?.kind !== 'chooseCards') return [];
+  return (d.legal ?? [])
+    .map((id) => g.state.definitions[g.state.cards[g.state.objects[id]?.card ?? '']?.definition ?? -1]?.name ?? id)
+    .sort();
+};
+
+describe('Birthing Pod', () => {
+  const POD = real('Birthing Pod');
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(POD)
+      .define(one)
+      .define(two)
+      .define(three)
+      .seat(0)
+      .library(one.name, two.name, three.name)
+      .battlefield(POD.name, one.name, 'Forest', 'Forest')
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .seat(2)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('finds only a creature card with mana value exactly one more than the sacrificed creature', () => {
+    const g = board();
+    g.act(0).activate(POD.name).pay();
+    g.passAll();
+    expect(offered(g)).toEqual(['SYNTHETIC Two']);
+    g.act(0).chooseCards(two.name);
+    g.expect.zone(two.name, 'battlefield');
+    g.expect.zone(one.name, 'graveyard');
+    g.expect.invariants();
+  });
+});
+
+describe('Neoform', () => {
+  const NEOFORM = real('Neoform');
+  test('the card found enters with an additional +1/+1 counter (CR 122.6)', () => {
+    const g = scenario({ seats: 4 })
+      .define(NEOFORM)
+      .define(one)
+      .define(two)
+      .define(three)
+      .seat(0)
+      .library(one.name, two.name, three.name)
+      .battlefield(two.name, 'Forest', 'Island')
+      .hand(NEOFORM.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(NEOFORM.name, { pay: true });
+    g.passAll();
+    expect(offered(g)).toEqual(['SYNTHETIC Three']);
+    g.act(0).chooseCards(three.name);
+    g.expect.pt(three.name, 2, 2);
+    g.expect.invariants();
+  });
+});

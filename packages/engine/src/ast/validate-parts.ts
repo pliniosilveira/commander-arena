@@ -9872,6 +9872,20 @@ function checkSearch(
   ) {
     issue(out, `${path}.destinations`, 'unrevealed is true, on an exile destination not linked');
   }
+  // CR 122.6, 614.1c: entering counters belong to a card put onto the battlefield.
+  if (
+    e.destinations.some(
+      (d) =>
+        d?.withCounters !== undefined &&
+        (d.zone !== 'battlefield' ||
+          typeof d.withCounters.counter !== 'string' ||
+          d.withCounters.counter === '' ||
+          !Number.isInteger(d.withCounters.count) ||
+          d.withCounters.count < 1),
+    )
+  ) {
+    issue(out, `${path}.destinations`, 'withCounters is a positive number of a kind, on a battlefield destination');
+  }
   // CR 701.23a (Jace, Architect of Thought): the controller searches the library of each player named and exiles the cards found. CR 110.2a (Inevitable Betrayal): or puts the card
   // found onto the battlefield under their own control.
   if (e.byController !== undefined) {
