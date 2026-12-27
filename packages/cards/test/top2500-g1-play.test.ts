@@ -415,3 +415,79 @@ describe('Fighter Class', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe('Dragonfire Blade', () => {
+  const BLADE = real('Dragonfire Blade');
+  const GOLD = synthetic({
+    name: 'SYNTHETIC Gold',
+    manaCost: '{G}{W}',
+    typeLine: 'Creature — Elemental',
+    oracleText: '',
+    power: '2',
+    toughness: '2',
+  });
+  const BOLT = synthetic({
+    name: 'SYNTHETIC Bolt',
+    manaCost: '{R}',
+    typeLine: 'Instant',
+    oracleText: '~ deals 3 damage to any target.',
+  });
+  const PAIR = synthetic({
+    name: 'SYNTHETIC Pair',
+    manaCost: '{B}{R}',
+    typeLine: 'Instant',
+    oracleText: 'Destroy target creature.',
+  });
+
+  test('equip costs {1} less for each color of the creature', () => {
+    const g = table([BLADE, GOLD], (b) =>
+      b.seat(0).battlefield(BLADE.name, GOLD.name, 'Plains', 'Plains'),
+    );
+    g.act(0).activate(BLADE.name, { targets: [GOLD.name], pay: true });
+    settle(g);
+    g.expect.pt(GOLD.name, 4, 4);
+  });
+
+  test('a colorless creature pays in full', () => {
+    const rock = synthetic({
+      name: 'SYNTHETIC Rock',
+      manaCost: '{2}',
+      typeLine: 'Artifact Creature — Golem',
+      oracleText: '',
+      power: '2',
+      toughness: '2',
+    });
+    const g = table([BLADE, rock], (b) =>
+      b.seat(0).battlefield(BLADE.name, rock.name, 'Plains', 'Plains', 'Plains'),
+    );
+    const blade = g.state.battlefield[0];
+    expect(
+      getLegalActions(g.state, 0).filter((a) => a.kind === 'activateAbility' && a.source === blade),
+    ).toEqual([]);
+  });
+
+  const aimedAtBear = () =>
+    table([BLADE, BEAR, BOLT, PAIR], (b) =>
+      b
+        .seat(0)
+        .battlefield(BEAR.name)
+        .battlefield(BLADE.name, { attachedTo: BEAR.name })
+        .seat(1)
+        .hand(BOLT.name, PAIR.name)
+        .battlefield('Mountain', 'Mountain', 'Swamp'),
+    );
+
+  test('a monocolored opponent spell cannot target the creature', () => {
+    const g = aimedAtBear();
+    g.act(0).pass();
+    expect(() => g.act(1).cast(BOLT.name).targets([BEAR.name])).toThrow();
+  });
+
+  test('a two-colored opponent spell can', () => {
+    const g = aimedAtBear();
+    g.act(0).pass();
+    g.act(1).cast(PAIR.name).targets([BEAR.name]).pay();
+    g.passAll();
+    g.expect.zone(BEAR.name, 'graveyard');
+  });
+});

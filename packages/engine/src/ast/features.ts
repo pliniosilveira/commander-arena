@@ -119,6 +119,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costReducedIfTargets',
     // Belt of Giant Strength (CR 601.2c, 602.2b): "costs {X} less to activate, where X is the power of the creature it targets".
     'costReducedByTargetPower',
+    'costReducedByTargetColors',
     // D-139: "Activate only once each turn."
     'oncePerTurn',
     // CR 605.3a: "Activate only as an instant." of a mana ability (`ManaAbility.asInstant`).
@@ -4017,6 +4018,8 @@ export const ABILITY_FEATURES = [
   'costReducedIfTargets',
   /** Belt of Giant Strength (CR 601.2c, 602.2b): `ActivatedAbility.costReducedByTargetPower`, a reduction by the power of the target. */
   'costReducedByTargetPower',
+  /** Dragonfire Blade: `ActivatedAbility.costReducedByTargetColors`, a reduction by the colors of the target. */
+  'costReducedByTargetColors',
   'oncePerTurn',
   /** CR 605.3a: `ManaAbility.asInstant`, a mana ability activated only with priority. */
   'manaAsInstant',
@@ -6476,6 +6479,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   costIncreasedBy: true,
   costReducedIfTargets: true,
   costReducedByTargetPower: true,
+  costReducedByTargetColors: true,
   oncePerTurn: true,
   manaAsInstant: true,
   manaDiscardHand: true,

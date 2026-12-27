@@ -244,6 +244,17 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
           issue(out, `${path}.costReducedIf`, 'only a mana cost can be reduced');
         }
       }
+      if (k.costReducedByTargetColors !== undefined) {
+        if (k.costReducedByTargetColors !== true) {
+          issue(out, `${path}.costReducedByTargetColors`, 'the reduction is `true`');
+        }
+        if (!Array.isArray(k.cost) || !k.cost.some((c) => c?.kind === 'mana')) {
+          issue(out, `${path}.costReducedByTargetColors`, 'only a mana cost can be reduced');
+        }
+        if (k.orCost !== undefined) {
+          issue(out, `${path}.orCost`, 'an equip ability with another way to pay has no cost reduction');
+        }
+      }
       // Belt of Giant Strength (CR 601.2f, 702.6a): the reduction by the power of the target; the keyword's own ability targets a creature.
       if (k.costReducedByTargetPower !== undefined) {
         if (k.costReducedByTargetPower !== true) {
@@ -419,8 +430,12 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
     case 'prowess':
       break;
     case 'hexproofFrom':
-      // CR 702.11d, 702.11f: hexproof from one or more colors.
-      if (!Array.isArray(k.colors) || k.colors.length === 0) {
+      // CR 702.11d, 702.11f: hexproof from one or more colors, or from monocolored sources (no color named).
+      if (k.monocolored === true) {
+        if (!Array.isArray(k.colors) || k.colors.length !== 0) {
+          issue(out, `${path}.colors`, 'hexproof from monocolored names no color');
+        }
+      } else if (!Array.isArray(k.colors) || k.colors.length === 0) {
         issue(out, `${path}.colors`, 'hexproof from needs at least one color');
       } else {
         k.colors.forEach((c, i) => {
@@ -4937,6 +4952,18 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         );
         if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
           issue(out, `${path}.costIncreasedBy`, 'only a mana cost is increased');
+        }
+      }
+      // Dragonfire Blade (CR 601.2c, 602.2b): a reduction by the colors of the first target, an object.
+      if (a.costReducedByTargetColors !== undefined) {
+        if (a.costReducedByTargetColors !== true) {
+          issue(out, `${path}.costReducedByTargetColors`, 'the reduction is `true`');
+        }
+        if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
+          issue(out, `${path}.costReducedByTargetColors`, 'only a mana cost can be reduced');
+        }
+        if (!Array.isArray(a.targets) || a.targets[0]?.what.kind !== 'object') {
+          issue(out, `${path}.costReducedByTargetColors`, 'a reduction by colors needs an object target');
         }
       }
       // Belt of Giant Strength (CR 601.2c, 602.2b): a reduction by the power of the first target, an object.

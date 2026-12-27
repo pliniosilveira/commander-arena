@@ -144,7 +144,52 @@ export const KEYWORD_EQUIP_COST_REDUCED_BY_TARGET_POWER = defineRule<readonly Ir
   ),
 });
 
+/**
+ * `keyword.equip-cost-reduced-by-target-colors`: "Equip {4}. This ability costs {1} less to activate for each color of the creature it targets." (Dragonfire Blade; CR 702.6a, 601.2f, 105.2):
+ * the equip keyword with a mana cost and the engine's `costReducedByTargetColors`. Not read: another amount, another quality, no period.
+ */
+export const KEYWORD_EQUIP_COST_REDUCED_BY_TARGET_COLORS = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.equip-cost-reduced-by-target-colors',
+  family: 'keyword',
+  leading: ['equip'],
+  cites: ['CR 702.6a (Equip)', 'CR 601.2f (Casting Spells)', 'CR 105.2 (Colors)'],
+  examples: [
+    'Equip {4}. This ability costs {1} less to activate for each color of the creature it targets.',
+  ],
+  rejects: [
+    'Equip {4}. This ability costs {2} less to activate for each color of the creature it targets.',
+    'Equip {4}. This ability costs {1} more to activate for each color of the creature it targets.',
+    'Equip {4}. This ability costs {1} less to activate for each color of the creature you control.',
+    'Equip {4}. This ability costs {1} less to activate for each color of the creature it targets',
+  ],
+  parse: map(
+    node<{ cost: IrCost }, IrKeyword>(
+      'keyword.equip-cost-reduced-by-target-colors',
+      map(
+        sequence(
+          literal('equip '),
+          family<IrCost>('cost', { only: ['cost.mana'] }),
+          literal('. '),
+          pattern(
+            /this ability costs \{1\} less to activate for each color of the creature it targets\./iu,
+          ),
+        ),
+        ([, cost]) => ({ cost }),
+      ),
+      ({ cost }) => ({
+        kind: 'keyword',
+        name: 'equip',
+        params: [],
+        cost: [cost],
+        costReducedByTargetColors: true,
+      }),
+    ),
+    (keyword): readonly IrKeyword[] => [keyword],
+  ),
+});
+
 export const AHOY_G10_KEYWORD_RULES = [
   KEYWORD_EQUIP_COST_REDUCED,
   KEYWORD_EQUIP_COST_REDUCED_BY_TARGET_POWER,
+  KEYWORD_EQUIP_COST_REDUCED_BY_TARGET_COLORS,
 ];

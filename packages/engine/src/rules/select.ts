@@ -1168,7 +1168,13 @@ export function canBeTargetedBy(
   const from = abilities.flatMap((a) =>
     a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' ? a.keyword.colors : [],
   );
-  return from.length === 0 || !sourceColors(state, source).some((c) => from.includes(c));
+  const colors = sourceColors(state, source);
+  // Dragonfire Blade (CR 702.11d, 105.2a): a monocolored source has exactly one color.
+  const monocolored = abilities.some(
+    (a) => a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' && a.keyword.monocolored,
+  );
+  if (monocolored && colors.length === 1) return false;
+  return !colors.some((c) => from.includes(c));
 }
 
 /**

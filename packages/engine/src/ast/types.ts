@@ -12672,6 +12672,8 @@ export type Keyword =
   | {
       readonly kind: 'hexproofFrom';
       readonly colors: readonly Color[];
+      /** "Hexproof from monocolored" (Dragonfire Blade; CR 702.11d, 105.2a): sources of exactly one color; `colors` is then empty. */
+      readonly monocolored?: true;
       /**
        * "... and hexproof from that color" (Skrelv; CR 608.2d): only in a `grantKeyword` effect after a `chooseColor` of the same resolution, whose color is fixed into `colors`
        * (then empty as written) as the effect is made. With no color chosen nothing is given.
@@ -12767,6 +12769,8 @@ export type Keyword =
        * reduction `Ability.costReducedByTargetPower` of the activated ability the keyword expands to.
        */
       readonly costReducedByTargetPower?: true;
+      /** "... costs {1} less to activate for each color of the creature it targets" (Dragonfire Blade): `Ability.costReducedByTargetColors`. */
+      readonly costReducedByTargetColors?: true;
     }
   /**
    * Fortify (CR 702.67a, UNVERIFIED: the CR text is not in the repository): "Fortify [cost]" means "[Cost]: Attach this permanent to target land you control. Activate only as a sorcery."
@@ -18577,6 +18581,8 @@ export type Ability =
        * (never below zero, only the generic part). The question "may this be activated at all?" assumes the most favourable target. Only `mana` costs; the first slot is an object.
        */
       readonly costReducedByTargetPower?: true;
+      /** "... costs {1} less to activate for each color of the creature it targets" (Dragonfire Blade): `Ability.costReducedByTargetColors`. */
+      readonly costReducedByTargetColors?: true;
       /**
        * "Activate only once each turn." (CR 602.5b, D-139): once this ability of this object has been activated in a turn, it cannot be
        * activated again until the next turn begins. It is the object's own count: a permanent that left and came back is a new object

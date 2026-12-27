@@ -2083,6 +2083,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:costIncreasedBy',
   'ability:costReducedIfTargets',
   'ability:costReducedByTargetPower',
+  'ability:costReducedByTargetColors',
   'ability:oncePerTurn',
   'ability:activatedXNotZero',
   'ability:activatedXFromLinkedExile',

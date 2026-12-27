@@ -4071,6 +4071,8 @@ export type IrStaticEffect =
   | { readonly kind: 'instantSpeedEquip'; readonly yourTurn?: true }
   // Forge Anew (CR 118.9): {0} in place of the equip cost of the first equip ability of each of your turns.
   | { readonly kind: 'firstEquipCostReplacement'; readonly everyTurn?: true }
+  /** "Equipped creature has hexproof from monocolored." (Dragonfire Blade, CR 702.11d). */
+  | { readonly kind: 'grantHexproofFromMonocolored' }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /** "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn." (Leonin Arbiter, CR 116.2d): `ignore` is the mana symbols, absent with no such sentence. */
@@ -4554,6 +4556,8 @@ export interface IrKeyword extends IrNode {
   readonly costReducedIf?: { readonly amount: IrAmount; readonly condition: IrCondition };
   /** "Equip {10}. This ability costs {X} less to activate, where X is the power of the creature it targets." (Belt of Giant Strength, CR 601.2f, 602.2b): the engine's `costReducedByTargetPower`. */
   readonly costReducedByTargetPower?: true;
+  /** "... costs {1} less to activate for each color of the creature it targets." (Dragonfire Blade). */
+  readonly costReducedByTargetColors?: true;
 }
 
 /**

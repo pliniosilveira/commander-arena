@@ -841,6 +841,12 @@ function effectOf(
         toughness: per(effect.toughness),
       });
     }
+    case 'grantHexproofFromMonocolored':
+      return ok({
+        kind: 'grantKeyword',
+        subject,
+        keyword: { kind: 'hexproofFrom', colors: [], monocolored: true },
+      });
     case 'ptTimesAttacked':
       // CR 508.1, 613.4c (stage P41, D-188): +1 for each time the creature affected has attacked this turn, read from the turn log as it is looked at.
       return ok({
@@ -1241,6 +1247,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:modifyPt', 'amount:countersOnAffected'];
     case 'ptAttachedToAffected':
       return ['static:modifyPt', 'amount:attachedToAffected'];
+    case 'grantHexproofFromMonocolored':
+      return ['static:grantKeyword', 'keyword:hexproofFrom'];
     case 'loseAllAbilities':
       return ['static:loseAllAbilities'];
     case 'loseCreatureTypes':

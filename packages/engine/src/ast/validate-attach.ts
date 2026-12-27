@@ -376,6 +376,13 @@ export function checkGrantedKeyword(
     }
     return;
   }
+  if (k?.kind === 'hexproofFrom' && k.monocolored === true) {
+    // CR 702.11d, 105.2a (Dragonfire Blade): "has hexproof from monocolored", given by a static ability.
+    if (!Array.isArray(k.colors) || k.colors.length !== 0) {
+      issue(out, `${path}.colors`, 'hexproof from monocolored names no color');
+    }
+    return;
+  }
   if (!GRANTABLE_KEYWORDS.includes(k?.kind)) {
     issue(
       out,

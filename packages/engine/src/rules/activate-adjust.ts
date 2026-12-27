@@ -22,6 +22,7 @@ import {
 } from './derive-statics';
 import { firstEquipReplacement } from './instant-equip';
 import { loyaltyCostIncreaseFor } from './loyalty-statics';
+import { typeViewOf } from './derive-view';
 import { matchesFilter, powerOfObject } from './select';
 import { staticConditionHolds } from './static-conditions';
 import type { CostChange, TargetAdjuster } from './target-classes';
@@ -123,6 +124,7 @@ export function abilityManaCost(
     ninjutsuReductionFor(state, seat, ability) +
     adjustedBy(() => targetReductions(state, seat, ability), targets);
   const { costReducedIf, costReducedBy, costReducedIfTargets, costReducedByTargetPower } = ability;
+  const { costReducedByTargetColors } = ability;
   if (costReducedIf !== undefined && evaluateCondition(state, costReducedIf.condition, ctx)) {
     free += costReducedIf.generic;
   }
@@ -138,6 +140,10 @@ export function abilityManaCost(
   if (costReducedByTargetPower === true) {
     const target = targets[0] === undefined ? undefined : powerOfObject(state, targets[0]);
     free += Math.max(0, target ?? 0);
+  }
+  // Dragonfire Blade (CR 601.2c, 601.2f, 105.2): one for each color of the creature chosen as the target.
+  if (costReducedByTargetColors === true && targets[0] !== undefined) {
+    free += colorCountOf(state, targets[0]);
   }
   const floored: ManaReduction[] = [];
   for (const r of objectsReductionsFor(state, seat, source)) {
@@ -212,6 +218,7 @@ export function settledAbility(
     costIncreasedBy: _more,
     costReducedIfTargets: _targets,
     costReducedByTargetPower: _power,
+    costReducedByTargetColors: _colors,
     ...rest
   } = ability;
   if (ability.cost.some((c) => c.kind === 'mana' && xSymbolCount(c.symbols) > 0)) return rest;
@@ -411,6 +418,12 @@ function targetIncreases(state: GameState, seat: SeatId): readonly TargetAdjustm
   });
 }
 
+/** The number of colors of the object as it is now (layer 5), 0 when it is gone. */
+function colorCountOf(state: GameState, id: ObjectId): number {
+  const target = state.objects[id];
+  return target === undefined ? 0 : typeViewOf(state, target).colors.length;
+}
+
 function matchesTarget(
   state: GameState,
   id: ObjectId,
@@ -456,6 +469,12 @@ export function abilityAdjusters(
     out.push({
       ...when((id) => matchesTarget(state, id, own.filter, ctx), { more: 0, less: own.generic }),
       needs: own.count ?? 1,
+    });
+  }
+  if (ability.costReducedByTargetColors === true) {
+    out.push({
+      read: (t) =>
+        t.kind === 'object' ? { more: 0, less: colorCountOf(state, t.id) } : null,
     });
   }
   if (ability.costReducedByTargetPower === true) {
