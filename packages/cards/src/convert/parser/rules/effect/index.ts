@@ -151,6 +151,7 @@ import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
 import { COUNTER_YOUR_CHOICE_EFFECT_RULES } from './counter-your-choice';
 import { COUNTER_RULES } from './counters';
 import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
+import { EFFECT_ADD_COUNTERS_GROUPS_OTHER_AND_SELF } from './counters-two-groups';
 import { CREATURES_SHARE_KEYWORDS_EFFECT_RULES } from './creatures-share-keywords';
 import { CROSS_ZONE_EFFECT_RULES } from './cross-zone';
 import { CYBERMAN_EFFECT_RULES } from './cyberman';
@@ -2874,6 +2875,7 @@ export const EFFECT_RULES = [
   ...DURNAN_EFFECT_RULES,
   ...MANIFEST_DREAD_EFFECT_RULES,
   ...MANIFEST_COUNTERS_EFFECT_RULES,
+  EFFECT_ADD_COUNTERS_GROUPS_OTHER_AND_SELF,
   // Vial Smasher the Fierce: damage to that player or a planeswalker that player controls, before the plain damage rule that would stop at "that player".
   RANDOM_OPPONENT_DAMAGE_RULE,
   // Joyful Stormsculptor, before `effect.damage`, which would stop at "each opponent".

@@ -2274,6 +2274,8 @@ export interface IrTypeList extends IrNode {
   readonly additive?: boolean;
   /** "Then each creature you control becomes a Phyrexian in addition to its other types" (Breach the Multiverse, CR 611.2a): no duration, so the change lasts as long as the permanents stay on the battlefield (the engine's `permanent`). */
   readonly lasting?: boolean;
+  /** "becomes a Golem artifact creature" (CR 205.1b): the card types are added, and the creature types listed replace the ones it has. */
+  readonly replacesCreatureTypes?: boolean;
   /** "becomes a 2/2 creature with all creature types" (CR 205.3m, 702.73a): every creature type is added (the engine's `setTypes` `allCreatureTypes`), besides the types listed. */
   readonly allCreatureTypes?: boolean;
   /** "becomes a legendary 6/6 Nightmare God creature" (Cacophony Unleashed, CR 205.4a): the supertypes the object also has, as names ("legendary"). */

@@ -274,17 +274,13 @@ test.describe('issue 9: combat animations', () => {
     ).toBe(true);
   });
 
-  test('the autopilot waits for the effects, and still reaches the next decision', async ({
-    page,
-  }) => {
+  test('the game goes on under the effects', async ({ page }) => {
     test.setTimeout(240_000);
     await watchEffects(page);
     await deal(page);
     await expect.poll(async () => count(await seenOf(page), 'fx-num')).toBeGreaterThanOrEqual(1);
     const first = (await seenOf(page)).added.find((a) => a.cls.includes('fx-num'));
-    // "Passing" shows while it waits, and the click that seizes priority is never refused.
-    await expect(page.locator('.dec-passing')).toBeVisible();
-    // The next thing the game logs after the damage comes only after a visible pause.
+    // The next thing the game logs after the damage does not wait for the effects to end.
     await expect
       .poll(
         async () => {
@@ -293,28 +289,15 @@ test.describe('issue 9: combat animations', () => {
           const later = seen.lines
             .slice(damaged + 1)
             .find((l) => /begins|You (play|cast|attack)/.test(l.text));
-          return later === undefined ? -1 : Math.round(later.at - (first?.at ?? 0));
+          return later === undefined
+            ? Number.POSITIVE_INFINITY
+            : Math.round(later.at - (first?.at ?? 0));
         },
         { timeout: 30_000 },
       )
-      .toBeGreaterThanOrEqual(1_200);
-    // And the game goes on: a decision of the player is on screen and settled in the end.
+      .toBeLessThan(1_200);
     await settled(page, 60_000);
     await expect(page.locator('.dec-bar')).toBeVisible();
-  });
-
-  test('clicking while it waits takes priority at once', async ({ page }) => {
-    test.setTimeout(240_000);
-    await watchEffects(page);
-    await deal(page);
-    const passing = page.locator('.dec-passing');
-    await expect(passing).toBeVisible();
-    const before = Date.now();
-    await passing.click();
-    // The autopilot stops at once, not after the wait: the player holds priority.
-    await expect(passing).toBeHidden({ timeout: 1_000 });
-    expect(Date.now() - before).toBeLessThan(1_500);
-    await expect(page.locator('.dec-bar [data-dec-primary]')).toBeEnabled();
   });
 
   test('the speed setting scales the effects and the choice is kept', async ({ page }) => {

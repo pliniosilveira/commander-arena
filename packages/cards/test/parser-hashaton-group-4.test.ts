@@ -205,7 +205,6 @@ describe('"Until end of turn, target creature you control becomes an Avatar in a
     'Until end of turn, target creature you control becomes an Avatar in addition to its other types and gains flying and draws a card.',
     'Until end of turn, target creature you control becomes an Avatar in addition to its other types and has flying.',
     'Until end of turn, target creature you control becomes an Avatar in addition to its other types and gains flying until end of turn.',
-    'Until your next turn, target creature you control becomes an Avatar in addition to its other types and gains flying.',
   ])('another wording is dropped, never half read (SYNTHETIC): %s', (text) => {
     const parsed = read(text, 'instant');
     expect(parsed.spell).toBeNull();

@@ -659,7 +659,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - The casual agent never activates an ability whose cost is "sacrifice one or more artifacts".
 - Goad is built only as a static ability of an Aura or an Equipment (CR 701.15): "goad target creature" (until your next turn) needs a duration of its own.
 - Forgotten Ancient: the AI never moves counters (it keeps them), and the question is asked after the trigger's own "you may".
-- Extra turns: only "take(s) an extra turn" (you also two or three) "after this one"; no riders.
+- Extra turns: only "after this one"; a rider about that turn (its end step, its untap step) is unread.
 - `spellsCastThisTurn` counts the spells of the effect's controller only; "each player", "an opponent" and "other than the first" counts are not built.
 - Strive supports mana costs only, on an instant or sorcery face; the question "may this be cast at all?" assumes no target.
 - A copy "except it has <keyword>" works for keywords the engine implements as abilities; it is not combined with "except it is a <type>" or "except its power is" in one effect.

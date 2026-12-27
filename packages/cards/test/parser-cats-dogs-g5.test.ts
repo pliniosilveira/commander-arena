@@ -82,7 +82,6 @@ describe('"Whenever an opponent casts a spell, reveal the top card of your libra
   test('near misses are dropped, never half read', () => {
     for (const text of [
       "Whenever an opponent casts a spell, reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, you may put that card on top of your library.",
-      "Whenever an opponent casts a spell, reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, put that card on the bottom of your library.",
       "Whenever an opponent casts a spell, reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, you may put that card on the bottom of your library and draw a card.",
     ]) {
       expect(read(text, 'enchantment').abilities, text).toEqual([]);

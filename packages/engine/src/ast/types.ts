@@ -6320,14 +6320,14 @@ export type Effect =
       readonly onMatch?: Effect;
       /**
        * "Reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand." (CR 701.20, 608.2c, issue 310):
-       * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`: the hand, the bottom of the library (Lurking Predators) or, with
+       * where the card goes when it does not match `ifMatches`, instead of staying on top. With `to` or `onMatch`: the hand, the bottom of the library (Lurking Predators) or, with
        * `otherwiseOptional`, the graveyard ("Otherwise, you may put it into your graveyard.", Kellan, Daring Traveler; CR 608.2d). `draw` ("Otherwise, draw a card.", Thrasios, Triton Hero,
        * CR 121.1): the player draws a card instead, the card revealed staying on top until drawn; also when the library is empty, as no land card was revealed.
        */
       readonly otherwiseTo?: 'hand' | 'bottom' | 'graveyard' | 'draw';
       /**
        * "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 701.20a, 608.2d, 401.4): the card that does not match is moved to `otherwiseTo` only if the player who
-       * revealed it says so; otherwise it stays on top, revealed. Only with `to` and `otherwiseTo`; with `optional` (Aid from the Cowl) a matching card that is declined is offered that move too.
+       * revealed it says so; otherwise it stays on top, revealed. Only with `otherwiseTo`; with `optional` (Aid from the Cowl) a matching card that is declined is offered that move too.
        */
       readonly otherwiseOptional?: true;
       /**
@@ -8636,7 +8636,8 @@ export type Effect =
       readonly kind: 'setColors';
       readonly objects: ObjectSelector;
       readonly colors: readonly Color[];
-      readonly duration: Duration;
+      /** `untilYourNextTurn` (CR 611.2a, 500.1): as for `setTypes`. */
+      readonly duration: Duration | 'untilYourNextTurn';
       /** "... is a black Zombie in addition to its other colors and types" (issue 159, CR 105.3, 613.1e): the colors are added to the ones the object has instead of replacing them. */
       readonly additive?: true;
       /** "... becomes the color of your choice" (CR 105.1, 608.2d): the color is the one a `chooseColor` of this resolution chose; `colors` is then empty and not `additive`. With none chosen nothing changes. */

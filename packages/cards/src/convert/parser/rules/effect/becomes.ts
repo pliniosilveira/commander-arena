@@ -25,6 +25,7 @@ import {
   sequence,
 } from '../../combinators';
 import type {
+  IrArg,
   IrBasePt,
   IrClause,
   IrColorSpec,
@@ -42,6 +43,24 @@ import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 import { SINGLE_SUBJECTS } from './pump';
+
+/**
+ * A duration as these rules read it: the duration family ("until end of turn") and "until your next turn" (CR 500.1, 611.2a), which the family does not hold. A change with no
+ * duration at all lasts for good (CR 611.2a); each rule reads that only where the sentence ends.
+ */
+export const changeDuration = (rule: string): Parser<IrDuration> =>
+  choice(
+    family<IrDuration>('duration'),
+    map(
+      spanned(pattern(/until your next turn(?![\p{L}\p{N}])/iu)),
+      ({ span }): IrDuration => ({
+        kind: 'duration',
+        scope: 'untilYourNextTurn',
+        span,
+        rule,
+      }),
+    ),
+  );
 
 const COLOR_WORDS = ['white', 'blue', 'black', 'red', 'green'] as const;
 
@@ -113,7 +132,7 @@ export const BASE_PT = (rule: string): Parser<IrBasePt> =>
     }),
   );
 
-interface Becoming {
+export interface Becoming {
   readonly colors: IrColorSpec | null;
   readonly types: IrTypeList | null;
   readonly basePt: IrBasePt | null;
@@ -121,63 +140,98 @@ interface Becoming {
 }
 
 /**
- * What an object becomes: "a blue Frog", "a Frog with base power and toughness 1/1", "an Elk
- * Wizard", or a color alone ("blue", "colorless"). The article is "a" or "an" before a type; a
- * color alone has none.
+ * The words after the article of "a [N/N] [color] [creature types] [artifact] [creature] [with base power and toughness N/N] [in addition to its other types]" (CR 205.1a,
+ * 205.1b, 205.3d, 613.1d, 613.4b): every part is optional, within what makes sense. Without creature types it needs the numbers and "creature"; numbers and "artifact" need
+ * "creature". "A Golem artifact creature" keeps the card types and replaces the creature types (CR 205.1b).
  */
-function becoming(rule: string, withCardTypes = false, numbered = false): Parser<Becoming> {
+function typedBecoming(rule: string, withCardTypes: boolean): Parser<Becoming> {
+  const word = (re: string) => pattern(new RegExp(`${re}${BOUNDARY}`, 'iu'));
+  const parts = sequence(
+    pattern(/an? /i),
+    optional(pattern(/(\d+)\/(\d+) /u), null),
+    optional(spanned(sequence(COLOR, literal(' '))), null),
+    optional(spanned(CREATURE_TYPE_LIST), null),
+  );
+  return (ctx, pos) => {
+    const head = parts(ctx, pos);
+    if (!head.ok) return head;
+    const [, stats, color, types] = head.value;
+    let at = head.pos;
+    const read = (re: string): boolean => {
+      const r = word(re)(ctx, at);
+      if (r.ok) at = r.pos;
+      return r.ok;
+    };
+    // After creature types the next word has a space before it; after the article, the numbers or a color it has not.
+    const gap = types === null ? '' : ' ';
+    const artifact = read(`${gap}artifact`);
+    const creature = read(`${gap === '' && !artifact ? '' : ' '}creature`);
+    const withPt = map(sequence(literal(' with '), BASE_PT(rule)), ([, pt]) => pt)(ctx, at);
+    if (withPt.ok) at = withPt.pos;
+    let additive = false;
+    if (withCardTypes) {
+      const addition = pattern(IN_ADDITION)(ctx, at);
+      additive = addition.ok;
+      if (addition.ok) at = addition.pos;
+    }
+    if (types === null && (stats === null || !creature)) return fail(ctx, pos);
+    if ((stats !== null || artifact) && !creature) return fail(ctx, pos);
+    if (stats !== null && withPt.ok) return fail(ctx, pos);
+    const span = { start: pos, end: at };
+    const basePt: IrBasePt | null =
+      stats !== null
+        ? {
+            kind: 'basePt',
+            power: Number(stats[1]),
+            toughness: Number(stats[2]),
+            span,
+            rule,
+          }
+        : withPt.ok
+          ? withPt.value
+          : null;
+    const cardTypes = artifact ? ['artifact', 'creature'] : creature ? ['creature'] : undefined;
+    return {
+      ok: true,
+      value: {
+        colors:
+          color === null
+            ? null
+            : { kind: 'colorSpec', colors: color.value[0], span: color.span, rule },
+        types:
+          types === null && cardTypes === undefined
+            ? null
+            : {
+                kind: 'typeList',
+                subtypes: types?.value ?? [],
+                ...(cardTypes === undefined ? {} : { cardTypes }),
+                ...(additive || artifact ? { additive: true as const } : {}),
+                ...(artifact && !additive && types !== null
+                  ? { replacesCreatureTypes: true as const }
+                  : {}),
+                span: types?.span ?? span,
+                rule,
+              },
+        basePt,
+        span,
+      },
+      pos: at,
+    };
+  };
+}
+
+/**
+ * What an object becomes: "a blue Frog", "a Frog with base power and toughness 1/1", "a 3/3 green Elemental creature", or a color alone ("blue", "colorless"). The article
+ * is "a" or "an" before a type; a color alone has none.
+ */
+export function becoming(rule: string, withCardTypes = false): Parser<Becoming> {
   const colorSpec = (span: Span, colors: readonly string[]): IrColorSpec => ({
     kind: 'colorSpec',
     colors,
     span,
     rule,
   });
-  const typed = map(
-    spanned(
-      sequence(
-        pattern(/an? /i),
-        optional(spanned(sequence(COLOR, literal(' '))), null),
-        spanned(CREATURE_TYPE_LIST),
-        // "a green Elk creature with base power and toughness 3/3" (Oko): the card type said, which is read only with the numbers.
-        optional(
-          choice(
-            map(sequence(literal(' creature with '), BASE_PT(rule)), ([, pt]) => ({
-              pt,
-              creature: true,
-            })),
-            map(sequence(literal(' with '), BASE_PT(rule)), ([, pt]) => ({ pt, creature: false })),
-          ),
-          null,
-        ),
-        // "a Dragon in addition to his other types" (stage P29, CR 205.1b, 205.3d): the creature types are added
-        // to the ones it has, whose pronoun is the object's own.
-        withCardTypes
-          ? optional(
-              map(spanned(pattern(IN_ADDITION)), () => true as const),
-              null,
-            )
-          : map(literal(''), () => null),
-      ),
-    ),
-    ({ value, span }): Becoming => {
-      const [, color, types, stats, additive] = value;
-      const basePt = stats?.pt ?? null;
-      return {
-        colors: color === null ? null : colorSpec(color.span, color.value[0]),
-        types: {
-          kind: 'typeList',
-          subtypes: types.value,
-          // CR 205.1a: "a ... creature" replaces the card types, unless the text says "in addition to its other types".
-          ...(stats?.creature === true ? { cardTypes: ['creature'] } : {}),
-          ...(additive === null ? {} : { additive: true }),
-          span: types.span,
-          rule,
-        },
-        basePt,
-        span,
-      };
-    },
-  );
+  const typed = typedBecoming(rule, withCardTypes);
   const colorOnly = map(
     spanned(COLOR),
     ({ value, span }): Becoming => ({
@@ -190,30 +244,6 @@ function becoming(rule: string, withCardTypes = false, numbered = false): Parser
   // "an artifact creature" keeps every type the object had (CR 205.1b), so it is additive whether or
   // not the text says "in addition to its other types"; "an artifact" says it only with those words
   // (without them it would replace the card types, CR 205.1a, which is another effect).
-  const numberedType = map(
-    spanned(pattern(new RegExp(`an? (\\d+)\\/(\\d+) artifact creature${BOUNDARY}`, 'iu'))),
-    ({ value, span }): Becoming => ({
-      colors: null,
-      // CR 205.1b: "becomes a 4/4 artifact creature" is an effect that states the object becomes an "artifact creature", which "also allow[s] the object to
-      // retain all of its prior card types and subtypes": an artifact enchantment becomes an artifact enchantment creature. Additive, as the form without numbers.
-      types: {
-        kind: 'typeList',
-        subtypes: [],
-        cardTypes: ['artifact', 'creature'],
-        additive: true,
-        span,
-        rule,
-      },
-      basePt: {
-        kind: 'basePt',
-        power: Number(value[1]),
-        toughness: Number(value[2]),
-        span,
-        rule,
-      },
-      span,
-    }),
-  );
   const cardTypes = map(
     spanned(
       choice(
@@ -277,16 +307,18 @@ function becoming(rule: string, withCardTypes = false, numbered = false): Parser
       span,
     }),
   );
-  // "becomes a 4/4 artifact creature" (stage P64, D-217, CR 613.4b): only where the caller reads numbers (a group of permanents).
-  return withCardTypes
-    ? numbered
-      ? choice(numberedType, cardTypes, typed, colorOnly)
-      : choice(cardTypes, basicLand, typed, colorOnly)
-    : choice(typed, colorOnly);
+  return withCardTypes ? choice(cardTypes, basicLand, typed, colorOnly) : choice(typed, colorOnly);
 }
 
-function becomesClause(rule: string, subject: IrNoun, what: Becoming): IrClause {
-  const args: Record<string, IrColorSpec | IrTypeList | IrBasePt | IrNoun> = { objects: subject };
+export function becomesClause(
+  rule: string,
+  subject: IrNoun,
+  what: Becoming,
+  lasting = false,
+): IrClause {
+  const args: Record<string, IrArg> = { objects: subject };
+  // No duration said (CR 611.2a): for good, which the lowering reads here and never guesses.
+  if (lasting) args.lasting = { kind: 'flag', value: true, span: what.span, rule };
   if (what.colors !== null) args.colors = what.colors;
   if (what.types !== null) args.types = what.types;
   if (what.basePt !== null) args.basePt = what.basePt;
@@ -330,15 +362,11 @@ export const EFFECT_LOSES_ABILITIES = defineRule<Clauses>({
     'target creature defending player controls loses all abilities and has base power and toughness 0/1 until end of turn',
   ],
   rejects: [
-    'target creature loses all abilities',
-    'target creature loses all abilities until your next turn',
     'target creature loses flying until end of turn',
     'target creature lose all abilities until end of turn',
     'target creatures lose all abilities until end of turn',
     'target creature loses all abilities and has base power and toughness +1/+1 until end of turn',
     'target creature loses all abilities and has base power 0 until end of turn',
-    'target creature loses all abilities and has base power and toughness 0/1',
-    'target creature loses all abilities and becomes a green Elk with base power and toughness 3/3',
     'target creature loses all abilities and becomes a green Elk creature with base power and toughness 3/3 and draw a card',
     'target creature loses all abilities and has flying until end of turn',
     'target creature loses all abilities and becomes an artifact creature until end of turn',
@@ -363,28 +391,22 @@ export const EFFECT_LOSES_ABILITIES = defineRule<Clauses>({
       null,
     )(ctx, head.pos);
     if (!also.ok) return also;
-    const tail = sequence(literal(' '), family<IrDuration>('duration'))(ctx, also.pos);
-    // Oko, Thief of Crowns (CR 611.2a): "... and becomes a green Elk creature ...", with no duration, lasts as long as the permanent stays on the battlefield.
-    if (!tail.ok && also.value?.types?.cardTypes !== undefined && endsSentence(ctx, also.pos)) {
+    const tail = sequence(literal(' '), changeDuration(rule))(ctx, also.pos);
+    // CR 611.2a (Oko, Thief of Crowns): with no duration the change lasts for good; only where the sentence ends, so no other words are left out.
+    if (!tail.ok && endsSentence(ctx, also.pos)) {
       const flag = { kind: 'flag' as const, value: true, span: loses.span, rule };
-      const becomes = becomesClause(rule, subject, {
-        ...also.value,
-        types: { ...also.value.types, lasting: true },
-      });
+      const lose = makeClause(
+        rule,
+        'loseAllAbilities',
+        { objects: subject, lasting: flag },
+        loses.span,
+      );
       return {
         ok: true,
-        value: [
-          {
-            ...makeClause(
-              rule,
-              'loseAllAbilities',
-              { objects: subject, lasting: flag },
-              loses.span,
-            ),
-            connector: 'and',
-          },
-          becomes,
-        ],
+        value:
+          also.value === null
+            ? [lose]
+            : [{ ...lose, connector: 'and' }, becomesClause(rule, subject, also.value, true)],
         pos: also.pos,
       };
     }
@@ -437,7 +459,6 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
     'Until end of turn, target creature loses all abilities and has base power and toughness +1/+1',
     'Until end of turn, ~ loses all abilities',
     'Until end of turn target creature loses all abilities',
-    'Until your next turn, target creature loses all abilities',
     'Until end of turn, target creatures lose all abilities',
     'Until end of turn, target creature loses all other abilities',
     'Until end of turn, target creature loses all abilities and becomes a green Snake with base power and toughness 1/1 until end of turn',
@@ -452,7 +473,7 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
         ([, pt]): Becoming => ({ colors: null, types: null, basePt: pt, span: pt.span }),
       );
     const one = sequence(
-      family<IrDuration>('duration'),
+      changeDuration(rule),
       literal(', '),
       // Polymorphist's Jest (CR 611.2c): "each creature target player controls": the creatures fixed as it resolves.
       family<IrNoun>('noun', {
@@ -469,7 +490,7 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
     );
     // Sudden Spoiling (CR 611.2c): "creatures target player controls lose all abilities and have base power and toughness 0/2", the plural of the same words.
     const group = sequence(
-      family<IrDuration>('duration'),
+      changeDuration(rule),
       literal(', '),
       family<IrNoun>('noun', { only: ['noun.group-of-target-player'] }),
       LOSE,
@@ -499,7 +520,7 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
 export const EFFECT_BECOMES = defineRule<Clauses>({
   id: 'effect.becomes',
   family: 'effect',
-  leading: ['~', 'target', 'it', 'another', 'up'],
+  leading: ['~', 'target', 'it', 'that', 'another', 'up'],
   cites: [
     'CR 613.1d (Interaction of Continuous Effects)',
     'CR 613.1e (Interaction of Continuous Effects)',
@@ -543,34 +564,26 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
     'target spell or permanent becomes a Frog until end of turn',
     'target spell or permanent becomes white and gains haste until end of turn',
     'target spell or permanent becomes an artifact creature until end of turn',
-    'target land becomes a Swamp',
     'target land becomes a swamp until end of turn',
     'target land becomes a Swamp and gains haste until end of turn',
     'target land becomes a Swamp Forest until end of turn',
     'target land becomes an Swamp until end of turn',
     'target land becomes a Swamp in addition to its other land types until end of turn',
-    'target land becomes a Swamp until your next turn',
     'target artifact becomes a Swamp until end of turn',
     'target creature becomes red and gains haste',
     'target creature becomes red and gains until end of turn',
     'target creature becomes red and gains flash until end of turn',
     'target creature becomes red and has haste until end of turn',
-    'target creature becomes red and gains haste until your next turn',
     'target creature becomes a Frog and gains haste until end of turn',
     'target creature becomes an artifact creature and gains haste until end of turn',
     'target creature becomes red and gains haste until end of turn and draw a card',
     'target creature becomes red and gain haste until end of turn',
-    'target creature becomes an artifact creature with base power and toughness 4/5',
     'target creature becomes an artifact creature with base power and toughness +4/+5 until end of turn',
     'target creature becomes an artifact creature with base power 4 until end of turn',
-    'target artifact becomes an artifact creature with power and toughness each equal to its mana value',
     'target artifact becomes an artifact creature with power equal to its mana value until end of turn',
     'target artifact becomes an artifact creature with power and toughness each equal to the number of cards in your hand until end of turn',
     'target creature becomes an artifact in addition to its other types with base power and toughness 4/5 until end of turn',
-    'target creature becomes a blue Frog',
-    'target creature becomes a Frog until your next turn',
     'target creature becomes an artifact until end of turn',
-    'target creature becomes a Golem artifact creature until end of turn',
     'target creature becomes an artifact creature.',
     'target creature becomes a copy of target creature until end of turn',
     'target creature becomes a blue and black Frog until end of turn',
@@ -585,7 +598,14 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
     const rule = 'effect.becomes';
     const r = sequence(
       // Eight-and-a-Half-Tails (CR 115.1, 105.3): "target spell or permanent becomes white until end of turn", only a color alone (checked below).
-      family<IrNoun>('noun', { only: [...SINGLE_SUBJECTS, 'noun.target-spell-or-permanent'] }),
+      family<IrNoun>('noun', {
+        only: [
+          ...SINGLE_SUBJECTS,
+          'noun.that-object',
+          'noun.target-permanent-that-isnt-subtype',
+          'noun.target-spell-or-permanent',
+        ],
+      }),
       literal(' becomes '),
       becoming(rule, true),
       // D-454 (Crimson Wisps, CR 613.1e, 613.1f): "becomes red and gains haste until end of turn": the keywords the same object gains for the same duration.
@@ -595,18 +615,14 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
       ),
       // "target creature becomes a green Elk creature with base power and toughness 3/3" (CR 611.2a): no duration, so for good; only when the card type is said.
       optional(
-        map(sequence(literal(' '), family<IrDuration>('duration')), ([, d]) => d),
+        map(sequence(literal(' '), changeDuration(rule)), ([, d]) => d),
         null,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
     const [subject, , said, gains, duration] = r.value;
-    const forGood =
-      duration === null &&
-      gains === null &&
-      said.types?.cardTypes !== undefined &&
-      said.types.subtypes.length > 0 &&
-      endsSentence(ctx, r.pos);
+    // CR 611.2a: no duration, so for good; only where the sentence ends and no keywords go with it.
+    const forGood = duration === null && gains === null && endsSentence(ctx, r.pos);
     if (duration === null && !forGood) return fail(ctx, pos);
     const what =
       forGood && said.types !== null ? { ...said, types: { ...said.types, lasting: true } } : said;
@@ -622,7 +638,7 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
       const types = subject.filter.types;
       if (gains !== null || types?.length !== 1 || types[0] !== 'land') return fail(ctx, pos);
     }
-    const becomes = becomesClause(rule, subject, what);
+    const becomes = becomesClause(rule, subject, what, forGood);
     // For good (checked above: no keywords go with it).
     if (duration === null) return { ok: true, value: [becomes], pos: r.pos };
     if (gains === null) return { ok: true, value: [{ ...becomes, duration }], pos: r.pos };
@@ -712,13 +728,11 @@ export const EFFECT_BASE_PT = defineRule<Clauses>({
     'it has base power and toughness 4/4',
   ],
   rejects: [
-    'target creature has base power and toughness 4/4',
     'target creature has base power and toughness +4/+4 until end of turn',
     'target creature has base power and toughness X/X until end of turn',
     'target creature has base power 4 until end of turn',
     'target creature have base power and toughness 4/4 until end of turn',
     'target creatures have base power and toughness 4/4 until end of turn',
-    'target creature has base power and toughness 4/4 until your next turn',
     'any number of target creatures has base power and toughness 4/4',
     'any number of target creatures have base power and toughness +4/+4',
     'any number of creatures you control have base power and toughness 4/4',
@@ -741,7 +755,7 @@ export const EFFECT_BASE_PT = defineRule<Clauses>({
       literal(' has '),
       BASE_PT(rule),
       literal(' '),
-      family<IrDuration>('duration'),
+      changeDuration(rule),
     )(ctx, pos);
     if (r.ok) {
       const [subject, , basePt, , duration] = r.value;
@@ -751,13 +765,14 @@ export const EFFECT_BASE_PT = defineRule<Clauses>({
     // Ahoy Mateys deck, Admiral Brass (CR 611.2a, 613.4b): "It has base power and toughness 4/4." with no duration, said of the card the sentence before put onto the
     // battlefield: the effect lasts as long as that permanent does. Only "it", so a target named with no duration stays unread.
     const open = sequence(
-      family<IrNoun>('noun', { only: ['noun.it'] }),
+      family<IrNoun>('noun', { only: SINGLE_SUBJECTS }),
       literal(' has '),
       BASE_PT(rule),
     )(ctx, pos);
-    if (!open.ok) return r;
+    if (!open.ok || !endsSentence(ctx, open.pos)) return r;
     const [subject, , basePt] = open.value;
-    const clause = makeClause(rule, 'setPt', { objects: subject, basePt }, basePt.span);
+    const lasting = { kind: 'flag' as const, value: true, span: basePt.span, rule };
+    const clause = makeClause(rule, 'setPt', { objects: subject, basePt, lasting }, basePt.span);
     return { ok: true, value: [clause], pos: open.pos };
   },
 });
@@ -790,13 +805,12 @@ export const EFFECT_LEAD_BECOMES = defineRule<Clauses>({
     'Until end of turn, ~ becomes a Dragon and gains flash',
     'Until end of turn ~ becomes a Dragon',
     'Until end of turn, ~ becomes a Dragon and gains',
-    'Until your next turn, ~ becomes a Dragon',
     'Until end of turn, ~ becomes a Dragons',
   ],
   parse: (ctx, pos) => {
     const rule = 'effect.lead-becomes';
     const r = sequence(
-      family<IrDuration>('duration'),
+      changeDuration(rule),
       literal(', '),
       family<IrNoun>('noun', { only: ['noun.self', 'noun.it'] }),
       literal(' becomes '),
@@ -870,7 +884,6 @@ export const EFFECT_LEAD_BECOMES_TARGET = defineRule<Clauses>({
     'Until end of turn, target creature you control becomes red and gains flying',
     'Until end of turn, target artifact or creature becomes an artifact creature with base power and toughness 4/5 until end of turn',
     'Until end of turn target creature becomes an artifact creature',
-    'Until your next turn, target creature becomes an artifact creature',
     'Until end of turn, target creature becomes an artifact',
     'Until end of turn, target creatures become artifact creatures',
     'Until end of turn, target creature becomes a copy of target creature',
@@ -882,7 +895,7 @@ export const EFFECT_LEAD_BECOMES_TARGET = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const rule = 'effect.lead-becomes-target';
     const r = sequence(
-      family<IrDuration>('duration'),
+      changeDuration(rule),
       literal(', '),
       family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
       literal(' becomes '),
@@ -941,7 +954,6 @@ export const EFFECT_HAVE_BASE_PT = defineRule<Clauses>({
   ],
   rejects: [
     "have ~'s base power and toughness become 4/2",
-    "have ~'s base power and toughness become 4/2 until your next turn",
     "have ~'s base power and toughness become +4/+2 until end of turn",
     "have ~'s base power and toughness become X/X until end of turn",
     "have ~'s base power become 4 until end of turn",
@@ -971,7 +983,7 @@ export const EFFECT_HAVE_BASE_PT = defineRule<Clauses>({
       ),
       pattern(/['’]s base power and toughness become (\d+)\/(\d+)(?![\p{L}\p{N}/])/iu),
       literal(' '),
-      family<IrDuration>('duration'),
+      changeDuration(rule),
     )(ctx, pos);
     if (!r.ok) return r;
     const [, subject, pt, , duration] = r.value;
@@ -1007,12 +1019,8 @@ export const EFFECT_EACH_BECOMES = defineRule<Clauses>({
     'each artifact you control becomes a 3/3 artifact creature until end of turn',
   ],
   rejects: [
-    'each artifact you control becomes an artifact creature until end of turn',
     'each noncreature artifact you control becomes a 4/4 artifact creature',
     'each noncreature artifact you control become 4/4 artifact creatures until end of turn',
-    'each noncreature artifact you control becomes a 4/4 Golem artifact creature until end of turn',
-    'each noncreature artifact you control becomes a 4/4 artifact creature until your next turn',
-    'each creature becomes a blue Frog until end of turn',
     'all artifacts you control become 4/4 artifact creatures until end of turn',
   ],
   parse: (ctx, pos) => {
@@ -1020,13 +1028,9 @@ export const EFFECT_EACH_BECOMES = defineRule<Clauses>({
     const r = sequence(
       family<IrNoun>('noun', { only: ['noun.each-permanent'] }),
       literal(' becomes '),
-      // Only what a group can become: the artifact creature (with its numbers), not a color or a creature type.
-      satisfy(
-        becoming(rule, true, true),
-        (what) => what.types?.cardTypes !== undefined && what.basePt !== null,
-      ),
+      becoming(rule, true),
       literal(' '),
-      family<IrDuration>('duration'),
+      changeDuration(rule),
     )(ctx, pos);
     if (!r.ok) return r;
     const [subject, , what, , duration] = r.value;
@@ -1181,69 +1185,138 @@ export const EFFECT_BECOMES_LAND_TYPE_WHILE_COUNTER = defineRule<Clauses>({
   },
 });
 
+/** What a group becomes, in the plural: a color, or "[N/N] [color] [creature type] [artifact] creatures [in addition to their other types]". */
+function groupBecoming(rule: string): Parser<Becoming> {
+  const color = map(spanned(COLOR), ({ value, span }): Becoming => {
+    const colors: IrColorSpec = { kind: 'colorSpec', colors: value, span, rule };
+    return { colors, types: null, basePt: null, span };
+  });
+  const creatures = map(
+    spanned(
+      sequence(
+        pattern(
+          new RegExp(
+            `(?:(\\d+)\\/(\\d+) )?(?:(white|blue|black|red|green|colorless) )?(?:([A-Z][a-z]+) )?(artifact )?creatures${BOUNDARY}`,
+            'u',
+          ),
+        ),
+        optional(
+          map(spanned(pattern(IN_ADDITION)), () => true as const),
+          null,
+        ),
+      ),
+    ),
+    ({ value: [words, addition], span }): Becoming => {
+      const [, power, toughness, colorWord, subtype, artifact] = words;
+      const additive = addition !== null || artifact !== undefined;
+      return {
+        colors:
+          colorWord === undefined
+            ? null
+            : {
+                kind: 'colorSpec',
+                colors: colorWord === 'colorless' ? [] : [colorWord],
+                span,
+                rule,
+              },
+        types: {
+          kind: 'typeList',
+          subtypes: subtype === undefined ? [] : [subtype],
+          cardTypes: artifact === undefined ? ['creature'] : ['artifact', 'creature'],
+          ...(additive ? { additive: true as const } : {}),
+          ...(artifact !== undefined && addition === null && subtype !== undefined
+            ? { replacesCreatureTypes: true as const }
+            : {}),
+          span,
+          rule,
+        },
+        basePt:
+          power === undefined
+            ? null
+            : { kind: 'basePt', power: Number(power), toughness: Number(toughness), span, rule },
+        span,
+      };
+    },
+  );
+  // Numbers and "creatures" alone, or a creature type: "become creatures" with neither says no power and toughness and is not read.
+  return choice(
+    satisfy(
+      creatures,
+      (what) =>
+        what.basePt !== null ||
+        (what.types?.cardTypes?.includes('artifact') === true && what.types.subtypes.length === 0),
+    ),
+    color,
+  );
+}
+
 /**
- * `effect.group-become-creatures`: "other Clues you control become 6/6 Plant creatures in addition to their other types until end of turn" (issue 128, Tangletrove Kelp; CR 613.1d,
- * 613.4b, 611.2c, 205.3: the permanents are those the group names as it resolves; they keep their types, gain the creature type and the creature subtype, and have the base power
- * and toughness). The numbers and one creature subtype are required. Not read: the singular, "all", a color, no creature subtype, a missing "in addition to their other types", a
- * duration other than the ones of `duration`.
+ * `effect.group-become-creatures`: "other Clues you control become 6/6 Plant creatures in addition to their other types until end of turn" (issue 128, Tangletrove Kelp),
+ * "creatures you control become blue until end of turn", "until end of turn, creatures you control become artifact creatures" (CR 613.1d, 613.1e, 613.4b, 611.2a, 611.2c: the
+ * permanents are those the group names as it resolves). The duration is required, after the words or before them. Not read: the singular (`effect.each-becomes`), creatures
+ * with no power and toughness that are not "artifact creatures", no duration.
  */
 export const EFFECT_GROUP_BECOME_CREATURES = defineRule<Clauses>({
   id: 'effect.group-become-creatures',
   family: 'effect',
-  leading: ['other', 'artifacts', 'clues', 'lands', 'permanents', 'noncreature'],
+  leading: [],
   cites: [
     'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 613.1e (Interaction of Continuous Effects)',
     'CR 613.4b (Interaction of Continuous Effects)',
     'CR 611.2c (Continuous Effects)',
-    'CR 205.3 (Subtypes)',
+    'CR 205.1b (Type Line)',
   ],
   examples: [
     'other Clues you control become 6/6 Plant creatures in addition to their other types until end of turn',
     'artifacts you control become 4/4 Golem creatures in addition to their other types until end of turn',
+    'creatures you control become blue until end of turn',
+    'artifacts you control become artifact creatures until your next turn',
+    'until end of turn, creatures you control become black',
   ],
   rejects: [
-    'other Clues you control become 6/6 Plant creatures until end of turn',
-    'other Clues you control become 6/6 creatures in addition to their other types until end of turn',
-    'other Clues you control becomes 6/6 Plant creatures in addition to their other types until end of turn',
     'other Clues you control become 6/6 Plant creatures in addition to their other types',
+    'other Clues you control becomes 6/6 Plant creatures in addition to their other types until end of turn',
     'other Clues you control become Plant creatures in addition to their other types until end of turn',
+    'creatures you control become blue',
     'target Clue becomes a 6/6 Plant creature in addition to its other types until end of turn',
   ],
   parse: (ctx, pos) => {
     const rule = 'effect.group-become-creatures';
+    // The rule has no leading word, so it first looks for its verb: other texts keep their own diagnostics.
+    if (!/^[^.\n]*\bbecome\b/iu.test(ctx.text.slice(pos))) return fail(ctx, pos);
+    const lead = optional(
+      map(sequence(changeDuration(rule), literal(', ')), ([d]) => d),
+      null,
+    )(ctx, pos);
+    if (!lead.ok) return lead;
     const subject = family<IrNoun>('noun', {
-      only: ['noun.other-permanents', 'noun.other-subtype-permanents', 'noun.plain-permanents'],
-    })(ctx, pos);
+      only: [
+        'noun.other-permanents',
+        'noun.other-subtype-permanents',
+        'noun.plain-permanents',
+        'noun.all-permanents',
+        'noun.group-of-target-player',
+      ],
+    })(ctx, lead.pos);
     if (!subject.ok) return subject;
-    const what = spanned(
-      pattern(new RegExp(` become (\\d+)\\/(\\d+) ([A-Z][a-z]+) creatures${BOUNDARY}`, 'u')),
-    )(ctx, subject.pos);
+    const what = map(sequence(literal(' become '), groupBecoming(rule)), ([, w]) => w)(
+      ctx,
+      subject.pos,
+    );
     if (!what.ok) return what;
-    const addition = pattern(IN_ADDITION)(ctx, what.pos);
-    if (!addition.ok) return addition;
-    const space = literal(' ')(ctx, addition.pos);
-    if (!space.ok) return space;
-    const duration = family<IrDuration>('duration')(ctx, space.pos);
-    if (!duration.ok) return duration;
-    const [, power, toughness, subtype] = what.value.value;
-    const span = what.value.span;
-    const becoming: Becoming = {
-      colors: null,
-      types: {
-        kind: 'typeList',
-        subtypes: [subtype as string],
-        cardTypes: ['creature'],
-        additive: true,
-        span,
-        rule,
-      },
-      basePt: { kind: 'basePt', power: Number(power), toughness: Number(toughness), span, rule },
-      span,
-    };
+    let duration = lead.value;
+    let end = what.pos;
+    if (duration === null) {
+      const trailing = sequence(literal(' '), changeDuration(rule))(ctx, what.pos);
+      if (!trailing.ok) return trailing;
+      duration = trailing.value[1];
+      end = trailing.pos;
+    }
     return {
       ok: true,
-      value: [{ ...becomesClause(rule, subject.value, becoming), duration: duration.value }],
-      pos: duration.pos,
+      value: [{ ...becomesClause(rule, subject.value, what.value), duration }],
+      pos: end,
     };
   },
 });
@@ -1272,7 +1345,6 @@ export const EFFECT_HAVE_BECOMES = defineRule<Clauses>({
   rejects: [
     'have ~ becomes an artifact creature until end of turn',
     'have ~ become an artifact creature',
-    'have ~ become an artifact creature until your next turn',
     'have it become an artifact creature until end of turn',
     'have each creature become an artifact creature until end of turn',
     'have ~ become a copy of target creature until end of turn',
@@ -1287,7 +1359,7 @@ export const EFFECT_HAVE_BECOMES = defineRule<Clauses>({
       literal(' become '),
       becoming(rule, true),
       literal(' '),
-      family<IrDuration>('duration'),
+      changeDuration(rule),
     )(ctx, pos);
     if (!r.ok) return r;
     const [, subject, , what, , duration] = r.value;

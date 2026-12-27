@@ -3254,14 +3254,17 @@ const EXTRA_TURN: Lowering<IrClause, Effects> = {
     const player = playerSelectorOf(who, ctx);
     if (!player.ok) return player;
     const count = arg(clause, 'count');
-    if (count !== undefined && count.kind !== 'number') return failure(clause);
+    if (count !== undefined && count.kind !== 'number' && count.kind !== 'x')
+      return failure(clause);
+    const turns = count === undefined ? undefined : lowerAmount(count, ctx, clause.rule);
+    if (turns !== undefined && !turns.ok) return turns;
     return {
       ok: true,
       value: [
         {
           kind: 'extraTurn',
           player: player.value,
-          ...(count === undefined ? {} : { count: count.value }),
+          ...(turns === undefined ? {} : { count: turns.value }),
         },
       ],
       rule: clause.rule,

@@ -216,10 +216,8 @@ describe('Zombie Trailblazer: the cost "Tap an untapped Zombie you control" and 
   });
 
   test.each([
-    'Tap an untapped Zombie you control: Target land becomes a Swamp.',
     'Tap an untapped Zombie you control: Target land becomes a swamp until end of turn.',
     'Tap an untapped Zombie you control: Target creature becomes a Swamp until end of turn.',
-    'Tap an untapped Zombie you control: Target land becomes a Swamp until your next turn.',
     'Tap an untapped Zombie you control: Target land becomes a Swamp in addition to its other land types until end of turn.',
     'Tap an untapped Zombie you control: Target land becomes a Swamp Forest until end of turn.',
     'Tap an untapped Zombie you control: Target creature gains swampwalk.',

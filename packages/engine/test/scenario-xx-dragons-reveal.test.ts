@@ -510,7 +510,7 @@ describe('"reveal the top card of your library. If it\'s a land card, put it ont
     // no `to`: the card stays on top when it matches, so there is no "otherwise" to say
     const noTo = { ...reveal({ otherwiseTo: 'hand' }), to: undefined };
     expect(validateCard(spellWith(noTo)).length).toBeGreaterThan(0);
-    // `onMatch` reads the card as a kind and leaves it on top: no second place either
+    // `onMatch` reads a card of the kind; a card that is not may still have a second place
     const onMatch = {
       ...reveal({
         otherwiseTo: 'hand',
@@ -518,6 +518,6 @@ describe('"reveal the top card of your library. If it\'s a land card, put it ont
       }),
       to: undefined,
     };
-    expect(validateCard(spellWith(onMatch)).length).toBeGreaterThan(0);
+    expect(validateCard(spellWith(onMatch))).toEqual([]);
   });
 });

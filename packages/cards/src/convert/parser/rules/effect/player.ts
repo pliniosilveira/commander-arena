@@ -25,6 +25,7 @@ import { CARD_TYPES, typeWords } from '../noun/phrases';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
 import { makeNoun } from '../trigger/subjects';
+import { EXTRA_TURNS } from './extra-turn-words';
 import { type Clauses, connectorOf, listWithJoins, makeClause, VERB_LIST_JOIN } from './operands';
 import {
   exileGraveyardCardsAction,
@@ -878,17 +879,17 @@ const initiativeAction: Action = (subject, you, rule) =>
       );
 
 /**
- * "takes an extra turn after this one" (CR 500.7) said of a player: "target player takes an extra turn after this one". Not read: a number of turns, a turn after another
- * turn, a rider about the turn.
+ * "takes an extra turn after this one", "takes two extra turns after this one" (CR 500.7) said of a player: "target player takes an extra turn after this one". Not read: a turn
+ * after another turn, a rider about the turn.
  */
 const extraTurnAction: Action = (subject, you, rule) =>
-  map(
-    spanned(
-      pattern(
-        new RegExp(`take${you ? '' : 's'} an extra turn after this one(?![\\p{L}\\p{N}])`, 'iu'),
-      ),
+  map(spanned(sequence(verbWord('take', you), EXTRA_TURNS)), ({ value: [, count], span }) =>
+    actionClause(
+      rule,
+      'extraTurn',
+      { player: subject, ...(count === null ? {} : { count }) },
+      span,
     ),
-    ({ span }) => actionClause(rule, 'extraTurn', { player: subject }, span),
   );
 
 /**
@@ -1509,7 +1510,6 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you skip your next turns',
     'you skip your next X turns',
     'target player skips their next turn and',
-    'target player takes two extra turns after this one',
     'you takes an extra turn after this one',
     'each opponent becomes the monarch',
     'its controller becomes the monarch',

@@ -42,7 +42,17 @@ export type Beat =
       readonly seat: SeatId;
       readonly amount: number;
     }
-  | { readonly kind: 'died'; readonly key: string; readonly id: ObjectId; readonly name: string };
+  | {
+      /** A permanent left the battlefield for the graveyard or exile. */
+      readonly kind: 'died';
+      readonly key: string;
+      readonly id: ObjectId;
+      readonly name: string;
+      /** How it left, when it has a look of its own; absent for any other death. */
+      readonly how?: Departure;
+    };
+
+export type Departure = 'sacrificed' | 'deathtouch' | 'exiled';
 
 /** A beat with its timing, in milliseconds from the snapshot, already scaled by the speed. */
 export type PlannedBeat = Beat & {
@@ -54,7 +64,7 @@ export type PlannedBeat = Beat & {
 
 export interface Plan {
   readonly beats: readonly PlannedBeat[];
-  /** When the last beat ends: how long the autopilot may be asked to wait. */
+  /** When the last beat ends: how long the effects stay on screen. */
   readonly totalMs: number;
 }
 
@@ -103,7 +113,8 @@ function attacked(before: GameView | null, id: ObjectId): boolean {
 /**
  * The beats of the steps of one snapshot, in the order they should play. Damage dealt to the same
  * recipient inside one step is added into one beat (three attackers hitting a player show one
- * number, and all three lunge); damage of 0 shows nothing. Life gained, life lost and poison are
+ * number, and all three lunge); damage of 0 shows nothing. A permanent that was sacrificed, died of
+ * deathtouch or was exiled says so (`how`). Life gained, life lost and poison are
  * shown only in a step that dealt damage (lifelink, infect and the like): paying life for a land is
  * not combat. A permanent that died is named from `before`, the view the page had before these
  * steps; one that is not there (it came and died in the same snapshot) is left out.
@@ -121,6 +132,22 @@ export function combatBeats(
     const gain = new Map<SeatId, number>();
     const lost = new Map<SeatId, number>();
     const poisoned = new Map<SeatId, number>();
+    // The sacrifice is told after the death it caused, so it is read first.
+    const sacrificed = new Set(
+      step.events.flatMap((e) => (e.kind === 'sacrificed' ? [e.permanent] : [])),
+    );
+    const leave = (id: ObjectId, how: Departure | undefined) => {
+      const name = before?.battlefield.find((o) => o.id === id)?.name;
+      if (name === undefined) return;
+      const beat: Beat = {
+        kind: 'died',
+        key: `d${index}-${id}`,
+        id,
+        name,
+        ...(how ? { how } : {}),
+      };
+      out.push({ step: index, group: GROUP.died, beat });
+    };
     for (const event of step.events) {
       if (event.kind === 'damageDealt' && event.amount > 0) {
         const key = targetKey(event.to);
@@ -138,14 +165,19 @@ export function combatBeats(
       } else if (event.kind === 'poisonChanged' && event.to > event.from) {
         poisoned.set(event.seat, (poisoned.get(event.seat) ?? 0) + event.to - event.from);
       } else if (event.kind === 'died') {
-        const name = before?.battlefield.find((o) => o.id === event.object)?.name;
-        if (name !== undefined) {
-          out.push({
-            step: index,
-            group: GROUP.died,
-            beat: { kind: 'died', key: `d${index}-${event.object}`, id: event.object, name },
-          });
-        }
+        const how = sacrificed.has(event.object)
+          ? 'sacrificed'
+          : event.deathtouch
+            ? 'deathtouch'
+            : undefined;
+        leave(event.object, how);
+      } else if (
+        event.kind === 'zoneChanged' &&
+        event.fromZone === 'battlefield' &&
+        event.toZone === 'exile' &&
+        !event.component
+      ) {
+        leave(event.from, 'exiled');
       }
     }
     for (const [key, entry] of damage) {

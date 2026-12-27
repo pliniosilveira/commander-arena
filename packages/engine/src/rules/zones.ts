@@ -2259,7 +2259,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 700.4: "dies" means "is put into a graveyard from the battlefield": any permanent, not only a creature (an Aura or an artifact "dies"
   // too). A trigger for "a creature" asks the last-known information of the permanent for its types (D-175).
   if (old.zone === 'battlefield' && to === 'graveyard') {
-    events.push({ kind: 'died', object: old.id, card: old.card });
+    events.push({
+      kind: 'died',
+      object: old.id,
+      card: old.card,
+      ...(old.damagedByDeathtouch ? { deathtouch: true } : {}),
+    });
   }
   // D-133: the tokens the replacement creates, for the controller of the permanent with it, as the creature is exiled.
   if (dieInstead?.alsoCreate !== undefined) {

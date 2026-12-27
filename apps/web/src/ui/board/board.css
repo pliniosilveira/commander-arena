@@ -2253,7 +2253,15 @@
  * the way of the pointer. Each kind has a tone, and the tones differ by more than colour: the text
  * of a number carries a sign and a word (a minus for damage, a plus for life gained and poison).
  */
+/* The slot of a card that left, kept while its ghost plays (`departing.ts`). */
+.board-tile[data-departed] {
+  visibility: hidden;
+}
+
 :root {
+  --fx-sacrifice: #ff8a3d;
+  --fx-deathtouch: #35d39a;
+  --fx-exile: #9fdcff;
   --fx-damage: var(--bad);
   --fx-heal: var(--good);
   --fx-loss: #b58cf0;
@@ -2263,6 +2271,9 @@
 :root[data-theme="light"] {
   --fx-loss: #7a45c4;
   --fx-poison: #5c8a0f;
+  --fx-sacrifice: #b34a00;
+  --fx-deathtouch: #0a7a55;
+  --fx-exile: #1769a8;
   --fx-ink: rgb(255 255 255 / 0.95);
 }
 .fx-layer {
@@ -2383,6 +2394,51 @@
   white-space: nowrap;
   opacity: 0;
 }
+/* A sacrifice burns upward, deathtouch turns venomous, exile leaves in a pillar of light. */
+.fx-tone-sacrifice {
+  --tone: var(--fx-sacrifice);
+}
+.fx-tone-deathtouch {
+  --tone: var(--fx-deathtouch);
+}
+.fx-tone-exiled {
+  --tone: var(--fx-exile);
+}
+.fx-layer > .fx-ghost-label.fx-tone-sacrifice,
+.fx-layer > .fx-ghost-label.fx-tone-deathtouch,
+.fx-layer > .fx-ghost-label.fx-tone-exiled {
+  color: var(--tone);
+}
+.fx-ember,
+.fx-drip,
+.fx-mote {
+  border-radius: 50%;
+  background: color-mix(in srgb, white 35%, var(--tone));
+  box-shadow: 0 0 8px var(--tone);
+  opacity: 0;
+}
+.fx-drip {
+  border-radius: 50% 50% 50% 50% / 70% 70% 40% 40%;
+}
+.fx-pillar {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, white 70%, var(--tone)) 50%,
+    transparent
+  );
+  filter: blur(4px);
+  opacity: 0;
+}
+.fx-skull {
+  color: var(--tone);
+  font-size: calc(46px * var(--text-scale));
+  line-height: 1;
+  -webkit-text-stroke: 3px var(--fx-ink);
+  paint-order: stroke fill;
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fx-layer {
     display: none;

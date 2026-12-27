@@ -179,8 +179,8 @@ const BECOMES: readonly Line[] = [
   {
     kind: 'instant',
     text: 'Target creature becomes a blue Frog until end of turn. It loses all abilities.',
-    expect: no('.', 'effect.loses-abilities'),
-    note: 'SYNTHETIC; a pronoun subject has no verb "loses" rule for a second sentence of this shape',
+    expect: OK,
+    note: 'SYNTHETIC; the second sentence has no duration, so for good (CR 611.2a)',
   },
 ];
 

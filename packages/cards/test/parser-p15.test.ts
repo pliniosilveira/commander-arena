@@ -776,7 +776,10 @@ describe('effect.restrict-all: "creatures your opponents control attack this tur
     ["Creatures you control can't be blocked.", "can't be blocked."],
     ["Creatures without flying or reach can't block this turn.", "or reach can't block this turn."],
     ["Artifacts you control can't be blocked this turn.", "can't be blocked this turn."],
-    ["Other creatures you control can't be blocked this turn.", "can't be blocked this turn."],
+    [
+      "Other creatures you control can't be blocked this turn.",
+      "Other creatures you control can't be blocked this turn.",
+    ],
     ["Creatures you control can't attack this turn.", "can't attack this turn."],
   ])('%s stops at "%s"', (text, stoppedAt) => {
     expect(dropped(text)).toMatchObject({ stoppedAt });

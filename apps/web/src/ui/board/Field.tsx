@@ -9,6 +9,7 @@ import { areaClass, battlefieldLabel } from './active-area';
 import type { Attachments } from './attach';
 import { BackRow } from './BackRow';
 import { combatOrder, keptOrder } from './combat-order';
+import { heldRow, useDeparting } from './departing';
 import { ExilePlayStrip } from './ExilePlayStrip';
 import type { ExilePlayable } from './exile-play';
 import type { ZoneRef } from './PlayerStrip';
@@ -61,7 +62,19 @@ export function Field({
     if (ordered !== before) kept.current = ordered.map((o) => o.id);
     return ordered;
   };
-  const creatures = byKind('creature');
+  // A card that died or was exiled keeps its slot while its animation plays (`departing.ts`).
+  const departing = useDeparting();
+  const drawn = useRef<Record<RowKind, readonly ObjectView[]>>({
+    creature: [],
+    land: [],
+    other: [],
+  });
+  const held = (kind: RowKind): readonly ObjectView[] => {
+    const row = heldRow(drawn.current[kind], byKind(kind), departing);
+    drawn.current[kind] = row;
+    return row;
+  };
+  const creatures = held('creature');
   return (
     <section
       className={`board-field ${seat === view.viewer ? 'board-field-me' : 'board-field-opp'} ${areaClass(view, seat)}`}
@@ -86,8 +99,8 @@ export function Field({
           ) : (
             <BackRow
               key={line}
-              lands={byKind('land')}
-              others={byKind('other')}
+              lands={held('land')}
+              others={held('other')}
               roles={roles}
               attachments={attachments.byHost}
               above={order[0] === 'back'}

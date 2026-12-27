@@ -169,13 +169,13 @@ const ADDITIVE: readonly Line[] = [
   {
     kind: 'sorcery',
     text: 'Target creature becomes a Golem artifact creature until end of turn.',
-    expect: no('artifact creature until end of turn.', 'effect.becomes'),
-    note: 'SYNTHETIC; "a [creature type] artifact creature" has no node (D-085)',
+    expect: OK,
+    note: 'SYNTHETIC; the creature types are replaced, the card types kept (CR 205.1b)',
   },
   {
     kind: 'sorcery',
     text: 'Target creature becomes an artifact until end of turn.',
-    expect: no('artifact until end of turn.', 'effect.becomes'),
+    expect: no('until end of turn.', 'effect.becomes'),
     note: 'SYNTHETIC; an artifact type alone replaces the card types (CR 205.1a)',
   },
 ];
