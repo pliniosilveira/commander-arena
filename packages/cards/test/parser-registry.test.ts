@@ -975,6 +975,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-permanent': spell((e) => `Destroy ${e}.`),
   // Rampaging Yao Guai (CR 115.1, 202.3): any number of targets with a total mana value limit.
   'noun.any-number-targets-total-mana-value': spell((e) => `Destroy ${e}.`),
+  // The Great Work: the permission and its exile rider are two sentences of one chapter or ability.
+  'effect.cast-from-any-graveyard-and-exile': permanent((e) => `III — ${e}.`),
+  // Ancient Brass Dragon: the X the sentence defines is the result of its own die.
+  'noun.any-number-target-graveyard-cards-total-mana-value': permanent(
+    (e) =>
+      `Whenever ~ deals combat damage to a player, roll a d20. When you do, put ${e} onto the battlefield under your control, where X is the result.`,
+  ),
   'amount.number': spell((e) => `Draw ${e} cards.`),
   'amount.x': spell((e) => `Draw ${e} cards.`),
   // Quandrix Unlimited deck, group D2: the rounding of "half X" is written next to the X.
@@ -1314,6 +1321,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.pay-life-amount': permanent((e) => `${e}: Draw a card.`),
   'modal.choose': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.`),
   'modal.choose-commander': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.`),
+  // Season of Gathering: each bullet starts with its pawprints.
+  'modal.choose-pawprints': spell((e) => `${e}\n• {P} — Draw a card.\n• {P}{P} — You gain 1 life.`),
   'modal.choose-commander-trigger': permanent(
     (e) => `At the beginning of combat on your turn, ${e}\n• Draw a card.\n• You gain 1 life.`,
   ),

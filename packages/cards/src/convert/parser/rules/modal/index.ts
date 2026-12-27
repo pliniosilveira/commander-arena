@@ -10,7 +10,7 @@
  * "Choose any number —" (CR 700.2b) is read as 0 to all of the modes; only a triggered ability may choose none, so a spell with it is refused by the lowering.
  *
  * Not read, because the engine does not run them (D-114): "Choose three —" on its own, "Choose X —", a choice made by another player (CR 700.2e), a mode with a cost before its
- * effect (CR 700.2h: Spree, and Escalate, whose keyword line has no rule here) and pawprint modes (CR 700.2i).
+ * effect (CR 700.2h: Spree, and Escalate, whose keyword line has no rule here). Pawprint modes (CR 700.2i) are read by `modal.choose-pawprints`.
  */
 import { literal, optional, pattern, sequence } from '../../combinators';
 import type { IrCondition, IrModeChoice, IrModeHeader } from '../../ir/types';
@@ -484,6 +484,40 @@ export const MODAL_CHOOSE_REPEATABLE = defineRule<IrModeHeader>({
 });
 
 /**
+ * `modal.choose-pawprints`: "Choose up to five {P} worth of modes. You may choose the same mode more than once." (the pawprint Seasons; CR 700.2i): any number of modes whose
+ * pawprints add up to no more than the number. Each bullet starts with its pawprints (`IrModes.costs`), read by the lowering as the engine's `ModeChoice.pawprints`.
+ */
+export const MODAL_CHOOSE_PAWPRINTS = defineRule<IrModeHeader>({
+  id: 'modal.choose-pawprints',
+  family: 'modal',
+  leading: ['choose'],
+  cites: ['CR 700.2i (General)', 'CR 700.2d (General)'],
+  examples: ['Choose up to five {P} worth of modes. You may choose the same mode more than once.'],
+  rejects: [
+    'Choose up to five {P} worth of modes.',
+    'Choose five {P} worth of modes. You may choose the same mode more than once.',
+    'Choose up to five modes. You may choose the same mode more than once, please.',
+    'Choose up to five {E} worth of modes. You may choose the same mode more than once.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /choose up to (two|three|four|five|six|seven|eight|nine|ten) \{P\} worth of modes\. you may choose the same mode more than once\.$/i,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const max = NUMBER_WORDS.get((r.value[1] ?? '').toLowerCase());
+    if (max === undefined) return { ok: false };
+    const header: IrModeHeader = {
+      kind: 'modeHeader',
+      choose: { min: 0, max, repeatable: true, pawprints: true },
+      costed: true,
+      span: { start: pos, end: r.pos },
+      rule: 'modal.choose-pawprints',
+    };
+    return { ok: true, value: header, pos: r.pos };
+  },
+});
+
+/**
  * `modal.tiered`: "Tiered" (D-433, CR 702.183a, 700.2h; the reminder text "(Choose one additional cost.)" is dropped before the rules read the line). One mode is chosen,
  * and "as an additional cost to cast this spell, pay the cost associated with that mode": each bullet names its mode and its cost before the effect, "Cure — {0} — Target
  * permanent gains hexproof and indestructible until end of turn." The modal reading takes the cost off the bullets (`IrModes.costs`).
@@ -752,6 +786,7 @@ export const MODAL_RULES = [
   MODAL_CHOOSE_RANDOM,
   MODAL_CHOOSE_RANDOM_UNLESS_DISCARDED,
   MODAL_CHOOSE_REPEATABLE,
+  MODAL_CHOOSE_PAWPRINTS,
   MODAL_TIERED,
   MODAL_SPREE,
   MODAL_CHOOSE_MAY_DIFFERENT,

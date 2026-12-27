@@ -67,6 +67,11 @@ function failure(node: At, needs: readonly FeatureRef[] = []): LowerFailure {
   return { ok: false, needs, at: node.span, rule: node.rule };
 }
 
+const PERMISSION_AND_ITS_EXILE: ReadonlySet<string> = new Set([
+  'castSpellsFromGraveyardThisTurn',
+  'exileYourCardsThisTurn',
+]);
+
 /** The trigger event words the rules produce, and the engine trigger each one is. */
 const TRIGGER_KIND = {
   enters: 'entersBattlefield',
@@ -2728,6 +2733,7 @@ function lowerTriggeredAbility(
   ctx.milledTrigger = milledKind ?? null;
   ctx.excessDamageTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dealtDamage' && t.excess === true);
+  ctx.dealtDamageTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'dealtDamage');
   ctx.combatDamageToCreatureTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'dealsCombatDamage' && t.to === 'creature');
@@ -3322,6 +3328,8 @@ function lowerTriggeredAbility(
       // Superior Foes of Spider-Man: "you may exile the top card of your library. If you do, you may play that card until ...": the engine's `may` of the exile asks the question, and the play reads what it did.
       c.verb === 'mayExileTopPlayUntilAnother' ||
       c.verb === 'castCard' ||
+      // Forgotten Cellar: "you may cast spells from your graveyard this turn" is a permission; the exile that follows it is no part of the offer.
+      c.verb === 'castSpellsFromGraveyardThisTurn' ||
       c.verb === 'castThisFromGraveyard' ||
       c.verb === 'castDiscardedFromGraveyard' ||
       c.verb === 'castMovedFree' ||
@@ -3434,7 +3442,12 @@ function lowerTriggeredAbility(
     !boughtSentence(s) &&
     s.reflexive !== true &&
     !mayOffer(s, i);
-  const optional = sentences.some((s, i) => ownMay(s, i) && s.clauses.some((c) => c.optional));
+  const optional = sentences.some(
+    (s, i) =>
+      ownMay(s, i) &&
+      // Forgotten Cellar: the permission is optional by itself and the replacement joined to it is no choice, so neither is a "you may" of the ability.
+      s.clauses.some((c) => c.optional && !PERMISSION_AND_ITS_EXILE.has(c.verb)),
+  );
   // The engine's `optional` covers the whole effect, so it cannot sit beside a condition.
   const conditional = sentences.some((s) => s.condition !== undefined && !boughtSentence(s));
   // Deathbringer Liege (CR 603.5, 608.2c): "you may destroy target creature if it's tapped" is one instruction with a test of its target, read as the ability resolves; the ability's

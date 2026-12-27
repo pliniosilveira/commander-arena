@@ -5059,6 +5059,21 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         }
       }
       break;
+    case 'totalManaValueCast':
+      // CR 601.2i: the sum over the controller's spells of the turn; `otherThanThis` is a flag.
+      if ('otherThanThis' in a && a.otherThanThis !== true) {
+        issue(out, `${path}.otherThanThis`, 'otherThanThis is true or absent');
+      }
+      for (const key of Object.keys(a)) {
+        if (key !== 'kind' && key !== 'otherThanThis') {
+          issue(
+            out,
+            `${path}.${key}`,
+            'the total mana value cast reads only whether to leave out this spell',
+          );
+        }
+      }
+      break;
     case 'greatestManaValueCast':
     case 'spellsCastThisTurn':
       // D-638 (CR 601.2i): the controller's own count of the spells cast this turn, by card type when `ofTypes` names some (statics refuse it in `checkStateAmount`).
@@ -18066,6 +18081,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (e.ifMovedMatches !== undefined) {
           checkFilter(e.ifMovedMatches, `${path}.ifMovedMatches`, out);
         }
+      } else if (e.afterRoll !== undefined) {
+        // CR 603.12, 706.2: "Roll a d20. When you do, ...": the roll of the same sequence is what makes the ability.
+        if (e.afterRoll !== true)
+          issue(out, `${path}.afterRoll`, 'afterRoll must be true when present');
+        if (scope.dieSides === undefined) {
+          issue(
+            out,
+            `${path}.afterRoll`,
+            'a reflexive trigger after a roll needs a rollDie before it',
+          );
+        }
       } else if (scope.mayAvailable !== true && e.perThisWay !== true) {
         issue(
           out,
@@ -18125,8 +18151,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.interveningIf !== undefined)
         checkCondition(e.interveningIf, `${path}.interveningIf`, out);
       // CR 603.12, 603.3d, 601.2d (Blaster Hulk): a reflexive ability is put on the stack as a triggered ability is, announcing a division with its targets.
+      // The limit that reads the roll is fixed to a number as the ability is created (`rules/may-effects.ts`): validated as that number.
+      const declared =
+        e.afterRoll === true
+          ? e.targets?.map((t: TargetSpec) =>
+              kindOf(t.totalManaValueAtMost) === 'dieResult'
+                ? { ...t, totalManaValueAtMost: 0 }
+                : t,
+            )
+          : e.targets;
       const own = declareTargets(
-        e.targets,
+        declared,
         `${path}.targets`,
         out,
         e.carriesMovedFrom === true ? 'moved' : true,
@@ -18615,6 +18650,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.duration`, 'a cast permission lasts until end of turn');
       }
       // Whispersteel Dagger (CR 601.2, 609.4b): the graveyard of the player the trigger is about, any color of mana, one spell.
+      for (const flag of ['anyGraveyard', 'exileInstead'] as const) {
+        if (e[flag] !== undefined && e[flag] !== true) {
+          issue(out, `${path}.${flag}`, `${flag} must be true when present`);
+        }
+      }
+      if (e.anyGraveyard !== undefined && (e.graveyardOf !== undefined || e.lands !== undefined)) {
+        issue(out, `${path}.anyGraveyard`, 'anyGraveyard goes with no graveyardOf or lands');
+      }
       if (e.graveyardOf !== undefined) {
         if (e.graveyardOf.kind !== 'triggerPlayer') {
           issue(

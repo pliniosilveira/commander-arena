@@ -914,6 +914,12 @@ export type Amount =
    */
   | { readonly kind: 'greatestManaValueCast'; readonly ofTypes?: readonly CardType[] }
   /**
+   * "The total mana value of other spells you've cast this turn" (Call Forth the Tempest; CR 202.3, 202.3e, 601.2i, 707.10): the sum of the mana values of the spells the
+   * controller has cast this turn, each as it was cast (`TurnLog.castSpells`), read as the instruction runs; `otherThanThis` leaves out the spell that is resolving. A copy is
+   * not cast and adds nothing. Not valid in a static ability.
+   */
+  | { readonly kind: 'totalManaValueCast'; readonly otherThanThis?: true }
+  /**
    * "Create X tapped 2/2 black Zombie Druid creature tokens, where X is the number of cards that were put into your graveyard from your hand or library this turn" (issue 102, Welcome the
    * Dead; CR 404.1, 400.3, 603.2): how many cards the controller of the spell or ability owns that went to a graveyard this turn from one of these zones (`TurnLog.graveyardEntries`: a
    * card that was put there from the zone, whether or not it is still there; a token is not a card), read as the instruction runs. Not valid in a static ability: nothing refreshes a
@@ -5531,6 +5537,11 @@ export type Effect =
        */
       readonly afterPayment?: true;
       /**
+       * "Roll a d20. When you do, ..." (CR 603.12, 706.2): the ability is created when this resolution rolled a die, and a total mana value limit of its targets that reads `dieResult`
+       * is fixed to the result then. Only after a `rollDie` earlier in the same sequence.
+       */
+      readonly afterRoll?: true;
+      /**
        * "You may pay an amount of {E} equal to target nonland permanent's mana value. When you do, destroy that permanent." (Behemoth of Vault 0; CR 603.12, 115.1, 608.2c): the reflexive
        * ability names, as `moved`, the permanents the creating ability's targets named (the ones it still had when it resolved), fixed as the reflexive ability is created. It chooses no
        * target of its own for them: they are not targeted again. Only with `afterPayment`, in an ability that declares a target.
@@ -5652,6 +5663,13 @@ export type Effect =
        * the stack (CR 108.3). Valid where `triggerPlayer` is.
        */
       readonly graveyardOf?: Extract<PlayerSelector, { readonly kind: 'triggerPlayer' }>;
+      /**
+       * "... from any graveyard" (The Great Work, the back of Urabrask; CR 601.2, 108.3): the cards are those of every player's graveyard, cast by the controller of this effect. Not with
+       * `graveyardOf` or `lands`.
+       */
+      readonly anyGraveyard?: true;
+      /** "If a spell cast this way would be put into a graveyard, exile it instead" (CR 614.1a): each spell cast with this permission carries `StackData.exileInstead`. */
+      readonly exileInstead?: true;
       /** "... and you may spend mana as though it were mana of any color to cast that spell" (CR 609.4b): the spell cast with this permission carries `StackData.anyManaColor`. */
       readonly anyManaColor?: true;
       /** "You may cast a creature spell ..." (one spell, not every one): casting a spell with this permission uses it up (`rules/cast.ts`). */
@@ -18914,6 +18932,11 @@ export interface ModeChoice {
    * a set is offered only when the caster can pay the cost with that X, and a spell cast without paying for X chooses none (CR 107.3b). Only a spell, with `repeatable`, `min` 0.
    */
   readonly countIsX?: true;
+  /**
+   * "Choose up to five {P} worth of modes" (CR 700.2i, the pawprint Seasons): the pawprints of each mode, in printed order. `max` is then the most pawprints the modes chosen may
+   * add up to, not their number. Only a spell, with `repeatable` and `min` 0.
+   */
+  readonly pawprints?: readonly number[];
   /**
    * "At the beginning of combat on your turn, you may choose two." (CR 700.2, 700.2b): the controller chooses no mode at all or exactly `max` of them, never fewer. `min`
    * is 0. Only a triggered ability (no mode chosen removes it from the stack), not with `repeatable` or `maxIf`, and `max` is at least 2.

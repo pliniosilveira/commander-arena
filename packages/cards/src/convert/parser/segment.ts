@@ -1123,6 +1123,15 @@ const OTHERWISE_DESTROY_MOST_VOTED =
  * "Roll X six-sided dice, where X is the number of Bobbleheads you control. Create a tapped Treasure token for each even result. If you rolled 6 exactly seven times, you win the game."
  * (Luck Bobblehead, CR 706.1, 706.2): three sentences, one instruction (`effect.roll-dice-treasure-per-even-win`).
  */
+/**
+ * "Choose target creature you control, then roll a d20. If the result is 1 to 14, create ... that token ... If the result is 15 to 20, create one of those tokens. You may roll again."
+ * (Delina, Wild Mage, CR 706.2, 706.3a): four sentences of one table, one instruction (`effect.roll-for-copy-token`).
+ */
+const CHOOSE_THEN_ROLL_D20 = /(?:^|, )choose target creature you control, then roll a d20\.$/i;
+// The period inside the quoted ability does not end a sentence, so the two rows are one piece.
+const DELINA_ROWS =
+  /^if the result is 1 to 14, create a tapped and attacking token [^\n]* if the result is 15 to 20, create one of those tokens\.$/i;
+const YOU_MAY_ROLL_AGAIN = /^you may roll again\.$/i;
 const ROLL_X_DICE_WHERE_X = /^roll x [a-z]+-sided dice, where x is .+\.$/i;
 const TAPPED_TREASURE_PER_EVEN_RESULT = /^create a tapped treasure token for each even result\.$/i;
 const IF_ROLLED_EXACTLY_TIMES_WIN = /^if you rolled \d+ exactly [a-z]+ times, you win the game\.$/i;
@@ -2653,6 +2662,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
+      continue;
+    }
+    // Delina: the choice and the roll, the two rows and the offer to roll again.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, CHOOSE_THEN_ROLL_D20) &&
+      said(b, DELINA_ROWS) &&
+      said(c, YOU_MAY_ROLL_AGAIN)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
       continue;
     }
     // Luck Bobblehead: the roll of X dice, a tapped Treasure for each even result and the win for a count of one result.

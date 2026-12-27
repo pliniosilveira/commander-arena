@@ -1912,6 +1912,8 @@ export interface ChooseModesDecision extends DecisionBase {
     readonly index: number;
     readonly text: string;
     readonly legal: boolean;
+    /** Pawprint modes (CR 700.2i): what the mode takes; `max` of the decision is then the most the picks may add up to. */
+    readonly pawprints?: number;
   }[];
   readonly min: number;
   readonly max: number;

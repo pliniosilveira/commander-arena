@@ -90,6 +90,7 @@ type StateAmount = Extract<
       | 'suspendedCards'
       | 'spellsCastThisTurn'
       | 'greatestManaValueCast'
+      | 'totalManaValueCast'
       | 'cardsToGraveyardThisTurn'
       | 'sacrificedAsCost'
       | 'emergeSacrificedToughness'
@@ -209,6 +210,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'suspendedCards' ||
     amount.kind === 'spellsCastThisTurn' ||
     amount.kind === 'greatestManaValueCast' ||
+    amount.kind === 'totalManaValueCast' ||
     amount.kind === 'cardsToGraveyardThisTurn' ||
     amount.kind === 'sacrificedAsCost' ||
     amount.kind === 'emergeSacrificedToughness' ||
@@ -299,6 +301,8 @@ function aggregateOf(
     if (id === ctx.excluded) continue;
     const obj = state.objects[id];
     if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
+    // CR 406.3 (Ulamog, the Defiler): a card exiled face down has no characteristics, so no mana value or any other stat.
+    if (obj.exiledFaceDown === true) continue;
     const value = statOf(state, id, amount.stat, amount.counter);
     if (value === null) continue;
     best = Math.max(best, value);
@@ -1261,6 +1265,15 @@ export function stateAmountOf(
       }
       return best;
     }
+    case 'totalManaValueCast':
+      // CR 202.3, 202.3e, 601.2i: the sum of the mana values of the spells the controller has cast this turn (a copy is not cast, CR 707.10); the spell resolving may be left out.
+      return state.turnLog.castSpells.reduce(
+        (sum, s) =>
+          s.seat !== ctx.controller || (amount.otherThanThis === true && s.object === ctx.source)
+            ? sum
+            : sum + s.manaValue,
+        0,
+      );
     case 'tappedAsCostPower':
       // CR 702.184a, 608.2h: the power the creatures had as they were tapped for the cost of the ability that is resolving.
       return ctx.costTappedPower ?? 0;

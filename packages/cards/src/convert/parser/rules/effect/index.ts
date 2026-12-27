@@ -178,6 +178,7 @@ import { DEFENDER_RAD_ON_CAST_EFFECT_RULES } from './defender-rad-on-cast';
 import { DEFENDING_EXILES_EFFECT_RULES } from './defending-exiles';
 import { DELAYED_RULES } from './delayed';
 import { DELAYED_INTO_HAND_EFFECT_RULES } from './delayed-into-hand';
+import { EFFECT_ROLL_FOR_COPY_TOKEN } from './delina';
 import { DESTROY_AT_END_OF_COMBAT_EFFECT_RULES } from './destroy-at-end-of-combat';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
 import { DICE_TABLE_EFFECT_RULES } from './dice-table';
@@ -292,6 +293,7 @@ import { GRAVEYARD_COPY_EFFECT_RULES } from './graveyard-copy';
 import { EFFECT_RETURN_GREATEST_POWER_CARD_TO_HAND } from './graveyard-greatest';
 import { GRAVEYARD_TOP_EFFECT_RULES } from './graveyard-top';
 import { GRAVEYARDS_EXILE_COPY_RANDOM_EFFECT_RULES } from './graveyards-exile-copy-random';
+import { EFFECT_EXILE_SELF_THEN_RETURN } from './great-work';
 import { GRELL_EFFECT_RULES } from './grell';
 import { GRILKA_EFFECT_RULES } from './grilka';
 import { GROUP_BASE_PT_RULES } from './group-base-pt';
@@ -559,6 +561,7 @@ import { SEARCH_PUT_BOTH_EFFECT_RULES } from './search-put-both';
 import { SEARCH_REPEAT_EFFECT_RULES } from './search-repeat';
 import { EFFECT_SEARCH_EXILE_SET_PT } from './search-set-pt';
 import { SEARCH_TOP_RULES } from './search-top';
+import { EFFECT_DESTROY_ALL_OF_CHOSEN_KIND } from './season';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
 import { EFFECT_SECRET_NUMBER_GUESS } from './secret-number-guess';
 import { SECRET_NUMBERS_EFFECT_RULES } from './secret-numbers';
@@ -844,6 +847,8 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
     "~ deals damage to target spell's controller equal to that spell's mana value",
     // River Song: its own power, to "that player".
     '~ deals damage to that player equal to its power',
+    // Call Forth the Tempest.
+    "~ deals damage to each creature your opponents control equal to the total mana value of other spells you've cast this turn",
   ],
   rejects: [
     '~ deals damage to that creature equal to the total mana value of those cards',
@@ -880,6 +885,8 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
               noun.rule === 'noun.target-spells-controller' ||
               // Lorehold group 2: "each opponent" is one number for every opponent, read only with the milled value (a count would be counted again for each, below).
               noun.det === 'eachOpponent' ||
+              // Call Forth the Tempest: "each creature your opponents control", for one number that does not depend on the recipient (below).
+              noun.det === 'each' ||
               (noun.det === 'anaphor' && noun.rule === 'noun.that-player')) &&
             noun.count === undefined,
         ),
@@ -894,6 +901,11 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
           satisfy(
             family<IrArg>('amount', { only: ['amount.equal-to'] }),
             (a) => a.kind === 'countersOn' && a.of.det === 'self' && a.counter !== undefined,
+          ),
+          // Call Forth the Tempest (CR 202.3, 601.2i): the total mana value of the spells cast this turn is one number whoever is dealt the damage.
+          satisfy(
+            family<IrArg>('amount', { only: ['amount.equal-to'] }),
+            (a) => a.kind === 'totalManaValueCast',
           ),
           family<IrArg>('amount', {
             only: [
@@ -912,7 +924,9 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
       ([, to, , amount]) =>
         (amount.kind !== 'cardsInHandOfAffected' || to.rule === 'noun.that-player') &&
         (amount.kind !== 'powerOf' || to.rule === 'noun.that-player') &&
+        (to.det !== 'each' || amount.kind === 'totalManaValueCast') &&
         (to.det !== 'eachOpponent' ||
+          amount.kind === 'totalManaValueCast' ||
           (amount.kind === 'thisWay' && amount.what === 'milledValue')) &&
         // The mana value is that of the target spell of "target spell's controller", and only that recipient reads it.
         (to.rule === 'noun.target-spells-controller') ===
@@ -2444,6 +2458,12 @@ export const EFFECT_UNTAP = tapRule('untap');
 export const EFFECT_RULES = [
   // Before the rules that read the first sentence of a choice on their own ("choose an opponent ... That player faces a villainous choice").
   EFFECT_VILLAINOUS_CHOICE,
+  // Delina, Wild Mage: the whole table starts like a plain "choose target creature", and is tried first.
+  EFFECT_ROLL_FOR_COPY_TOKEN,
+  // The Great Work: "exile ~, then return it to the battlefield" starts like the plain exile, and is tried first.
+  EFFECT_EXILE_SELF_THEN_RETURN,
+  // Season of Gathering: "choose artifact or enchantment. Destroy ..." is one choice with its effect.
+  EFFECT_DESTROY_ALL_OF_CHOSEN_KIND,
   // The Cyberman wordings start like the plain turn, put and mill rules, and are tried first.
   ...CYBERMAN_EFFECT_RULES,
   // Necropotence: "exile the top card of your library face down. Put that card into your hand ..." starts like the plain face-down exile, and is tried first.

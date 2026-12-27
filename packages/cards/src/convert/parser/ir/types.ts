@@ -1003,6 +1003,8 @@ export type IrAmount =
       readonly ofTypes?: readonly string[];
       readonly span: Span;
     }
+  // "the total mana value of other spells you've cast this turn" (Call Forth the Tempest, CR 202.3, 601.2i).
+  | { readonly kind: 'totalManaValueCast'; readonly otherThanThis?: true; readonly span: Span }
   // "the number of cards that were put into your graveyard from your hand or library this turn" (issue 102, Welcome the Dead, CR 404.1): the cards the controller owns that went to a graveyard
   // from the zones named this turn.
   | {
@@ -4540,6 +4542,8 @@ export interface IrModeChoice {
   readonly max: number | 'all';
   /** "Choose X" (Doomsday Confluence, CR 107.3): the engine's `ModeChoice.countIsX`. */
   readonly countIsX?: true;
+  /** "Choose up to five {P} worth of modes" (CR 700.2i): `max` counts pawprints; the pawprints of each bullet are its `IrModes.costs`. */
+  readonly pawprints?: true;
   /** The wording only fits this many modes ("both"): any other number of bullets is not read. */
   readonly exactly?: number;
   readonly widen?: IrCondition;
@@ -4685,6 +4689,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'greatestNoted',
   'spellsCastThisTurn',
   'greatestManaValueCast',
+  'totalManaValueCast',
   'cardsToGraveyardThisTurn',
   'toughnessOf',
   'countersOn',

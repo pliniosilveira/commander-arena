@@ -3044,6 +3044,28 @@ function lowerMay(
     if (!then.ok) return then;
     return { ok: true, value: [...chosen.value, then.value], rule: first.rule, last: i + 1 };
   }
+  // Ancient Brass Dragon (CR 603.12, 706.2): "roll a d20. When you do, ...": the roll is not offered, it is made, and the reflexive ability reads its result.
+  if (
+    next?.reflexive === true &&
+    sentences.length === i + 2 &&
+    others.length === 0 &&
+    first?.verb === 'roll' &&
+    !first.optional
+  ) {
+    const blocked = missingFeatures(['effect:reflexive', 'ability:reflexiveRoll']);
+    if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+    const rolled = lowerClauses(sentence.clauses, ctx);
+    if (!rolled.ok) return rolled;
+    const then = lowerReflexiveBody(next, [], ctx);
+    if (!then.ok) return then;
+    if (then.value.kind !== 'reflexive') return refuse(next);
+    return {
+      ok: true,
+      value: [...rolled.value, { ...then.value, afterRoll: true }],
+      rule: first.rule,
+      last: i + 1,
+    };
+  }
   if (
     !sentence.clauses.every((c) => c.optional) ||
     sentence.clauses.some((c) => c.verb === 'pay')

@@ -100,6 +100,8 @@ export const SELF_OR_PERMANENT_OPERANDS = ['noun.self', ...PERMANENT_OPERANDS] a
 export const GRAVEYARD_OPERANDS = [
   // Reunion of the House (CR 208.1): "any number of target creature cards with total power 10 or less from your graveyard".
   'noun.any-number-target-graveyard-cards-total-power',
+  // Ancient Brass Dragon (CR 202.3): "any number of target creature cards with total mana value X or less from graveyards".
+  'noun.any-number-target-graveyard-cards-total-mana-value',
   'noun.up-to-graveyard-cards',
   // Froghemoth (CR 510.2, 603.3d): "up to that many target cards from their graveyard", as many as the combat damage dealt.
   'noun.up-to-that-many-target-graveyard-cards',

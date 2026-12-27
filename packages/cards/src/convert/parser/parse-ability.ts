@@ -340,6 +340,9 @@ const MODE_NAME_LEAD = /^(?:\p{Lu}[\p{L}'’ !?,-]*|~) — (?=\S)/u;
 /** Spree (CR 702.172a): "{2}{R} — ", the cost of a mode with no name before it; group 1 is the cost, in braces. */
 const SPREE_COST_LEAD = /^((?:\{[^{}]+\})+) — (?=\S)/u;
 
+/** Pawprint modes (CR 700.2i): "{P}{P} — ", how much of the choice the mode takes. */
+const PAWPRINT_LEAD = /^((?:\{P\})+) — (?=\S)/u;
+
 /** The symbols of "{3}{W}" as written, without braces; the lowering checks that the engine runs each in a mode cost. */
 function modeCostSymbols(braced: string): readonly string[] | null {
   const symbols = [...braced.matchAll(/\{([^{}]+)\}/gu)].map((m) => m[1] ?? '');
@@ -386,9 +389,13 @@ function readModes(
     // Tiered (D-433, CR 702.183a, 700.2h): "Cure — {0} — Target permanent ...": the name and the cost of the mode come off the bullet, the cost is kept.
     let from = mode.start;
     if (header.value.costed === true) {
-      const lead = (header.value.rule === 'modal.spree' ? SPREE_COST_LEAD : MODE_COST_LEAD).exec(
-        sk.text.slice(mode.start, mode.end),
-      );
+      const pattern =
+        header.value.choose.pawprints === true
+          ? PAWPRINT_LEAD
+          : header.value.rule === 'modal.spree'
+            ? SPREE_COST_LEAD
+            : MODE_COST_LEAD;
+      const lead = pattern.exec(sk.text.slice(mode.start, mode.end));
       const symbols = lead === null ? null : modeCostSymbols(lead[1] ?? '');
       if (lead === null || symbols === null) {
         const failure = {

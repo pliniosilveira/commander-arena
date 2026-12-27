@@ -38,7 +38,7 @@ const DESTROY_CREATURE = /\b(destroy|exile) target (\w+ )*?creature/i;
 const DAMAGE =
   /(\d+|X) damage to (target creature|any target|target opponent|target player|each opponent)/i;
 const LOSE_LIFE = /(each opponent|target opponent|target player) loses (\d+) life/i;
-const DRAW = /\bdraw (a|an|one|two|three|\d+|X) cards?/i;
+const DRAW = /\bdraw ((a|an|one|two|three|\d+|X) cards?|cards equal to)/i;
 const GAIN_LIFE = /\bgains? (\d+) life/i;
 const OTHER_TARGET = /target (artifact|enchantment|planeswalker|battle|permanent|land)/i;
 const HELP_OWN =

@@ -277,6 +277,33 @@ const AGGREGATE = (rule: string): Parser<IrAmount> => {
         pos: past.pos,
       };
     }
+    // Ulamog, the Defiler (CR 202.3, 406.1): "the greatest mana value among cards in exile", every player's exiled cards (a face-down one has no mana value, CR 406.3).
+    const exiled = pattern(/cards in exile(?![\p{L}\p{N}])(?!\s+(?:with|you|from)\b)/iu)(
+      ctx,
+      head.pos,
+    );
+    if (exiled.ok && how === 'greatest' && stat === 'mana value') {
+      return {
+        ok: true,
+        value: {
+          kind: 'aggregate',
+          how,
+          stat: 'manaValue',
+          of: {
+            kind: 'noun',
+            det: 'each',
+            filter: { zone: 'exile', card: true, raw: 'cards in exile' },
+            upTo: false,
+            plural: true,
+            other: false,
+            span: { start: head.pos, end: exiled.pos },
+            rule,
+          },
+          span: { start: pos, end: exiled.pos },
+        },
+        pos: exiled.pos,
+      };
+    }
     const of = group(ctx, head.pos);
     if (!of.ok) return of;
     // Dragon Man (CR 202.3): "the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard": a second group, of cards in another zone.

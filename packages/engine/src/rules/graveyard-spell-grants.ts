@@ -4,6 +4,7 @@
  * Kept apart from `legality.ts` because the cost of a spell (`cast-cost.ts`) reads it too.
  */
 import type { ObjectId, SeatId } from '../ids';
+import { opponentsOf } from '../state/ops';
 import type { ContinuousEffect, GameObject, GameState } from '../state/types';
 import { matchesFilter } from './select';
 
@@ -21,7 +22,9 @@ export function graveyardSpellGrants(
     if (e.change.kind !== 'castPermission' || e.change.seat !== seat) return false;
     const spells = e.change.spells;
     if (spells === undefined || e.change.adventureOnly === true) return false;
-    if ((e.change.graveyardOf ?? seat) !== obj.owner) return false;
+    // The Great Work: "from any graveyard" covers the cards of every player.
+    if (e.change.anyGraveyard !== true && (e.change.graveyardOf ?? seat) !== obj.owner)
+      return false;
     return matchesFilter(
       state,
       obj,
@@ -42,11 +45,13 @@ export function otherGraveyardSpellCards(
     if (
       e.change.kind === 'castPermission' &&
       e.change.seat === seat &&
-      e.change.spells !== undefined &&
-      e.change.graveyardOf !== undefined &&
-      e.change.graveyardOf !== seat
+      e.change.spells !== undefined
     ) {
-      owners.add(e.change.graveyardOf);
+      if (e.change.anyGraveyard === true) {
+        for (const other of opponentsOf(state, seat)) owners.add(other);
+      } else if (e.change.graveyardOf !== undefined && e.change.graveyardOf !== seat) {
+        owners.add(e.change.graveyardOf);
+      }
     }
   }
   return [...owners].flatMap((owner) =>

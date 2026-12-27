@@ -809,6 +809,19 @@ export function lowerAmount(
         rule,
       };
     }
+    case 'totalManaValueCast': {
+      // CR 202.3, 601.2i (Call Forth the Tempest): the sum over the spells cast this turn, counted as the instruction runs; `validateCard` refuses it in a static ability.
+      const blocked = needs('totalManaValueCast');
+      if (blocked !== null) return blocked;
+      return {
+        ok: true,
+        value: {
+          kind: 'totalManaValueCast',
+          ...(amount.otherThanThis === true ? { otherThanThis: true as const } : {}),
+        },
+        rule,
+      };
+    }
     case 'countOf': {
       const blocked = needs('countOf');
       if (blocked !== null) return blocked;
@@ -1606,6 +1619,16 @@ export function lowerAmount(
           rule,
         };
       }
+      // CR 120.3, 608.2c (Phyrexian Obliterator): "that source's controller sacrifices that many permanents", nothing before it: the damage of the event.
+      if (
+        amount.thatMany === true &&
+        amount.words.length === 0 &&
+        ctx.lastEffectKind === null &&
+        ctx.dealtDamageTrigger
+      ) {
+        const dealt = needs('triggerDamage');
+        return dealt ?? { ok: true, value: { kind: 'triggerDamage' }, rule };
+      }
       const blocked = needs('thisWay');
       if (blocked !== null) return blocked;
       // "that many" counts what the last instruction of its kind did: sacrificed permanents or discarded cards (stage P34).
@@ -2302,6 +2325,7 @@ export const AMOUNT_NEEDS = [
   'amount:greatestNoted',
   'amount:spellsCastThisTurn',
   'amount:greatestManaValueCast',
+  'amount:totalManaValueCast',
   'amount:cardsToGraveyardThisTurn',
   'amount:exiledAsCost',
   'amount:times',

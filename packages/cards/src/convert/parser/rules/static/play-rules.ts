@@ -1139,6 +1139,8 @@ export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP = defineRule<IrStatic>({
     'You may play lands and cast spells with mana value 3 or less from the top of your library.',
     // Traveling Chocobo (CR 205.3m): the spells are those of one creature type.
     'You may play lands and cast Bird spells from the top of your library.',
+    // Case of the Locked Hothouse (CR 401.5): with "look at the top card ... any time" before it, and spells of two card types.
+    'You may look at the top card of your library any time, and you may play lands and cast creature and enchantment spells from the top of your library.',
   ],
   rejects: [
     'You may play lands and cast spells from the top of your library',
@@ -1158,13 +1160,40 @@ export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     const id = 'static.play-lands-and-cast-from-top';
-    const typed = sequence(
+    // Case of the Locked Hothouse: the same permissions of two card types, said after "you may look at the top card ... any time".
+    const typed = pattern(
+      /you may look at the top card of your library any time, and you may play lands and cast creature and enchantment spells from the top of your library\.(?!\s*\S)/iu,
+    )(ctx, pos);
+    if (typed.ok) {
+      return {
+        ok: true,
+        value: statement(
+          id,
+          subject('you', 'you', { start: pos, end: pos + 3 }, id),
+          {
+            kind: 'playLandsFromTopOfLibrary',
+            alsoLook: true,
+            alsoCast: true,
+            castSpells: {
+              anyOf: [
+                { types: ['creature'], raw: 'creature' },
+                { types: ['enchantment'], raw: 'enchantment' },
+              ],
+              raw: 'creature and enchantment spells',
+            },
+          },
+          { start: pos, end: typed.pos },
+        ),
+        pos: typed.pos,
+      };
+    }
+    const oneType = sequence(
       literal('you may play lands and cast '),
       satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
       pattern(/ spells from the top of your library\.(?!\s*\S)/iu),
     )(ctx, pos);
-    if (typed.ok) {
-      const { subtype } = typed.value[1];
+    if (oneType.ok) {
+      const { subtype } = oneType.value[1];
       return {
         ok: true,
         value: statement(
@@ -1175,9 +1204,9 @@ export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP = defineRule<IrStatic>({
             alsoCast: true,
             castSpells: { subtypes: [subtype], raw: `${subtype} spells` },
           },
-          { start: pos, end: typed.pos },
+          { start: pos, end: oneType.pos },
         ),
-        pos: typed.pos,
+        pos: oneType.pos,
       };
     }
     const head = pattern(/you may play lands and cast spells/iu)(ctx, pos);

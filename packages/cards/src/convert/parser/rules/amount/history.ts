@@ -212,6 +212,21 @@ export const HISTORY_VALUE: Parser<IrAmount> = (ctx, pos) => {
       pos: greatest.pos,
     };
   }
+  // Call Forth the Tempest (CR 202.3, 601.2i): the sum over the spells cast this turn, "other" leaving out the resolving one.
+  const total = pattern(
+    /the total mana value of (other )?spells you(?:['’]ve| have) cast this turn(?![\p{L}\p{N}])/iu,
+  )(ctx, pos);
+  if (total.ok) {
+    return {
+      ok: true,
+      value: {
+        kind: 'totalManaValueCast',
+        ...(total.value[1] === undefined ? {} : { otherThanThis: true as const }),
+        span: { start: pos, end: total.pos },
+      },
+      pos: total.pos,
+    };
+  }
   // Grave Danger (issue 159, Liliana's Standard Bearer): "where X is the number of creatures that died under your control this turn".
   const died = pattern(
     /the number of creatures that died under your control this turn(?![\p{L}\p{N}])/iu,
