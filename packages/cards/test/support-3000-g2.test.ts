@@ -497,7 +497,7 @@ describe('Gauntlet of Power: the basic lands of the chosen color make one more, 
     g.act(0)
       .cast(big.name, { targets: [{ player: 1 }] })
       .payManual(['mine']);
-    g.expect.pool(0, []);
+    g.expect.pool(0, '');
     g.passAll();
     g.expect.life(1, 39);
     g.act(0).pass();
