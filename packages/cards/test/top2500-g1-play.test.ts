@@ -1,5 +1,5 @@
 // The last cards of the top 2,500, group 1 (costs and casting permissions): their REAL Oracle texts, played through applyAction.
-import { checkInvariants, getLegalActions } from '@commander-arena/engine';
+import { applyAction, checkInvariants, getLegalActions } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
 import { BEAR, creature, ELF, real, settle, synthetic, table } from './top2500-g1-helpers';
 
@@ -665,6 +665,12 @@ describe('Thrumming Stone', () => {
     g.passAll();
     const revealed = g.state.seats[0]?.library.slice(0, 4) ?? [];
     g.act(0).accept();
+    // CR 702.60a: every answer the computer players are offered is accepted, and only the two Bears can be cast.
+    const offered = getLegalActions(g.state, 0);
+    expect(offered.filter((o) => o.kind === 'chooseCards' && o.objects.length === 1)).toHaveLength(
+      2,
+    );
+    for (const answer of offered) expect(applyAction(g.state, 0, answer).ok).toBe(true);
     // Both Bears among the four are cast, one question after the other.
     g.act(0).choose({ kind: 'chooseCards', objects: revealed.slice(0, 1) });
     g.act(0).choose({ kind: 'chooseCards', objects: revealed.slice(2, 3) });
