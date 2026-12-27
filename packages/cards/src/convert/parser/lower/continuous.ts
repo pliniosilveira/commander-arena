@@ -19,6 +19,7 @@ import { grantedKeyword, keywordKind } from '../rules/keyword/vocabulary';
 import { lowerAmount } from './amounts';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
 import { missingFeatures } from './features';
+import { stillNames } from './groups';
 import { colorLetter, itemsOf, lowerFilter, objectSelectorOf } from './nouns';
 import type { Lowering, LowerResult } from './types';
 
@@ -461,7 +462,8 @@ export const SET_PT: Lowering<IrClause, Effects> = {
     const lasting =
       clause.duration === undefined &&
       noun?.kind === 'noun' &&
-      (noun.det === 'anaphor' ||
+      (arg(clause, 'lasting')?.kind === 'flag' ||
+        noun.det === 'anaphor' ||
         noun.anyNumber === true ||
         // Gigantoplasm (CR 611.2a, 613.4b): "~ has base power and toughness X/X" with no duration lasts while the permanent does.
         (noun.det === 'self' && base?.kind === 'basePt' && base.x === true));
@@ -571,28 +573,24 @@ export const BECOMES: Lowering<IrClause, Effects> = {
     const colors = arg(clause, 'colors');
     const base = arg(clause, 'basePt');
     const nextTurn = endsWithYourNextTurn(clause);
-    // No duration (Nissa, Sage Animist, CR 611.2a): "They become 6/6 Elemental creatures" of the permanents an earlier sentence named lasts as long as they stay on the battlefield (the
-    // engine's `permanent`); only the types and the base power and toughness, which carry it (a color does not).
+    // No duration (CR 611.2a): for good, when the rule that read the words said so (`lasting`); also "They become 6/6 Elemental creatures" of the permanents an earlier sentence
+    // named (Nissa, Sage Animist; not a color there) and "each creature you control becomes a Phyrexian in addition to its other types" (Breach the Multiverse).
     const lasting =
       clause.duration === undefined &&
-      subject?.kind === 'noun' &&
-      subject.det === 'anaphor' &&
-      arg(clause, 'colors') === undefined;
-    // Breach the Multiverse (CR 611.2a, 611.2c): "each creature you control becomes a Phyrexian in addition to its other types", with no duration: for good, for the permanents named as it resolves.
-    const groupLasting =
-      clause.duration === undefined && types?.kind === 'typeList' && types.lasting === true;
-    if (
-      subject === undefined ||
-      (!endsWithTurn(clause) && !nextTurn && !lasting && !groupLasting)
-    ) {
+      (arg(clause, 'lasting')?.kind === 'flag' ||
+        (subject?.kind === 'noun' &&
+          subject.det === 'anaphor' &&
+          arg(clause, 'colors') === undefined) ||
+        (types?.kind === 'typeList' && types.lasting === true));
+    if (subject === undefined || (!endsWithTurn(clause) && !nextTurn && !lasting)) {
       return failure(clause);
     }
     if (types !== undefined && types.kind !== 'typeList') return failure(clause);
     if (colors !== undefined && colors.kind !== 'colorSpec') return failure(clause);
     if (base !== undefined && base.kind !== 'basePt') return failure(clause);
-    // CR 611.2a, 500.1 (Sylvan Awakening): "until your next turn" is run for the types and the base power and toughness (`setTypes`, `setPt`); the engine's `setColors` ends with the turn only.
+    // CR 611.2a, 500.1 (Sylvan Awakening): "until your next turn" is run by `setTypes`, `setColors` and `setPt`; not with all creature types.
     if (nextTurn) {
-      if (colors !== undefined || types?.allCreatureTypes === true) return failure(clause);
+      if (types?.allCreatureTypes === true) return failure(clause);
       const blocked = missingFeatures(['duration:untilYourNextTurn']);
       if (blocked.length > 0)
         return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
@@ -626,16 +624,25 @@ export const BECOMES: Lowering<IrClause, Effects> = {
         const amount: PtAmount = { kind: 'manaValueOf', of: objects.value };
         pt = { power: amount, toughness: amount };
       }
-      effects.push(
-        ...becoming(
-          objects.value,
-          types,
-          colors && letters,
-          pt,
-          lasting || groupLasting ? 'permanent' : nextTurn ? NEXT_TURN : END,
-          colors?.additive === true,
-        ),
+      // CR 608.2c (Rise and Shine): a noncreature permanent that becomes a creature for good is remembered, as the words that named it stop describing it.
+      const remember =
+        lasting &&
+        item.filter.notTypes?.includes('creature') === true &&
+        types?.cardTypes?.includes('creature') === true;
+      const made = becoming(
+        objects.value,
+        types,
+        colors && letters,
+        pt,
+        lasting ? 'permanent' : nextTurn ? NEXT_TURN : END,
+        colors?.additive === true,
+        remember,
       );
+      // CR 611.2c: a group is read again by each effect, so an effect that changes what the group asks about must be the last one.
+      if (made.slice(0, -1).some((before) => !stillNames(before, objects.value))) {
+        return failure(clause);
+      }
+      effects.push(...made);
     }
     return { ok: true, value: effects, rule: clause.rule };
   },
@@ -761,14 +768,16 @@ function becoming(
   base: { power: PtAmount; toughness: PtAmount } | undefined,
   duration: typeof END | typeof NEXT_TURN | 'permanent',
   additiveColors = false,
+  remember = false,
 ): Effect[] {
   const out: Effect[] = [];
   // "Each noncreature artifact you control becomes a 4/4 artifact creature" (stage P64, D-217, CR 611.2c, 613.4b): a group is fixed once, as the effect begins, so its
   // types and its base power and toughness are one effect (a second one would read "noncreature" again, after the first made them creatures).
   if (
     types?.cardTypes?.includes('creature') === true &&
+    types.replacesCreatureTypes !== true &&
     base !== undefined &&
-    objects.kind === 'each' &&
+    (objects.kind === 'each' || remember) &&
     colors === undefined &&
     typeof base.power === 'number' &&
     typeof base.toughness === 'number'
@@ -783,8 +792,13 @@ function becoming(
         ...(types.additive === true ? { additive: true as const } : {}),
         basePt: { power: base.power, toughness: base.toughness },
         duration,
+        ...(remember ? { remember: true as const } : {}),
       },
     ];
+  }
+  // "becomes a Golem artifact creature" (CR 205.1b): the creature types it had are removed first, and the ones listed added with the card types.
+  if (types?.replacesCreatureTypes === true) {
+    out.push({ kind: 'setTypes', objects, loseCreatureTypes: true, duration });
   }
   if (types !== undefined) {
     // "an artifact creature" adds to the types the object has (CR 205.1b); creature types alone
@@ -823,7 +837,7 @@ function becoming(
       kind: 'setColors',
       objects,
       colors,
-      duration: duration === 'permanent' ? duration : END,
+      duration,
       ...(additiveColors ? { additive: true as const } : {}),
     });
   }

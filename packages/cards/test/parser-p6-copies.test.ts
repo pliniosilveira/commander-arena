@@ -411,33 +411,20 @@ describe('becomes an artifact creature, with or without "in addition to its othe
   });
 
   test.each([
-    // CR 205.1b: "a [creature type] artifact creature" replaces the creature types and keeps the
-    // rest; there is no node for it (D-085), so the line is not read.
-    ['Target creature becomes a Golem artifact creature until end of turn.', 'artifact creature'],
-    [
-      'Target creature becomes a Golem artifact creature in addition to its other types until end of turn.',
-      'artifact creature in addition',
-    ],
     // Without "in addition" and without "creature", an artifact type replaces the card types
     // (CR 205.1a): a different effect, not read.
-    ['Target creature becomes an artifact until end of turn.', 'artifact until'],
-    [
-      'Target creature becomes a 3/3 artifact creature until end of turn.',
-      'artifact creature until',
-    ],
+    ['Target creature becomes an artifact until end of turn.', 'until end of turn'],
     // "Target artifact becomes an artifact creature." with no duration is read since issue 128 (Tezzeret): a creature target and the other words are not.
     [
       'Target creature becomes an artifact creature in addition to its other types and gains flying.',
       '.',
     ],
-    ['Target creature becomes an artifact creature until your next turn.', 'until your next turn'],
-    ['Target creature becomes an artifact creature in addition to its other types.', '.'],
     ['Target creature becomes artifact creature until end of turn.', 'artifact creature'],
-    ['Target creature becomes a artifact creature until end of turn.', 'artifact creature'],
+    ['Target creature becomes a artifact creature until end of turn.', 'until end of turn'],
     ['Target creature becomes an artifact creatures until end of turn.', 'creatures'],
     [
       'Target creature loses all abilities and becomes an artifact creature until end of turn.',
-      'artifact creature until',
+      'until end of turn',
     ],
   ] as const)('stays unread: %s', (text, part) => {
     const d = dropped(text);

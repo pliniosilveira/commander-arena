@@ -279,24 +279,9 @@ describe('Armed and Armored: Vehicles you control become artifact creatures, the
 describe('grammar: what is not read stays whole and unsupported (SYNTHETIC variants)', () => {
   test.each([
     [
-      'another duration for the group',
-      'Vehicles you control become artifact creatures until your next turn.',
-      'instant',
-    ],
-    [
-      '"all" in place of the plain plural',
-      'All Vehicles become artifact creatures until end of turn.',
-      'instant',
-    ],
-    [
       'Equipment of an opponent',
       'Choose a Dwarf you control. Attach any number of Equipment an opponent controls to it.',
       'instant',
-    ],
-    [
-      'a duration other than the turn for the single Vehicle',
-      '{1}{W}: Another target Vehicle you control becomes an artifact creature until your next turn.',
-      'creature',
     ],
     [
       'keywords with a duration of their own',

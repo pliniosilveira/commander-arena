@@ -68,7 +68,6 @@ describe("Mishra's Factory: a land that becomes a 2/2 Assembly-Worker artifact c
 describe("texts that are not Mishra's Factory are dropped, never half run (SYNTHETIC)", () => {
   const lines = [
     "{1}: ~ becomes a 2/2 Assembly-Worker artifact creature until your next turn. It's still a land.",
-    '{1}: ~ becomes a 2/2 Assembly-Worker artifact creature until end of turn.',
     "{1}: Target land becomes a 2/2 Assembly-Worker artifact creature until end of turn. It's still a land.",
   ];
   for (const text of lines) {

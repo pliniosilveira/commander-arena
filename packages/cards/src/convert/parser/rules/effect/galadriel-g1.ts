@@ -31,26 +31,30 @@ import { type Clauses, makeClause } from './operands';
 // Another "If it's ..." sentence about the same card is a branch of `effect.reveal-top-branches`, not an instruction this rule may leave unread.
 const MORE_AFTER = /^(?:,| and\b| then\b|\.\s+if it['’]s\b)/iu;
 
-/** ". Otherwise, put that card into your hand": the second place of a card that is not of the kind (the two sentences are kept together by the segmenter). */
-const OTHERWISE_INTO_HAND = new RegExp(
-  `\\.\\s+otherwise, put (?:that card|it) into your hand${BOUNDARY}`,
+/**
+ * ". Otherwise, [you may] put it (that card) into your hand / into your graveyard / on the bottom of your library" and ". Otherwise, draw a card" (CR 608.2c, 608.2d, 401.4, 121.1):
+ * what happens to a card that is not of the kind, whatever is done with one that is.
+ */
+const OTHERWISE = new RegExp(
+  `\\.\\s+otherwise, (?:(draw a card)|(you may )?put (?:that card|it) (into your hand|into your graveyard|on the bottom of your library))${BOUNDARY}`,
   'iu',
 );
 
-/** ". Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 608.2d, 401.4): the card that is not of the kind may go to the bottom. */
-const OTHERWISE_MAY_BOTTOM = new RegExp(
-  `\\.\\s+otherwise, you may put (?:that card|it) on the bottom of your library${BOUNDARY}`,
-  'iu',
-);
+type ElseTo = 'draw' | 'hand' | 'graveyard' | 'bottom';
 
-/** ". Otherwise, you may put it into your graveyard" (Kellan, Daring Traveler, CR 608.2d): the card that is not of the kind may go into the graveyard; a card kept stays on top. */
-const OTHERWISE_MAY_GRAVEYARD = new RegExp(
-  `\\.\\s+otherwise, you may put (?:that card|it) into your graveyard${BOUNDARY}`,
-  'iu',
-);
+const ELSE_TO: Readonly<Record<string, ElseTo>> = {
+  'into your hand': 'hand',
+  'into your graveyard': 'graveyard',
+  'on the bottom of your library': 'bottom',
+};
 
-/** ". Otherwise, draw a card" (Thrasios, Triton Hero, CR 121.1): the player draws when the card is not of the kind. */
-const OTHERWISE_DRAW = new RegExp(`\\.\\s+otherwise, draw a card${BOUNDARY}`, 'iu');
+/** The argument that says where a card that is not of the kind goes (read by `lower.reveal-top-then`). */
+const ELSE_ARG: Readonly<Record<ElseTo, string>> = {
+  draw: 'otherwiseDraw',
+  hand: 'otherwise',
+  bottom: 'otherwiseBottom',
+  graveyard: 'otherwiseGraveyard',
+};
 
 /** What is done when the card revealed is of the kind: the effects of `effect.reveal-top-then`. */
 type Then = 'draw' | 'battlefield' | 'battlefieldTapped' | 'hand';
@@ -106,8 +110,14 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     'you may reveal the top card of your library. If a creature card is revealed this way, draw a card',
     // Isolated Watchtower (CR 205.4c): a card of the supertype basic.
     'you may reveal the top card of your library. If a basic land card is revealed this way, put it onto the battlefield tapped',
+    // Any destination after any result (CR 608.2c).
+    "reveal the top card of your library. If it's a land card, draw a card. Otherwise, put that card into your hand",
+    "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your graveyard",
+    "reveal the top card of your library. If it's a creature card, draw a card. Otherwise, you may put it into your graveyard",
+    "reveal the top card of your library. If it's a land card, put it into your hand. Otherwise, put it on the bottom of your library",
   ],
   rejects: [
+    "reveal the top card of your library. If it's a land card, draw a card. Otherwise, draw a card",
     'reveal the top card of your library',
     'reveal the top two cards of your library. If a land card is revealed this way, draw a card',
     "reveal the top card of target player's library. If it's a land card, draw a card",
@@ -122,13 +132,10 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     'reveal the top card of your library. If a land card is revealed, draw a card',
     'you may reveal the top card of your library',
     'you reveal the top card of your library. If a land card is revealed this way, draw a card',
-    "reveal the top card of your library. If it's a land card, draw a card. Otherwise, put that card into your hand",
-    "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your graveyard",
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand and draw a card",
     "reveal the top card of your library. If it's a land card, put it into your hand. Otherwise, put that card into your hand",
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, you may put that card on the top of your library",
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, you may put that card on the bottom of your library and draw a card",
-    "reveal the top card of your library. If it's a creature card, draw a card. Otherwise, you may put it into your graveyard",
     "reveal the top card of your library. If it's a creature card, put it into your hand. Otherwise, you may put it into your graveyard and draw a card",
     "reveal the top card of your library. If it's a creature card, put it into your hand. Otherwise, you may put it into an opponent's graveyard",
     "reveal the top card of your library. If it's a creature card with mana value 3 or more, put it into your hand",
@@ -170,25 +177,17 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     if (!middle.ok) return middle;
     const then = THEN(ctx, middle.pos);
     if (!then.ok) return then;
-    // "... put it onto the battlefield. Otherwise, put that card into your hand." (CR 608.2c): the card that is not of the kind goes into the hand. Only after a card put onto the battlefield.
-    const onBattlefield = then.value === 'battlefield' || then.value === 'battlefieldTapped';
-    const otherwise = onBattlefield ? pattern(OTHERWISE_INTO_HAND)(ctx, then.pos) : null;
-    // Ajani, Sleeper Agent: the same after a card put into the hand.
-    const mayBottom = then.value === 'draw' ? null : pattern(OTHERWISE_MAY_BOTTOM)(ctx, then.pos);
-    // "... put it into your hand. Otherwise, you may put it into your graveyard." (Kellan, Daring Traveler): after a card put somewhere, not after a draw (that card stays on top).
-    const mayGraveyard =
-      then.value === 'draw' ? null : pattern(OTHERWISE_MAY_GRAVEYARD)(ctx, then.pos);
-    const elseDraw = onBattlefield ? pattern(OTHERWISE_DRAW)(ctx, then.pos) : null;
-    const end =
-      elseDraw?.ok === true
-        ? elseDraw.pos
-        : otherwise?.ok === true
-          ? otherwise.pos
-          : mayBottom?.ok === true
-            ? mayBottom.pos
-            : mayGraveyard?.ok === true
-              ? mayGraveyard.pos
-              : then.pos;
+    const other = pattern(OTHERWISE)(ctx, then.pos);
+    let elseTo: ElseTo | null = null;
+    let elseOffered = false;
+    if (other.ok) {
+      const [, draws, may, place] = other.value;
+      elseTo = draws !== undefined ? 'draw' : (ELSE_TO[(place ?? '').toLowerCase()] ?? null);
+      elseOffered = may !== undefined;
+      // The same thing both ways is no card's text, and it is not read: a card taken or drawn both ways.
+      if (elseTo === then.value) return fail(ctx, pos);
+    }
+    const end = other.ok ? other.pos : then.pos;
     if (MORE_AFTER.test(ctx.text.slice(end))) return fail(ctx, pos);
     const span = { start: pos, end };
     const args: Record<string, IrArg> = {
@@ -196,10 +195,8 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
       draw: flag(id, then.value === 'draw', span),
       ...(then.value === 'draw' ? {} : { hand: flag(id, then.value === 'hand', span) }),
       ...(then.value === 'battlefieldTapped' ? { tapped: flag(id, true, span) } : {}),
-      ...(otherwise?.ok === true ? { otherwise: flag(id, true, span) } : {}),
-      ...(elseDraw?.ok === true ? { otherwiseDraw: flag(id, true, span) } : {}),
-      ...(mayBottom?.ok === true ? { otherwiseBottom: flag(id, true, span) } : {}),
-      ...(mayGraveyard?.ok === true ? { otherwiseGraveyard: flag(id, true, span) } : {}),
+      ...(elseTo === null ? {} : { [ELSE_ARG[elseTo]]: flag(id, true, span) }),
+      ...(elseOffered ? { otherwiseOptional: flag(id, true, span) } : {}),
     };
     const clause = makeClause(id, 'revealTopThen', args, span);
     return {

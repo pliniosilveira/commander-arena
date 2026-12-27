@@ -4,67 +4,10 @@
  * Equipment is attached to it.
  */
 import { fail, literal, pattern, sequence } from '../../combinators';
-import type { IrDuration, IrNoun, IrTypeList } from '../../ir/types';
+import type { IrNoun } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, makeClause, single } from './operands';
-import { PLURAL_STARTS } from './pump';
-
-const BECOME_ID = 'effect.group-become-artifact-creatures';
-
-/**
- * `effect.group-become-artifact-creatures`: "Vehicles you control become artifact creatures until end of turn" (CR 205.1b: they keep every card type and subtype they had and are also
- * creatures; CR 613.1d: layer 4; CR 611.2a, 611.2c: the permanents are those the group names as the effect resolves, so a permanent that arrives later is not affected). A group
- * of permanents named by a plural phrase ("Vehicles you control"), the plural verb and a duration. The engine's additive `setTypes` of an `each` selector. Not read: a singular subject
- * (`effect.becomes`), numbers (`effect.each-becomes`), a creature type, a color, "in addition to", no duration, the singular verb, "become" with no plural noun.
- */
-export const EFFECT_GROUP_BECOME_ARTIFACT_CREATURES = defineRule<Clauses>({
-  id: BECOME_ID,
-  family: 'effect',
-  leading: [...PLURAL_STARTS, 'vehicles'],
-  cites: [
-    'CR 205.1b (Type Line)',
-    'CR 613.1d (Interaction of Continuous Effects)',
-    'CR 611.2a (Continuous Effects)',
-    'CR 611.2c (Continuous Effects)',
-  ],
-  examples: [
-    'Vehicles you control become artifact creatures until end of turn',
-    'artifacts you control become artifact creatures until end of turn',
-  ],
-  rejects: [
-    'Vehicles you control become artifact creatures',
-    'Vehicles you control become artifact creatures until your next turn',
-    'Vehicles you control becomes artifact creatures until end of turn',
-    'Vehicles you control become 4/4 artifact creatures until end of turn',
-    'Vehicles you control become artifact creatures in addition to their other types until end of turn',
-    'Vehicles you control become Golem artifact creatures until end of turn',
-    'Vehicles you control become artifacts until end of turn',
-    'Vehicles you control become creatures until end of turn',
-    'target Vehicle you control becomes an artifact creature until end of turn',
-  ],
-  parse: (ctx, pos) => {
-    const r = sequence(
-      family<IrNoun>('noun', { only: ['noun.plain-permanents'] }),
-      spanned(pattern(new RegExp(` become artifact creatures${BOUNDARY}`, 'iu'))),
-      literal(' '),
-      family<IrDuration>('duration'),
-    )(ctx, pos);
-    if (!r.ok) return r;
-    const [subject, verb, , duration] = r.value;
-    if (!subject.plural) return fail(ctx, pos);
-    const types: IrTypeList = {
-      kind: 'typeList',
-      subtypes: [],
-      cardTypes: ['artifact', 'creature'],
-      additive: true,
-      span: verb.span,
-      rule: BECOME_ID,
-    };
-    const clause = makeClause(BECOME_ID, 'becomes', { objects: subject, types }, verb.span);
-    return { ok: true, value: [{ ...clause, duration }], pos: r.pos };
-  },
-});
 
 const CHOOSE_ID = 'effect.choose-a-permanent-you-control';
 
@@ -200,7 +143,6 @@ export const EFFECT_ATTACH_ANY_NUMBER_OF_EQUIPMENT = defineRule<Clauses>({
 });
 
 export const VEHICLE_ANIMATE_EFFECT_RULES = [
-  EFFECT_GROUP_BECOME_ARTIFACT_CREATURES,
   EFFECT_CHOOSE_A_PERMANENT_YOU_CONTROL,
   EFFECT_ATTACH_ANY_NUMBER_OF_EQUIPMENT,
 ].map(quietly);

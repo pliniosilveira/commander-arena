@@ -1,24 +1,38 @@
 /**
  * Effect rule of the Urza's Iron Alliance deck (Vedalken Humiliator): "creatures your opponents control lose all abilities and have base power and toughness 1/1 until end of turn."
  */
-import { fail, literal, refuseAt, sequence } from '../../combinators';
-import type { IrDuration, IrNoun } from '../../ir/types';
+import { choice, fail, literal, map, optional, sequence } from '../../combinators';
+import type { IrBasePt, IrNoun } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
-import { BASE_PT } from './becomes';
+import { BASE_PT, type Becoming, becomesClause, becoming, changeDuration } from './becomes';
 import { type Clauses, makeClause } from './operands';
 
 const RULE = 'effect.group-loses-abilities-base-pt';
 
+/** What goes with losing the abilities: base power and toughness, or what the objects become. */
+type Also =
+  | { readonly basePt: IrBasePt; readonly what: null }
+  | { readonly basePt: null; readonly what: Becoming };
+
+/** The nouns that name a group of permanents these rules change (CR 611.2c: the group is fixed as each effect begins). */
+export const GROUP_NOUNS = [
+  'noun.plain-permanents',
+  'noun.all-permanents',
+  'noun.each-permanent',
+  'noun.group-of-target-player',
+  'noun.each-permanent-of-target-player',
+];
+
 /**
- * `effect.group-loses-abilities-base-pt`: "creatures your opponents control lose all abilities and have base power and toughness 1/1 until end of turn" (CR 613.1f losing abilities,
- * 613.4b base power and toughness, 611.2a, 611.2c): every creature of the group as the effect begins loses its abilities and has the base power and toughness for the turn, as the
- * engine's `loseAllAbilities` and `setPt` for the same objects and duration. The group is "creatures" and who controls them, nothing else; "all abilities" and the plain numbers are
- * required. Not read: a singular subject (`effect.loses-abilities`), a modified group, a pump, another list of changes, another duration than "until end of turn".
+ * `effect.group-loses-abilities-base-pt`: "creatures your opponents control lose all abilities and have base power and toughness 1/1 until end of turn", "each creature loses all
+ * abilities and becomes a Frog ...", "all creatures lose all abilities until end of turn" (CR 613.1f, 613.4b, 611.2a, 611.2c). The duration is after the words or before them
+ * ("Until end of turn, ..."). It is required: without one the words are a static ability of a permanent (Humility), which the static rules read. Not read: a singular subject
+ * (`effect.loses-abilities`), a pump, another list of changes.
  */
 export const EFFECT_GROUP_LOSES_ABILITIES_BASE_PT = defineRule<Clauses>({
   id: RULE,
   family: 'effect',
-  leading: ['creatures'],
+  leading: ['creatures', 'all', 'each'],
   cites: [
     'CR 613.1f (Interaction of Continuous Effects)',
     'CR 613.4b (Interaction of Continuous Effects)',
@@ -28,55 +42,64 @@ export const EFFECT_GROUP_LOSES_ABILITIES_BASE_PT = defineRule<Clauses>({
   examples: [
     'creatures your opponents control lose all abilities and have base power and toughness 1/1 until end of turn',
     'creatures you control lose all abilities and have base power and toughness 0/2 until end of turn',
+    'creatures your opponents control lose all abilities until end of turn',
+    'all creatures lose all abilities and have base power and toughness 1/1 until end of turn',
+    'each creature loses all abilities and becomes a Frog with base power and toughness 1/1 until end of turn',
+    'creatures you control lose all abilities until your next turn',
   ],
   rejects: [
     'creatures your opponents control lose all abilities and have base power and toughness 1/1',
-    'creatures your opponents control lose all abilities until end of turn',
+    'all creatures lose all abilities',
     'creatures your opponents control lose all abilities and have base power and toughness +1/+1 until end of turn',
-    'creatures your opponents control lose all abilities and have base power and toughness 1/1 until your next turn',
     'creatures your opponents control lose abilities and have base power and toughness 1/1 until end of turn',
     'creatures your opponents control lose all abilities and have flying until end of turn',
     'creature your opponents control loses all abilities and has base power and toughness 1/1 until end of turn',
-    'other creatures your opponents control lose all abilities and have base power and toughness 1/1 until end of turn',
-    'creatures with flying lose all abilities and have base power and toughness 1/1 until end of turn',
-    'artifacts your opponents control lose all abilities and have base power and toughness 1/1 until end of turn',
+    'each creature lose all abilities until end of turn',
+    'creatures your opponents control loses all abilities until end of turn',
     'creatures your opponents control lose all abilities and have base power and toughness 1/1 until end of turn and draw a card',
   ],
   parse: (ctx, pos) => {
-    const subject = refuseAt(
-      family<IrNoun>('noun', { only: ['noun.plain-permanents'] }),
-      (n) =>
-        n.plural &&
-        n.det === 'each' &&
-        !n.other &&
-        n.filter.anyOf === undefined &&
-        n.filter.subtypes === undefined &&
-        n.filter.types?.length === 1 &&
-        n.filter.types[0] === 'creature' &&
-        // Who controls them and nothing else: a quality of the creatures ("with flying") is not read.
-        Object.keys(n.filter).every(
-          (k) => k === 'raw' || k === 'types' || k === 'controller' || k === 'zone',
-        ),
-      (_n, _ctx, start) => start,
-    )(ctx, pos);
+    const subject = family<IrNoun>('noun', { only: GROUP_NOUNS })(ctx, pos);
     if (!subject.ok) return subject;
+    // "each creature loses", "creatures lose": the verb agrees with the words.
+    const each = /^each /iu.test(ctx.text.slice(pos));
     const body = sequence(
-      spanned(literal(' lose all abilities')),
-      literal(' and have '),
-      BASE_PT(RULE),
+      spanned(literal(each ? ' loses all abilities' : ' lose all abilities')),
+      optional(
+        choice(
+          map(sequence(literal(each ? ' and has ' : ' and have '), BASE_PT(RULE)), ([, pt]) => ({
+            basePt: pt,
+            what: null,
+          })),
+          map(
+            sequence(literal(each ? ' and becomes ' : ' and become '), becoming(RULE)),
+            ([, what]): Also => ({ basePt: null, what }),
+          ),
+        ),
+        null,
+      ),
       literal(' '),
-      family<IrDuration>('duration'),
+      changeDuration(RULE),
     )(ctx, subject.pos);
     if (!body.ok) return body;
-    const [loses, , basePt, , duration] = body.value;
-    if (duration.scope !== 'untilEndOfTurn') return fail(ctx, pos);
+    if (!/^(?:\.|$)/u.test(ctx.text.slice(body.pos))) return fail(ctx, pos);
+    const [loses, also, , duration] = body.value;
     const lose = makeClause(RULE, 'loseAllAbilities', { objects: subject.value }, loses.span);
-    const setPt = makeClause(RULE, 'setPt', { objects: subject.value, basePt }, basePt.span);
+    if (also === null) return { ok: true, value: [{ ...lose, duration }], pos: body.pos };
+    const change =
+      also.basePt !== null
+        ? makeClause(
+            RULE,
+            'setPt',
+            { objects: subject.value, basePt: also.basePt },
+            also.basePt.span,
+          )
+        : becomesClause(RULE, subject.value, also.what);
     return {
       ok: true,
       value: [
         { ...lose, duration, connector: 'and' },
-        { ...setPt, duration },
+        { ...change, duration },
       ],
       pos: body.pos,
     };
