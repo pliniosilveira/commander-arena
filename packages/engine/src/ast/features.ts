@@ -1943,8 +1943,6 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
   // D-099: "Pay N life" too (CR 119.4, 605.3), and the mana cost may use hybrid symbols (CR 107.4e).
   // D-625: `tapPermanents` ("{T}, Tap an untapped creature you control: Add one mana of any color"), one permanent, chosen as the ability is activated.
   manaAbilityCostKinds: [
-    // Food Chain (CR 605.3b, 406.1): "Exile a creature you control: Add X mana ..." (with `perExiledManaValue`).
-    'exilePermanent',
     'tap',
     'sacrifice',
     'mana',
@@ -1965,6 +1963,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileFromGraveyard',
     // "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network, CR 118.3, 122.1, 605.3b): the number is chosen by the player.
     'removeCountersAnyNumber',
+    // Food Chain (CR 605.3b, 406.1): "Exile a creature you control: Add X mana ..." (with `perExiledManaValue`).
+    'exilePermanent',
     // "Exile this card from your hand: Add {R}." (Simian Spirit Guide, CR 113.6b, 118.3, 605.3): only a mana ability that works from the hand (`ManaAbility.functionsIn`).
     'exileThis',
   ],

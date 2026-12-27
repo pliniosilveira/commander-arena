@@ -68,14 +68,14 @@ export const EFFECT_SELF_BASE_POWER_COUNT = defineRule<Clauses>({
   leading: ['until'],
   cites: ['CR 613.4b (Interaction of Continuous Effects)', 'CR 611.2a (Continuous Effects)'],
   examples: [
-    "until end of turn, ~'s base power becomes equal to the number of towns you control",
+    "until end of turn, ~'s base power becomes equal to the number of Towns you control",
     'until end of turn, ~’s base power becomes equal to the number of creatures you control',
   ],
   rejects: [
     "until end of turn, ~'s base power becomes 5",
-    "until your next turn, ~'s base power becomes equal to the number of towns you control",
-    "until end of turn, target creature's base power becomes equal to the number of towns you control",
-    "until end of turn, ~'s base power and toughness become equal to the number of towns you control",
+    "until your next turn, ~'s base power becomes equal to the number of Towns you control",
+    "until end of turn, target creature's base power becomes equal to the number of Towns you control",
+    "until end of turn, ~'s base power and toughness become equal to the number of Towns you control",
   ],
   parse: (ctx, pos) => {
     const r = sequence(
