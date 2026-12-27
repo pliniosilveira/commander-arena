@@ -259,7 +259,12 @@ export const SEARCH: Lowering<IrClause, Effects> = {
         return { ok: false, needs: missing, at: cards.span, rule: cards.rule };
       limit = { kind: 'enteredX' };
     } else if (atMostX === true) {
-      if (ctx.owner !== 'spell' || ctx.xIs !== null || totalMV !== undefined) {
+      // Tezzeret the Seeker (CR 107.3a, 606.2): an activated ability announces its X too ("-X"), and the lowering of the ability refuses an X its cost does not announce.
+      if (
+        (ctx.owner !== 'spell' && !ctx.activatedBody) ||
+        ctx.xIs !== null ||
+        totalMV !== undefined
+      ) {
         return failure(clause);
       }
       const missing = missingFeatures(['selector:manaValueAtMost']);

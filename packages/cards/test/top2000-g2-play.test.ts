@@ -272,3 +272,40 @@ describe('Inkmoth Nexus', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe('Tezzeret the Seeker', () => {
+  const TEZZERET = real('Tezzeret the Seeker');
+  const TRINKET = synthetic({ name: 'SYNTHETIC Trinket', manaCost: '{1}', typeLine: 'Artifact' });
+  const RELIC = synthetic({ name: 'SYNTHETIC Relic', manaCost: '{3}', typeLine: 'Artifact' });
+
+  test('-X finds an artifact of mana value X or less and puts it onto the battlefield', () => {
+    const g = table([TEZZERET, TRINKET, RELIC], (b) =>
+      b.seat(0).battlefield(TEZZERET.name).library(RELIC.name, TRINKET.name, 'Plains', 'Plains'),
+    );
+    g.act(0).activate(TEZZERET.name, { ability: 1, x: 1 });
+    g.passAll();
+    expect(() => g.act(0).chooseCards(RELIC.name)).toThrow();
+    g.act(0).chooseCards(TRINKET.name);
+    g.expect.zone(TRINKET.name, 'battlefield');
+    g.expect.counters(TEZZERET.name, { loyalty: 3 });
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('-5 makes your artifacts 5/5 artifact creatures until end of turn', () => {
+    const g = table([TEZZERET, TRINKET], (b) =>
+      b
+        .seat(0)
+        .battlefield(TEZZERET.name, { counters: { loyalty: 5 } })
+        .battlefield(TRINKET.name)
+        .seat(1)
+        .battlefield(TRINKET.name),
+    );
+    g.act(0).activate(TEZZERET.name, { ability: 2 });
+    settle(g);
+    g.expect.pt(`${TRINKET.name}[0]`, 5, 5);
+    g.expect.derived(`${TRINKET.name}[0]`, { types: ['artifact', 'creature'] });
+    g.expect.derived(`${TRINKET.name}[1]`, { types: ['artifact'] });
+    g.advanceTo('upkeep');
+    g.expect.derived(`${TRINKET.name}[0]`, { types: ['artifact'] });
+  });
+});
