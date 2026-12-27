@@ -2744,7 +2744,15 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       }
       const blocked = gate(ability, ['ability:replacement', 'replacement:entersWithCounters']);
       if (blocked !== null) return blocked;
-      const onlyIf = lowerCondition(event.condition, true);
+      // Nine-Lives Familiar (CR 601.2a, 614.12): "if you cast it" of the permanent itself, read as it enters (the spell it was).
+      const cast = event.condition.test.kind === 'wasCast' ? event.condition.test : undefined;
+      const castBlocked =
+        cast === undefined ? null : gate(ability, ['condition:wasCast']);
+      if (castBlocked !== null) return castBlocked;
+      const onlyIf =
+        cast !== undefined && cast.negated !== true && cast.from === undefined
+          ? { ok: true as const, value: { kind: 'wasCast' as const } }
+          : lowerCondition(event.condition, true);
       if (!onlyIf.ok) return onlyIf;
       const kinds = [
         { counter: counter.name, count: count.value },

@@ -4141,6 +4141,29 @@ function runEffect(
       });
     }
     case 'delayedTrigger': {
+      // Nine-Lives Familiar (CR 603.7c, 603.10a, 608.2h): the counters a delayed return enters with are read now, from the creature as it last existed, not at the end step.
+      const returns = effect.effect;
+      if (
+        returns.kind === 'moveToZone' &&
+        returns.withCountersAmount !== undefined &&
+        !Array.isArray(returns.withCountersAmount)
+      ) {
+        const { withCountersAmount: entry, ...move } = returns;
+        const count = amountOf(state, (entry as CountersAmount).amount, ctx, targets);
+        return runEffect(
+          state,
+          res,
+          {
+            ...effect,
+            effect:
+              count > 0
+                ? { ...move, withCounters: { counter: (entry as CountersAmount).counter, count } }
+                : move,
+          },
+          targets,
+          flow,
+        );
+      }
       // CR 603.7, 603.7d, 603.7e (D-128): a delayed triggered ability, created as the spell or ability resolves. It
       // belongs to its controller and refers to the source only as the thing that created it (CR 603.7c: the source
       // may be gone by then); it triggers once, at the beginning of the next step it names, and goes on the stack

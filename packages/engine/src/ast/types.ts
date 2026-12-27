@@ -332,6 +332,8 @@ export type Amount =
        * counters. Never with `counter`.
        */
       readonly kinds?: true;
+      /** "With one fewer revival counter on it" (Nine-Lives Familiar): this many fewer than the object has, never below 0 (CR 107.1b). Not with `kinds`. */
+      readonly minus?: number;
     }
   /**
    * "The greatest power among creatures you control", "the total power of creatures you control", "the greatest
