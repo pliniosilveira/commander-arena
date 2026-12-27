@@ -152,3 +152,49 @@ describe('Quilled Greatwurm', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe('Nexus of Fate', () => {
+  const NEXUS = real('Nexus of Fate');
+  const COUNTER = synthetic({
+    name: 'SYNTHETIC Counter',
+    manaCost: '{U}',
+    typeLine: 'Instant',
+    oracleText: 'Counter target spell.',
+  });
+  const setup = () =>
+    table([NEXUS, COUNTER], (b) =>
+      b
+        .seat(0)
+        .hand(NEXUS.name)
+        .battlefield(...Array.from({ length: 7 }, () => 'Island'))
+        .seat(1)
+        .hand(COUNTER.name)
+        .battlefield('Island'),
+    );
+  const zones = (g: ReturnType<typeof setup>) => ({
+    library: g.state.seats[0]?.library.length,
+    graveyard: g.state.seats[0]?.graveyard.length,
+  });
+
+  test('gives an extra turn and is shuffled into the library as it resolves', () => {
+    const g = setup();
+    g.act(0).cast(NEXUS.name, { pay: true });
+    settle(g);
+    expect(zones(g)).toEqual({ library: 21, graveyard: 0 });
+    g.advanceTo('upkeep', { turn: 'next' });
+    expect(g.state.turn.activeSeat).toBe(0);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test('countered, it is shuffled in too and there is no extra turn', () => {
+    const g = setup();
+    g.act(0).cast(NEXUS.name, { pay: true });
+    g.act(0).pass();
+    g.act(1).cast(COUNTER.name).targets([NEXUS.name]).pay();
+    settle(g);
+    expect(zones(g)).toEqual({ library: 21, graveyard: 0 });
+    g.advanceTo('upkeep', { turn: 'next' });
+    expect(g.state.turn.activeSeat).toBe(1);
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+});
