@@ -649,6 +649,8 @@ export interface IrFilter {
   readonly milledThisTurn?: true;
   /** "from anywhere other than your hand" (stage P75, D-235, CR 601.2a): a spell that was cast from a zone other than the hand (the engine's `notCastFromHand`). */
   readonly notCastFromHand?: true;
+  /** "that wasn't cast from its owner's hand" (Wash Away): a spell not cast from a hand, a copy among them (the engine's `notCastFromOwnersHand`). */
+  readonly notCastFromOwnersHand?: true;
   /** "from your hand" (Prismari deck group 1, D-638, CR 601.2a): a spell that was cast from the hand (the engine's `castFromHand`). */
   readonly castFromHand?: true;
   /** "from a graveyard" (issue 102, River Kelpie, CR 601.2a): a spell that was cast from a graveyard (the engine's `castFromGraveyard`). */

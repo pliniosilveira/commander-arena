@@ -118,6 +118,8 @@ export function chooseNamedAlternative(
   if (offered.has('spectacle')) return 'spectacle';
   // CR 702.113a (Awaken): the cost is offered only when it can be paid and a land is there to target; it does everything the ordinary cast does and one thing more, so it is the cast.
   if (offered.has('awaken')) return 'awaken';
+  // CR 702.148a (Cleave): the wider text for more mana, chosen when the printed text cannot be cast (no target for it, or no other way to pay).
+  if (offered.has('cleave') && !ordinary) return 'cleave';
   // CR 702.173a: the cheaper cost, offered only when it is paid for by combat damage already dealt this turn.
   if (offered.has('freerunning')) return 'freerunning';
   // CR 702.76a: likewise, offered only after combat damage to a player by a creature of a shared type this turn.

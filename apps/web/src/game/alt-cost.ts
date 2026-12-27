@@ -61,6 +61,8 @@ export const ALTERNATIVE_NAMES: Readonly<Record<NamedAlternative, string>> = {
   impending: 'Impending',
   // CR 702.113a: also puts counters on a land you control and turns it into a 0/0 Elemental creature with haste.
   awaken: 'Awaken',
+  // CR 702.148a: the spell loses the words in square brackets.
+  cleave: 'Cleave',
   // CR 702.152a: haste, "When this creature dies, draw a card", sacrificed at the beginning of the next end step.
   blitz: 'Blitz',
   // Sneak (rule number unverified): cast in the declare blockers step of your turn, returning an unblocked attacker you control to its owner's hand.
@@ -149,6 +151,11 @@ const STACK_BADGES: Readonly<Partial<Record<MarkedAlternative, AlternativeBadge>
     title:
       'Cast for its awaken cost: it also puts +1/+1 counters on a land its controller controls, which becomes a 0/0 Elemental creature with haste.',
     fact: 'Cast for its awaken cost: also awakens a land',
+  },
+  cleave: {
+    text: 'cleaved',
+    title: 'Cast for its cleave cost: the words in square brackets are not part of its text.',
+    fact: 'Cast for its cleave cost: without the bracketed words',
   },
   spectacle: {
     text: 'spectacle',

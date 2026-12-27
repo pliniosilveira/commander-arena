@@ -391,6 +391,7 @@ const ALTERNATIVE_KINDS: readonly AlternativeCost['kind'][] = [
   'payMana',
   'blitz',
   'awaken',
+  'cleave',
   'sneak',
   'returnPermanents',
   'webSlinging',

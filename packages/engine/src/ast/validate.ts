@@ -5546,6 +5546,23 @@ function checkFace(
     }
   }
 
+  // CR 702.148a (Cleave): the text without the bracketed words is spell text of its own.
+  face.alternativeCosts?.forEach((alt, i) => {
+    if (alt?.kind !== 'cleave') return;
+    const at = `${path}.alternativeCosts[${i}].spell`;
+    if (face.spell === null || alt.spell === null || typeof alt.spell !== 'object') {
+      issue(out, at, 'cleave needs the spell text with and without the bracketed words');
+      return;
+    }
+    checkSpellText(
+      alt.spell,
+      at,
+      out,
+      castOnlyDuringCombatStep(face),
+      face.types.includes('sorcery'),
+      (face.additionalCosts ?? []).some((c) => c?.kind === 'sacrifice' && c.anyNumber !== true),
+    );
+  });
   if (face.spell !== null) {
     checkSpellText(
       face.spell,

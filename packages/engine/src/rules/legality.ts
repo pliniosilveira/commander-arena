@@ -1003,11 +1003,13 @@ export function targetsPossible(
   mutating = obj.stack?.alt === 'mutate',
   /** CR 702.113b: the spell would be cast for its awaken cost (it needs a land its caster controls to target). */
   awakened = obj.stack?.alt === 'awaken',
+  /** CR 702.148a: the spell would be cast for its cleave cost (its targets are those of the text without the bracketed words). */
+  cleaved = obj.stack?.alt === 'cleave',
 ): boolean {
   // CR 702.96b: an overloaded spell needs no target (the "each" of its text affects what matches).
   if (overloaded) return true;
   const ctx = { controller: seat, source: obj.id };
-  const face = faceOf(state, obj);
+  const face = faceOf(state, obj, cleaved);
   const modal = modalOfSpellText(face?.spell);
   if (modal !== null && legalModeSets(state, modal, ctx).length === 0) return false;
   const giftBranches =
@@ -1026,6 +1028,7 @@ export function targetsPossible(
       bestowed,
       mutating,
       awakened,
+      cleaved,
     );
     return (
       specs.every((spec) => slotCanBeFilled(state, spec, ctx)) &&
@@ -1404,6 +1407,7 @@ export function canCast(
         alternative === 'bestow',
         alternative === 'mutate',
         alternative === 'awaken',
+        alternative === 'cleave',
       ),
   );
 }

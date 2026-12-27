@@ -2,6 +2,7 @@ import type { Ability, CardFace, Characteristics, Color } from '@commander-arena
 import type { StoredFace, UnparsedAbility } from '../types';
 import { convertManaCost } from './mana-cost';
 import { convertCount, convertPt } from './numbers';
+import { cleaveTexts, joinCleave } from './parser/cleave';
 import { intrinsicAbilities } from './parser/intrinsic';
 import { parseFaceText } from './parser/parse-face';
 import { chapterNumbers } from './parser/roman';
@@ -211,19 +212,25 @@ export function convertFace(
   const { characteristics, offsets, reasons } = convertCharacteristics(stored);
   const isSpellCard =
     characteristics.types.includes('instant') || characteristics.types.includes('sorcery');
-  const parsed = parseFaceText(
-    stored.oracleText,
-    {
-      name: stored.name,
-      legendary: characteristics.supertypes.includes('legendary'),
-      creature: characteristics.types.includes('creature'),
-    },
-    faceIndex,
-    rules,
-    isSpellCard ? spellRules : [],
-    characteristics.types,
-    characteristics.subtypes,
-  );
+  const read = (text: string) =>
+    parseFaceText(
+      text,
+      {
+        name: stored.name,
+        legendary: characteristics.supertypes.includes('legendary'),
+        creature: characteristics.types.includes('creature'),
+      },
+      faceIndex,
+      rules,
+      isSpellCard ? spellRules : [],
+      characteristics.types,
+      characteristics.subtypes,
+    );
+  // CR 702.148a (Cleave): the text is read with and without the words in square brackets; if either fails, it is read as printed.
+  const cleave = isSpellCard ? cleaveTexts(stored.oracleText) : null;
+  const parsed =
+    (cleave === null ? null : joinCleave(cleave.cost, read(cleave.full), read(cleave.cleaved))) ??
+    read(stored.oracleText);
   // CR 721.2b, 721.2c: the box of a station card is the creature its symbol makes, not printed power and toughness.
   const box = stationBox(stored, characteristics);
   const reasonsBefore = reasons.length;

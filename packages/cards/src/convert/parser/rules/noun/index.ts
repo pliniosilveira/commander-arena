@@ -530,6 +530,8 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
     // Frontline Medic (CR 107.3, 202.1): a spell whose mana cost has an {X}.
     'target spell with {X} in its mana cost',
     'target creature spell with {X} in its mana cost',
+    // Wash Away (CR 601.2a, 707.10).
+    "target spell that wasn't cast from its owner's hand",
   ],
   rejects: [
     'target spell that targets you and',
@@ -542,6 +544,7 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
     'target spells',
     'target spell or ability',
     'target tapped spell',
+    "target spell that wasn't cast from your hand",
     'target spell with mana value X or less',
     'target spell with power 4 or greater',
     'target spell with mana value greater than 3',
@@ -599,6 +602,17 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
             targets: { zone: 'battlefield' as const, controller: 'you' as const, raw: 'permanent' },
           },
           pos: aimedAtMine.pos,
+        };
+      }
+      // Wash Away (CR 601.2a, 707.10): "that wasn't cast from its owner's hand".
+      const notFromHand = pattern(
+        / that wasn['\u2019]t cast from its owner['\u2019]s hand(?![\p{L}\p{N}'\u2019])/iu,
+      )(ctx, head.pos);
+      if (notFromHand.ok) {
+        return {
+          ok: true,
+          value: { ...head.value[1], notCastFromOwnersHand: true as const },
+          pos: notFromHand.pos,
         };
       }
       // Frontline Medic (CR 107.3): "with {X} in its mana cost", the engine's `xInManaCost` of the spell on the stack.

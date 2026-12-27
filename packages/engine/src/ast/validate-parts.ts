@@ -682,6 +682,7 @@ export function checkFilter(
     'milledThisTurn',
     'drawnThisTurn',
     'notCastFromHand',
+    'notCastFromOwnersHand',
     'castFromHand',
     'castFromGraveyard',
     'castFromExile',

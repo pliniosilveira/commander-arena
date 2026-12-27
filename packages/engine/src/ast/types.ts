@@ -1601,6 +1601,11 @@ export interface ObjectFilter {
    */
   readonly notCastFromHand?: true;
   /**
+   * "Target spell that wasn't cast from its owner's hand" (Wash Away): a spell on the stack that was not cast from a hand, a copy of a spell among them (a copy is not cast at all,
+   * CR 707.10), unlike `notCastFromHand`, which names cast spells only. A card in a hand is its owner's (CR 400.3).
+   */
+  readonly notCastFromOwnersHand?: true;
+  /**
    * "Whenever you cast an instant or sorcery spell with mana value 5 or greater from your hand" (Prismari deck, group 1, CR 601.2a, 601.2i): the spell on the stack was cast from its
    * caster's hand. Read from the spell itself as it is cast (the zone it came from), so only a spell is matched. Not with `notCastFromHand`.
    */
@@ -3954,6 +3959,7 @@ export type NamedAlternativeKind =
   | 'blitz'
   // CR 702.113a (Awaken): the `cost` (mana only, no X) is paid instead of the mana cost of an instant or a sorcery, which then also has a target of its own: a land its caster controls.
   | 'awaken'
+  | 'cleave'
   // Sneak (rule number UNVERIFIED: the CR text is not in the repository): the `cost` is paid instead of the mana cost of an instant or a sorcery cast from the hand during the declare blockers step of its caster's turn, and the caster also returns an unblocked attacker they control to its owner's hand as part of it.
   | 'sneak'
   // CR 702.140a (Mutate): the `cost` (mana, hybrid symbols allowed) is paid instead of the mana cost of a creature spell, which then targets a non-Human creature with the same owner.
@@ -4091,6 +4097,7 @@ export type AlternativeCost =
         | 'impending'
         | 'awaken'
         | 'blitz'
+        | 'cleave'
       >;
       /**
        * `payMana` is "You may pay {1}{B} rather than pay this spell's mana cost" (Baleful Mastery, CR 118.9, 601.2b, 601.2f): the mana `cost` is paid in place of the mana cost, with no
@@ -4145,6 +4152,16 @@ export type AlternativeCost =
       readonly cost: readonly Cost[];
       /** The cards of the caster's hand discarded as part of the cost (CR 118.3, 701.9a): at least 1; absent for none. */
       readonly discard?: number;
+      readonly condition?: Condition;
+    }
+  | {
+      /**
+       * Cleave (CR 702.148a, 702.148b): "You may cast this spell by paying [cost] rather than paying its mana cost", and the spell then has the text without the words in square
+       * brackets. The face's `spell` is the text with them; `spell` here is the text the parser read without them.
+       */
+      readonly kind: 'cleave';
+      readonly cost: readonly Cost[];
+      readonly spell: SpellText;
       readonly condition?: Condition;
     }
   | {

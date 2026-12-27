@@ -886,6 +886,11 @@ export function matchesFilterWith(
       (obj.zone === 'stack' && obj.stack?.kind === 'spell' ? obj.stack.castFrom : undefined);
     if (from === undefined || from === 'hand') return false;
   }
+  // CR 601.2a, 707.10 (Wash Away): "a spell that wasn't cast from its owner's hand": a copy was never cast.
+  if (filter.notCastFromOwnersHand === true) {
+    if (obj.zone !== 'stack' || obj.stack?.kind !== 'spell') return false;
+    if (obj.stack.castFrom === 'hand' && (obj.copyOf ?? null) === null) return false;
+  }
   // CR 601.2a (D-638): "Spells you cast from your hand": a spell on the stack that was cast from the hand.
   if (filter.castFromHand === true) {
     const from =

@@ -2242,6 +2242,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'drawnThisTurn',
     // D-235: "spells you cast from anywhere other than your hand" (`ObjectFilter.notCastFromHand`).
     'notCastFromHand',
+    // Wash Away (`ObjectFilter.notCastFromOwnersHand`).
+    'notCastFromOwnersHand',
     // D-638: "an instant or sorcery spell ... from your hand" (`ObjectFilter.castFromHand`).
     'castFromHand',
     // Issue 102 (River Kelpie): "a spell cast from a graveyard" (`ObjectFilter.castFromGraveyard`).
@@ -3785,6 +3787,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'blitz',
     // CR 702.113: Awaken.
     'awaken',
+    'cleave',
     // Sneak (rule number UNVERIFIED: the CR text is not in the repository).
     'sneak',
     // CR 118.9 (Daze) and CR 702.188a (Web-slinging): a permanent the caster controls is returned to its owner's hand as part of the cost.
@@ -4965,6 +4968,8 @@ export const SELECTOR_KINDS = [
   /** "Spells you cast from anywhere other than your hand" (CR 601.2a, D-235): the engine's `ObjectFilter.notCastFromHand`. */
   'notCastFromHand',
   /** "A spell you cast from your hand" (CR 601.2a, D-638): the engine's `ObjectFilter.castFromHand`. */
+  /** "A spell that wasn't cast from its owner's hand" (CR 601.2a, Wash Away): the engine's `ObjectFilter.notCastFromOwnersHand`. */
+  'notCastFromOwnersHand',
   'castFromHand',
   /** "A spell cast from a graveyard" (CR 601.2a, issue 102): the engine's `ObjectFilter.castFromGraveyard`. */
   'castSpellFromGraveyard',
@@ -6463,6 +6468,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'impending',
   'blitz',
   'awaken',
+  'cleave',
   'sneak',
   'returnPermanents',
   'webSlinging',

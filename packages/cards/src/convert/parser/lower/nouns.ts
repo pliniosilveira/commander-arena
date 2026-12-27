@@ -543,6 +543,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:notCastFromHand');
   }
+  // Wash Away: "a spell that wasn't cast from its owner's hand", a spell on the stack.
+  if (filter.notCastFromOwnersHand === true) {
+    if (inner) return bad([]);
+    parts.push('selector:notCastFromOwnersHand');
+  }
   // D-638: "an instant or sorcery spell ... from your hand" (CR 601.2a), a spell on the stack.
   if (filter.castFromHand === true) {
     if (inner) return bad([]);
@@ -1117,6 +1122,7 @@ function lowerFilterAt(
     ...(filter.putFromLibraryThisTurn === true ? { putFromLibraryThisTurn: true as const } : {}),
     ...(filter.milledThisTurn === true ? { milledThisTurn: true as const } : {}),
     ...(filter.notCastFromHand === true ? { notCastFromHand: true as const } : {}),
+    ...(filter.notCastFromOwnersHand === true ? { notCastFromOwnersHand: true as const } : {}),
     ...(filter.castFromHand === true ? { castFromHand: true as const } : {}),
     ...(filter.castFromGraveyard === true ? { castFromGraveyard: true as const } : {}),
     ...(filter.castFromExile === true ? { castFromExile: true as const } : {}),
