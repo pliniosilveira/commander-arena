@@ -1152,7 +1152,7 @@ export function permanentPhrase(
       )(ctx, pos);
       if (!r.ok) return r;
       const [modifiers, types] = r.value;
-      const modified = modifiers.reduce<FilterParts>((acc, m) => m(acc), { ...NO_PARTS, types });
+      const parts = modifiers.reduce<FilterParts>((acc, m) => m(acc), { ...NO_PARTS, types });
       const { zone, ...filter } = toFilter('battlefield', parts, ctx.text.slice(pos, r.pos));
       void zone;
       return { ok: true, value: { ...filter, hadModifiers: modifiers.length > 0 }, pos: r.pos };

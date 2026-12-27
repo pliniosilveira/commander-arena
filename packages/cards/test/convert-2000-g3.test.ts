@@ -1,5 +1,5 @@
 // The last cards of the top 2,000, group 3: library search, graveyard, exile and bounce. Each card is the real text of the golden corpus, played through applyAction.
-import { getView } from '@commander-arena/engine';
+import { type GameState, getView } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { real } from './agatha-helpers';
@@ -94,6 +94,72 @@ describe('Desynchronization', () => {
     g.expect.zone(legend.name, 'battlefield', { seat: 0 });
     g.expect.zone(trinket.name, 'battlefield', { seat: 1 });
     g.expect.zone('Forest', 'battlefield', { seat: 1 });
+    g.expect.invariants();
+  });
+});
+
+/** The name of the card on top of the seat's library. */
+const topCard = (g: { state: GameState }, seat: number): string => {
+  const id = g.state.seats[seat]?.library[0];
+  const card = id === undefined ? null : g.state.objects[id]?.card;
+  if (card === null || card === undefined) return '';
+  const at = g.state.cards[card]?.definition;
+  return at === undefined ? '' : (g.state.definitions[at]?.name ?? '');
+};
+
+// Scheming Symmetry: "Choose two target players. Each of them searches their library for a card, then shuffles and puts that card on top."
+// Pins: CR 115.3 (two different targets), CR 701.23, 701.24b (the card found is left out of the shuffle and put on top), CR 101.4 (in turn order).
+describe('Scheming Symmetry', () => {
+  const SYMMETRY = real('Scheming Symmetry');
+  test('two targeted players each find a card and put it on top of their library (3 seats)', () => {
+    const g = scenario({ seats: 3 })
+      .define(SYMMETRY)
+      .seat(0)
+      .library('Swamp', 'Swamp', 'Swamp', 'Grizzly Bears')
+      .battlefield('Swamp')
+      .hand(SYMMETRY.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .seat(2)
+      .library('Island', 'Island', 'Island', 'Llanowar Elves')
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(SYMMETRY.name, { targets: [{ player: 0 }, { player: 2 }], pay: true });
+    g.passAll();
+    g.act(0).chooseCards('Grizzly Bears');
+    g.act(2).chooseCards('Llanowar Elves');
+    g.passAll();
+    expect(topCard(g, 0)).toBe('Grizzly Bears');
+    expect(topCard(g, 2)).toBe('Llanowar Elves');
+    expect(topCard(g, 1)).toBe('Forest');
+    g.expect.invariants();
+  });
+});
+
+// Varragoth, Bloodsky Sire: "Boast — {1}{B}: Target player searches their library for a card, then shuffles and puts that card on top."
+// Pins: CR 702.142a (Boast: only after attacking, once a turn), CR 701.23, 701.24b.
+describe('Varragoth, Bloodsky Sire', () => {
+  const VARRAGOTH = real('Varragoth, Bloodsky Sire');
+  test('after it attacks, the targeted player puts a card of their library on top; only once', () => {
+    const g = scenario()
+      .define(VARRAGOTH)
+      .seat(0)
+      .library('Swamp', 'Swamp', 'Grizzly Bears')
+      .battlefield(VARRAGOTH.name, 'Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    const activate = () => g.act(0).try.activate(VARRAGOTH.name);
+    expect(activate().ok).toBe(false);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(VARRAGOTH.name);
+    g.act(0).activate(VARRAGOTH.name, { pay: true, targets: [{ player: 0 }] });
+    g.passAll();
+    g.act(0).chooseCards('Grizzly Bears');
+    g.passAll();
+    expect(topCard(g, 0)).toBe('Grizzly Bears');
+    expect(activate().ok).toBe(false);
     g.expect.invariants();
   });
 });

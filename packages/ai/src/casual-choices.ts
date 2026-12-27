@@ -19,7 +19,7 @@ import { chooseSpellToCopy } from './casual-copies';
 import { chooseFight } from './casual-fight';
 import { chooseCreatureToHelp, helpfulSpellBeingCast } from './casual-helpful';
 import { hasMadness } from './casual-later';
-import { helpedPlayer } from './casual-player-help';
+import { helpedPlayer, tutorPair } from './casual-player-help';
 import { activatedAbilityOf, chooseTriggerTargets, triggeredAbilityOf } from './casual-triggers';
 import { findObject, isCreature, isLand, manaValueOf, powerOf } from './casual-view';
 import { unitsOf } from './heuristic-mana';
@@ -246,6 +246,8 @@ function chooseTargetsOf(view: GameView, d: TargetsDecision): Action {
   if (activated !== undefined) {
     return { kind: 'chooseTargets', targets: chooseTriggerTargets(view, d, activated) };
   }
+  const pair = tutorPair(view, d);
+  if (pair !== null) return { kind: 'chooseTargets', targets: pair };
   // A pump or a keyword gain goes on the agent's own best creature, not the opponent's.
   if (helpfulSpellBeingCast(view, d) !== undefined) {
     return { kind: 'chooseTargets', targets: chooseCreatureToHelp(view, d) };

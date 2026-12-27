@@ -92,3 +92,50 @@ describe("a type to return from the graveyard (Patriarch's Bidding)", () => {
     expect(await answer(g, 0)).toEqual({ kind: 'chooseOption', option: 'Goblin' });
   });
 });
+
+describe('a tutor that two players get (Scheming Symmetry) or one does (Varragoth)', () => {
+  const SYMMETRY = sorcery(
+    'SYNTHETIC Symmetry',
+    'Choose two target players. Each of them searches their library for a card, then shuffles and puts that card on top.',
+    {
+      kind: 'search',
+      player: { kind: 'target', id: 't1' },
+      filter: {},
+      max: 1,
+      destinations: [{ zone: 'library', count: 1 }],
+      reveal: false,
+      shuffle: true,
+    },
+  );
+  const symmetry: CardDefinition = {
+    ...SYMMETRY,
+    faces: SYMMETRY.faces.map((f) => ({
+      ...f,
+      spell: {
+        ...f.spell,
+        effect: f.spell?.effect as never,
+        targets: [{ id: 't1', what: { kind: 'player', filter: 'any' }, min: 2, max: 2 }],
+      },
+    })),
+  };
+
+  test('CasualAgent targets itself and one opponent', async () => {
+    const g = scenario({ seats: 3 })
+      .define(symmetry)
+      .seat(0)
+      .battlefield('Swamp')
+      .library('Swamp', { count: 3 })
+      .hand(symmetry.name)
+      .seat(1)
+      .seat(2)
+      .build();
+    g.act(0).cast(symmetry.name);
+    const action = await answer(g, 0);
+    expect(action.kind).toBe('chooseTargets');
+    const seats =
+      action.kind === 'chooseTargets'
+        ? action.targets.map((t) => t.kind === 'player' && t.seat)
+        : [];
+    expect(seats).toEqual([0, 1]);
+  });
+});

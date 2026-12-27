@@ -2649,6 +2649,7 @@ describe('unmatched abilities', () => {
       'effect.search',
       'effect.search-by',
       'effect.search-their-library',
+      'effect.search-to-top',
       'effect.redirect-damage-to-enchanted',
       'effect.choose-redirect-damage',
       'effect.prevent-next-source-of-choice',

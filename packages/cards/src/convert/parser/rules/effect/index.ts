@@ -557,6 +557,7 @@ import { SEARCH_PAIR_RULES } from './search-pair';
 import { SEARCH_PUT_BOTH_EFFECT_RULES } from './search-put-both';
 import { SEARCH_REPEAT_EFFECT_RULES } from './search-repeat';
 import { EFFECT_SEARCH_EXILE_SET_PT } from './search-set-pt';
+import { SEARCH_TOP_RULES } from './search-top';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
 import { EFFECT_SECRET_NUMBER_GUESS } from './secret-number-guess';
 import { SECRET_NUMBERS_EFFECT_RULES } from './secret-numbers';
@@ -3352,6 +3353,7 @@ export const EFFECT_RULES = [
   // Yavimaya Dryad: a search whose card enters under the control of a target player (before `effect.search`, which would stop at "under").
   ...SEARCH_CONTROLLED_RULES,
   ...SEARCH_RULES,
+  ...SEARCH_TOP_RULES,
   ...PREVENT_RULES,
   // Prismatic Strands (CR 608.2d): the sources of the color chosen as it resolves.
   ...PREVENT_CHOSEN_COLOR_EFFECT_RULES,
