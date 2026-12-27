@@ -3157,6 +3157,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Group 3-c (D-354): the cast of a card of a graveyard is read in the body of a trigger (a second rider sentence is joined to the first).
   'effect.cast-graveyard-card': permanent((e) => `When ~ enters, ${e}.`),
   // Wrexial, the Risen Deep: the player of the event is "that player".
+  'effect.cast-that-players-graveyard-card': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
+  ),
   'effect.cast-that-players-graveyard-card-free': permanent(
     (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
   ),

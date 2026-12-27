@@ -452,3 +452,39 @@ describe('Ratadrabik of Urborg', () => {
     g.expect.invariants();
   });
 });
+
+// Tinybones, the Pickpocket: "Deathtouch. Whenever Tinybones deals combat damage to a player, you may cast target nonland permanent card from that player's graveyard, and mana of
+// any type can be spent to cast that spell." CR 608.2g, 609.4b.
+describe('Tinybones, the Pickpocket', () => {
+  const TINYBONES = real('Tinybones, the Pickpocket');
+  const beast = made({
+    name: 'SYNTHETIC Green Beast',
+    manaCost: '{G}{G}',
+    typeLine: 'Creature — Beast',
+    oracleText: '',
+    power: '3',
+    toughness: '3',
+  });
+
+  test('casts a card of the damaged player with mana of any type', () => {
+    const g = table([TINYBONES, beast], (s) => {
+      s.seat(0).battlefield(TINYBONES.name, 'Swamp', 'Swamp');
+      return s.seat(2).graveyard(beast.name);
+    });
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(TINYBONES.name, { player: 2 });
+    g.advanceTo('combatDamage', { attack: false });
+    settle(g);
+    for (let i = 0; i < 4 && g.state.pending?.kind !== 'priority'; i += 1) {
+      const d = g.state.pending;
+      if (d === null) break;
+      if (d.kind === 'chooseTargets') g.act(d.seat).chooseTargets([beast.name]);
+      else if (d.kind === 'payMana') g.act(d.seat).payAuto();
+      else g.act(d.seat).accept();
+      settle(g);
+    }
+    const copy = getView(g.state, 0).battlefield.find((o) => o.name === beast.name);
+    expect(copy?.controller).toBe(0);
+    g.expect.invariants();
+  });
+});

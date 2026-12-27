@@ -1,7 +1,7 @@
 /**
  * Effect rule of group 5 of the Mind Flayarrrs deck (Memory Plunder): casting an instant or sorcery card of an opponent's graveyard without paying its mana cost.
  */
-import { literal, optional, pattern, satisfy, sequence } from '../../combinators';
+import { literal, optional, type Parser, pattern, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { BOUNDARY, graveyardPhrase } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
@@ -85,6 +85,27 @@ export const EFFECT_CAST_OPPONENT_GRAVEYARD_CARD_FREE = defineRule<Clauses>({
   ),
 });
 
+/** "target ... card from that player's graveyard", the noun of the rules that cast it. */
+function thatPlayersGraveyardTarget(rule: string): Parser<IrNoun> {
+  return (ctx, pos) => {
+    const head = literal('target ')(ctx, pos);
+    if (!head.ok) return head;
+    const phrase = spanned(graveyardPhrase(false, 'fromTriggerPlayer'))(ctx, head.pos);
+    if (!phrase.ok) return phrase;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: phrase.value.value,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: phrase.pos },
+      rule,
+    };
+    return { ok: true, value: noun, pos: phrase.pos };
+  };
+}
+
 const THAT_ID = 'effect.cast-that-players-graveyard-card-free';
 
 /** ". If that spell would be put into a graveyard, exile it instead" (Wrexial, the Risen Deep; CR 614.1a): the rider of the same spell, said of any graveyard. */
@@ -138,23 +159,7 @@ export const EFFECT_CAST_THAT_PLAYERS_GRAVEYARD_CARD_FREE = defineRule<Clauses>(
       optional(spanned(literal('you may ')), null),
       literal('cast '),
       satisfy(
-        (ctx, pos) => {
-          const head = literal('target ')(ctx, pos);
-          if (!head.ok) return head;
-          const phrase = spanned(graveyardPhrase(false, 'fromTriggerPlayer'))(ctx, head.pos);
-          if (!phrase.ok) return phrase;
-          const noun: IrNoun = {
-            kind: 'noun',
-            det: 'target',
-            filter: phrase.value.value,
-            upTo: false,
-            plural: false,
-            other: false,
-            span: { start: pos, end: phrase.pos },
-            rule: THAT_ID,
-          };
-          return { ok: true, value: noun, pos: phrase.pos };
-        },
+        thatPlayersGraveyardTarget(THAT_ID),
         (noun) => isInstantOrSorcery(noun.filter),
       ),
       literal(' without paying its mana cost'),
@@ -173,7 +178,72 @@ export const EFFECT_CAST_THAT_PLAYERS_GRAVEYARD_CARD_FREE = defineRule<Clauses>(
   ),
 });
 
+const PAID_ID = 'effect.cast-that-players-graveyard-card';
+
+/**
+ * `effect.cast-that-players-graveyard-card`: "you may cast target nonland permanent card from that player's graveyard, and mana of any type can be spent to cast that spell"
+ * (Tinybones, the Pickpocket; CR 115.1, 601.2, 608.2g, 609.4b): the card is a target in the graveyard of the player the ability is about, and is cast as the ability resolves,
+ * paying its mana cost. The engine's `castCard`, with `anyManaType` when the words say so. Not read: a card that could be a land, another graveyard, several cards, "up to",
+ * "without paying its mana cost" (`effect.cast-that-players-graveyard-card-free`), another rider.
+ */
+export const EFFECT_CAST_THAT_PLAYERS_GRAVEYARD_CARD = defineRule<Clauses>({
+  id: PAID_ID,
+  family: 'effect',
+  leading: ['cast', 'you'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 601.2 (Casting Spells)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 609.4b (Effects)',
+  ],
+  examples: [
+    "you may cast target nonland permanent card from that player's graveyard, and mana of any type can be spent to cast that spell",
+    "you may cast target creature card from that player's graveyard",
+  ],
+  rejects: [
+    "you may cast target permanent card from that player's graveyard",
+    "you may cast target card from that player's graveyard",
+    "you may cast target land card from that player's graveyard",
+    "you may cast target creature card from your graveyard",
+    "you may cast up to one target creature card from that player's graveyard",
+    "you may cast target creature card from that player's graveyard without paying its mana cost",
+    "you may cast target creature card from that player's graveyard this turn",
+    "you may cast target creature card from that player's graveyard, and mana of any type can be spent to cast that spell and draw a card",
+  ],
+  parse: single(
+    PAID_ID,
+    sequence(
+      optional(spanned(literal('you may ')), null),
+      literal('cast '),
+      satisfy(
+        thatPlayersGraveyardTarget(PAID_ID),
+        // A land card is never cast (CR 305.9): the words must leave lands out.
+        (noun) => castableOnly(noun.filter),
+      ),
+      optional(spanned(literal(', and mana of any type can be spent to cast that spell')), null),
+      pattern(/(?=\.|$)/u),
+    ),
+    ([may, , objects, anyType]) => ({
+      verb: 'castCard',
+      args: {
+        objects,
+        may: flag(PAID_ID, may !== null, objects.span),
+        anyManaType: flag(PAID_ID, anyType !== null, objects.span),
+        exileInstead: flag(PAID_ID, false, objects.span),
+      },
+    }),
+  ),
+});
+
+/** Whether every card the filter names is a card that can be cast: "nonland ...", or card types none of which is land. */
+function castableOnly(filter: IrNoun['filter']): boolean {
+  if (filter.notTypes?.includes('land') === true) return true;
+  const types = filter.anyOf?.flatMap((m) => m.types ?? [null]) ?? filter.types;
+  return types !== undefined && types.every((t) => t !== null && t !== 'land');
+}
+
 export const OPPONENT_GRAVEYARD_CAST_EFFECT_RULES = [
   EFFECT_CAST_OPPONENT_GRAVEYARD_CARD_FREE,
   EFFECT_CAST_THAT_PLAYERS_GRAVEYARD_CARD_FREE,
+  EFFECT_CAST_THAT_PLAYERS_GRAVEYARD_CARD,
 ].map(quietly);
