@@ -153,3 +153,40 @@ describe('PuPu UFO', () => {
     g.expect.invariants();
   });
 });
+
+// Tinder Wall: "{R}, Sacrifice this creature: It deals 2 damage to target creature it's blocking."
+// Pins: CR 509.1g (the creature the source blocks), CR 608.2b, 608.2h (the Wall is gone as it resolves: what it blocked is its last known information).
+describe('Tinder Wall', () => {
+  const WALL = real('Tinder Wall');
+  const bear = parsed('SYNTHETIC Big Bear', 'Creature — Bear', '', { power: '3', toughness: '3' });
+  const other = parsed('SYNTHETIC Other Bear', 'Creature — Bear', '', {
+    power: '2',
+    toughness: '2',
+  });
+  test('sacrificed to damage the attacker it blocks, and only that one', () => {
+    const g = scenario()
+      .define(WALL)
+      .define(bear)
+      .define(other)
+      .seat(0)
+      .library('Forest', { count: 4 })
+      .battlefield(bear.name, other.name)
+      .seat(1)
+      .library('Mountain', { count: 4 })
+      .battlefield(WALL.name, 'Mountain')
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([bear.name, other.name]);
+    g.advanceTo('declareBlockers');
+    g.act(1).declareBlockers([{ blocker: WALL.name, attacker: bear.name }]);
+    g.act(0).pass();
+    g.act(1).tapForMana('Mountain');
+    g.act(1).activate(WALL.name, { ability: 2 }).targets([bear.name]).pay();
+    g.passAll();
+    g.expect.zone(WALL.name, 'graveyard');
+    g.expect.damage(bear.name, 2);
+    g.expect.damage(other.name, 0);
+    g.expect.invariants();
+  });
+});
