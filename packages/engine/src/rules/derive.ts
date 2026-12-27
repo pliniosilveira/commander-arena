@@ -64,7 +64,7 @@ import { grantedStaticSources, grantedStaticsOn } from './granted-statics';
 import { keywordCounterAbilities } from './keyword-counters';
 import { landTypeAbilities, landTypeSetIds } from './land-types';
 import { hasLostAbilities } from './lost-abilities';
-import { attachedLandTypeSetIds } from './lost-abilities-core';
+import { attachedLandTypeSetIds, groupLandTypeSetIds } from './lost-abilities-core';
 import { manaValueOfCost } from './mana-value';
 import { hasNoAbilities } from './no-abilities';
 import { isRingBearerOf } from './ring-bearer';
@@ -346,7 +346,8 @@ function finish(
   const land = landTypeAbilities(
     input,
     line,
-    landTypeSetIds(effects).has(obj.id),
+    landTypeSetIds(effects).has(obj.id) ||
+      (obj.zone === 'battlefield' && groupLandTypeSetIds(state).has(obj.id)),
     obj.zone === 'battlefield' && attachedLandTypeSetIds(state).has(obj.id),
   );
   const printed = land.dropsRulesText ? [] : expandKeywords(input.abilities);

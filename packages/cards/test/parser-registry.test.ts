@@ -360,6 +360,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.self-has-bushido-x': asIs,
   // Level up (CR 702.87a): the keyword line stands alone.
   'keyword.level-up': asIs,
+  'token.base-pt-equal': permanent(
+    (e) => `Whenever one or more nontoken creatures you control die, create ${e}.`,
+  ),
   'token.copy': spell((e) => `Create ${e}.`),
   // Tempestra (CR 707.9b): a token copy of a creature, except it isn't legendary.
   'token.copy-it-not-legendary': spell((e) => `Create ${e}.`),
@@ -504,6 +507,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-instant-sorcery-spell-or-ability': spell((e) => `Counter ${e}.`),
   'static.triggers-additional-time-entering-types': asIs,
   'static.triggers-additional-time-entering-land': asIs,
+  'static.triggers-additional-time-entering-land-or-type': asIs,
   'static.pay-energy-alt-cost-permanents': asIs,
   'static.pay-zero-alt-cost-creatures-from-exile': asIs,
   'static.pay-zero-alt-cost-colorless-from-hand': asIs,
@@ -533,6 +537,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Chandra, Fire of Kaladesh (CR 120.3, 603.4): the damage the permanent dealt this turn, as an intervening "if".
   'condition.self-has-dealt-damage-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
+  // Temple of Power (CR 120.2b): the noncombat damage of your red sources, as an activation restriction.
+  'condition.your-noncombat-damage-this-turn': permanent(
+    (e) => `{T}: Draw a card. Activate only if ${e}.`,
   ),
   // Wave of Rats (CR 510.2, 603.10a): "it" is the creature of its own dies ability.
   'condition.self-dealt-combat-damage-to-player-this-turn': permanent(
@@ -659,7 +667,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Prismari deck, group 1 (D-638, D-641, D-644): strive is the line of a sorcery, "X tokens that are copies of ..." follows "create", and the triggers are read after "Whenever".
   'static.cost-per-extra-target': spell((e) => e),
   'static.spells-cost-increase-targeting-self': asIs,
+  'static.opponents-spells-from-graveyard-or-exile-cost-increase': asIs,
   'static.opponents-spells-cost-increase': asIs,
+  'static.spells-cost-increase-except-casters-turn': asIs,
   'static.spells-cost-increase': asIs,
   'static.spells-cost-increase-targeting-kind': asIs,
   'static.abilities-cost-increase-targeting-kind': asIs,
@@ -965,6 +975,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-permanent': spell((e) => `Destroy ${e}.`),
   // Rampaging Yao Guai (CR 115.1, 202.3): any number of targets with a total mana value limit.
   'noun.any-number-targets-total-mana-value': spell((e) => `Destroy ${e}.`),
+  // The Great Work: the permission and its exile rider are two sentences of one chapter or ability.
+  'effect.cast-from-any-graveyard-and-exile': permanent((e) => `III — ${e}.`),
+  // Ancient Brass Dragon: the X the sentence defines is the result of its own die.
+  'noun.any-number-target-graveyard-cards-total-mana-value': permanent(
+    (e) =>
+      `Whenever ~ deals combat damage to a player, roll a d20. When you do, put ${e} onto the battlefield under your control, where X is the result.`,
+  ),
   'amount.number': spell((e) => `Draw ${e} cards.`),
   'amount.x': spell((e) => `Draw ${e} cards.`),
   // Quandrix Unlimited deck, group D2: the rounding of "half X" is written next to the X.
@@ -1180,6 +1197,17 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.this-has-no-counters': permanent(
     (e) => `At the beginning of your upkeep, if ${e}, return ~ to its owner's hand.`,
   ),
+  // Unstoppable Slasher, Phelia, Battle Angels of Tyr: the intervening "if" of a death, a card returned by a delayed ability and "that player has more".
+  'condition.it-had-no-counters': permanent(
+    (e) => `When ~ dies, if ${e}, return it to the battlefield.`,
+  ),
+  'condition.it-entered-under-your-control': permanent(
+    (e) =>
+      `Whenever ~ attacks, exile target nonland permanent. At the beginning of the next end step, return that card to the battlefield under its owner's control. If ${e}, put a +1/+1 counter on ~.`,
+  ),
+  'condition.that-player-has-most': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, draw a card if ${e}.`,
+  ),
   // Primordial Hydra: the count of one kind of counter on ~, after "as long as".
   'condition.this-has-counter-count': permanent((e) => `~ has trample as long as ${e}.`),
   // CR 603.4: "Whenever you cast an instant or sorcery spell, if ~ has fewer than three charge counters on it, ..." is read after "if", like every condition.
@@ -1293,6 +1321,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.pay-life-amount': permanent((e) => `${e}: Draw a card.`),
   'modal.choose': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.`),
   'modal.choose-commander': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.`),
+  // Season of Gathering: each bullet starts with its pawprints.
+  'modal.choose-pawprints': spell((e) => `${e}\n• {P} — Draw a card.\n• {P}{P} — You gain 1 life.`),
   'modal.choose-commander-trigger': permanent(
     (e) => `At the beginning of combat on your turn, ${e}\n• Draw a card.\n• You gain 1 life.`,
   ),
@@ -1545,6 +1575,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.becomes-blocked-by': whenever,
   'trigger.blocks-or-becomes-blocked-by': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
+  'trigger.linked-name-tapped-for-mana': whenever,
   'trigger.fortified-tapped-for-mana': whenever,
   // Lorwyn Eclipsed (Blight Curse deck): the conditions and the noun of the counter group.
   'condition.control-that-creature': permanent(
@@ -1679,6 +1710,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Saving Grace (CR 614.9): the effect of an Aura's enters trigger.
   'effect.redirect-damage-to-enchanted': permanent((e) => `When ~ enters, ${e}.`),
   'replacement.damage-bonus-noncombat': asIs,
+  'replacement.damage-bonus-raise-to-power': asIs,
   'replacement.damage-bonus-another': asIs,
   'replacement.damage-bonus-power': asIs,
   'replacement.damage-double': asIs,
@@ -2065,6 +2097,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spend-mana-as-any-color': asIs,
   'static.first-equip-free': asIs,
   'static.self-differently-named-creature-abilities': asIs,
+  'static.self-opponents-creature-abilities': asIs,
   'static.opponents-cant-cast-spells': asIs,
   'static.opponents-parity-cant-block': asIs,
   'static.players-cant-cast-more-than-one-noncreature-spell': asIs,
@@ -2272,6 +2305,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.reinforce': asIs,
   'token.equipment-named': permanent((e) => `When ~ enters, create ${e}.`),
   'token.land-named': permanent((e) => `When ~ enters, create ${e}.`),
+  'token.land-every-basic-type': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
@@ -2357,6 +2391,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pt-counters-on-source': asIs,
   'static.self-pt-counters-on-it': asIs,
   'static.pt-counters-on-affected': asIs,
+  'static.pt-same-name': asIs,
   'condition.not-declared-attacker': permanent(
     (e) => `Whenever a creature becomes tapped, if ${e}, you gain 1 life.`,
   ),
@@ -2561,6 +2596,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
   'static.is-all-colors': asIs,
+  'static.each-is-all-colors': asIs,
+  'static.nonbasic-lands-are': asIs,
   'static.chosen-commander-color': asIs,
   'static.pt-for-each-of-its-colors': asIs,
   'static.notes-exiled-mana-value': asIs,
@@ -2989,6 +3026,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast-nth': whenever,
   // CR 603.2: a spell cast in a named turn, and two events of one sentence.
   'trigger.cast-during-your-turn': whenever,
+  'trigger.cast-chosen-number': whenever,
+  'trigger.sacrifices-or-discards': whenever,
   'trigger.cast-during-opponent-turn': whenever,
   'trigger.or-subjects-dies-or-damage': whenever,
   'trigger.cast-turn-and-when': whenever,
@@ -3724,6 +3763,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'condition.or': permanent((e) => `Whenever ~ attacks, you win the game if ${e}.`),
   'static.maximum-hand-size': asIs,
+  'static.opponents-maximum-hand-size-reduced': asIs,
   // The party (CR 700.8).
   'condition.full-party': permanent(
     (e) => `At the beginning of combat on your turn, if ${e}, you gain 1 life.`,
@@ -3762,6 +3802,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.change-text-creature-type': spell((e) => `Gain control of target creature. ${cap(e)}.`),
   // Avengers Assemble deck, group "triggers" (issue 82): attack, tap and combat triggers.
   'trigger.becomes-tapped-during-your-turn': whenever,
+  'trigger.combat-damage-during-your-turn': whenever,
   'trigger.attack-with-your-commander': whenever,
   'trigger.attack-with-exactly': whenever,
   'condition.first-time-became-tapped': permanent(

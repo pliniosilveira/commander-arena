@@ -39,6 +39,7 @@ import { BLOCKED_BY_TRIGGER_RULES, BLOCKS_OR_BLOCKED_BY_TRIGGER_RULES } from './
 import { BRAINSTEALER_G9_TRIGGER_RULES } from './brainstealer-g9';
 import { CAST_ABOVE_EXPERIENCE_TRIGGER_RULES } from './cast-above-experience';
 import { CAST_AND_DRAW_TRIGGER_RULES } from './cast-and-draw';
+import { CAST_CHOSEN_NUMBER_TRIGGER_RULES } from './cast-chosen-number';
 import { CAST_DURING_TURN_TRIGGER_RULES } from './cast-during-turn';
 import { CAST_NOT_FROM_EXILE_TRIGGER_RULES } from './cast-not-from-exile';
 import { CAST_OR_ACTIVATE_SELF_TRIGGER_RULES } from './cast-or-activate-self';
@@ -123,6 +124,7 @@ import { RIDERS_C_TRIGGER_RULES } from './riders-c';
 import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
 import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
+import { SACRIFICES_OR_DISCARDS_TRIGGER_RULES } from './sacrifice-or-discards';
 import { SACRIFICE_SELF_TRIGGER_RULES } from './sacrifice-self';
 import { SEARCHES_TRIGGER_RULES } from './searches';
 import { SELF_OR_COMMANDER_ALONE_TRIGGER_RULES } from './self-or-commander-alone';
@@ -1615,10 +1617,15 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     // The Defiler cycle (CR 110.4b): a spell that will be a permanent, of a color.
     'you cast a blue permanent spell',
     'you cast a permanent spell',
+    // Tecutlan, the Searing Rift (CR 601.2h): paid with mana the source of the ability made.
+    'you cast a permanent spell using mana produced by ~',
   ],
   rejects: [
     // CR 110.4b: "permanent" comes after a color, never after a card type.
     'you cast a creature permanent spell',
+    'an opponent casts a spell using mana produced by ~',
+    'you cast a spell using mana produced by a Treasure',
+    'you cast a spell that targets a creature using mana produced by ~',
     'the chosen player cast a spell',
     'the chosen players casts a spell',
     'the chosen opponent casts a spell',
@@ -1765,6 +1772,7 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
       optional(pattern(/ you don['’]t own(?![\p{L}\p{N}'’])/iu), null),
       // Issue 145 (Ancient Cornucopia, CR 105.2): "a spell that's one or more colors", a spell with at least one color.
       optional(pattern(/ that['’]s one or more colors(?![\p{L}\p{N}])/iu), null),
+      optional(pattern(/ using mana produced by (?:~|this land)(?![\p{L}\p{N}'’])/iu), null),
       // Folk Hero (CR 205.3m, 702.73a): "a spell that shares a creature type with ~", a spell that has a creature type the source of the ability has.
       optional(
         pattern(/ that shares a creature type with (?:~|this creature)(?![\p{L}\p{N}'’])/iu),
@@ -1785,7 +1793,18 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [actor, spell, below, unowned, colored, shares, aimed, alternative, otherKind] = r.value;
+    const [actor, spell, below, unowned, colored, produced, shares, aimed, alternative, otherKind] =
+      r.value;
+    // "Using mana produced by ~" (CR 601.2h): only the controller's own spell, with no other words after it.
+    if (
+      produced !== null &&
+      (actor.det !== 'you' ||
+        [below, unowned, colored, shares, aimed, alternative, otherKind].some((w) => w !== null) ||
+        spell.value[1].commander !== undefined ||
+        spell.value[1].modal === true)
+    ) {
+      return fail(ctx, pos);
+    }
     // "another <kind> spell" is read for the controller's own spells, with one plain kind of spell.
     const another = spell.value[0][0].trim().toLowerCase() === 'another';
     if (another && (actor.det !== 'you' || aimed !== null || alternative !== null)) {
@@ -1871,11 +1890,13 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
       return fail(ctx, pos);
     }
     const base: IrFilter =
-      shares !== null
-        ? { ...spellBase, sharesCreatureTypeWithSource: true }
-        : colored === null
-          ? spellBase
-          : { ...spellBase, colorCount: { cmp: 'atLeast', value: 1 } };
+      produced !== null
+        ? { ...spellBase, manaSpentFromSource: true }
+        : shares !== null
+          ? { ...spellBase, sharesCreatureTypeWithSource: true }
+          : colored === null
+            ? spellBase
+            : { ...spellBase, colorCount: { cmp: 'atLeast', value: 1 } };
     let filter: IrFilter;
     if (alternative !== null) {
       // The first kind of spell must be a plain description: no aim of its own, no choice of its own (the engine's disjunction is one level).
@@ -2552,6 +2573,9 @@ export const TRIGGER_RULES = [
   ...COUNTERS_REMOVED_TRIGGER_RULES,
   // "an opponent casts a spell during your turn [and when ~ dies]" starts like `trigger.cast`, which stops before the rest, so it comes before it.
   ...CAST_DURING_TURN_TRIGGER_RULES,
+  ...CAST_CHOSEN_NUMBER_TRIGGER_RULES,
+  // Tergrid: before `trigger.sacrifice`, which stops at "or".
+  ...SACRIFICES_OR_DISCARDS_TRIGGER_RULES,
   // Millicent, Restless Revenant: "~ or another nontoken Spirit you control dies or deals combat damage to a player" starts like `trigger.or-subjects`, which stops after the first event.
   ...OR_SUBJECTS_DAMAGE_TRIGGER_RULES,
   // Avengers Assemble deck, triggers group: "a creature you control becomes tapped during your turn" starts like `trigger.becomes-tapped`, which stops before the rest.

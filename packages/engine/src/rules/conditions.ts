@@ -341,6 +341,11 @@ export function evaluateCondition(
         source !== null && (source.counters[condition.counter] ?? 0) >= (condition.atLeast ?? 1)
       );
     }
+    case 'sourceHasAnyCounter': {
+      // CR 603.10a, 113.7a, 122.1 (Unstoppable Slasher): "if it had no counters on it" reads the permanent as it last existed once it has left.
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return source !== null && Object.values(source.counters).some((n) => n > 0);
+    }
     case 'subjectGreaterPt': {
       // CR 702.100a, 702.100c: that creature's power is greater and/or its toughness is greater than the
       // source's; a source with no power or toughness is not exceeded by anything.
@@ -1151,6 +1156,12 @@ export function evaluateCondition(
         ctx.source !== null &&
         (state.turnLog.damageBySource?.[ctx.source] ?? 0) >= condition.atLeast
       );
+    case 'yourNoncombatDamageThisTurn':
+      // CR 120.2b, 608.2h (Temple of Power): from the turn log, by the seat that controlled the source and its color then.
+      return (
+        (state.turnLog.noncombatDamage?.[`${ctx.controller}:${condition.color}`] ?? 0) >=
+        condition.atLeast
+      );
     case 'thisDealtCombatDamageToPlayerThisTurn':
       // CR 510.2, 603.4, 603.10a (Wave of Rats): the source dealt combat damage to a player this turn, by the id it had as it dealt it; a "dies" ability's source is that id (last-known information).
       return (
@@ -1518,6 +1529,16 @@ export function evaluateCondition(
         if (matchesFilter(state, obj, filter, ctx)) count += 1;
       }
       return count >= condition.count;
+    }
+    case 'triggerPlayerHasMost': {
+      // CR 608.2c (Battle Angels of Tyr): "that player" has more of the stat than each other player still in the game (a tie is not more).
+      const seat = ctx.triggerPlayer;
+      if (seat === undefined) return false;
+      const n = playerStatOf(state, seat, condition.stat);
+      return state.seats.every(
+        (s, other) =>
+          other === seat || s.hasLost === true || n > playerStatOf(state, other, condition.stat),
+      );
     }
     case 'triggerPlayerStat': {
       // CR 402.1, 119.1, 608.2c: "that player" has so many cards in hand (or life, creatures, lands) as the instruction comes up.

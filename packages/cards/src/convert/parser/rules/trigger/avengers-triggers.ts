@@ -61,6 +61,46 @@ export const TRIGGER_BECOMES_TAPPED_DURING_YOUR_TURN = defineRule<IrTrigger>({
 });
 
 /**
+ * `trigger.combat-damage-during-your-turn`: "equipped creature deals combat damage during your turn" (The Aetherspark; CR 510.2, 603.2, 500.1): the plain combat damage trigger,
+ * then "during your turn". Not read: another turn, a following "and" or "or".
+ */
+export const TRIGGER_COMBAT_DAMAGE_DURING_YOUR_TURN = defineRule<IrTrigger>({
+  id: 'trigger.combat-damage-during-your-turn',
+  family: 'trigger',
+  leading: ['~', 'another', 'a', 'an', 'your', 'equipped', 'enchanted'],
+  cites: [
+    'CR 603.2 (Handling Triggered Abilities)',
+    'CR 510.2 (Combat Damage Step)',
+    'CR 500.1 (Beginning of the Turn)',
+  ],
+  examples: ['equipped creature deals combat damage during your turn'],
+  rejects: [
+    "equipped creature deals combat damage during an opponent's turn",
+    'equipped creature deals combat damage during their turn',
+    'equipped creature deals combat damage during your turn or',
+    'equipped creature deals combat damage',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<IrTrigger>('trigger', { only: ['trigger.combat-damage'] }),
+      pattern(/ during your turn(?![\p{L}\p{N}'’])(?!\s+or\b)/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [dealt] = r.value;
+    return {
+      ok: true,
+      value: {
+        ...dealt,
+        duringTurn: 'you',
+        span: { start: pos, end: r.pos },
+        rule: 'trigger.combat-damage-during-your-turn',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `trigger.attack-with-your-commander`: "you attack with your commander" (CR 508.1, 603.2c, 903.3): once for the declaration, when at least one of the creatures declared is a commander its
  * controller owns. The engine's `attackBatch` with a filter of `commander: 'yours'`. Not read: "your commanders", another commander, another player's attack, a count ("two or more
  * commanders"), a following "and" or "or".
@@ -172,6 +212,7 @@ export const TRIGGER_ATTACK_WITH_EXACTLY = defineRule<IrTrigger>({
 
 export const AVENGERS_TRIGGERS_TRIGGER_RULES = [
   TRIGGER_BECOMES_TAPPED_DURING_YOUR_TURN,
+  TRIGGER_COMBAT_DAMAGE_DURING_YOUR_TURN,
   TRIGGER_ATTACK_WITH_YOUR_COMMANDER,
   TRIGGER_ATTACK_WITH_EXACTLY,
 ].map(quietly);

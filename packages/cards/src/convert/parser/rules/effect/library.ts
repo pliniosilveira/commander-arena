@@ -1038,6 +1038,11 @@ const TAKE_BOTTOM_TAIL = pattern(
   /\s+of\s+(?:them|those cards)\s+into your hand and the rest on the bottom of your library in any order(?![\p{L}\p{N}])/iu,
 );
 
+/** "... of them/those cards into your hand and the rest on the bottom of your library in a random order", after the number taken. */
+const TAKE_BOTTOM_RANDOM_TAIL = pattern(
+  /\s+of\s+(?:them|those cards)\s+into your hand and the rest on the bottom of your library in a random order(?![\p{L}\p{N}])/iu,
+);
+
 /**
  * `effect.look-take-bottom`: "look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order" (Stock Up,
  * D-324, CR 401.2, 401.4): two sentences that `splitSentences` keeps together. The cards put into the hand are not revealed (no "reveal" is said, CR 701.20a), the player who looks
@@ -1116,7 +1121,7 @@ export const EFFECT_LOOK_TAKE_BOTTOM = defineRule<Clauses>({
 /**
  * `effect.look-take-bottom-random`: "Look at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in a random order"
  * (Drawn from Dreams; CR 401.2, 401.4, 701.20a, 701.24): the sibling of `effect.look-take-bottom` whose rest goes to the bottom in a random order, so nobody chooses it. The cards put
- * into the hand are not revealed. Not read: a number taken that is not smaller than the number looked at, "any order" (`effect.look-take-bottom`), another library, X, another place.
+ * into the hand are not revealed. Not read: a number taken that is not smaller than the number looked at, "any order" (`effect.look-take-bottom`), another library, an X with no definition, another place.
  */
 export const EFFECT_LOOK_TAKE_BOTTOM_RANDOM = defineRule<Clauses>({
   id: 'effect.look-take-bottom-random',
@@ -1126,6 +1131,8 @@ export const EFFECT_LOOK_TAKE_BOTTOM_RANDOM = defineRule<Clauses>({
   examples: [
     'look at the top seven cards of your library. put two of them into your hand and the rest on the bottom of your library in a random order',
     'look at the top four cards of your library. put one of them into your hand and the rest on the bottom of your library in a random order',
+    // Fomori Vault: X defined by a count, and "those cards".
+    'look at the top x cards of your library, where X is the number of artifacts you control. put one of those cards into your hand and the rest on the bottom of your library in a random order',
   ],
   rejects: [
     'look at the top seven cards of your library. put two of them into your hand and the rest on the bottom of your library',
@@ -1138,17 +1145,34 @@ export const EFFECT_LOOK_TAKE_BOTTOM_RANDOM = defineRule<Clauses>({
   ],
   parse: single(
     'effect.look-take-bottom-random',
-    satisfy(
-      sequence(
-        literal('look at the top '),
-        AT_LEAST(2),
-        literal(' cards of your library. put '),
-        AT_LEAST(1),
-        literal(
-          ' of them into your hand and the rest on the bottom of your library in a random order',
+    choice(
+      satisfy(
+        sequence(
+          literal('look at the top '),
+          AT_LEAST(2),
+          literal(' cards of your library. put '),
+          AT_LEAST(1),
+          TAKE_BOTTOM_RANDOM_TAIL,
         ),
+        ([, count, , taken]) => numberOf(taken) < numberOf(count),
       ),
-      ([, count, , taken]) => numberOf(taken) < numberOf(count),
+      // Fomori Vault (CR 107.3c): "the top X cards of your library, where X is ..."; X is read as the effect resolves.
+      map(
+        sequence(
+          literal('look at the top x cards of your library, '),
+          family<IrAmount>('amount', { only: ['amount.where-x'] }),
+          literal('. put '),
+          AT_LEAST(1),
+          TAKE_BOTTOM_RANDOM_TAIL,
+        ),
+        ([head, count, put, taken, tail]): [string, IrArg, string, IrArg, RegExpExecArray] => [
+          head,
+          count,
+          put,
+          taken,
+          tail,
+        ],
+      ),
     ),
     ([, count, , taken]) => ({ verb: 'lookTakeBottomRandom', args: { count, taken } }),
   ),

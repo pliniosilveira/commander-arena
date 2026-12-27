@@ -209,6 +209,8 @@ export interface FilterContext {
   readonly nameLimit?: string | null;
   /** The name of the permanent whose static ability the filter is the subject of, for `sameNameAsSource` (CR 201.2); absent fails the filter closed. */
   readonly sourceName?: string;
+  /** The names of the cards in the source's linked exile, for `sameNameAsLinkedExile` (CR 201.2, 607.2a); absent fails the filter closed. */
+  readonly linkedExileNames?: readonly string[];
   /** The X of the spell or ability being resolved (CR 107.3a), for `manaValueX` (D-139); absent fails the filter closed. */
   readonly x?: number;
   /**
@@ -987,6 +989,18 @@ export function matchesFilterWith(
   ) {
     return false;
   }
+  // CR 601.2h (Tecutlan, the Searing Rift): "a spell using mana produced by ~": the spell was paid, in part, with mana the source of the ability made.
+  if (
+    filter.manaSpentFromSource === true &&
+    !(
+      obj.zone === 'stack' &&
+      obj.stack?.kind === 'spell' &&
+      ctx.source !== null &&
+      obj.stack.manaSpent?.fromSources?.includes(ctx.source) === true
+    )
+  ) {
+    return false;
+  }
   // CR 601.2i (Rain of Riches): "the first spell you cast each turn that mana from a Treasure was spent to cast": no other spell the caster cast this turn so far was paid so.
   if (
     filter.firstManaSpentFromSubtypeThisTurn === true &&
@@ -1205,6 +1219,12 @@ export function matchesFilterWith(
     const name = ctx.sourceName;
     if (name === undefined || name === '' || d.name === undefined || d.name !== name) return false;
   }
+  // CR 201.2, 607.2a (Extraplanar Lens): "with the same name as the exiled card".
+  if (filter.sameNameAsLinkedExile === true) {
+    if (d.name === undefined || d.name === '' || !ctx.linkedExileNames?.includes(d.name)) {
+      return false;
+    }
+  }
   // CR 208.4b (D-431): "with power greater than its base power": the power the object has now is more than its base power.
   if (filter.powerAboveBase === true) {
     const base = d.basePower;
@@ -1278,6 +1298,11 @@ export function matchesFilterWith(
     const types = chosenCreatureTypes(ctx.sourceChosen);
     if (types === undefined || d.subtypes.some((s) => types.some((t) => sameCreatureType(s, t))))
       return false;
+  }
+  // Talion (CR 607.2d, 202.3, 208.1): the mana value, power or toughness is the number the source chose as it entered.
+  if (filter.statIsChosenNumber === true) {
+    const n = Number(ctx.sourceChosen?.option ?? Number.NaN);
+    if (![d.manaValue, d.power, d.toughness].includes(n)) return false;
   }
   if (filter.chosenColor === true) {
     const color = ctx.sourceChosen?.color;

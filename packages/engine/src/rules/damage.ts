@@ -13,7 +13,7 @@
  */
 
 import type { Ability } from '../ast/types';
-import type { CardType, Subtype } from '../characteristics';
+import { type CardType, COLORS, type Subtype } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { GameEvent } from '../state/events';
@@ -44,8 +44,9 @@ import { turnUpMasked } from './masked';
 import { commanderCardOf } from './melded';
 import { millCards } from './mill';
 import { givePoisonCounters } from './player-counters';
-import { lifeLossIsLocked } from './player-lock';
+import { lifeLossIsLocked, lifeLostToDamage } from './player-lock';
 import { damageCausesNoLifeLoss, playerHasProtectionFrom } from './player-protection';
+import { damageSourceMatches } from './prevention';
 import { hasProtectionFrom } from './protection';
 import { gainRadCounters } from './rad';
 import { REFLEXIVE_TRIGGER } from './reflexive-trigger';
@@ -535,6 +536,21 @@ export function dealDamageAsking(
     },
   };
 
+  // CR 120.2b, 608.2h (Temple of Power): the noncombat damage by the controller and the colors of the source as it dealt it.
+  if (!combat && info !== null) {
+    const colors = COLORS.filter((color) =>
+      damageSourceMatches(state, source, { colors: [color] }, info.controller),
+    );
+    if (colors.length > 0) {
+      const noncombatDamage: Record<string, number> = { ...state.turnLog.noncombatDamage };
+      for (const color of colors) {
+        const key = `${info.controller}:${color}`;
+        noncombatDamage[key] = (noncombatDamage[key] ?? 0) + amount;
+      }
+      state = { ...state, turnLog: { ...state.turnLog, noncombatDamage } };
+    }
+  }
+
   if (to.kind === 'player') {
     // D-139: "whose controller was dealt combat damage by this creature this turn".
     if (combat) {
@@ -598,9 +614,17 @@ export function dealDamageAsking(
     } else if (!lifeLossIsLocked(state, to.seat) && !damageCausesNoLifeLoss(state, to.seat)) {
       // CR 120.3a: the damage causes life loss, unless an effect says it doesn't (Archon of Coronation); every other result of the damage still happens.
       // CR 614.1a (Bloodletter of Aclazotz): "If an opponent would lose life during your turn, they lose twice that much life instead": the loss is replaced, not the damage.
-      const lost = lifeLossAfterReplacements(state, to.seat, amount);
-      state = loseLifeBy(state, to.seat, lost);
-      events.push({ kind: 'lifeChanged', seat: to.seat, from: seat.life, to: seat.life - lost });
+      // CR 614.1a (Angel's Grace): the damage may stop the life total at 1; the damage itself is as dealt.
+      const lost = lifeLostToDamage(
+        state,
+        to.seat,
+        seat.life,
+        lifeLossAfterReplacements(state, to.seat, amount),
+      );
+      if (lost > 0) {
+        state = loseLifeBy(state, to.seat, lost);
+        events.push({ kind: 'lifeChanged', seat: to.seat, from: seat.life, to: seat.life - lost });
+      }
     }
     if (combat && info !== null && info.toxic > 0) {
       // CR 120.3g, 702.164c: combat damage from a creature with toxic gives poison counters as well.

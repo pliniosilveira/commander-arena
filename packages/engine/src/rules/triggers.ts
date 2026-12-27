@@ -2321,6 +2321,8 @@ function matches(
       // CR 603.2: "during your turn": the active player is the controller of this ability.
       if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller)
         return false;
+      // CR 603.2 (The Council of Four): "during their turn": the active player is the caster.
+      if (trigger.duringTheirTurn === true && state.turn.activeSeat !== occ.seat) return false;
       return matchesFilter(state, subject, trigger.filter, ctx);
     }
     case 'step':
@@ -2358,6 +2360,9 @@ function matches(
       if (trigger.firstInDrawStep === true && occ.firstInDrawStep !== true) return false;
       return trigger.nth === undefined || occ.nth === trigger.nth;
     case 'dealsCombatDamage': {
+      if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller) {
+        return false;
+      }
       if (!matchesWhat(state, trigger.what, subject, candidate)) return false;
       const to = occ.damaged;
       if (to === undefined) return false;
@@ -2862,6 +2867,20 @@ function enteredBatchCards(
   );
 }
 
+/** The creatures (by the id each had on the battlefield) that the batch `diesBatch` trigger `trigger` names in these events (CR 603.10a). */
+function diedBatchCards(
+  state: GameState,
+  trigger: Extract<Trigger, { kind: 'diesBatch' }>,
+  events: readonly GameEvent[],
+  candidate: Candidate,
+): ObjectId[] {
+  return events.flatMap((e) =>
+    occurrences(state, trigger, e, null).flatMap((occ) =>
+      occ.subject !== null && matches(state, trigger, occ, candidate) ? [occ.subject] : [],
+    ),
+  );
+}
+
 /**
  * The cards and permanents (as the exile objects they became) that the batch `exiledBatch` trigger `trigger` names in these events (CR 603.2c, 406.1; Hero of Bretagard): each card put into
  * exile from the controller's hand and each permanent a spell or ability the controller controls exiled, in order.
@@ -2993,7 +3012,11 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
                 ? enteredBatchCards(state, ability.trigger, events, candidate)
                 : ability.trigger.kind === 'exiledBatch'
                   ? exiledBatchCards(state, ability.trigger, events, candidate)
-                  : null;
+                  : // The Skullspore Nexus (CR 603.10a): "those creatures" are every creature of the batch that died, only for an ability that reads them.
+                    ability.trigger.kind === 'diesBatch' &&
+                      JSON.stringify(ability.effect ?? null).includes('"diedBatchTotalPower"')
+                    ? diedBatchCards(state, ability.trigger, events, candidate)
+                    : null;
         for (const occ of occurrences(state, ability.trigger, event, lore, {
           events,
           index: eventIndex,
@@ -3208,7 +3231,10 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
               : {}),
             ...(discardedBatch === null ? {} : { cards: discardedBatch }),
             // CR 603.2c (Hero of Bretagard): "that many" is the cards and permanents exiled in these events, however the trigger was noticed.
-            ...(ability.trigger.kind === 'exiledBatch' && discardedBatch !== null
+            // So is the "that much" of the permanents that entered together (Ingenious Artillerist), read only where the ability names it.
+            ...((ability.trigger.kind === 'exiledBatch' ||
+              (ability.trigger.kind === 'entersBatch' && readsTriggerDamage(ability))) &&
+            discardedBatch !== null
               ? { damage: discardedBatch.length }
               : {}),
           });

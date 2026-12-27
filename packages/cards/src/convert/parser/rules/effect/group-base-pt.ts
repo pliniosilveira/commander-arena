@@ -3,9 +3,10 @@
  * 205.3m, 107.3a): `effect.lead-group-base-pt`.
  */
 import { fail, literal, optional, pattern, sequence } from '../../combinators';
-import type { IrBasePt, IrClause, IrDuration, IrNoun } from '../../ir/types';
+import type { IrBasePt, IrClause, IrDuration, IrNoun, IrTypeList } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
+import { CREATURE_TYPE_LIST } from './becomes';
 import { type Clauses, makeClause } from './operands';
 import { PLURAL_STARTS } from './pump';
 
@@ -14,7 +15,8 @@ const ID = 'effect.lead-group-base-pt';
 /**
  * `effect.lead-group-base-pt`: "Until end of turn, creatures you control have base power and toughness X/X and gain all creature types." The duration first, then a group
  * of permanents ("creatures you control", `noun.plain-permanents`) with the plural verb "have", base power and toughness of numbers or of X (the X of the ability, CR 107.3a),
- * and, when the text says it, "and gain all creature types" (every creature type added in layer 4, CR 613.1d, 205.3m). The engine's `setPt` and `setTypes` with
+ * and, when the text says it, "and gain all creature types" (every creature type added in layer 4, CR 613.1d, 205.3m), or for "each" "and becomes a Dinosaur in addition to its
+ * other creature types" (Allosaurus Shepherd, CR 205.1b: one type added). The engine's `setPt` and `setTypes` with
  * `allCreatureTypes`, one effect each over the group the selector names as the effect begins (CR 611.2c). Not read: the singular, "target", "all", "each", a duration
  * other than "until end of turn", a power and toughness that are not both numbers or both X, "+X/+X", "gains" without the plural verb, other words after the types.
  */
@@ -36,8 +38,13 @@ export const EFFECT_LEAD_GROUP_BASE_PT = defineRule<Clauses>({
     // Sephiroth, Fallen Hero (CR 611.2c, 700.9): each permanent of a kind, the singular verb.
     'Until end of turn, each modified creature you control has base power and toughness 7/5',
     'Until end of turn, each creature you control has base power and toughness 3/3',
+    // Allosaurus Shepherd (CR 205.1b, 613.1d): one creature type more for each of the group.
+    'Until end of turn, each Elf creature you control has base power and toughness 5/5 and becomes a Dinosaur in addition to its other creature types',
   ],
   rejects: [
+    'Until end of turn, each Elf creature you control has base power and toughness 5/5 and becomes a Dinosaur',
+    'Until end of turn, creatures you control have base power and toughness 5/5 and becomes a Dinosaur in addition to its other creature types',
+    'Until end of turn, each Elf creature you control has base power and toughness 5/5 and becomes a Banana in addition to its other creature types',
     'Until end of turn, each creature you control have base power and toughness 3/3',
     'Until end of turn, each creature you control has base power and toughness 3/3 and gain all creature types',
     'Until end of turn, each creature you control has base power and toughness X/3',
@@ -60,13 +67,29 @@ export const EFFECT_LEAD_GROUP_BASE_PT = defineRule<Clauses>({
       pattern(/ (?:has|have) /u),
       spanned(pattern(/base power and toughness (?:(\d+)\/(\d+)|X\/X)(?![\p{L}\p{N}/])/u)),
       optional(spanned(pattern(new RegExp(` and gain all creature types${BOUNDARY}`, 'u'))), null),
+      optional(
+        spanned(
+          sequence(
+            literal(' and becomes '),
+            pattern(/an? /u),
+            CREATURE_TYPE_LIST,
+            pattern(new RegExp(` in addition to its other creature types${BOUNDARY}`, 'u')),
+          ),
+        ),
+        null,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [duration, , subject, verb, pt, types] = r.value;
+    const [duration, , subject, verb, pt, types, becomes] = r.value;
     // The plural group of the plain permanent phrase, never a single permanent: "creatures you control", "Elves you control"; or (Sephiroth, Fallen Hero) "each modified creature you
     // control" with the singular verb. The verb agrees with the subject, and "each" takes no types.
     const each = subject.det === 'each' && !subject.plural;
-    if (each ? verb[0] !== ' has ' || types !== null : !subject.plural || verb[0] !== ' have ') {
+    const becoming = becomes === null ? [] : becomes.value[2];
+    if (
+      each
+        ? verb[0] !== ' has ' || types !== null || (becomes !== null && becoming.length !== 1)
+        : !subject.plural || verb[0] !== ' have ' || becomes !== null
+    ) {
       return fail(ctx, pos);
     }
     const numbers = pt.value[1] !== undefined;
@@ -82,9 +105,22 @@ export const EFFECT_LEAD_GROUP_BASE_PT = defineRule<Clauses>({
       {
         ...makeClause(ID, 'setPt', { objects: subject, basePt }, pt.span),
         duration,
-        ...(types === null ? {} : { connector: 'and' as const }),
+        ...(types === null && becomes === null ? {} : { connector: 'and' as const }),
       },
     ];
+    if (becomes !== null) {
+      const typeList: IrTypeList = {
+        kind: 'typeList',
+        subtypes: becoming,
+        additive: true,
+        span: becomes.span,
+        rule: ID,
+      };
+      clauses.push({
+        ...makeClause(ID, 'becomes', { objects: subject, types: typeList }, becomes.span),
+        duration,
+      });
+    }
     if (types !== null) {
       clauses.push({
         ...makeClause(ID, 'gainAllCreatureTypes', { objects: subject }, types.span),

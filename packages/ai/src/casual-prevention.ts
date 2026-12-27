@@ -25,9 +25,16 @@ const SELF_SHIELD =
   /^\s*prevent all (combat )?damage that would be (dealt to you|dealt) this turn/i;
 const FOG = /^\s*prevent all combat damage that would be dealt this turn/i;
 
-/** An instant or sorcery whose text is a prevention effect. */
+/** "You can't lose the game this turn" (Angel's Grace, CR 101.2): a shield for the one turn in which the damage would be lethal. */
+const CANT_LOSE = /(^|\n)you can['’]t lose the game this turn/i;
+
+/** Whether the spell keeps its caster from losing this turn. */
+export const isCantLoseSpell = (o: ObjectView): boolean => CANT_LOSE.test(o.oracleText);
+
+/** An instant or sorcery whose text is a prevention effect, or keeps its caster from losing this turn. */
 export const isPreventionSpell = (o: ObjectView): boolean =>
-  (o.types.includes('instant') || o.types.includes('sorcery')) && PREVENTION.test(o.oracleText);
+  (o.types.includes('instant') || o.types.includes('sorcery')) &&
+  (PREVENTION.test(o.oracleText) || CANT_LOSE.test(o.oracleText));
 
 /** The one loop-guard key of a turn: a prevention spell is cast at most once in it. */
 export const preventionKey = (view: GameView): string => `prevent:${view.turn}`;
@@ -65,8 +72,11 @@ export function incomingCombatDamage(view: GameView): number {
 
 /** Whether casting this prevention `spell` now is what the file comment describes. */
 export function worthCastingPrevention(view: GameView, spell: ObjectView): boolean {
-  if (!FOG.test(spell.oracleText) && !SELF_SHIELD.test(spell.oracleText)) return false;
+  const cantLose = CANT_LOSE.test(spell.oracleText);
+  if (!cantLose && !FOG.test(spell.oracleText) && !SELF_SHIELD.test(spell.oracleText)) return false;
   if (view.activeSeat === view.viewer || view.step !== 'declareBlockers') return false;
   const incoming = incomingCombatDamage(view);
+  // It does not save life, only the game: cast it for lethal damage and nothing less.
+  if (cantLose) return incoming >= ownLife(view);
   return incoming > 0 && ownLife(view) - incoming <= NEAR_LETHAL_LIFE;
 }

@@ -16,13 +16,17 @@ function checkDamageBonus(
 ): void {
   if (
     r.kind === 'damageBonus' &&
-    !(typeof r.amount === 'object' && r.amount !== null && r.amount.kind === 'thisPower') &&
+    !(
+      typeof r.amount === 'object' &&
+      r.amount !== null &&
+      (r.amount.kind === 'thisPower' || r.amount.kind === 'atLeastThisPower')
+    ) &&
     (!isCount(r.amount) || r.amount < 1)
   ) {
     issue(
       out,
       `${path}.amount`,
-      'the extra damage is a positive whole number or { kind: "thisPower" }',
+      'the extra damage is a positive whole number, { kind: "thisPower" } or { kind: "atLeastThisPower" }',
     );
   }
   if (r.sources === null || typeof r.sources !== 'object') {

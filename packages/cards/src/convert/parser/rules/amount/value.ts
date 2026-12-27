@@ -277,6 +277,33 @@ const AGGREGATE = (rule: string): Parser<IrAmount> => {
         pos: past.pos,
       };
     }
+    // Ulamog, the Defiler (CR 202.3, 406.1): "the greatest mana value among cards in exile", every player's exiled cards (a face-down one has no mana value, CR 406.3).
+    const exiled = pattern(/cards in exile(?![\p{L}\p{N}])(?!\s+(?:with|you|from)\b)/iu)(
+      ctx,
+      head.pos,
+    );
+    if (exiled.ok && how === 'greatest' && stat === 'mana value') {
+      return {
+        ok: true,
+        value: {
+          kind: 'aggregate',
+          how,
+          stat: 'manaValue',
+          of: {
+            kind: 'noun',
+            det: 'each',
+            filter: { zone: 'exile', card: true, raw: 'cards in exile' },
+            upTo: false,
+            plural: true,
+            other: false,
+            span: { start: head.pos, end: exiled.pos },
+            rule,
+          },
+          span: { start: pos, end: exiled.pos },
+        },
+        pos: exiled.pos,
+      };
+    }
     const of = group(ctx, head.pos);
     if (!of.ok) return of;
     // Dragon Man (CR 202.3): "the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard": a second group, of cards in another zone.
@@ -1143,7 +1170,8 @@ const MINUS_OR_SUM = (rule: string): Parser<IrAmount> => {
   return (ctx, pos) => {
     const first = base(ctx, pos);
     if (!first.ok) return first;
-    const minus = pattern(/ minus ([1-9][0-9]*)(?![\p{L}\p{N}])/u)(ctx, first.pos);
+    // "minus one" is written as a word (Proft's Eidetic Memory, CR 107.1).
+    const minus = pattern(/ minus ([1-9][0-9]*|one)(?![\p{L}\p{N}])/u)(ctx, first.pos);
     if (!minus.ok) {
       // Mr. Foxglove (CR 107.1b): "the number of cards in defending player's hand minus the number of cards in your hand": an amount taken away, the result floored at 0.
       const word = literal(' minus ')(ctx, first.pos);
@@ -1166,7 +1194,7 @@ const MINUS_OR_SUM = (rule: string): Parser<IrAmount> => {
       value: {
         kind: 'minus',
         of: first.value,
-        by: Number(minus.value[1]),
+        by: minus.value[1] === 'one' ? 1 : Number(minus.value[1]),
         span: { start: pos, end: minus.pos },
       },
       pos: minus.pos,

@@ -2,10 +2,12 @@
  * Lowerings of the casting of a card an earlier sentence chose from your graveyard (Conduit of Worlds): "you may cast that card" and "you can't cast additional spells this turn".
  * The sentences that join them ("If you haven't cast a spell this turn, ... If you do, ...") are in `sentences.ts`.
  */
+
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
 import { graveyardCardTarget } from './danitha-g1b';
 import { missingFeatures } from './features';
+import { playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /**
@@ -159,6 +161,129 @@ export const OPPONENTS_CANT_CAST_SPELLS_THIS_TURN: Lowering<IrClause, Effects> =
   },
 };
 
+/** "Target player can't cast spells this turn" (Orim's Chant, CR 101.2, 611.2a): the engine's `playerCantCastSpells` of the target player until end of turn. */
+export const TARGET_PLAYER_CANT_CAST_SPELLS_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'targetPlayerCantCastSpellsThisTurn',
+  id: 'lower.target-player-cant-cast-spells-this-turn',
+  needs: ['effect:playerCantCastSpells', 'selector:target'],
+  lower(clause, ctx) {
+    const blocked = missingFeatures(['effect:playerCantCastSpells', 'selector:target']);
+    if (blocked.length > 0)
+      return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+    const noun = arg(clause, 'player');
+    if (noun?.kind !== 'noun' || noun.det !== 'target') {
+      return { ok: false, needs: [], at: clause.span, rule: clause.rule };
+    }
+    const player = playerSelectorOf(noun, ctx);
+    if (!player.ok) return player;
+    if (player.value.kind !== 'target') {
+      return { ok: false, needs: [], at: clause.span, rule: clause.rule };
+    }
+    return {
+      ok: true,
+      value: [{ kind: 'playerCantCastSpells', player: player.value, duration: 'untilEndOfTurn' }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "Creatures can't attack this turn" (Orim's Chant, CR 508.1a, 611.2c): a rule change over every creature, later ones too, until end of turn. */
+export const CREATURES_CANT_ATTACK_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'creaturesCantAttackThisTurn',
+  id: 'lower.creatures-cant-attack-this-turn',
+  needs: ['effect:restrictGroup'],
+  lower(clause) {
+    const blocked = missingFeatures(['effect:restrictGroup']);
+    if (blocked.length > 0)
+      return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'restrictGroup',
+          creatures: { types: ['creature'] },
+          restriction: 'cantAttack',
+          duration: 'untilEndOfTurn',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "You can't lose the game this turn and your opponents can't win the game this turn" (Angel's Grace, CR 101.2, 104.2b, 104.3). */
+export const YOU_CANT_LOSE_OPPONENTS_CANT_WIN: Lowering<IrClause, Effects> = {
+  head: 'youCantLoseOpponentsCantWin',
+  id: 'lower.you-cant-lose-opponents-cant-win',
+  needs: ['effect:playerCantLose'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'playerCantLose',
+        player: { kind: 'you' },
+        what: ['game'],
+        duration: 'untilEndOfTurn',
+      },
+      {
+        kind: 'playerCantLose',
+        player: { kind: 'eachOpponent' },
+        what: ['win'],
+        duration: 'untilEndOfTurn',
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
+/** "Until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead" (Angel's Grace, CR 614.1a, 120.3a). */
+export const DAMAGE_LIFE_FLOOR_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'damageLifeFloorThisTurn',
+  id: 'lower.damage-life-floor-this-turn',
+  needs: ['effect:playerDamageLifeFloor'],
+  lower: (clause) => ({
+    ok: true,
+    value: [{ kind: 'playerDamageLifeFloor', player: { kind: 'you' }, duration: 'untilEndOfTurn' }],
+    rule: clause.rule,
+  }),
+};
+
+/** "If the creature the opponent controls is dealt excess damage this way, add that much {R}." (The Last Agni Kai, CR 120.10): after the fight, whose `thisWay` counts the excess. */
+export const ADD_RED_PER_EXCESS: Lowering<IrClause, Effects> = {
+  head: 'addRedPerExcess',
+  id: 'lower.add-red-per-excess',
+  needs: ['effect:addMana', 'amount:thisWay'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'addMana',
+        mana: { kind: 'fixed', mana: ['R'], times: { kind: 'thisWay', what: 'excessDamageDealt' } },
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
+/** "Until end of turn, you don't lose unspent red mana as steps and phases end." (CR 500.5, 106.4). */
+export const KEEP_UNSPENT_RED: Lowering<IrClause, Effects> = {
+  head: 'keepUnspentRed',
+  id: 'lower.keep-unspent-red',
+  needs: ['effect:playerKeepsUnspentMana'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'playerKeepsUnspentMana',
+        player: { kind: 'you' },
+        colors: ['R'],
+        duration: 'untilEndOfTurn',
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
 /** "You can't cast spells until your next turn" (issue 128, CR 101.2, 611.2a, 500.1): the engine's `playerCantCastSpells` for the controller until their next turn. */
 export const CANT_CAST_UNTIL_YOUR_NEXT_TURN: Lowering<IrClause, Effects> = {
   head: 'cantCastUntilYourNextTurn',
@@ -273,6 +398,12 @@ export const GRAVEYARD_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = 
   MAY_CAST_ADVENTURE,
   CANT_CAST_ADDITIONAL_SPELLS,
   OPPONENTS_CANT_CAST_SPELLS_THIS_TURN,
+  TARGET_PLAYER_CANT_CAST_SPELLS_THIS_TURN,
+  ADD_RED_PER_EXCESS,
+  KEEP_UNSPENT_RED,
+  YOU_CANT_LOSE_OPPONENTS_CANT_WIN,
+  DAMAGE_LIFE_FLOOR_THIS_TURN,
+  CREATURES_CANT_ATTACK_THIS_TURN,
   CANT_CAST_UNTIL_YOUR_NEXT_TURN,
   PLAYERS_CANT_CAST_TYPES_UNTIL_END_OF_YOUR_NEXT_TURN,
 ];

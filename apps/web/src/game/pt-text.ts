@@ -152,6 +152,10 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
     // CR 105.2 (Knight of New Alara): "+1/+1 for each of its colors".
     return { sign: '+', mag: '1', each: 'for each of its colors' };
   }
+  if (amount.kind === 'sameNameAsAffected') {
+    // CR 201.2 (Mirror Box): "+1/+1 for each other creature you control with the same name".
+    return { sign: '+', mag: '1', each: 'for each other creature you control with the same name' };
+  }
   if (amount.kind === 'countersOnSource') {
     // CR 122.1 (Call for Unity): "+1/+1 for each unity counter on this permanent".
     return {

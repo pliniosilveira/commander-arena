@@ -7,6 +7,7 @@ import type {
   SpellText,
 } from '@commander-arena/engine';
 import type { UnparsedAbility } from '../../types';
+import { variableAnnihilatorText } from './annihilator-label';
 import { caseLine, solvedAbility, toSolveTrigger } from './case-labels';
 import { type CompileOptions, compileLine } from './compile';
 import { unparsedAbility } from './diagnostics';
@@ -231,7 +232,10 @@ export function parseFaceText(
     const caseText = faceSubtypes.includes('Case') && !maxSpeedLine ? caseLine(body) : null;
     // CR 702.186a: "∞ — [ability]" is the ability as long as the permanent is harnessed; the label is read here.
     const infinity = maxSpeedLine ? null : infinityText(body);
+    // CR 702.86a: "~ has annihilator X, where X is ..." is read as the triggered ability annihilator stands for.
+    const annihilator = faceTypes.includes('creature') ? variableAnnihilatorText(body) : null;
     const reading =
+      annihilator ??
       infinity ??
       (caseText !== null ? caseText.text : exhaust ? body.slice(exhaustWord.length) : body);
     const asWritten = compileLine(reading, lineOptions);
@@ -923,6 +927,9 @@ function linkExile(
     (a.kind === 'mana' && JSON.stringify(a.production).includes('"exiledWithSource":true')) ||
     ((a.kind === 'triggered' || a.kind === 'activated') &&
       (choosesFromLinkedExile(a.effect) ||
+        // Extraplanar Lens (CR 607.2a): the trigger names the exiled card's name.
+        (a.kind === 'triggered' &&
+          JSON.stringify(a.trigger).includes('"sameNameAsLinkedExile":true')) ||
         // Lorehold group 2 (CR 607.2a): "Choose target card exiled with ~": a target slot of the cards the permanent exiled.
         JSON.stringify(a.targets ?? null).includes('"exiledWithSource":true') ||
         // Azor's Gateway (CR 607.2a): "If cards with five or more different mana values are exiled with ~, ...": the ability that exiles reads the cards too.

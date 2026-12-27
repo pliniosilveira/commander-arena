@@ -495,8 +495,12 @@ function grantsCast(
 }
 
 export function castPermissionExiles(state: GameState, seat: SeatId, obj: GameObject): boolean {
-  if (obj.zone !== 'graveyard' || obj.owner !== seat) return false;
-  const grants = state.continuousEffects.filter((e) => grantsCast(state, e, seat, obj));
+  if (obj.zone !== 'graveyard') return false;
+  // A card of another player's graveyard (The Great Work) is covered by the filter permissions that reach it.
+  const grants =
+    obj.owner === seat
+      ? state.continuousEffects.filter((e) => grantsCast(state, e, seat, obj))
+      : graveyardSpellGrants(state, seat, obj);
   if (grants.length === 0) return false;
   if (!grants.every((e) => e.change.kind === 'castPermission' && e.change.exileInstead === true))
     return false;

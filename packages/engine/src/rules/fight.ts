@@ -13,9 +13,10 @@ import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
-import { dealDamageAsking } from './damage';
+import { dealDamageAsking, excessDamageTo } from './damage';
 import type { Asked, OrderFlow } from './damage-order';
 import { derive } from './derive';
+import { abilitiesHaveKeyword } from './keywords';
 import { turnUpMasked } from './masked';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -36,7 +37,7 @@ export function fightOnce(
   a: ObjectId,
   b: ObjectId,
   flow: OrderFlow,
-): { state: GameState; events: GameEvent[]; fought: boolean } | Asked {
+): { state: GameState; events: GameEvent[]; fought: boolean; excess?: number } | Asked {
   if (a === b || !isFightingCreature(state, a) || !isFightingCreature(state, b)) {
     return { state, events: [], fought: false };
   }
@@ -58,7 +59,19 @@ export function fightOnce(
   const second = dealDamageAsking(first.state, b, { kind: 'object', id: a }, powerB, false, flow);
   if (second.kind === 'asked') return second;
   events.push(...second.events);
-  return { state: second.state, events, fought: true };
+  // CR 120.10: the excess damage dealt to the second creature, measured against what was lethal before the fight ("dealt excess damage this way").
+  const dealt = first.events.reduce(
+    (n, e) =>
+      e.kind === 'damageDealt' && e.to.kind === 'object' && e.to.id === b ? n + e.amount : n,
+    0,
+  );
+  const excess = excessDamageTo(
+    state,
+    objB,
+    dealt,
+    abilitiesHaveKeyword(derive(state, objA).abilities, 'deathtouch'),
+  );
+  return { state: second.state, events, fought: true, ...(excess > 0 ? { excess } : {}) };
 }
 
 /**

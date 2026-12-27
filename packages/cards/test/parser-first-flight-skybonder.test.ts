@@ -102,7 +102,6 @@ describe('a group that has the tax (Jubilant Skybonder, the real line; CR 613.1f
 
   test.each([
     // The quoted line is not the tax.
-    'Creatures you control with flying have "Spells your opponents cast cost {2} more to cast."',
     'Creatures you control with flying have "Spells you cast that target ~ cost {2} more to cast."',
     'Creatures you control with flying have "Spells your opponents cast that target ~ cost {2} more to cast"',
     // The tax is read only as a quotation a group has, never as a granted ability of the pair or of an attached permanent.

@@ -105,6 +105,8 @@ export interface CostBreakdown {
   readonly onlyChosenColor: boolean;
   /** "You may spend blue mana as though it were mana of any color to activate those abilities" (Grell Philosopher, CR 609.4b): blue mana pays a symbol of any color of the cost. */
   readonly blueAsAnyColor: boolean;
+  /** "You may spend mana as though it were mana of any color to activate those abilities" (Drana and Linvala). */
+  readonly asAnyColor: boolean;
   /** The permanents to sacrifice: the source itself, or a choice among a filter's matches. */
   readonly sacrifice: 'this' | ObjectFilter | null;
   /** How many of them (D-133, "Sacrifice two artifacts"; D-488, "Sacrifice X creatures": the X announced, 0 for none); 1 for the source and for an ordinary cost. */
@@ -210,6 +212,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
   let removeAmongCosts = 0;
   let onlyChosenColor = false;
   let blueAsAnyColor = false;
+  let asAnyColor = false;
   let loyalty: number | null = null;
   let loyaltyCosts = 0;
   let rollDie: number | null = null;
@@ -324,6 +327,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         mana.push(...withX(cost.symbols, x));
         if (cost.onlyChosenColor === true) onlyChosenColor = true;
         if (cost.blueAsAnyColor === true) blueAsAnyColor = true;
+        if (cost.asAnyColor === true) asAnyColor = true;
         break;
       case 'sacrifice':
         sacrifices += 1;
@@ -454,6 +458,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
     hasX: hasX(abilityXCost(costs)),
     onlyChosenColor,
     blueAsAnyColor,
+    asAnyColor,
     counters: [...counters].map(([counter, count]) => ({ counter, count })),
     putCounters: [...put].map(([counter, count]) => ({ counter, count })),
     removeAll: [...removeAll],
@@ -794,7 +799,9 @@ export function planActivationMana(
   const blue = costs.blueAsAnyColor ? ({ blueAsAnyColor: true } as const) : {};
   // Manascape Refractor (CR 609.4b): the permanent's own permission to spend mana as though it were mana of any color on its abilities.
   const anyColor = {
-    ...(abilitiesPayAsAnyColor(state, obj) ? ({ anyColor: true } as const) : {}),
+    ...(costs.asAnyColor || abilitiesPayAsAnyColor(state, obj)
+      ? ({ anyColor: true } as const)
+      : {}),
     ...withAbilityAnyMana(state, seat, obj),
   };
   return planFor(

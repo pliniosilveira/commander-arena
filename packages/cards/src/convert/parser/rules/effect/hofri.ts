@@ -1224,7 +1224,7 @@ export const EFFECT_PHASE_OUT_UNTIL_LEAVES = defineRule<Clauses>({
 export const EFFECT_PHASE_OUT = defineRule<Clauses>({
   id: 'effect.phase-out',
   family: 'effect',
-  leading: ['~', 'all', 'any', 'enchanted', 'equipped', 'it', 'target', 'up'],
+  leading: ['~', 'all', 'any', 'each', 'enchanted', 'equipped', 'it', 'target', 'up'],
   cites: ['CR 702.26 (Phasing)', 'CR 702.26a (Phasing)', 'CR 702.26g (Phasing)'],
   examples: [
     'any number of other target creatures you control phase out',
@@ -1239,12 +1239,15 @@ export const EFFECT_PHASE_OUT = defineRule<Clauses>({
     'all creatures you control phase out',
     // Robe of Stars (issue 182): the creature an Equipment is attached to.
     'equipped creature phases out',
+    // Galadriel's Dismissal: the creatures of a player the spell targets.
+    'each creature target player controls phases out',
   ],
   rejects: [
     'equipped creature phase out',
     'equipped creature phases in',
     'any number of other target creatures you control phase in',
     'each creature you control phases out',
+    'each creature target player controls phase out',
     'target creature phases',
     'target creature phase out',
     'any number of other target creatures you control phase out and draw a card',
@@ -1268,6 +1271,7 @@ export const EFFECT_PHASE_OUT = defineRule<Clauses>({
               'noun.all-nonland-they-control',
               'noun.all-they-control',
               'noun.attached-permanent',
+              'noun.each-permanent-of-target-player',
             ],
             'effect.phase-out',
           ),
@@ -1280,7 +1284,11 @@ export const EFFECT_PHASE_OUT = defineRule<Clauses>({
         pattern(/ phases? out(?![\p{L}\p{N}])/iu),
       ),
       // The verb agrees with its subject: "phase out" of several, "phases out" of one.
-      ([objects, said]) => (said[0] ?? '').toLowerCase().includes('phases') === !isPlural(objects),
+      // "Each creature ... phases out" is one creature at a time, whatever the noun's number.
+      ([objects, said]) =>
+        (said[0] ?? '').toLowerCase().includes('phases') ===
+        (!isPlural(objects) ||
+          (objects.kind === 'noun' && objects.rule === 'noun.each-permanent-of-target-player')),
     ),
     ([objects]) => ({ verb: 'phaseOut', args: { objects } }),
   ),

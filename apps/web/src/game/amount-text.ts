@@ -432,6 +432,9 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
       return amount.ofTypes === undefined
         ? "the greatest mana value among spells you've cast this turn"
         : `the greatest mana value among ${amount.ofTypes.join(' and ')} spells you've cast this turn`;
+    case 'totalManaValueCast':
+      // CR 202.3, 601.2i (Call Forth the Tempest).
+      return `the total mana value of ${amount.otherThanThis === true ? 'other ' : ''}spells you've cast this turn`;
     case 'lifeLostThisWay':
       return 'the total life lost this way';
     case 'lifeLostThisTurn':

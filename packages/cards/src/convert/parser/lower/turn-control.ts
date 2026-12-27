@@ -31,6 +31,24 @@ const MUTUAL_TURN_CONTROL: Lowering<IrClause, Effects> = {
   },
 };
 
+const CONTROL_OPPONENT_THEN_EXTRA_TURN: Lowering<IrClause, Effects> = {
+  head: 'controlOpponentThenExtraTurn',
+  id: 'lower.control-opponent-then-extra-turn',
+  needs: ['effect:controlNextTurn', 'ability:extraTurnAfterControlledTurn'],
+  lower(clause, ctx) {
+    // The sentence declares its one target itself.
+    if (ctx.targets.length > 0) return failure(clause);
+    ctx.targets.push({ id: 't1', what: { kind: 'player', filter: 'opponent' } });
+    return {
+      ok: true,
+      value: [
+        { kind: 'controlNextTurn', player: { kind: 'target', id: 't1' }, thenExtraTurn: true },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 const SACRIFICE_RANDOM_PILE: Lowering<IrClause, Effects> = {
   head: 'sacrificeRandomPile',
   id: 'lower.sacrifice-random-pile',
@@ -42,5 +60,6 @@ const SACRIFICE_RANDOM_PILE: Lowering<IrClause, Effects> = {
 
 export const TURN_CONTROL_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   MUTUAL_TURN_CONTROL,
+  CONTROL_OPPONENT_THEN_EXTRA_TURN,
   SACRIFICE_RANDOM_PILE,
 ];

@@ -434,6 +434,7 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
   examples: [
     'a basic land card',
     'a card',
+    'any card',
     'a creature card',
     'a Goblin creature card',
     'a Time Lord creature card',
@@ -675,6 +676,18 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
       map(
         libraryUnion,
         (filter): Bare => ({
+          kind: 'noun',
+          det: 'a',
+          filter,
+          upTo: false,
+          plural: false,
+          other: false,
+        }),
+      ),
+      // Demonic Counsel (CR 701.23d): "search your library for any card": the same one card as "a card".
+      map(
+        sequence(pattern(/any (?=card(?![\p{L}\p{N}]))/iu), libraryPhrase(false)),
+        ([, filter]): Bare => ({
           kind: 'noun',
           det: 'a',
           filter,

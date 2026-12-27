@@ -523,6 +523,23 @@ export function checkDelayedTrigger(
     // it became (`moved` in the ability).
     if (move?.kind === 'moveToZone' && move.to === 'battlefield') {
       const then = make?.kind === 'conditional' ? make.effect : undefined;
+      // Phelia, Exuberant Shepherd (CR 603.7c, 110.2a): "If it entered under your control, put a +1/+1 counter on ~.": the return of what was exiled, then one counter on this
+      // permanent only when the returned card is under the controller's control.
+      const condition = make?.kind === 'conditional' ? make.condition : undefined;
+      if (
+        exiledAvailable &&
+        kindOf(move.objects) === 'moved' &&
+        move.attachTo === undefined &&
+        condition?.kind === 'objectMatches' &&
+        kindOf(condition.of) === 'moved' &&
+        condition.filter?.controller === 'you' &&
+        Object.keys(condition.filter).length === 1 &&
+        then?.kind === 'addCounters' &&
+        kindOf(then.objects) === 'this' &&
+        extra.length === 0
+      ) {
+        return;
+      }
       if (
         !exiledAvailable ||
         kindOf(move.objects) !== 'moved' ||

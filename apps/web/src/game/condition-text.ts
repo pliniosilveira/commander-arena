@@ -4,6 +4,7 @@
  * "if the number of creature cards in your graveyard is 3 or greater". A condition the words do not cover
  * gives `null` and the caller leaves the sentence out, never guessing at it (AGENTS.md "Honesty"). Pure.
  */
+
 import type {
   CombatStep,
   Condition,
@@ -14,6 +15,7 @@ import type {
 import { type AmountContext, amountPhrase, UNKNOWN_AMOUNT } from './amount-text';
 import { angelsConditionWords } from './angels-conditions';
 import { otherAttachedWords, thisEnteredWords } from './attachment-text';
+import { colorName } from './chosen';
 import { dragonsConditionWords } from './dragons-conditions';
 import { thingsPhrase } from './filter-text';
 import { handText } from './hand-size-text';
@@ -453,6 +455,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'thisDealtDamageThisTurn':
       // CR 120.3 (Chandra, Fire of Kaladesh): the damage this source dealt this turn.
       return `this ${negate ? "hasn't dealt" : 'has dealt'} ${condition.atLeast} or more damage this turn`;
+    case 'yourNoncombatDamageThisTurn':
+      // CR 120.2b (Temple of Power).
+      return `${colorName(condition.color).toLowerCase()} sources you controlled ${negate ? "didn't deal" : 'dealt'} ${condition.atLeast} or more noncombat damage this turn`;
     case 'thisDealtCombatDamageToPlayerThisTurn':
       // CR 510.2 (Wave of Rats): this creature dealt combat damage to a player this turn.
       return `this creature ${negate ? "didn't deal" : 'dealt'} combat damage to a player this turn`;

@@ -124,6 +124,17 @@ function noteRemoved(effects: readonly Effect[], ctx: LowerContext): void {
  */
 function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
   for (const effect of effects) {
+    // Praetor's Grasp, Hoarding Broodlord (CR 406.3): a card a search exiled face down is one the searcher may look at, and "you may play that card" names it.
+    if (
+      effect.kind === 'search' &&
+      effect.destinations.length === 1 &&
+      effect.destinations[0]?.unrevealed === true &&
+      effect.max === 1
+    ) {
+      ctx.exiled = 'cards';
+      ctx.exiledFaceDown = true;
+      ctx.exiledLookedAt = true;
+    }
     if (effect.kind !== 'moveToZone' && effect.kind !== 'destroy' && effect.kind !== 'exile') {
       continue;
     }
@@ -448,6 +459,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     // Issue 104: the card the player chose from their graveyard and exiled is "that card" of the clause after it.
     // Hour of Eternity (CR 608.2c) and Shadow Kin: the cards "Exile X target creature cards from your graveyard" exiled, and the card the player chose from among the cards milled and
     // exiled, are "that card" of the clause after it.
+    const sole = lowered.value.length === 1 ? lowered.value[0] : undefined;
+    ctx.exiledSpellTarget =
+      clause.rule === 'effect.exile-spell' &&
+      sole?.kind === 'exile' &&
+      sole.objects.kind === 'target'
+        ? sole.objects.id
+        : null;
     ctx.chosenExiled =
       ((clause.verb === 'exileChosenCard' ||
         (clause.verb === 'exileFromAmongMilled' &&
@@ -2544,6 +2562,25 @@ function isGraveyardExileOffer(effect: Effect | undefined): boolean {
   );
 }
 
+/**
+ * "You may put a land card from your hand onto the battlefield. If you do, ... repeat this process." (Cultivator Colossus): each pass takes a land card out of the hand and puts it
+ * onto the battlefield, so the repeat ends (`validateCard` asks the same).
+ */
+function isHandLandOffer(effect: Effect | undefined): boolean {
+  const offer = effect?.kind === 'may' ? effect.effect : effect;
+  return (
+    offer?.kind === 'moveToZone' &&
+    offer.to === 'battlefield' &&
+    offer.objects.kind === 'choose' &&
+    offer.objects.filter.zone === 'hand' &&
+    offer.objects.filter.controller === 'you' &&
+    offer.objects.filter.types?.join() === 'land' &&
+    offer.objects.anyNumber === undefined &&
+    offer.objects.count === undefined &&
+    (effect?.kind === 'may' || offer.objects.optional === true)
+  );
+}
+
 function lowerRepeatWhile(
   sentence: IrSentence,
   steps: readonly Step[],
@@ -2586,7 +2623,9 @@ function lowerRepeatWhile(
   // Squirreled Away deck, group 4 (Insatiable Frugivore): "Create a Food token, then you may exile three cards from your graveyard. If you do, repeat this process.": the whole of the
   // ability before the sentence is the process, and it ends in the offer of exiling cards of the graveyard, so each pass takes cards out of it and the repeat ends (`validateCard` asks the same).
   const all = steps.flatMap((step) => step.effects);
-  const endsInOffer = all.length > 0 && isGraveyardExileOffer(all[all.length - 1]);
+  const endsInOffer =
+    all.length > 0 &&
+    (isGraveyardExileOffer(all[all.length - 1]) || (all.length === 1 && isHandLandOffer(all[0])));
   if (!endsInMillOrClash && !endsInOffer) return refuse(sentence);
   const blocked = missingFeatures(['effect:repeatWhile']);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
@@ -2995,6 +3034,28 @@ function lowerMay(
     const then = lowerReflexive(next, ctx, true);
     if (!then.ok) return then;
     return { ok: true, value: [...chosen.value, then.value], rule: first.rule, last: i + 1 };
+  }
+  // Ancient Brass Dragon (CR 603.12, 706.2): "roll a d20. When you do, ...": the roll is not offered, it is made, and the reflexive ability reads its result.
+  if (
+    next?.reflexive === true &&
+    sentences.length === i + 2 &&
+    others.length === 0 &&
+    first?.verb === 'roll' &&
+    !first.optional
+  ) {
+    const blocked = missingFeatures(['effect:reflexive', 'ability:reflexiveRoll']);
+    if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+    const rolled = lowerClauses(sentence.clauses, ctx);
+    if (!rolled.ok) return rolled;
+    const then = lowerReflexiveBody(next, [], ctx);
+    if (!then.ok) return then;
+    if (then.value.kind !== 'reflexive') return refuse(next);
+    return {
+      ok: true,
+      value: [...rolled.value, { ...then.value, afterRoll: true }],
+      rule: first.rule,
+      last: i + 1,
+    };
   }
   if (
     !sentence.clauses.every((c) => c.optional) ||
@@ -3670,7 +3731,9 @@ function returnOfExiled(
     to.zone !== 'battlefield' ||
     to.whose === undefined ||
     // Any other word of the destination (counters, face down, attacking) is not dropped: left to the general path, which refuses it.
-    Object.keys(to).some((k) => !['kind', 'zone', 'whose', 'tapped', 'span', 'rule'].includes(k))
+    Object.keys(to).some(
+      (k) => !['kind', 'zone', 'whose', 'tapped', 'counters', 'span', 'rule'].includes(k),
+    )
   ) {
     return null;
   }
@@ -7386,13 +7449,15 @@ function lowerStep(
   if (!condition.ok) return stop(condition);
   const slotsFrom = ctx.targets.length;
   const replacement =
-    sentence.clauses.length === 1 && isRecipientless(first)
-      ? ellipticalDamage(sentence, first, previous, ctx)
-      : sentence.clauses.length === 1 && isLibraryless(first)
-        ? ellipticalExileTop(sentence, first, previous, ctx)
-        : sentence.clauses.length === 1 && isSearchInstead(first)
-          ? ellipticalSearch(sentence, first, previous)
-          : lowerReplacement(sentence, previous, ctx);
+    sentence.clauses.length === 1 && first.verb === 'counterThatSpell' && ctx.owner === 'spell'
+      ? counterEarlierSpell(sentence, previous)
+      : sentence.clauses.length === 1 && isRecipientless(first)
+        ? ellipticalDamage(sentence, first, previous, ctx)
+        : sentence.clauses.length === 1 && isLibraryless(first)
+          ? ellipticalExileTop(sentence, first, previous, ctx)
+          : sentence.clauses.length === 1 && isSearchInstead(first)
+            ? ellipticalSearch(sentence, first, previous)
+            : lowerReplacement(sentence, previous, ctx);
   if (!replacement.ok) return stop(replacement);
   // "If this spell was kicked, exile target nonland permanent instead.": the slots of each way (CR 702.33g, 601.2c).
   if (
@@ -7418,6 +7483,26 @@ function lowerStep(
   steps.pop();
   steps.push({ effects: [effect], replaceable: false });
   return { last: i };
+}
+
+/**
+ * "Counter target noncreature spell unless its controller pays {1}. If ..., counter that spell instead." (Stubborn Denial; CR 701.6, 614.1a, 608.2c): in a spell's own text "that
+ * spell" is the target of the counter before it, not the spell of a trigger. Only after one instruction that counters a single declared target.
+ */
+function counterEarlierSpell(sentence: IrSentence, previous: Step): LowerResult<Effects> {
+  const [only, ...more] = previous.effects;
+  if (
+    more.length > 0 ||
+    (only?.kind !== 'counterUnlessPays' && only?.kind !== 'counter') ||
+    only.objects.kind !== 'target'
+  ) {
+    return refuse(sentence);
+  }
+  return {
+    ok: true,
+    value: [{ kind: 'counter', objects: only.objects }],
+    rule: sentence.rule,
+  };
 }
 
 /**

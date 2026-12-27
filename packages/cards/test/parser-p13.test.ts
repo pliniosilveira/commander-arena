@@ -553,8 +553,8 @@ describe('counted amounts: "for each ..." and "equal to the number of ..." (CR 6
     ],
     [
       '~ deals damage to each creature equal to the number of lands you control.',
-      'equal to the number of lands you control.',
-      'noun.each-permanent',
+      '.',
+      'effect.damage-count',
     ],
     [
       '~ deals damage to target creature equal to the number of creatures.',
