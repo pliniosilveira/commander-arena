@@ -44,3 +44,77 @@ describe('Stubborn Denial', () => {
     g.expect.invariants();
   });
 });
+
+// CR 601.2f, 118.7: Grand Arbiter Augustin IV.
+describe('Grand Arbiter Augustin IV', () => {
+  const ARBITER = real('Grand Arbiter Augustin IV');
+
+  function at(active: 0 | 2): ScenarioGame {
+    const b = withLibraries(4).define(ARBITER);
+    b.seat(0).battlefield(ARBITER.name).hand('Divination').battlefield('Island', { count: 2 });
+    for (const seat of [1, 2] as const) {
+      b.seat(seat).hand('Divination').battlefield('Island', { count: 3 });
+    }
+    return b.at('precombatMain', { active, turn: 4 }).build();
+  }
+
+  test('every opponent pays {1} more for any spell', () => {
+    const g = at(2);
+    g.expect.illegal(2, { cast: 'Divination' });
+  });
+
+  test('its controller pays {1} less for a blue spell', () => {
+    const g = at(0);
+    g.act(0).cast('Divination', { pay: true });
+    g.passAll();
+    g.expect.zone('Divination', 'graveyard', { seat: 0 });
+    g.expect.invariants();
+  });
+});
+
+// CR 601.2f, 601.2a: Defense Grid.
+describe('Defense Grid', () => {
+  const GRID = real('Defense Grid');
+
+  function at(active: 0 | 1 | 2, lands: number): ScenarioGame {
+    const b = withLibraries().define(GRID);
+    b.seat(0).battlefield(GRID.name);
+    b.seat(1).hand('Lightning Bolt').battlefield('Mountain', { count: lands });
+    const g = b.at('precombatMain', { active, turn: 4 }).build();
+    for (let s = active; s !== 1; s = ((s + 1) % 3) as 0 | 1 | 2) g.act(s).pass();
+    return g;
+  }
+
+  test("on another player's turn a spell costs {3} more, for the owner of the Grid too", () => {
+    const g = at(0, 3);
+    g.expect.illegal(1, { cast: 'Lightning Bolt' });
+    at(2, 4)
+      .act(1)
+      .cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
+  });
+
+  test("on its controller's own turn a spell costs its usual price", () => {
+    const g = at(1, 1);
+    g.act(1).cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.expect.life(0, 37);
+    g.expect.invariants();
+  });
+});
+
+// CR 402.2, 514.1, 613.11: Jin-Gitaxias, Core Augur.
+describe('Jin-Gitaxias, Core Augur', () => {
+  const JIN = real('Jin-Gitaxias, Core Augur');
+  const HAND = Array.from({ length: 5 }, () => 'Island');
+
+  test('each opponent discards to zero in their cleanup step; its controller does not', () => {
+    const b = withLibraries(4).define(JIN);
+    b.seat(0).battlefield(JIN.name);
+    b.seat(1).hand(...HAND);
+    const g = b.at('precombatMain', { active: 1, turn: 4 }).build();
+    g.advanceTo('cleanup');
+    g.act(1).chooseCards('Island[0]', 'Island[1]', 'Island[2]', 'Island[3]', 'Island[4]');
+    g.advanceTo('upkeep');
+    g.expect.invariants();
+  });
+});

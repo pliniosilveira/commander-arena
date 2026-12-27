@@ -873,6 +873,9 @@ export function checkCostIncrease(
   if (s.life !== undefined && s.life !== true) {
     issue(out, `${path}.life`, 'life is true or absent');
   }
+  if (s.exceptOnCastersTurn !== undefined && s.exceptOnCastersTurn !== true) {
+    issue(out, `${path}.exceptOnCastersTurn`, 'exceptOnCastersTurn is true or absent');
+  }
 }
 
 /**

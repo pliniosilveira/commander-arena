@@ -822,11 +822,16 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     for (let i = 1; i < targets; i += 1) symbols.push(...manaSymbolsOf(perTarget));
   }
   // CR 601.2f (D-149): "Spells your opponents cast that target this creature cost {2} more to cast": an increase of the total cost, from the targets chosen at CR 601.2c (before any reduction).
-  const taxed = costIncreaseFor(state, spell, {
-    ...(request.excluded === undefined ? {} : { excluded: request.excluded }),
-    ...{ castFrom: zone },
-    ...(request.aimedAt === undefined ? {} : { spellTargetsAssumed: request.aimedAt }),
-  });
+  const taxed = costIncreaseFor(
+    state,
+    spell,
+    {
+      ...(request.excluded === undefined ? {} : { excluded: request.excluded }),
+      ...{ castFrom: zone },
+      ...(request.aimedAt === undefined ? {} : { spellTargetsAssumed: request.aimedAt }),
+    },
+    seat,
+  );
   for (let i = 0; i < taxed.mana; i += 1) symbols.push('1');
   // CR 601.2f, 118.8 (Rout): "You may cast this spell as though it had flash if you pay {2} more to cast it": the mana of the spell's own flash permission, an increase of the total cost
   // that is there exactly when the permission is what lets the spell be cast now (recorded on the spell once it is cast).

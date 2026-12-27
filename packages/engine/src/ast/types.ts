@@ -16270,6 +16270,11 @@ export type StaticEffect =
    */
   | { readonly kind: 'maximumHandSize'; readonly size: number }
   /**
+   * "Each opponent's maximum hand size is reduced by seven." (Jin-Gitaxias, Core Augur; CR 402.2, 514.1, 613.11): each opponent of the controller has a maximum hand size `amount` smaller,
+   * never below zero. CR 613.11: it applies in timestamp order with the effects that set a maximum hand size or remove it (`maximumHandSizeOf`); a player with no maximum is not reduced.
+   */
+  | { readonly kind: 'opponentsMaximumHandSizeReduced'; readonly amount: number }
+  /**
    * "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6, unchecked here: the Leylines): after the mulligans and before the first turn
    * begins, starting with the starting player in turn order, each player who kept a hand with such a card in it is asked, card by card, whether it begins on the battlefield. It does
    * nothing on the battlefield or in any other zone, and it cannot be granted.
@@ -16685,6 +16690,11 @@ export type StaticEffect =
        * permanent that has it.
        */
       readonly duringYourTurn?: true;
+      /**
+       * "Each spell costs {3} more to cast except during its controller's turn." (Defense Grid, CR 601.2f, 604.2): the tax applies only when the player casting the spell is not the
+       * active player.
+       */
+      readonly exceptOnCastersTurn?: true;
     }
   /**
    * "Strive — ~ costs {2}{R} more to cast for each target beyond the first." (Prismari deck, group 1, D-641, CR 601.2f, 601.2c, 118.8; Strive is an ability word, CR 207.2c): a

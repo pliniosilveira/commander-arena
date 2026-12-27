@@ -53,6 +53,7 @@ function increaseOf(ability: Static): LowerResult<IncreaseAbility> {
         spells: filter.value,
         amount: effect.amount,
         ...(effect.life === true ? { life: true as const } : {}),
+        ...(effect.exceptOnCastersTurn === true ? { exceptOnCastersTurn: true as const } : {}),
       },
     },
     rule: ability.rule,

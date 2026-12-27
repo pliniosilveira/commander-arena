@@ -3286,6 +3286,8 @@ export type IrStaticEffect =
   | { readonly kind: 'noMaxHandSize' }
   /** "Your maximum hand size is twenty." (Twenty-Toed Toad, CR 402.2, 613.11): the engine's `maximumHandSize` of the controller. */
   | { readonly kind: 'maxHandSize'; readonly size: number }
+  /** "Each opponent's maximum hand size is reduced by seven." (CR 402.2, 613.11): the engine's `opponentsMaximumHandSizeReduced`. */
+  | { readonly kind: 'opponentsMaxHandSizeReduced'; readonly amount: number }
   /** "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon, CR 700.5): the engine's `devotionBonus` of the controller. */
   | { readonly kind: 'devotionBonus'; readonly amount: number }
   /** "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6): the engine's `beginGameOnBattlefield` of the card itself. */
@@ -3336,7 +3338,13 @@ export type IrStaticEffect =
     }
   /** D-149 (CR 601.2f): "Spells your opponents cast that target ~ cost {2} more to cast.": the engine's `costIncrease`, generic mana only. */
   // Terror of the Peaks: "cost an additional 3 life to cast" (`life`: the amount is life, not generic mana).
-  | { readonly kind: 'costIncrease'; readonly amount: number; readonly life?: true }
+  | {
+      readonly kind: 'costIncrease';
+      readonly amount: number;
+      readonly life?: true;
+      /** "except during its controller's turn" (Defense Grid). */
+      readonly exceptOnCastersTurn?: true;
+    }
   /** Kopala, Warden of Waves (CR 601.2f, 602.2b): "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate.": the engine's `abilityCostIncrease`; `targeting` is the permanent the activation targets (the filter of its kind, with `controller: 'you'`). */
   | { readonly kind: 'abilityCostIncrease'; readonly amount: number; readonly targeting: IrFilter }
   /** Tithe Taker (CR 601.2f, 602.2b): "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities.": the engine's `costIncrease` and `abilityCostIncrease` of every activated ability, both only during the turn of the controller. */

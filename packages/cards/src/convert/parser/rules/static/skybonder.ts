@@ -124,9 +124,10 @@ export const STATIC_OPPONENTS_SPELLS_COST_INCREASE = defineRule<IrStatic>({
     'Artifact and enchantment spells your opponents cast cost {2} more to cast.',
     'Creature spells your opponents cast cost {1} more to cast.',
     'Noncreature spells your opponents cast cost {1} more to cast.',
+    'Spells your opponents cast cost {1} more to cast.',
   ],
   rejects: [
-    'Spells your opponents cast cost {1} more to cast.',
+    'Spells your opponents cast cost {1} more to cast',
     'Artifact and enchantment spells your opponents cast cost {2} more to cast',
     'Artifact and enchantment spells you cast cost {2} more to cast.',
     'Artifact and enchantment spells cost {2} more to cast.',
@@ -143,8 +144,6 @@ export const STATIC_OPPONENTS_SPELLS_COST_INCREASE = defineRule<IrStatic>({
     )(ctx, pos);
     if (!r.ok) return r;
     const [filter, tail] = r.value;
-    // The description names a kind of spell: every spell ("Spells your opponents cast ...") is not read.
-    if (filter.raw === 'Spells' || filter.raw === 'spells') return fail(ctx, pos);
     const subject: IrNoun = {
       kind: 'noun',
       det: 'each',
@@ -236,7 +235,62 @@ export const STATIC_SPELLS_COST_INCREASE = defineRule<IrStatic>({
   },
 });
 
+const EXCEPT_TURN_ID = 'static.spells-cost-increase-except-casters-turn';
+
+/**
+ * `static.spells-cost-increase-except-casters-turn`: "Each spell costs {3} more to cast except during its controller's turn." (Defense Grid; CR 601.2f, 604.2): every spell costs
+ * more unless the player casting it is the active player. Not read: a kind of spell, a cost that is not generic mana, "your turn" (the turn of the permanent's controller) and a
+ * missing period.
+ */
+export const STATIC_SPELLS_COST_INCREASE_EXCEPT_CASTERS_TURN = defineRule<IrStatic>({
+  id: EXCEPT_TURN_ID,
+  family: 'static',
+  leading: ['each'],
+  cites: ['CR 601.2f (Casting Spells)', 'CR 604.2 (Handling Static Abilities)'],
+  examples: [
+    "Each spell costs {3} more to cast except during its controller's turn.",
+    'Each spell costs {1} more to cast except during its controller’s turn.',
+  ],
+  rejects: [
+    "Each spell costs {3} more to cast except during its controller's turn",
+    'Each spell costs {3} more to cast except during your turn.',
+    "Each creature spell costs {3} more to cast except during its controller's turn.",
+    "Each spell costs {3} less to cast except during its controller's turn.",
+    "Each spell costs {W} more to cast except during its controller's turn.",
+    'Each spell costs {3} more to cast.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /each spell costs \{([1-9]\d*)\} more to cast except during its controller['’]s turn\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const amount = Number(r.value[1]);
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { raw: 'spell' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 4 },
+      rule: EXCEPT_TURN_ID,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'costIncrease', amount, exceptOnCastersTurn: true }],
+        span: { start: pos, end: r.pos },
+        rule: EXCEPT_TURN_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const SKYBONDER_STATIC_RULES = [
+  STATIC_SPELLS_COST_INCREASE_EXCEPT_CASTERS_TURN,
   STATIC_SPELLS_COST_INCREASE_TARGETING_SELF,
   STATIC_OPPONENTS_SPELLS_COST_INCREASE,
   STATIC_SPELLS_COST_INCREASE,
