@@ -15,7 +15,7 @@ export const EFFECT_RETURN_SHARING_PERMANENT_TYPE = defineRule<Clauses>({
   family: 'effect',
   leading: ['return'],
   cites: [
-    'CR 110.4 (Permanent Types)',
+    'CR 110.4 (Permanents)',
     'CR 205.2a (Card Types)',
     'CR 608.2d (Resolving Spells and Abilities)',
   ],

@@ -17,11 +17,7 @@ export const EFFECT_EXILE_UNTIL_CAST_FREE = defineRule<Clauses>({
   id: 'effect.exile-until-cast-free',
   family: 'effect',
   leading: ['exile'],
-  cites: [
-    'CR 701.13 (Exile)',
-    'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
-  ],
+  cites: ['CR 701.13 (Exile)', 'CR 608.2g (Resolving Spells and Abilities)', 'CR 118.9 (Costs)'],
   examples: [
     'exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost',
     'exile cards from the top of your library until you exile an instant or sorcery card. You may cast that card without paying its mana cost',
@@ -72,9 +68,9 @@ export const EFFECT_EXILE_UNTIL_LESSER_CAST_FREE = defineRule<Clauses>({
   cites: [
     'CR 701.13 (Exile)',
     'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
+    'CR 118.9 (Costs)',
     'CR 401.4 (Library)',
-    'CR 202.3 (Mana Value)',
+    'CR 202.3 (Mana Cost and Color)',
   ],
   examples: [
     'exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
@@ -121,8 +117,8 @@ export const EFFECT_REVEAL_TOP_MAY_CAST_SAME_VALUE = defineRule<Clauses>({
   cites: [
     'CR 701.20a (Reveal)',
     'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
-    'CR 202.3 (Mana Value)',
+    'CR 118.9 (Costs)',
+    'CR 202.3 (Mana Cost and Color)',
   ],
   examples: [
     'you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have the same mana value',
@@ -160,7 +156,7 @@ export const EFFECT_PLAYER_EXILES_UNTIL_CAST = defineRule<Clauses>({
   cites: [
     'CR 701.13 (Exile)',
     'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
+    'CR 118.9 (Costs)',
     'CR 613.1f (Interaction of Continuous Effects)',
   ],
   examples: [
@@ -224,7 +220,7 @@ export const EFFECT_THAT_PLAYER_EXILES_UNTIL_CAST = defineRule<Clauses>({
   cites: [
     'CR 701.13 (Exile)',
     'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
+    'CR 118.9 (Costs)',
     'CR 401.4 (Library)',
   ],
   examples: [
@@ -270,7 +266,7 @@ export const EFFECT_TARGET_PLAYER_EXILES_UNTIL_CAST_BOTTOM = defineRule<Clauses>
   cites: [
     'CR 701.13 (Exile)',
     'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
+    'CR 118.9 (Costs)',
     'CR 401.4 (Library)',
   ],
   examples: [
@@ -318,9 +314,9 @@ export const EFFECT_THAT_PLAYER_EXILES_UNTIL_CAST_FOR_LIFE = defineRule<Clauses>
   cites: [
     'CR 701.13 (Exile)',
     'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
+    'CR 118.9 (Costs)',
     'CR 119.4 (Life)',
-    'CR 202.3 (Mana Value)',
+    'CR 202.3 (Mana Cost and Color)',
   ],
   examples: [
     "that player exiles cards from the top of their library until they exile a nonland card. You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost",
@@ -376,7 +372,7 @@ export const EFFECT_TARGET_PLAYER_EXILES_TOP_X_CAST_BOTTOM = defineRule<Clauses>
   cites: [
     'CR 701.13 (Exile)',
     'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
+    'CR 118.9 (Costs)',
     'CR 401.4 (Library)',
     'CR 201.2 (Name)',
   ],

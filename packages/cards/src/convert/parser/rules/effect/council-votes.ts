@@ -394,11 +394,7 @@ export const EFFECT_FOR_EACH_VOTE_TAKE_OWNED = defineRule<Clauses>({
   id: 'effect.for-each-vote-take-owned',
   family: 'effect',
   leading: ['for'],
-  cites: [
-    'CR 701.38a (Vote)',
-    'CR 108.3 (General)',
-    'CR 613.1b (Interaction of Continuous Effects)',
-  ],
+  cites: ['CR 701.38a (Vote)', 'CR 108.3 (Cards)', 'CR 613.1b (Interaction of Continuous Effects)'],
   examples: ['for each money vote, choose a permanent owned by the voter and gain control of it'],
   rejects: [
     'for each vote, choose a permanent owned by the voter and gain control of it',
