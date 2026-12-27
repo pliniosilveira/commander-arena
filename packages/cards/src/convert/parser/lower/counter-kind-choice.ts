@@ -28,6 +28,18 @@ export const CHOOSE_COUNTER_KIND: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    if (form.name === 'counterOnTarget') {
+      // "choose a counter on target permanent" (Ichormoon Gauntlet, CR 115.1, 608.2d): the target of the ability; with no counter on it nothing is chosen.
+      const target = operand(clause, 'objects');
+      if (target?.kind !== 'noun') return failure(clause);
+      const on = objectSelectorOf(target, ctx);
+      if (!on.ok) return on;
+      return {
+        ok: true,
+        value: [{ kind: 'chooseCounterKind', from: { kind: 'on', objects: on.value } }],
+        rule: clause.rule,
+      };
+    }
     if (form.name === 'kindOnCreature') {
       // "choose a kind of counter on a creature you control" (Contractual Safeguard): a creature with a counter, then a kind it has.
       return {

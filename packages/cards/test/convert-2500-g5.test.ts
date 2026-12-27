@@ -462,3 +462,46 @@ describe('Season of Weaving', () => {
     g.expect.invariants();
   });
 });
+
+// Ichormoon Gauntlet: planeswalkers you control have "[0]: Proliferate" and "[−12]: Take an extra turn after this one."; a noncreature spell adds a counter of a kind on a permanent.
+// Pins: CR 113.6, 606.3, 122.1, 608.2d; ruling: one loyalty ability of a planeswalker each turn.
+describe('Ichormoon Gauntlet', () => {
+  const GAUNTLET = real('Ichormoon Gauntlet');
+  const walker = parsed('SYNTHETIC Walker', 'Legendary Planeswalker — Test', '+1: Draw a card.', {
+    manaCost: '{2}',
+    loyalty: '3',
+  });
+  const charm = parsed('SYNTHETIC Charm', 'Instant', 'Draw a card.', { manaCost: '{U}' });
+
+  test('the planeswalker has the abilities, and a noncreature spell adds a counter', () => {
+    const g = scenario({ seats: 3 })
+      .define(GAUNTLET)
+      .define(walker)
+      .define(charm)
+      .define(bear)
+      .seat(0)
+      .battlefield(GAUNTLET.name, 'Island')
+      .battlefield(walker.name, { counters: { loyalty: 12 } })
+      .hand(charm.name)
+      .library('Island', { count: 8 })
+      .seat(1)
+      .battlefield(bear.name, { counters: { '+1/+1': 1 } })
+      .library('Forest', { count: 6 })
+      .seat(2)
+      .library('Swamp', { count: 6 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(charm.name, { pay: true });
+    g.act(0).chooseTargets({ name: bear.name, seat: 1, zone: 'battlefield' });
+    settle(g);
+    expect(seen(g, bear.name)[0]?.counters?.['+1/+1']).toBe(2);
+    const turn = g.state.turn.number;
+    g.act(0).activate(walker.name, { ability: 2 });
+    settle(g);
+    expect(seen(g, walker.name)).toHaveLength(0);
+    g.advanceTo('upkeep');
+    expect(g.state.turn.number).toBe(turn + 1);
+    expect(g.state.turn.activeSeat).toBe(0);
+    g.expect.invariants();
+  });
+});
