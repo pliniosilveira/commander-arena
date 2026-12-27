@@ -286,3 +286,59 @@ describe('Thousand Moons Smithy // Barracks of the Thousand', () => {
     expect(getView(g.state, 0).battlefield.filter((o) => o.tapped)).toHaveLength(0);
   });
 });
+
+// Akiri, Fearless Voyager: "{W}: You may unattach an Equipment from a creature you control. If you do, tap that creature and it gains indestructible until end of turn."
+// Pins: CR 608.2d (the Equipment is chosen on resolution, or none), CR 701.3d (it stays on the battlefield), CR 608.2c ("if you do").
+describe('Akiri, Fearless Voyager', () => {
+  const AKIRI = real('Akiri, Fearless Voyager');
+  const sword = parsed(
+    'SYNTHETIC Sword',
+    'Artifact — Equipment',
+    'Equipped creature gets +1/+0.\nEquip {1}',
+    {
+      manaCost: '{1}',
+    },
+  );
+  const bear = parsed('SYNTHETIC Bear', 'Creature — Bear', '', { power: '2', toughness: '2' });
+  const build = () => {
+    const g = scenario()
+      .define(AKIRI)
+      .define(sword)
+      .define(bear)
+      .seat(0)
+      .library('Plains', { count: 4 })
+      .battlefield(AKIRI.name, bear.name, sword.name, 'Plains', 'Plains')
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).activate(sword.name).targets([bear.name]).pay();
+    g.passAll();
+    return g;
+  };
+  const view = (g: ReturnType<typeof build>, name: string) =>
+    getView(g.state, 0).battlefield.find((o) => o.name === name);
+
+  test('unattaching taps that creature and it is indestructible', () => {
+    const g = build();
+    g.act(0).activate(AKIRI.name).pay();
+    g.passAll();
+    g.act(0).choosePermanents(sword.name);
+    g.passAll();
+    expect(view(g, sword.name)?.attachedTo).toBeFalsy();
+    expect(view(g, bear.name)?.tapped).toBe(true);
+    expect(view(g, bear.name)?.keywords).toContain('indestructible');
+    g.expect.invariants();
+  });
+
+  test('choosing nothing leaves everything as it was', () => {
+    const g = build();
+    g.act(0).activate(AKIRI.name).pay();
+    g.passAll();
+    g.act(0).choosePermanents();
+    g.passAll();
+    expect(view(g, sword.name)?.attachedTo).toBeTruthy();
+    expect(view(g, bear.name)?.tapped).toBe(false);
+    expect(view(g, bear.name)?.keywords).not.toContain('indestructible');
+  });
+});

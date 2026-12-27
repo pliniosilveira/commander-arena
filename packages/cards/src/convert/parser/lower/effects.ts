@@ -4086,6 +4086,50 @@ const UNATTACH: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "You may unattach an Equipment from a creature you control. If you do, tap that creature and it gains indestructible until end of turn" (Akiri, Fearless Voyager; CR 701.3d, 608.2c, 608.2d): the
+ * controller chooses up to one Equipment attached to a creature they control as the ability resolves (none declines), the engine's `unattach` takes it off, and "that creature" is what it
+ * was taken off (`unattachedFrom`), which is empty when nothing was.
+ */
+const UNATTACH_THEN_PROTECT: Lowering<IrClause, Effects> = {
+  head: 'unattachThenProtect',
+  id: 'lower.unattach-then-protect',
+  needs: [
+    'effect:chooseObjects',
+    'effect:unattach',
+    'effect:tap',
+    'effect:grantKeyword',
+    'selector:unattachedFrom',
+  ],
+  lower(clause) {
+    const id = 'unattached';
+    const them = { kind: 'unattachedFrom' } as const;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseObjects',
+          id,
+          filter: {
+            subtypes: ['Equipment'],
+            attachedTo: { kind: 'matching', filter: { types: ['creature'], controller: 'you' } },
+          },
+          count: 1,
+        },
+        { kind: 'unattach', object: { kind: 'chosen', id } },
+        { kind: 'tap', objects: them },
+        {
+          kind: 'grantKeyword',
+          objects: them,
+          keyword: { kind: 'indestructible' },
+          duration: 'untilEndOfTurn',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * Synth Eradicator (CR 107.14, 608.2d): "You may get {E}{E}. If you don't, ...": the controller's choice is the engine's `may` of the instruction, asked as it comes up, so a sentence after
  * others is asked on its own and "if you don't" can read whether the energy was gotten.
  */
@@ -5352,6 +5396,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   DELAYED_DRAW,
   DELAYED_TRANSFORM,
   UNATTACH,
+  UNATTACH_THEN_PROTECT,
   COPY_SPELL,
   COUNTER_THAT_SPELL,
   SACRIFICE_LAND_TO_COPY,

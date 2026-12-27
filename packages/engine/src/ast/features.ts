@@ -2454,6 +2454,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putCountersOn',
     // CR 608.2c (Illusionist's Gambit): "remove all attacking creatures from combat and untap them" (`ObjectRef` `removedFromCombat`).
     'removedFromCombat',
+    // CR 701.3d, 608.2c (Akiri, Fearless Voyager): "tap that creature" after unattaching (`ObjectRef` `unattachedFrom`).
+    'unattachedFrom',
     // "All creatures blocking or blocked by target creature" (`ObjectRef` `combatPartners`).
     'combatPartners',
     // CR 608.2c, 701.26a (Urge to Feed): "put a +1/+1 counter on each of those Vampires" after a tap of a chosen set (`ObjectRef` `tappedThisWay`).
@@ -4730,6 +4732,8 @@ export const SELECTOR_KINDS = [
   'putCountersOn',
   /** "Remove all attacking creatures from combat and untap them" (CR 608.2c): the engine's `removedFromCombat`. */
   'removedFromCombat',
+  /** "Unattach an Equipment from a creature you control. If you do, tap that creature": the engine's `unattachedFrom`. */
+  'unattachedFrom',
   /** "All creatures blocking or blocked by target creature" (CR 509.1g): the engine's `combatPartners`. */
   'combatPartners',
   /** "Put a +1/+1 counter on each of those Vampires" after tapping a chosen set (CR 608.2c): the engine's `tappedThisWay`. */

@@ -44,6 +44,11 @@ export const PEACE_OFFERING_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] =
     /sacrifice it and attach ~ to a creature you control\.$/i,
     /^if you do, untap all creatures you control and after this phase, there is an additional combat phase\.$/i,
   ],
+  // Akiri, Fearless Voyager (`effect.unattach-then-protect`, CR 701.3d): the second sentence reads what the first took off.
+  [
+    /(?:^|: )you may unattach an equipment from a creature you control\.$/i,
+    /^if you do, tap that creature and it gains indestructible until end of turn\.$/i,
+  ],
   // Xander's Pact (`effect.may-cast-spells-among-pay-life`).
   [
     /^you may cast spells from among those cards this turn\.$/i,

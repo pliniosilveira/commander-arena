@@ -2933,6 +2933,8 @@ export function checkRef(
         }
       }
       break;
+    case 'unattachedFrom':
+      break;
     case 'removedFromCombat':
       // CR 608.2c (Illusionist's Gambit): the creatures the `removeFromCombat` effects before it in the sequence took out of combat.
       if (scope.removedAvailable !== true) {

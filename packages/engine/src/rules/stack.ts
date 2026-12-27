@@ -584,6 +584,18 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                         ]),
                       ],
                     }),
+                // Akiri, Fearless Voyager (CR 608.2c): what attachments were taken off; left out until there are some.
+                ...(res.thisWay?.unattachedFrom === undefined &&
+                out.thisWay.unattachedFrom === undefined
+                  ? {}
+                  : {
+                      unattachedFrom: [
+                        ...new Set([
+                          ...(res.thisWay?.unattachedFrom ?? []),
+                          ...(out.thisWay.unattachedFrom ?? []),
+                        ]),
+                      ],
+                    }),
                 // Illusionist's Gambit (CR 608.2c): the creatures removed from combat; left out until there are some.
                 ...(res.thisWay?.removedFromCombat === undefined &&
                 out.thisWay.removedFromCombat === undefined

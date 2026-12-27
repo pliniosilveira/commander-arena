@@ -8307,14 +8307,20 @@ function runEffect(
 
     case 'unattach': {
       // CR 701.3d, 702.151a (Reconfigure): each permanent the reference names that is on the battlefield and attached to a permanent becomes unattached and stays.
+      const hosts: ObjectId[] = [];
       for (const id of resolveObjects(state, effect.object, ctx, targets)) {
         const obj = next.objects[id];
         if (obj?.zone !== 'battlefield' || obj.attachedTo === null) continue;
-        const r = unattach(next, id, obj.attachedTo, 'effect');
+        const host = obj.attachedTo;
+        const r = unattach(next, id, host, 'effect');
         next = r.state;
         events.push(...r.events);
+        hosts.push(host);
       }
-      return done(next, events);
+      // CR 608.2c: what was taken off, and from what, is what "if you do" and "that creature" read (`unattachedFrom`).
+      return hosts.length === 0
+        ? done(next, events)
+        : { ...done(next, events), performed: hosts.length, thisWay: { unattachedFrom: hosts } };
     }
 
     case 'moveAllCounters': {

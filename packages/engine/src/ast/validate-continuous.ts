@@ -19,7 +19,7 @@ const BASIC_LAND_TYPE_NAMES: readonly string[] = Object.keys(BASIC_LAND_TYPES);
 
 import { CREATURE_TYPES } from '../data/creature-types';
 import { GRANTABLE_KEYWORDS, RESTRICTABLE_BY_EFFECT } from './features';
-import type { Effect } from './types';
+import type { Effect, PtAmount } from './types';
 import { checkGrantedParameter, checkProtectionTypes } from './validate-attach';
 import {
   type AstIssue,
@@ -599,7 +599,7 @@ export function checkContinuousEffect(
       // "base power becomes ..." (CR 613.4b): a `setPt` may leave the base toughness as it is.
       if (e.kind !== 'setPt' || e.toughness !== null) {
         checkPtAmount(
-          e.toughness,
+          e.toughness as PtAmount,
           `${path}.toughness`,
           scope,
           out,

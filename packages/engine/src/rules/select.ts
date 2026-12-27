@@ -1670,6 +1670,11 @@ export function resolveObjects(
       }
       return [...partners].filter((id) => state.objects[id]?.zone === 'battlefield');
     }
+    case 'unattachedFrom':
+      // CR 701.3d, 608.2c, 400.7: the permanents the `unattach` effects of this resolution took attachments off, still on the battlefield.
+      return (ctx.thisWay?.unattachedFrom ?? []).filter(
+        (id) => state.objects[id]?.zone === 'battlefield',
+      );
     case 'removedFromCombat':
       // CR 608.2c, 400.7 (Illusionist's Gambit): the creatures the `removeFromCombat` effects of this resolution took out of combat, still the same objects on the battlefield.
       return (ctx.thisWay?.removedFromCombat ?? []).filter(
