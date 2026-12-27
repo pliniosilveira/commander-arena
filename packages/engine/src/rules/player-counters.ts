@@ -21,7 +21,7 @@ export function givePoisonCounters(
   const to = had + playerCountersPut(state, seat, 'poison', amount, by);
   return {
     state: patchSeat(state, seat, { poison: to }),
-    events: [{ kind: 'poisonChanged', seat, from: had, to }],
+    events: [{ kind: 'poisonChanged', seat, from: had, to, by }],
   };
 }
 
@@ -37,7 +37,7 @@ export function giveExperienceCounters(
   const to = had + playerCountersPut(state, seat, 'experience', amount, by);
   return {
     state: patchSeat(state, seat, { experience: to }),
-    events: [{ kind: 'experienceChanged', seat, from: had, to }],
+    events: [{ kind: 'experienceChanged', seat, from: had, to, by }],
   };
 }
 
@@ -54,6 +54,6 @@ export function gainRadCounters(
   const to = had + playerCountersPut(state, seat, 'rad', amount, by);
   return {
     state: patchSeat(state, seat, { rad: to }),
-    events: [{ kind: 'radChanged', seat, from: had, to }],
+    events: [{ kind: 'radChanged', seat, from: had, to, by }],
   };
 }

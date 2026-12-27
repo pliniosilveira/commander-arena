@@ -276,6 +276,12 @@ const GROUP_BREAKERS: readonly string[] = [
   'gainControl',
 ];
 
+/** The `addCounters` of the effect, under any condition on it, marked as put with the counters of the instruction before. */
+function putTogether(effect: Effect): Effect {
+  if (effect.kind === 'conditional') return { ...effect, effect: putTogether(effect.effect) };
+  return effect.kind === 'addCounters' ? { ...effect, together: true } : effect;
+}
+
 function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerResult<Effects> {
   const effects: Effect[] = [];
   for (const [i, clause] of clauses.entries()) {
@@ -296,8 +302,17 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     ) {
       return { ok: false, needs: [], at: clause.span, rule: clause.rule };
     }
-    const lowered = lowerClause(clause, ctx);
-    if (!lowered.ok) return lowered;
+    const unmarked = lowerClause(clause, ctx);
+    if (!unmarked.ok) return unmarked;
+    // CR 608.2c, 603.2c: the clauses one rule read from one list of counters share its span, and put them at the same time ("two +1/+1 counters and a flying counter on it").
+    const previous = clauses[i - 1];
+    const lowered =
+      previous !== undefined &&
+      previous.span === clause.span &&
+      previous.verb === 'addCounters' &&
+      clause.verb === 'addCounters'
+        ? { ...unmarked, value: unmarked.value.map(putTogether) }
+        : unmarked;
     // CR 608.2d (Stinging Study): the commander mana value is chosen once, before the first effect that reads it.
     if (ctx.commanderValueZones !== null && !ctx.commanderValueAsked) {
       effects.push({ kind: 'chooseCommanderValue', zones: ctx.commanderValueZones });

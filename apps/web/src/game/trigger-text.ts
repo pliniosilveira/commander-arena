@@ -1059,6 +1059,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const who = trigger.who === 'you' ? 'you lose' : `${BY_WORDS[trigger.who]} loses`;
       return `Whenever ${who} life${trigger.firstEachTurn === true ? ' for the first time each turn' : ''}`;
     }
+    case 'countersPut':
+      // CR 122.6, 603.2c: once for each permanent or player the counters were put on.
+      return 'Whenever you put one or more counters on a permanent or player';
     case 'countersAdded': {
       // D-149 (CR 122.6): "Whenever you put one or more +1/+1 counters on this creature".
       const what = subjectPhrase(trigger.what, ctx);

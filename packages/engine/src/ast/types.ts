@@ -3083,7 +3083,7 @@ export interface TargetSpec {
     /**
      * "Target player or planeswalker", "target opponent or planeswalker" (CR 115.1, 120.2, D-200): a player (`player`: any player, or an
      * opponent) or a permanent the filter matches. The filter names planeswalkers, battles or both and nothing else ("target player
-     * or creature" is not a thing the engine reads), or is empty: any permanent ("target permanent or opponent", Mutated Cultist, issue 115). A chosen target is a player or an object, as for `anyTarget`, so `dealDamage` and every
+     * or creature" is not a thing the engine reads), but for an opponent's creatures and planeswalkers (All Will Be One: `anyOf` the two types, `controller: 'opponent'`), or is empty: any permanent ("target permanent or opponent", Mutated Cultist, issue 115). A chosen target is a player or an object, as for `anyTarget`, so `dealDamage` and every
      * selector that takes a target reads it either way; the controller of the object is named by `controllerOf` of the target.
      */
     | {
@@ -8344,8 +8344,19 @@ export type Effect =
       /**
        * "They put the same number and kind of counters on this creature" (Bold Plagiarist, CR 122.6, 603.3d): the kind is the one the `countersAdded` event of the trigger put on, written
        * into the ability as it goes on the stack. `counter` is then the empty string in the card and `count` is `triggerDamage`. Only in a triggered ability of `countersAdded`.
+       * The player who put them on, the trigger's, puts these.
        */
       readonly counterOfTrigger?: true;
+      /**
+       * The player who puts the counters when the words say it is not the controller of the effect (CR 122.6): "target player puts a +1/+1 counter on each creature they control",
+       * "that player ... puts a +1/+1 counter on it".
+       */
+      readonly by?: PlayerSelector;
+      /**
+       * These counters are put at the same time as those of the `addCounters` before it in the sequence, the later part of one instruction ("two +1/+1 counters and a flying counter
+       * on it"; CR 608.2c, 603.2c): "whenever you put one or more counters" sees one putting on a permanent that got both.
+       */
+      readonly together?: true;
       /**
        * "Put a counter of that kind on ..." (Exotic Pets, Bribe Taker, Skyship Plunderer; CR 122.1, 608.2c): the kind is the one the `forEachCounterKind` around this effect is going through
        * (`iterated`), written into the effect each time the loop runs it. `counter` is then the empty string. Only in the body of a `forEachCounterKind`.
@@ -12223,6 +12234,12 @@ export type Trigger =
        */
       readonly firstTimeEachTurn?: true;
     }
+  /**
+   * "Whenever you put one or more counters on a permanent or player" (CR 122.6, 603.2c): once for each permanent or player that the controller of this ability puts counters on in one
+   * event, whatever the kinds and however many sources (two creatures with toxic dealing combat damage to one player are one putting; proliferate on three permanents is three).
+   * "That much" is the counters of that putting (`triggerDamage`).
+   */
+  | { readonly kind: 'countersPut'; readonly by: 'you' }
   /**
    * "When the last time counter is removed from this permanent" (CR 702.63a, Vanishing, 603.2): once each time an instance of removing counters takes the last counter of kind `counter` off
    * the permanent the ability belongs to (it had some, and has none now). The ability of the keyword that has it (`rules/derive-keywords.ts`); a permanent that left the battlefield has no ability to trigger.

@@ -11,6 +11,7 @@
  * (CR 903.10a, 704.6c). Deathtouch is remembered on the creature for CR 704.5h. The prevention effects (CR 615) and the redirection
  * effects (CR 614.9) take their part first, in the order of `damage-order.ts` (CR 616.1): the damage is then dealt to the recipient they leave.
  */
+
 import type { Ability } from '../ast/types';
 import type { CardType, Subtype } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
@@ -24,6 +25,7 @@ import { counterBonuses, counterCountOn } from './counter-bonus';
 import { counterRemovalLocked } from './counter-lock';
 import { counterBlocked, counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
+import { asOneEvent } from './counter-together';
 import {
   type Asked,
   type OrderFlow,
@@ -639,7 +641,13 @@ export function dealDamageAsking(
             );
             if (put > 0) {
               counters['-1/-1'] = (counters['-1/-1'] ?? 0) + put;
-              events.push({ kind: 'counterAdded', object: to.id, counter: '-1/-1', count: put });
+              events.push({
+                kind: 'counterAdded',
+                object: to.id,
+                counter: '-1/-1',
+                count: put,
+                by: info?.controller ?? controllerOf(state, obj),
+              });
             }
           }
         } else {
@@ -752,5 +760,6 @@ export function dealDamageAsking(
     state = gained.state;
     events.push(...gained.events);
   }
-  return { kind: 'dealt', state, events };
+  // CR 120.3b, 120.3g, 603.2c: the poison counters of infect and of toxic are given at once.
+  return { kind: 'dealt', state, events: asOneEvent(events) };
 }

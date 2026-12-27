@@ -87,8 +87,8 @@ describe('"you get an experience counter"', () => {
     expect(experience(g, 0)).toBe(2);
     const changes = g.eventsSince(0).flatMap((e) => (e.kind === 'experienceChanged' ? [e] : []));
     expect(changes).toEqual([
-      { kind: 'experienceChanged', seat: 0, from: 0, to: 1 },
-      { kind: 'experienceChanged', seat: 0, from: 1, to: 2 },
+      { kind: 'experienceChanged', seat: 0, from: 0, to: 1, by: 0 },
+      { kind: 'experienceChanged', seat: 0, from: 1, to: 2, by: 0 },
     ]);
   });
 

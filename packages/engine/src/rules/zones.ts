@@ -68,6 +68,7 @@ import { copyAuraHosts } from './copy-aura';
 import { counterBonuses, entryCounters } from './counter-bonus';
 import { counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
+import { asOneEvent } from './counter-together';
 import { applyCreatureGains } from './creature-gains';
 import { quietFlow } from './damage-order';
 import { entersTransformed } from './day-night';
@@ -2394,7 +2395,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   return {
     kind: 'done',
     state: next,
-    events,
+    // CR 614.1c, 603.2c: a permanent's counters as it enters, whatever their kinds, are put at once.
+    events: asOneEvent(events),
     newObject: newId,
     ...(also.length === 0 ? {} : { alsoNewObjects: also.map((part) => part.id) }),
   };

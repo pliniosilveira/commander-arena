@@ -57,7 +57,13 @@ export const putsCounterOnItAction: Action = (subject, you, rule) =>
           return makeClause(
             rule,
             'addCounters',
-            { count: { kind: 'number', value: 1, span: name.span }, counter, objects },
+            {
+              count: { kind: 'number', value: 1, span: name.span },
+              counter,
+              objects,
+              // CR 122.6: "that player ... puts": the player of the trigger puts it, not the controller of the ability.
+              thatPlayer: subject,
+            },
             span,
           );
         },

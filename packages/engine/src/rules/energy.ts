@@ -190,7 +190,7 @@ export function gainEnergy(
   return {
     kind: 'gained',
     state: patchSeat(state, seat, { energy: had + gained }),
-    events: [{ kind: 'energyChanged', seat, from: had, to: had + gained }],
+    events: [{ kind: 'energyChanged', seat, from: had, to: had + gained, by }],
   };
 }
 

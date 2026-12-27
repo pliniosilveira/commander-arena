@@ -185,7 +185,7 @@ describe('giving and taking away rad counters', () => {
     expect(rad(g, 2)).toBe(3);
     expect(rad(g, 0)).toBeUndefined();
     expect(g.eventsSince(0).filter((e) => e.kind === 'radChanged')).toEqual([
-      { kind: 'radChanged', seat: 2, from: 0, to: 3 },
+      { kind: 'radChanged', seat: 2, from: 0, to: 3, by: 0 },
     ]);
   });
 
@@ -237,7 +237,7 @@ describe('proliferate (CR 701.34a)', () => {
     expect(rad(g, 2)).toBe(3);
     expect(g.state.seats[2]?.poison).toBe(0);
     expect(g.eventsSince(0).filter((e) => e.kind === 'radChanged')).toEqual([
-      { kind: 'radChanged', seat: 2, from: 2, to: 3 },
+      { kind: 'radChanged', seat: 2, from: 2, to: 3, by: 0 },
     ]);
   });
 });

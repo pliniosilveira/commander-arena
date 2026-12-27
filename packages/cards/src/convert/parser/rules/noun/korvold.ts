@@ -118,6 +118,44 @@ export const NOUN_PLAYER_OR_PLANESWALKER = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.opponent-or-their-creature-or-planeswalker`: "target opponent, creature an opponent controls, or planeswalker an opponent controls" (All Will Be One; CR 115.1, 120.2): one target,
+ * an opponent or a creature or planeswalker of an opponent: the engine's `playerOrObject`. Only the recipient of damage names it. Not read: another list or order.
+ */
+export const NOUN_OPPONENT_OR_THEIR_PERMANENT = defineRule<IrNoun>({
+  id: 'noun.opponent-or-their-creature-or-planeswalker',
+  family: 'noun',
+  leading: ['target'],
+  cites: ['CR 115.1 (Targets)', 'CR 306.1 (Planeswalkers)', 'CR 120.2 (Damage)'],
+  examples: [
+    'target opponent, creature an opponent controls, or planeswalker an opponent controls',
+  ],
+  rejects: [
+    'target opponent',
+    'target player, creature an opponent controls, or planeswalker an opponent controls',
+    'target opponent, creature, or planeswalker',
+    'target opponent, creature an opponent controls, or planeswalker',
+    'target opponent, creature you control, or planeswalker you control',
+  ],
+  parse: node<RegExpExecArray, IrNoun>(
+    'noun.opponent-or-their-creature-or-planeswalker',
+    pattern(
+      new RegExp(
+        `target opponent, creature an opponent controls, or planeswalker an opponent controls${BOUNDARY}`,
+        'iu',
+      ),
+    ),
+    (m): Bare => ({
+      kind: 'noun',
+      det: 'target',
+      filter: { player: 'opponent', orTheirCreatureOrPlaneswalker: true, raw: m[0] },
+      upTo: false,
+      plural: false,
+      other: false,
+    }),
+  ),
+});
+
+/**
  * `noun.permanent-or-opponent`: "target permanent or opponent", "up to one target permanent or opponent", "target permanent or player" (Mutated Cultist, issue 115, Skyship Plunderer, issue 171; CR 115.1, 115.4: a target may be a permanent
  * or a player): read as a target opponent with the words "permanent or" kept in the filter (`orPermanent`), which the engine's target `playerOrObject` reads with an empty object
  * filter (any permanent); "player" takes any player. Not read: a kind of permanent ("target creature or opponent"), a plural, more than one.
@@ -253,6 +291,7 @@ export const KORVOLD_NOUN_RULES = [NOUN_THAT_OBJECT];
 /** Before `noun.player` and `noun.each-permanent`, whose phrases are the first words of these. */
 export const KORVOLD_EARLY_NOUN_RULES = [
   NOUN_PLAYER_OR_PLANESWALKER,
+  NOUN_OPPONENT_OR_THEIR_PERMANENT,
   NOUN_PERMANENT_OR_OPPONENT,
   NOUN_EACH_PERMANENT_OF_PLAYER,
 ];

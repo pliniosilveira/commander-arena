@@ -271,12 +271,14 @@ export const EFFECT_ADD_COUNTERS_TWO_GROUPS = defineRule<Clauses>({
     const r = sequence(one(literal('put ')), one(literal(' and ')))(ctx, pos);
     if (!r.ok) return r;
     const [first, second] = r.value;
+    // One span for both: the two groups get their counters at once (`lowerClauses`, CR 603.2c).
+    const span = { start: pos, end: r.pos };
     const clause = (part: typeof first, last: boolean) => ({
       ...makeClause(
         id,
         'addCounters',
         { count: part[1], counter: part[3], objects: part[5] },
-        { start: pos, end: r.pos },
+        span,
       ),
       ...(last ? {} : { connector: 'and' as const }),
     });

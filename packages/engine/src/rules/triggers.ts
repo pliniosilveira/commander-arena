@@ -28,6 +28,7 @@
  * resolves. Not yet: triggers of objects outside the battlefield; see docs/ROADMAP.md. A trigger's targets are chosen as it goes on the stack
  * (CR 603.3d, trigger-stack.ts).
  */
+
 import { LOOK_BACK_TRIGGER_KINDS } from '../ast/features';
 import type {
   Ability,
@@ -57,6 +58,7 @@ import { chosenOf } from './chosen';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { spellCouldTargetCheck } from './copy-candidates';
+import { countersPutAt } from './counters-put';
 import { attackerDefender, defenderOf } from './defending';
 import { derive } from './derive';
 import { findDungeonTriggers } from './dungeon';
@@ -1181,6 +1183,11 @@ function occurrences(
       return event.kind === 'energyChanged' && event.to > event.from
         ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
+    case 'countersPut': {
+      // CR 122.6, 603.2c: one occurrence for each permanent or player one putting gave counters to (`rules/counters-put.ts`), found at its first event.
+      const put = countersPutAt(state, batch.events, batch.index);
+      return put === null ? [] : [{ subject: null, seat: put.by, damage: put.count }];
+    }
     case 'lifeLost':
       // CR 119.3: one occurrence for each reduction of a life total (`lifeChanged` downward).
       return event.kind === 'lifeChanged' && event.to < event.from
@@ -1202,6 +1209,8 @@ function occurrences(
         ? Array.from({ length: trigger.each === true ? Math.max(event.count, 1) : 1 }, () => ({
             subject: event.object,
             seat: event.by ?? null,
+            // CR 122.6 (Bold Plagiarist): "they put" is the player who put these.
+            ...(event.by === undefined ? {} : { player: event.by }),
             counter: event.counter,
             countersPut: event.count,
             // CR 122.6 ("you gain that much life"): "that much" is the counters this instance of putting put on, one for each trigger of the singular wording.
@@ -2043,6 +2052,8 @@ function matches(
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       return trigger.firstEachTurn !== true || occ.gainNth === 1;
+    case 'countersPut':
+      return occ.seat === candidate.controller; // "you put": the only reading there is
     case 'energyGained':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
@@ -2594,6 +2605,10 @@ function isRelevant(event: GameEvent): boolean {
       return true; // CR 701.16a (issue 128)
     case 'energyChanged':
       return true; // CR 107.14: "whenever you get one or more {E}"
+    case 'poisonChanged':
+    case 'experienceChanged':
+    case 'radChanged':
+      return true; // CR 122.6: counters put on a player ("on a permanent or player")
     case 'milled':
       return true; // CR 701.17a
     case 'lifeChanged':
