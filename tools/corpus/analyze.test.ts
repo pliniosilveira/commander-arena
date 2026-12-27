@@ -75,8 +75,7 @@ describe('analyzeFile over the synthetic corpus', () => {
     expect(stats.top2000.total).toBe(2000);
     // Filler cards 0..1978 are in the top 2,000; those below 1,700 are supported.
     expect(stats.top2000.supported).toBe(10 + 1700);
-    // About 2 s alone; a loaded CI runner passes the default 5 s.
-  }, 30_000);
+  });
 
   test('breaks unsupported cards down by reason', async () => {
     const forms = await writeForms(syntheticCards());
