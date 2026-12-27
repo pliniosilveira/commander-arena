@@ -401,3 +401,45 @@ describe('Jaxis, the Troublemaker', () => {
     g.expect.invariants();
   });
 });
+
+// Overlord of the Hauntwoods: "Whenever this permanent enters or attacks, create a tapped colorless land token named Everywhere that is every basic land type."
+// Pins: CR 111.4, 205.3i, 305.6 (each basic land type gives its mana ability), 110.5b (tapped), 702.176 impending (keyword, already supported).
+describe('Overlord of the Hauntwoods', () => {
+  const OVERLORD = real('Overlord of the Hauntwoods');
+  const white = parsed('SYNTHETIC Dawn', 'Instant', 'You gain 1 life.', { manaCost: '{W}' });
+  test('cast for impending, it still makes the tapped Everywhere land, which then taps for any basic color', () => {
+    const g = scenario({ seats: 3 })
+      .define(OVERLORD)
+      .define(white)
+      .seat(0)
+      .battlefield('Forest', 'Forest', 'Forest')
+      .hand(OVERLORD.name, white.name)
+      .library('Swamp', { count: 8 })
+      .seat(1)
+      .library('Forest', { count: 8 })
+      .seat(2)
+      .library('Swamp', { count: 8 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(OVERLORD.name, { alternative: 'impending', pay: true });
+    settle(g);
+    const land = () => getView(g.state, 0).battlefield.find((o) => o.name === 'Everywhere');
+    expect(land()?.tapped).toBe(true);
+    expect([...(land()?.subtypes ?? [])].sort()).toEqual([
+      'Forest',
+      'Island',
+      'Mountain',
+      'Plains',
+      'Swamp',
+    ]);
+    expect(land()?.supertypes ?? []).toEqual([]);
+    // On the next turn of its controller it is untapped and pays {W} by its Plains type.
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.act(0).cast(white.name, { pay: true });
+    settle(g);
+    expect(life(g)).toBe(41);
+    g.expect.invariants();
+  });
+});

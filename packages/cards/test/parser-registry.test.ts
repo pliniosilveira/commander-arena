@@ -2278,6 +2278,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.reinforce': asIs,
   'token.equipment-named': permanent((e) => `When ~ enters, create ${e}.`),
   'token.land-named': permanent((e) => `When ~ enters, create ${e}.`),
+  'token.land-every-basic-type': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
