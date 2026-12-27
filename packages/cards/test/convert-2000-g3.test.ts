@@ -266,3 +266,39 @@ describe('Cultivator Colossus', () => {
     g.expect.invariants();
   });
 });
+
+// Monster Manual // Zoological Study: "{1}{G}, {T}: You may put a creature card from your hand onto the battlefield." // "Mill five cards, then return a creature card milled this
+// way to your hand. (Then exile this card. You may cast the artifact later from exile.)"
+// Pins: CR 701.17a, 608.2c (the creature card is one of the five milled), CR 715.3d (the card is exiled on an adventure).
+describe('Monster Manual // Zoological Study', () => {
+  const MANUAL = real('Monster Manual // Zoological Study');
+  const board = (library: string[]) =>
+    scenario()
+      .define(MANUAL)
+      .seat(0)
+      .library(...library)
+      .graveyard('Grizzly Bears')
+      .battlefield('Forest', 'Forest', 'Forest')
+      .hand(MANUAL.name)
+      .seat(1)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('a creature card among the five milled returns to hand, and not one that was there before', () => {
+    const g = board(['Forest', 'Llanowar Elves', 'Forest', 'Forest', 'Forest']);
+    g.act(0).cast(MANUAL.name, { face: 1, pay: true });
+    g.passAll();
+    const hand = (getView(g.state, 0).seats[0]?.hand ?? []).map((o) => o.name);
+    expect(hand).toEqual(['Llanowar Elves']);
+    g.expect.zone(MANUAL.name, 'exile', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('with no creature card milled nothing returns, and the spell still finishes', () => {
+    const g = board(['Forest', 'Forest', 'Forest', 'Forest', 'Forest']);
+    g.act(0).cast(MANUAL.name, { face: 1, pay: true });
+    g.passAll();
+    expect(getView(g.state, 0).seats[0]?.hand ?? []).toHaveLength(0);
+    g.expect.zone(MANUAL.name, 'exile', { seat: 0 });
+  });
+});
