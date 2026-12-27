@@ -8,8 +8,25 @@
 import type { IrSentence } from '../ir/types';
 import type { Effects } from './clauses';
 import { lowerClause } from './effects';
-import { missingFeatures } from './features';
+import { type FeatureRef, missingFeatures } from './features';
 import type { LowerContext, LowerFailure, LowerResult } from './types';
+
+/** The plain instruction each "... at end of combat" verb of `effect.self-at-end-of-combat` is, and what the engine runs for it. */
+const SELF_VERBS: Readonly<
+  Record<string, { readonly verb: string; readonly kind: string; readonly feature: FeatureRef }>
+> = {
+  sacrificeAtEndOfCombat: { verb: 'sacrifice', kind: 'sacrifice', feature: 'effect:sacrifice' },
+  removeCountersSelfAtEndOfCombat: {
+    verb: 'removeCountersSelf',
+    kind: 'removeCounters',
+    feature: 'effect:removeCounters',
+  },
+  addCountersAtEndOfCombat: {
+    verb: 'addCounters',
+    kind: 'addCounters',
+    feature: 'effect:addCounters',
+  },
+};
 
 function refuse(sentence: IrSentence): LowerFailure {
   return {
@@ -37,16 +54,33 @@ export function lowerDestroyAtEndOfCombat(
     return refuse(sentence);
   }
   const returns = clause.verb === 'returnAtEndOfCombat';
+  // "sacrifice it at end of combat", "remove a +1/+1 counter from it ...", "put a -1/-1 counter on it ..." (Mardu Blazebringer, Clockwork Beetle, Wicker Warcrawler): the permanent with the
+  // ability, which the engine binds as the delayed ability is made, like the return of Wall of Junk.
+  const own = SELF_VERBS[clause.verb];
   const blocked = missingFeatures(
-    returns
-      ? ['effect:delayedTrigger', 'effect:moveToZone']
-      : ['effect:delayedTrigger', 'effect:destroy', 'ability:delayedDestroy'],
+    own !== undefined
+      ? ['effect:delayedTrigger', own.feature]
+      : returns
+        ? ['effect:delayedTrigger', 'effect:moveToZone']
+        : ['effect:delayedTrigger', 'effect:destroy', 'ability:delayedDestroy'],
   );
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
-  const lowered = lowerClause({ ...clause, verb: returns ? 'return' : 'destroy' }, ctx);
+  const lowered = lowerClause(
+    { ...clause, verb: own !== undefined ? own.verb : returns ? 'return' : 'destroy' },
+    ctx,
+  );
   if (!lowered.ok) return lowered;
   const [only, ...rest] = lowered.value;
   if (only === undefined || rest.length > 0) return refuse(sentence);
+  if (own !== undefined) {
+    const named = only.kind === own.kind && 'objects' in only ? only.objects.kind : undefined;
+    if (named !== 'this') return refuse(sentence);
+    return {
+      ok: true,
+      value: [{ kind: 'delayedTrigger', at: { step: 'combatEnd', whose: 'each' }, effect: only }],
+      rule: clause.rule,
+    };
+  }
   const named =
     (returns && only.kind === 'moveToZone' && only.to === 'hand') ||
     (!returns && only.kind === 'destroy')
