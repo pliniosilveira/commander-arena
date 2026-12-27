@@ -1,0 +1,94 @@
+// CasualAgent on the choices of the last cards of the top 2,000 (group 3): library search, graveyard, exile and bounce. SYNTHETIC cards; every answer is one the engine accepts.
+import { type Action, applyAction, type CardDefinition } from '@commander-arena/engine';
+import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { CasualAgent } from '../src/index';
+import { CTX } from './helpers';
+
+const face = {
+  supertypes: [],
+  colors: ['B' as const],
+  power: null,
+  toughness: null,
+  loyalty: null,
+  defense: null,
+  spell: null,
+};
+
+function sorcery(name: string, oracleText: string, effect: unknown): CardDefinition {
+  return {
+    oracleId: null,
+    name,
+    layout: 'normal',
+    colorIdentity: ['B'],
+    support: 'supported',
+    faces: [
+      {
+        ...face,
+        name,
+        manaCost: ['B'],
+        types: ['sorcery'],
+        subtypes: [],
+        oracleText,
+        abilities: [],
+        spell: { effect: effect as never },
+      },
+    ],
+  };
+}
+
+const creature = (name: string, subtype: string): CardDefinition => ({
+  oracleId: null,
+  name,
+  layout: 'normal',
+  colorIdentity: ['B'],
+  support: 'supported',
+  faces: [
+    {
+      ...face,
+      colors: ['B'],
+      power: 1,
+      toughness: 1,
+      name,
+      manaCost: ['B'],
+      types: ['creature'],
+      subtypes: [subtype],
+      oracleText: '',
+      abilities: [],
+    },
+  ],
+});
+
+async function answer(g: ScenarioGame, seat: number): Promise<Action> {
+  const view = g.view(seat);
+  if (view.pending === null) throw new Error('the seat does not see its decision');
+  const action = await new CasualAgent({ seed: 1 }).decide(view, view.pending, CTX);
+  expect(applyAction(g.state, seat, action).ok).toBe(true);
+  return action;
+}
+
+describe("a type to return from the graveyard (Patriarch's Bidding)", () => {
+  const BIDDING = sorcery(
+    'SYNTHETIC Bidding',
+    'Each player chooses a creature type. Each player returns all creature cards of a type chosen this way from their graveyard to the battlefield.',
+    { kind: 'chooseCreatureType', players: { kind: 'eachPlayer' } },
+  );
+  const elf = creature('SYNTHETIC Elf', 'Elf');
+  const goblin = creature('SYNTHETIC Goblin', 'Goblin');
+
+  test('CasualAgent names the type its own graveyard holds most of', async () => {
+    const g = scenario()
+      .define(BIDDING)
+      .define(elf)
+      .define(goblin)
+      .seat(0)
+      .graveyard(goblin.name, goblin.name, elf.name)
+      .battlefield('Swamp', elf.name, elf.name)
+      .hand(BIDDING.name, elf.name)
+      .seat(1)
+      .build();
+    g.act(0).cast(BIDDING.name, { pay: true });
+    g.passAll();
+    expect(await answer(g, 0)).toEqual({ kind: 'chooseOption', option: 'Goblin' });
+  });
+});
