@@ -10970,6 +10970,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Expropriate: the controller chooses among what each voter of the option owns.
+      if (
+        e.ownedByVoter !== undefined &&
+        (e.ownedByVoter !== true || e.perVote === undefined || e.exactly !== true)
+      ) {
+        issue(out, `${path}.ownedByVoter`, 'ownedByVoter is true, with perVote and exactly');
+      }
       // Ripples of Potential: any number of the permanents the effect before it produced.
       if (e.anyNumber !== undefined && (e.anyNumber !== true || e.exactly === true)) {
         issue(out, `${path}.anyNumber`, 'anyNumber must be true, and is not with exactly');
@@ -11060,6 +11067,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.fromChosen === undefined &&
         e.fromTarget === undefined &&
         e.damageSource !== true &&
+        // Expropriate: the controller chooses among what a voter owns.
+        e.ownedByVoter !== true &&
         // Kamiz (CR 608.2d): "choose another attacking creature with lesser power" is forced, among the attackers of any player.
         !(e.filter.controller === undefined && e.filter.attacking === true) &&
         e.filter.controller !== 'you' &&

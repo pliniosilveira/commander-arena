@@ -824,6 +824,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * each power. Left out for every other choice.
    */
   readonly distinctPowers?: Readonly<Record<ObjectId, number>>;
+  /** For purpose `'effect'` (Expropriate, CR 613.1b): the chooser gains control of what it chooses. */
+  readonly gainsControl?: true;
   /** For purpose `'entersCopy'` on a land played from the hand (Vesuva, CR 614.12, 707.9): the face being played, not 0 for the back of a modal double-faced card (CR 712.12). */
   readonly face?: number;
   /** For purpose `'entersCopy'` on a land played from the hand: what it was asked before, so playing it again with the answer does not ask it twice. */

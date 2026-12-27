@@ -4747,6 +4747,11 @@ export type Effect =
        */
       readonly perVote?: string;
       /**
+       * "For each money vote, choose a permanent owned by the voter and gain control of it" (Expropriate; CR 701.38a, 108.3, 608.2d): with `perVote`, the controller of the effect (not the
+       * voter) makes each choice, among the permanents the voter owns, one that has not been chosen for an earlier vote; the choice is mandatory (`exactly`).
+       */
+      readonly ownedByVoter?: true;
+      /**
        * "For each player who chose fame, gain control of a creature that player controls" (CR 101.4, 608.2d, Seize the Spotlight): one choice of `count` permanents for each player who chose the
        * option `perChoice` in the latest `eachPlayerChooses` of this resolution, made by the controller of the ability, among the permanents the filter matches that THAT player controls (the
        * filter's own `controller` is left out). The choices are all remembered under `id`. Valid only after such an effect that offers the option; with `exactly` the controller must choose

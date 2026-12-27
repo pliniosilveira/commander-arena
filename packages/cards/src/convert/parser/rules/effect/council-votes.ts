@@ -2,7 +2,16 @@
  * Effect rules of the council cards of the Elven Council deck (issue 17): "For each Redhorn Pass vote, search your library for a basic land card ..." (Travel Through Caradhras) and
  * "Each player returns up to two cards from their graveyard to their hand" (Sail into the West). The vote itself is `effect.vote`; the votes counted are `amount.for-each-vote`.
  */
-import { choice, fail, literal, map, optional, pattern, sequence } from '../../combinators';
+import {
+  choice,
+  fail,
+  literal,
+  map,
+  optional,
+  type Parser,
+  pattern,
+  sequence,
+} from '../../combinators';
 import type { IrAmount, IrCounterSpec, IrFilter } from '../../ir/types';
 import { graveyardPhrase } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
@@ -339,7 +348,74 @@ export const EFFECT_THAT_PLAYER_RETURNS = defineRule<Clauses>({
   },
 });
 
+/** The option of a vote and the whole instruction after "for each <option> vote, ", read into one clause of `verb`. */
+function perVoteInstruction(id: string, verb: string, instruction: string): Parser<Clauses> {
+  const regex = new RegExp(
+    `[Ff]or each (\\p{L}+) vote, ${instruction}(?![\\p{L}\\p{N}])(?!,| and\\b| then\\b)`,
+    'u',
+  );
+  return (ctx, pos) => {
+    const r = pattern(regex)(ctx, pos);
+    if (!r.ok) return r;
+    const name = r.value[1] ?? '';
+    if (['an', 'each', 'extra', 'additional', 'the', 'a', 'no', 'all'].includes(name.toLowerCase()))
+      return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(id, verb, { option: { kind: 'name', name, span, rule: id } }, span)],
+      pos: r.pos,
+    };
+  };
+}
+
+/** `effect.for-each-vote-extra-turn`: "for each time vote, take an extra turn after this one" (Expropriate; CR 701.38a, 500.7): that many extra turns of the controller. */
+export const EFFECT_FOR_EACH_VOTE_EXTRA_TURN = defineRule<Clauses>({
+  id: 'effect.for-each-vote-extra-turn',
+  family: 'effect',
+  leading: ['for'],
+  cites: ['CR 701.38a (Vote)', 'CR 500.7 (General)'],
+  examples: ['for each time vote, take an extra turn after this one'],
+  rejects: [
+    'for each vote, take an extra turn after this one',
+    'for each time vote, take an extra turn',
+    'for each time vote, target player takes an extra turn after this one',
+    'for each time vote, take an extra turn after this one and draw a card',
+  ],
+  parse: perVoteInstruction(
+    'effect.for-each-vote-extra-turn',
+    'forEachVoteExtraTurn',
+    'take an extra turn after this one',
+  ),
+});
+
+/** `effect.for-each-vote-take-owned`: "for each money vote, choose a permanent owned by the voter and gain control of it" (Expropriate; CR 701.38a, 108.3, 613.1b). */
+export const EFFECT_FOR_EACH_VOTE_TAKE_OWNED = defineRule<Clauses>({
+  id: 'effect.for-each-vote-take-owned',
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 701.38a (Vote)',
+    'CR 108.3 (General)',
+    'CR 613.1b (Interaction of Continuous Effects)',
+  ],
+  examples: ['for each money vote, choose a permanent owned by the voter and gain control of it'],
+  rejects: [
+    'for each vote, choose a permanent owned by the voter and gain control of it',
+    'for each money vote, choose a permanent controlled by the voter and gain control of it',
+    'for each money vote, choose a creature owned by the voter and gain control of it',
+    'for each money vote, choose a permanent owned by the voter and gain control of it until end of turn',
+  ],
+  parse: perVoteInstruction(
+    'effect.for-each-vote-take-owned',
+    'forEachVoteTakeOwned',
+    'choose a permanent owned by the voter and gain control of it(?! until)',
+  ),
+});
+
 export const COUNCIL_VOTES_EFFECT_RULES = [
+  EFFECT_FOR_EACH_VOTE_EXTRA_TURN,
+  EFFECT_FOR_EACH_VOTE_TAKE_OWNED,
   EFFECT_THAT_PLAYER_RETURNS,
   EFFECT_ADD_COUNTERS_RING_BEARER,
   EFFECT_FOR_EACH_VOTE,

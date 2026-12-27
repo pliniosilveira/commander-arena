@@ -1987,7 +1987,8 @@ export type Instruction =
       /** `chooseObjects.unchosen` (CR 608.2c): what `id` already names is no candidate, unless this choice is the `first`. */
       readonly unchosen?: true;
       /** `chooseObjects.perChoice` (CR 101.4): the candidates are the permanents of `seat` the filter matches, `seat` is not the chooser, and the choice joins what `id` already names (`first` starts it afresh). */
-      readonly ofPlayer?: { readonly seat: SeatId; readonly first: boolean };
+      /** `owned` (Expropriate): the permanents `seat` owns, not controls. */
+      readonly ofPlayer?: { readonly seat: SeatId; readonly first: boolean; readonly owned?: true };
       /** `chooseObjects.fromChosen` (Benthic Anomaly): the candidates are only the objects remembered under this id. */
       readonly fromChosen?: string;
       /** `chooseObjects.fromTarget` (Change of Plans): the candidates are only these objects (the ones the target slot named), when they are still on the battlefield. */
