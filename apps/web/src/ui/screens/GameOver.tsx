@@ -1,5 +1,6 @@
 /** The game-over overlay: result, reason, back to the menu, the recap of the game, and the request for support. */
 import { useEffect, useRef, useState } from 'react';
+import { useEffectsBusy } from '../board/effects-busy';
 import { useTableRole } from '../multiplayer-context';
 import { useActions, useApp } from '../store-context';
 import { useBattleExit } from './battle-exit';
@@ -36,7 +37,9 @@ export function GameOver() {
   const primary = useRef<HTMLButtonElement>(null);
   const stop = useRef<HTMLButtonElement>(null);
   const watched = watching !== null;
-  const open = result !== null && !dismissed && !watched;
+  // The pop-up lets the last blows, deaths and rolls play first.
+  const busy = useEffectsBusy();
+  const open = result !== null && !dismissed && !watched && !busy;
 
   useEffect(() => {
     if (open) primary.current?.focus();
@@ -46,7 +49,7 @@ export function GameOver() {
     if (watched) stop.current?.focus();
   }, [watched]);
 
-  if (result === null) return null;
+  if (result === null || (busy && !watched && !dismissed)) return null;
   const own = ownResult(result, viewer, playOn);
   const outcome = outcomeFor(own, viewer);
   const reason = lossReason(log, own, viewer, seatCount);
