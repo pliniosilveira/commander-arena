@@ -36,6 +36,7 @@ export function table(
   cards: readonly CardDefinition[],
   configure: (b: ReturnType<typeof scenario>) => ReturnType<typeof scenario>,
   seats = 3,
+  active: SeatId = 0,
 ) {
   let s = scenario({ seats });
   for (const card of cards) s = s.define(card);
@@ -43,7 +44,7 @@ export function table(
   // Cards a test puts in a library stay on top: the filler goes under them.
   for (let i = 0; i < seats; i += 1)
     s = s.seat(i).library(...Array.from({ length: 20 }, () => 'Plains'));
-  return s.at('precombatMain', { active: 0, turn: 3 }).build();
+  return s.at('precombatMain', { active, turn: 3 }).build();
 }
 
 /** Answers ordering prompts and passes until nothing is on the stack. */

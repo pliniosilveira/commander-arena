@@ -65,3 +65,51 @@ describe('Crystal Skull, Isu Spyglass', () => {
     expect(checkInvariants(g.state)).toEqual([]);
   });
 });
+
+describe('Temur Battlecrier', () => {
+  const CRIER = real('Temur Battlecrier');
+  const BIG = creature('SYNTHETIC Big', 'Creature — Beast', '4', '4');
+  const SPELL = synthetic({
+    name: 'SYNTHETIC Divination',
+    manaCost: '{2}{U}',
+    typeLine: 'Instant',
+    oracleText: 'Draw two cards.',
+  });
+
+  const setup = (active: 0 | 1, big: number) =>
+    table(
+      [CRIER, BIG, SPELL],
+      (b) =>
+        b
+          .seat(0)
+          .hand(SPELL.name)
+          .battlefield(CRIER.name, ...Array.from({ length: big }, () => BIG.name), 'Island')
+          .seat(1)
+          .battlefield(BIG.name, BIG.name),
+      3,
+      active,
+    );
+  const canCast = (g: ReturnType<typeof setup>) => {
+    // Priority passes to seat 0 in the turn of another player.
+    for (let i = 0; i < 3 && g.state.priority !== 0; i += 1) {
+      const seat = g.state.priority;
+      if (seat !== null) g.act(seat).pass();
+    }
+    expect(g.state.priority).toBe(0);
+    return castable(g, 0).some((a) => g.state.objects[a.object]?.card === SPELL.name);
+  };
+
+  test('costs {1} less for each creature with power 4 or greater you control', () => {
+    // {2}{U} with two such creatures costs {U}, which one Island pays; with one it does not.
+    expect(canCast(setup(0, 1))).toBe(false);
+    const g = setup(0, 2);
+    g.act(0).cast(SPELL.name, { pay: true });
+    settle(g);
+    g.expect.zone(SPELL.name, 'graveyard');
+    expect(checkInvariants(g.state)).toEqual([]);
+  });
+
+  test("not on another player's turn", () => {
+    expect(canCast(setup(1, 2))).toBe(false);
+  });
+});
