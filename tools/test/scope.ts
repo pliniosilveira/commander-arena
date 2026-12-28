@@ -1,6 +1,7 @@
 // Which tests a pull request needs. When every changed file is under `apps/web/` or is Markdown, the change cannot affect the
 // packages' tests (the packages import and read nothing of the app), so CI runs only the web tests and the tool tests, which
-// do read web files and documents. Anything else runs the whole PR tier.
+// do read web files and documents. Anything else runs the whole PR tier. The `Coverage` workflow skips its run for the same
+// changes.
 //
 //   node tools/test/scope.ts --base HEAD^1 --head HEAD
 //
