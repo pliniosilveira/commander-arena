@@ -17597,6 +17597,16 @@ export type StaticEffect =
       readonly blockers: ObjectFilter;
     }
   /**
+   * "~ can't block creatures with power 2 or greater" (Zurgo Bellstriker, Sunweb; CR 509.1a, 509.1b, 613.11): each object the subject names can't block an attacker that `attackers`
+   * matches (read as the blockers are declared, `controller` relative to the controller of the permanent with this ability). The mirror of `cantBeBlockedBy`: it limits what the blocker
+   * may block, not who may block the attacker. It is a restriction of blocking read where the rule acts, not in a layer, and is gone with the ability.
+   */
+  | {
+      readonly kind: 'cantBlockCreatures';
+      readonly subject: StaticSubject;
+      readonly attackers: ObjectFilter;
+    }
+  /**
    * "As long as a card exiled with this creature is a creature card, this creature has the power, toughness, and creature types of the last
    * creature card exiled with it. It's still a Shapeshifter." (D-139, CR 607.2a, 613.1d, 613.4b): `from` names the card among those the
    * permanent exiled with its linked ability (`exile.linked`) that counts: the last one in the order they were exiled that matches it. When there is

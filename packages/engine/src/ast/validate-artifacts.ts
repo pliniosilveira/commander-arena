@@ -312,6 +312,18 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         checkDescribing(s.blockers, `${path}.blockers`, out);
       }
       return true;
+    case 'cantBlockCreatures':
+      checkStaticSubject(s.subject, `${path}.subject`, out);
+      if (s.attackers === undefined || s.attackers === null || typeof s.attackers !== 'object') {
+        issue(
+          out,
+          `${path}.attackers`,
+          'cantBlockCreatures needs a filter of the creatures it can not block',
+        );
+      } else {
+        checkDescribing(s.attackers, `${path}.attackers`, out);
+      }
+      return true;
     case 'takeFromLinkedExile':
       if (kindOf(s.subject) !== 'this') {
         issue(

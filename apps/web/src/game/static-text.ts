@@ -413,6 +413,14 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
       if (subject === null || blockers === null) return null;
       return `${subject.text} can't be blocked by ${blockers}`;
     }
+    case 'cantBlockCreatures': {
+      // CR 509.1a (Zurgo Bellstriker): "~ can't block creatures with power 2 or greater".
+      const subject = subjectWords(effect.subject, ctx);
+      const power = effect.attackers.power;
+      if (subject === null || power === undefined || power.cmp === 'equal') return null;
+      const bound = `${power.value} or ${power.cmp === 'atLeast' ? 'greater' : 'less'}`;
+      return `${subject.text} can't block creatures with power ${bound}`;
+    }
     case 'mustBeBlockedBy': {
       // CR 509.1c (Ace's Baseball Bat): "must be blocked by a Dalek if able".
       const subject = subjectWords(effect.subject, ctx);

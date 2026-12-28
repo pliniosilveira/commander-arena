@@ -3271,6 +3271,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantBeBlockedBy',
     // Ace's Baseball Bat: "must be blocked by a Dalek if able".
     'mustBeBlockedBy',
+    // Zurgo Bellstriker: "~ can't block creatures with power 2 or greater", the mirror of `cantBeBlockedBy`.
+    'cantBlockCreatures',
     'takeFromLinkedExile',
     // Issue 144: "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card."
     'grantActivatedAbilitiesOfTopCard',
@@ -5896,6 +5898,8 @@ export const STATIC_KINDS = [
   'cantBeBlockedBy',
   /** "Must be blocked by a Dalek if able" (CR 509.1c, Ace's Baseball Bat). */
   'mustBeBlockedBy',
+  /** "~ can't block creatures with power 2 or greater" (CR 509.1a, Zurgo Bellstriker): the engine's `cantBlockCreatures`. */
+  'cantBlockCreatures',
   /** "... has the power, toughness, and creature types of the last creature card exiled with it" (CR 607.2a, D-139). */
   'takeFromLinkedExile',
   /** "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card" (CR 613.1f, issue 144): the engine's `grantActivatedAbilitiesOfTopCard`. */

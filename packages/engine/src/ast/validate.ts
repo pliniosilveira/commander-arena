@@ -2014,6 +2014,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'setPt':
     case 'cantBeBlockedBy':
     case 'mustBeBlockedBy':
+    case 'cantBlockCreatures':
     case 'takeFromLinkedExile':
     case 'grantActivatedAbilitiesOfTopCard':
     case 'grantActivatedAbilitiesOfLinkedExile':

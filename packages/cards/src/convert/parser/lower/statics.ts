@@ -711,6 +711,22 @@ function effectOf(
         ? ok({ kind: 'cantBeBlockedBy', subject, blockers: blockers.value })
         : blockers;
     }
+    case 'cantBlockCreatures': {
+      // "~ can't block creatures with power 2 or greater" (Zurgo Bellstriker, CR 509.1a): the attackers as they are when blockers are declared.
+      const attackers = lowerFilter({
+        kind: 'noun',
+        det: 'a',
+        filter: effect.attackers,
+        upTo: false,
+        plural: true,
+        other: false,
+        span: at.span,
+        rule: at.rule,
+      });
+      return attackers.ok
+        ? ok({ kind: 'cantBlockCreatures', subject, attackers: attackers.value })
+        : attackers;
+    }
     case 'mustBeBlockedBy': {
       // "Must be blocked by a Dalek if able" (Ace's Baseball Bat, CR 509.1c).
       const blockers = lowerFilter({
@@ -1165,6 +1181,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantBeBlockedBy'];
     case 'mustBeBlockedBy':
       return ['static:mustBeBlockedBy'];
+    case 'cantBlockCreatures':
+      return ['static:cantBlockCreatures'];
     case 'basePt':
     case 'basePtEqualTo':
       return ['static:setPt'];
@@ -2030,6 +2048,7 @@ function lowerPart(
         e.kind !== 'restriction' &&
         // CR 509.1b, 613.11 (Sidar Kondo of Jamuraa): "can't block creatures with power 2 or less" is read where blockers are declared, after the layers.
         e.kind !== 'cantBeBlockedBy' &&
+        e.kind !== 'cantBlockCreatures' &&
         // CR 508.1a (Queen Mother Ramonda): "creatures with power 2 or less can't attack you" is read where attackers are declared, after the layers.
         e.kind !== 'cantAttackYou',
     )
@@ -3998,6 +4017,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:castFromGraveyard',
   'static:cantBeBlockedBy',
   'static:mustBeBlockedBy',
+  'static:cantBlockCreatures',
   'static:setPt',
   'static:castAsThoughFlash',
   'static:opponentsCantCastSpells',

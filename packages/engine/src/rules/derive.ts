@@ -99,6 +99,8 @@ export interface Derived extends DerivedBase {
   readonly blockLimits: readonly BlockLimit[];
   /** The creatures that must block this one if able, one requirement each (CR 509.1c). Read where blockers are declared. */
   readonly blockNeeds: readonly BlockLimit[];
+  /** The attackers it can't block (`cantBlockCreatures`, CR 509.1a). */
+  readonly blockBars: readonly BlockLimit[];
   /**
    * The base power and toughness (CR 208.4b, D-431): the values after characteristic-defining abilities and the effects that set them (layer 7b), ignoring counters and
    * the effects that only modify them (layer 7c). Null for an object with no power or toughness.
@@ -469,6 +471,7 @@ function finish(
         : [...fx.affectedBy, ...given.affectedBy.filter((id) => !fx.affectedBy.includes(id))],
     blockLimits: blockLimitsOf(state, obj, fx.blockLimits, effects),
     blockNeeds: fx.blockNeeds,
+    blockBars: fx.blockBars,
     attachments: fx.attachments,
     attachedTo: fx.attachedTo,
   };

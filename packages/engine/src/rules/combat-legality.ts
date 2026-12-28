@@ -370,6 +370,17 @@ export function canBlockAttacker(
   ) {
     return false;
   }
+  // CR 509.1a, 509.1b (Zurgo Bellstriker: "can't block creatures with power 2 or greater"): the attackers the blocker's static abilities bar it from blocking, read as it is now.
+  if (
+    derive(state, blocker).blockBars.some((bar) =>
+      matchesFilter(state, attacker, bar.filter, {
+        controller: bar.controller,
+        source: bar.source,
+      }),
+    )
+  ) {
+    return false;
+  }
   // CR 509.1b (D-648): "can block only creatures with flying": an attacker that does not have flying (reach is not flying) is not one it can block.
   if (
     hasRestriction(state, blocker, 'canBlockOnlyFlying') &&
