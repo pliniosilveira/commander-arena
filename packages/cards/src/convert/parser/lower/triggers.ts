@@ -3944,6 +3944,53 @@ function lowerTapperAddsMana(
 ): LowerResult<readonly Ability[]> | null {
   const [sentence, ...more] = ability.body.sentences;
   const [clause, ...others] = sentence?.clauses ?? [];
+  // Mana Flare (CR 106.12a, 605.1b, 605.4a): "Whenever a player taps a land for mana, that player adds one mana of any type that land produced.": the mana alone, for the player who tapped.
+  const spec = clause?.args.mana;
+  if (
+    clause?.verb === 'addMana' &&
+    clause.args.controller !== undefined &&
+    spec?.kind === 'manaSpec' &&
+    spec.what.kind === 'producedType'
+  ) {
+    const [tapsTrigger] = triggers;
+    if (
+      triggers.length !== 1 ||
+      tapsTrigger?.kind !== 'tapsForMana' ||
+      tapsTrigger.who !== 'any' ||
+      spec.what.noun !== 'land' ||
+      !(tapsTrigger.what.types ?? []).includes('land') ||
+      interveningIf !== undefined ||
+      more.length > 0 ||
+      others.length > 0 ||
+      ability.modal !== undefined ||
+      clause.optional ||
+      clause.condition !== undefined ||
+      clause.duration !== undefined ||
+      sentence === undefined ||
+      sentence.condition !== undefined ||
+      sentence.where !== undefined
+    ) {
+      return failure(ability);
+    }
+    const missing = missingFeatures([
+      'ability:triggered',
+      'trigger:tappedForMana',
+      'effect:addMana',
+      'manaProduction:producedType',
+    ]);
+    if (missing.length > 0) return failure(ability, missing);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'triggered',
+          trigger: { kind: 'tappedForMana', what: tapsTrigger.what, by: 'tapper' },
+          effect: { kind: 'addMana', mana: { kind: 'producedType' } },
+        },
+      ],
+      rule: ability.trigger.rule,
+    };
+  }
   if (clause?.verb !== 'tapperAddsProducedTypeThenDamage') return null;
   const amount = clause.args.amount;
   const [trigger] = triggers;

@@ -26,7 +26,7 @@ const PERMANENT_WORD = choice(
 export const EFFECT_ADD_MANA_OF_PRODUCED_TYPE = defineRule<Clauses>({
   id: ID,
   family: 'effect',
-  leading: ['add', 'its'],
+  leading: ['add', 'its', 'that'],
   cites: [
     'CR 106.12a (Mana)',
     'CR 605.1b (Mana Abilities)',
@@ -42,6 +42,8 @@ export const EFFECT_ADD_MANA_OF_PRODUCED_TYPE = defineRule<Clauses>({
     'add one additional mana of any type that permanent produced',
     // Extraplanar Lens (CR 106.12a): for whoever tapped the land.
     'its controller adds one mana of any type that land produced',
+    // Mana Flare (CR 106.12a): for the player who tapped the land.
+    'that player adds one mana of any type that land produced',
   ],
   rejects: [
     'add one mana of any color that land produced',
@@ -56,13 +58,20 @@ export const EFFECT_ADD_MANA_OF_PRODUCED_TYPE = defineRule<Clauses>({
     'add one mana of any type that card produced',
     'add one additional mana of any color that permanent produced',
     'add two additional mana of any type that permanent produced',
+    'that player adds one mana of any type that land produced. Then that land deals 1 damage to that player',
+    'that player adds two mana of any type that land produced',
+    'that player adds one mana of any color that land produced',
+    'target player adds one mana of any type that land produced',
   ],
   parse: single(
     ID,
     sequence(
-      pattern(/(add|its controller adds) one (?:additional )?mana of any type that /iu),
+      pattern(
+        /(add|its controller adds|that player adds) one (?:additional )?mana of any type that /iu,
+      ),
       spanned(PERMANENT_WORD),
-      pattern(/ produced(?![\p{L}\p{N}'’])/iu),
+      // ". Then that land deals 1 damage to that player" is Barbflare Gremlin's, read whole by `effect.tapper-adds-produced-type-then-land-damages`.
+      pattern(/ produced(?![\p{L}\p{N}'’])(?!\. then that land deals )/iu),
     ),
     ([head, word]) => ({
       verb: 'addMana',
@@ -74,7 +83,7 @@ export const EFFECT_ADD_MANA_OF_PRODUCED_TYPE = defineRule<Clauses>({
           rule: ID,
         },
         additional: { kind: 'flag' as const, value: true as const, span: word.span, rule: ID },
-        ...(/^its/iu.test(head[1] ?? '')
+        ...(/^(?:its|that)/iu.test(head[1] ?? '')
           ? {
               controller: {
                 kind: 'flag' as const,
