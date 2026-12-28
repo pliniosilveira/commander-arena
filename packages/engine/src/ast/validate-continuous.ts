@@ -303,6 +303,30 @@ function checkSetTypes(
     }
     return;
   }
+  if (e.chosenCreatureType !== undefined) {
+    // CR 205.3m, 608.2d (Mistform Stalker): "becomes the creature type of your choice": the type comes from the choice of this resolution, so nothing else is said.
+    if (e.chosenCreatureType !== true) {
+      issue(out, `${path}.chosenCreatureType`, 'chosenCreatureType must be true when present');
+    }
+    if (
+      e.types !== undefined ||
+      e.subtypes !== undefined ||
+      e.additive !== undefined ||
+      e.supertypes !== undefined ||
+      e.name !== undefined ||
+      e.basePt !== undefined ||
+      e.whileHasCounter !== undefined ||
+      e.remember !== undefined ||
+      e.chosenBasicLandType !== undefined
+    ) {
+      issue(
+        out,
+        path,
+        'chosenCreatureType sets the chosen creature type alone: nothing else with it',
+      );
+    }
+    return;
+  }
   if (e.allCreatureTypes !== undefined) {
     // CR 205.3m, 702.73a: "gain all creature types" is its own effect: added to what the object has, with nothing else to say.
     if (e.allCreatureTypes !== true) {

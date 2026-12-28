@@ -686,6 +686,34 @@ export const BECOMES_CHOSEN_BASIC_LAND_TYPE: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "~ becomes the creature type of your choice until end of turn" (Mistform Stalker; CR 205.3m, 608.2d, 611.2c): the engine's `chooseCreatureType` (asked as it resolves) and a `setTypes`
+ * with `chosenCreatureType` for the creature the subject names, until end of turn.
+ */
+export const BECOMES_CHOSEN_CREATURE_TYPE: Lowering<IrClause, Effects> = {
+  head: 'becomesChosenCreatureType',
+  id: 'lower.becomes-chosen-creature-type',
+  needs: ['effect:chooseCreatureType', 'effect:setTypes'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    const subject = operand(clause, 'objects');
+    if (subject === undefined || !endsWithTurn(clause)) return failure(clause);
+    const items = itemsOf(subject);
+    const only = items.length === 1 ? items[0] : undefined;
+    if (only === undefined) return failure(clause);
+    const objects = objectSelectorOf(only, ctx, TRIGGER_SUBJECT);
+    if (!objects.ok) return objects;
+    return {
+      ok: true,
+      value: [
+        { kind: 'chooseCreatureType' },
+        { kind: 'setTypes', objects: objects.value, chosenCreatureType: true, duration: END },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Until end of turn, you may have ~ become an X/X Insect artifact creature with flying, where X is the result" (Ebony Fly; CR 611.2a, 613.1d, 613.1f, 613.4b, 608.2d): the engine's `may` of
  * the continuous effects `becomes` and a keyword grant make (`setTypes`, `setPt`, `grantKeyword`), asked as the effect resolves, after the roll whose result X is.
  */
