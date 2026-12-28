@@ -58,6 +58,7 @@ import {
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { bindAttachedIt, lowerAbilityCostReduction } from './danitha-g3';
+import { isDiscardToLibraryTop, lowerDiscardToLibraryTop } from './discard-to-library-top';
 import { isDragonStatic, lowerDragonStatic } from './dragons';
 import { isEquipmentKitStatic, lowerEquipmentKitStatic } from './equipment-kit';
 import { isHandCyclingStatic, lowerHandCyclingStatic } from './eternal-might';
@@ -1516,6 +1517,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:keepsDamage'];
     case 'keepsCounters':
       return ['static:keepsCounters'];
+    case 'discardToLibraryTop':
+      return ['static:discardToLibraryTop'];
     case 'graveyardCardsCantBeTargeted':
       return ['static:graveyardCardsCantBeTargeted'];
     case 'opposingCreaturesLoseHexproofAndWard':
@@ -2565,6 +2568,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // Stage P43 (D-193): damage that stays through cleanup steps.
   if (isKeepsDamage(first)) return lowerKeepsDamage(ability);
   if (isKeepsCounters(first)) return lowerKeepsCounters(ability);
+  if (isDiscardToLibraryTop(first)) return lowerDiscardToLibraryTop(ability);
   // Group E1 (Dennick, Pious Apprentice, CR 115.1): cards in graveyards can't be targeted.
   if (isGraveyardUntargetable(first)) return lowerGraveyardUntargetable(ability);
   if (isHexproofWardStripper(first)) return lowerHexproofWardStripper(ability);
@@ -3955,6 +3959,7 @@ function lowerPermanentsAndPermanentSpells(
 export const STATIC_NEEDS: readonly FeatureRef[] = [
   'ability:static',
   'static:noMaximumHandSize',
+  'static:discardToLibraryTop',
   'static:maximumHandSize',
   'static:devotionBonus',
   'static:creatureOffBattlefield',

@@ -17,6 +17,7 @@ import { chooseCardTypeCover } from './casual-card-types';
 import { chooseCardsToLose } from './casual-choices';
 import { chooseControlledSearch } from './casual-controlled-search';
 import { chooseCostDiscard, isWardDiscard } from './casual-costs';
+import { chooseDiscardToTop } from './casual-discard-top';
 import { chooseAnyNumberToDiscard, chooseBehold } from './casual-dragons';
 import { chooseEnteringDiscard } from './casual-enters-discard';
 import { chooseEnteringExile } from './casual-enters-exile';
@@ -362,6 +363,8 @@ export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Act
   if (d.purpose === 'openingExile') return chooseCostDiscard(view, d);
   // CR 614.12, 701.9 (Mox Diamond): the land card discarded as the artifact would enter, or none.
   if (d.purpose === 'entersDiscard') return chooseEnteringDiscard(view, d);
+  // Library of Leng: which of the cards being discarded go on top of the library instead.
+  if (d.purpose === 'discardToTop') return chooseDiscardToTop(view, d);
   // CR 701.4 (D-151): behold a Dragon; "discard any number of cards" (a discard with no minimum that is no cost).
   if (d.purpose === 'behold') return chooseBehold(view, d);
   if (d.purpose === 'discard' && d.min === 0 && d.forCost !== true && d.orSingle === undefined) {

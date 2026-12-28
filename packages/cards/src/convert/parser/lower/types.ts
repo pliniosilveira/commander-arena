@@ -278,6 +278,10 @@ export interface LowerContext {
   /** True after a roll that adds an amount to the natural result: the results table that reads it has no last number (CR 706.2, Danse Macabre). */
   dieModified: boolean;
   /**
+   * In the sentence before a results table whose rows say what X is (Wand of Wonder, CR 706.3a, 107.3c): the X of the row being lowered; `used` is set by the sentence that reads it.
+   */
+  dieTableX?: { readonly value: number; used: boolean } | null;
+  /**
    * In a row of a results table (Revivify, CR 706.3, 608.2c): the cards of a graveyard the row before it moved all of ("Return all creature cards in your graveyard that were put there
    * from the battlefield this turn to your hand"), which "those cards" of this row names again. Null anywhere else.
    */

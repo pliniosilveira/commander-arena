@@ -52,6 +52,7 @@ import { DANITHA_G3_STATIC_RULES } from './danitha-g3';
 import { DEATH_TOLL_C_STATIC_RULES } from './death-toll-c';
 import { DEVOTION_BONUS_STATIC_RULES } from './devotion-bonus';
 import { DINOSAUR_STATIC_RULES } from './dinosaurs';
+import { DISCARD_TO_LIBRARY_TOP_STATIC_RULES } from './discard-to-library-top';
 import { DRAGON_STATIC_RULES } from './dragons';
 import { EACH_SPELL_COST_STATIC_RULES } from './each-spell-cost';
 import { EDHREC_STATIC_RULES } from './edhrec';
@@ -299,6 +300,7 @@ export const STATIC_RULES = [
   // Stage P43 (D-193): all damage that would be dealt to you and other permanents you control dealt to ~ instead, damage that stays through cleanup steps.
   ...ADAMANTOISE_STATIC_RULES,
   ...KEEPS_COUNTERS_STATIC_RULES,
+  ...DISCARD_TO_LIBRARY_TOP_STATIC_RULES,
   // Group E1 (Dennick, Pious Apprentice): "Cards in graveyards can't be the targets of spells or abilities."
   ...GRAVEYARD_UNTARGETABLE_STATIC_RULES,
   ...STUN_LOCK_STATIC_RULES,

@@ -1,38 +1,8 @@
 {
   "name": "Wand of Wonder",
   "group": "training",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "{4}, {T}: Roll a d20. Each opponent exiles cards from the top of their library until they exile an instant or sorcery card, then shuffles the rest into their library. You may cast up to X instant and/or sorcery spells from among cards exiled this way without paying their mana costs.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.player"
-    },
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "1—9 | X is one.",
-      "reason": "unrecognised",
-      "closestRule": "none"
-    },
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "10—19 | X is two.",
-      "reason": "unrecognised",
-      "closestRule": "none"
-    },
-    {
-      "face": 0,
-      "ability": 3,
-      "text": "20 | X is three.",
-      "reason": "unrecognised",
-      "closestRule": "none"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "afbb7deb"
+  "ast": "7eb4aabe"
 }

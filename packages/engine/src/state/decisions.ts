@@ -893,6 +893,11 @@ export interface ChooseCardsDecision extends DecisionBase {
      */
     | 'entersDiscard'
     /**
+     * Library of Leng (CR 614.1a, 616.1, 701.9, 401.4): any number of `legal`, the cards of the hand of `seat` an effect is making them discard (`zone` 'hand', hidden): those chosen go
+     * on top of their library instead of into the graveyard (a card with madness is then not exiled), the first chosen on top. The empty answer is always legal.
+     */
+    | 'discardToTop'
+    /**
      * Gemstone Caverns (CR 103.6, "If you do, exile a card from your hand"): exactly one of `legal`, the cards left in the hand of `seat` (`zone` 'hand', public once exiled), asked in the
      * opening-hand actions before the first turn after `seat` began the game with `source` (the card's id in the hand) on the battlefield. The card chosen is exiled.
      */

@@ -335,6 +335,10 @@ export function confirmLabel(
   if (decision.purpose === 'entersDiscard') {
     return chosen.length === 0 ? "Don't discard" : 'Discard';
   }
+  // Library of Leng: the cards being discarded that go on top of the library instead, or none (they are discarded as usual).
+  if (decision.purpose === 'discardToTop') {
+    return chosen.length === 0 ? "Don't put on top" : 'Put on top';
+  }
   // CR 103.6 (Gemstone Caverns): the card exiled from the hand after the land begins the game on the battlefield; one card, no "none".
   if (decision.purpose === 'openingExile') return 'Exile';
   // D-151 (CR 701.9): "Discard any number of cards": Confirm works with none.
@@ -390,6 +394,7 @@ export function pickOrderMatters(decision: Pick<ChooseCardsDecision, 'purpose' |
   return (
     (decision.purpose === 'search' ||
       decision.purpose === 'putOnTop' ||
+      decision.purpose === 'discardToTop' ||
       decision.purpose === 'splice') &&
     decision.max > 1
   );
@@ -400,7 +405,9 @@ export function pickOrderLabel(
   decision: Pick<ChooseCardsDecision, 'purpose'>,
   place: number,
 ): string {
-  return decision.purpose === 'putOnTop' ? `${ordinal(place)} from top` : ordinal(place);
+  return decision.purpose === 'putOnTop' || decision.purpose === 'discardToTop'
+    ? `${ordinal(place)} from top`
+    : ordinal(place);
 }
 
 /** "a card", "2 cards", "up to 3 cards", "1 to 2 cards". */
@@ -438,11 +445,15 @@ export function foundDetail(decision: ChooseCardsDecision, chosen: readonly Obje
       ? `${count}. Click cards to discard them, or Confirm to discard none.`
       : count;
   }
+  // Library of Leng: none chosen is the plain discard.
+  if (decision.purpose === 'discardToTop' && chosen.length === 0) {
+    return `${count}. Click cards to put them on top of your library, or Confirm to put none there.`;
+  }
   if (!pickOrderMatters(decision)) return count;
   if (decision.purpose === 'splice') {
     return `${count}. The order you pick them in matters: the first you pick happens first, after the spell's own text.`;
   }
-  return decision.purpose === 'putOnTop'
+  return decision.purpose === 'putOnTop' || decision.purpose === 'discardToTop'
     ? `${count}. The order you pick them in matters: the first you pick ends on top of your library.`
     : `${count}. The order you pick them in matters: the first goes to the first place named.`;
 }
@@ -474,6 +485,9 @@ export function foundBadge(
   if (decision.purpose === 'handChoice' || decision.purpose === 'drawEmpty') return 'Chosen';
   if (decision.purpose === 'entersExile') return 'Exile';
   if (decision.purpose === 'entersDiscard') return 'Discard';
+  if (decision.purpose === 'discardToTop') {
+    return decision.max > 1 ? pickOrderLabel(decision, at + 1) : 'On top';
+  }
   if (decision.purpose === 'openingExile') return 'Exile';
   if (decision.purpose === 'exile') return 'Exile';
   if (decision.purpose === 'move' && decision.minCardTypes !== undefined) return 'Exile';
@@ -688,6 +702,7 @@ const WAITING_WORDS: Readonly<Record<NonNullable<GameView['waitingOn']>['purpose
   entersExile: 'choosing a card of their graveyard to exile',
   // CR 614.12, 701.9 (Mox Diamond): a land card of their hand may be discarded as the artifact would enter.
   entersDiscard: 'choosing whether to discard a card for a permanent to enter',
+  discardToTop: 'choosing whether discarded cards go on top of their library',
   openingExile: 'choosing a card to exile from the opening hand',
 };
 

@@ -6924,6 +6924,12 @@ export type Effect =
        */
       readonly restToBottom?: true;
       /**
+       * "... until they exile an instant or sorcery card, then shuffles the rest into their library" (CR 701.13, 701.24, Wand of Wonder): the cards each player exiled other than the one the filter
+       * matched go back into that player's library (a commander among them may go to the command zone instead, CR 903.9b), which is then shuffled (CR 701.24c, even with none to put
+       * back), and only the matching cards are what `moved` names afterwards. Not with `outcome`, `restToBottom`, `onlyFound`, `count` or `totalManaValue`.
+       */
+      readonly shuffleRest?: true;
+      /**
        * "Exile cards from the top of your library until you exile a nonland card. Put two time counters on that card." (Kang Prime, CR 701.13, 608.2c): the cards that were not the one the filter
        * matched stay in exile, and only the matching card is what `moved` names afterwards ("that card"). Not with `outcome` or `restToBottom`.
        */
@@ -8178,6 +8184,8 @@ export type Effect =
        * Only with `hand`.
        */
       readonly revealsHand?: true;
+      /** Written by the engine, never by a card: this discard is a cost a resolving effect asked for (CR 118.12: "may discard a card. If they don't, ..."), so no replacement of effects' discards applies. */
+      readonly asCost?: true;
     }
   | { readonly kind: 'gainLife'; readonly player: PlayerSelector; readonly amount: Amount }
   | { readonly kind: 'loseLife'; readonly player: PlayerSelector; readonly amount: Amount }
@@ -16642,6 +16650,12 @@ export type StaticEffect =
       /** "Players have no maximum hand size." (Price of Knowledge; CR 402.2): every player of the game, whoever controls the permanent. */
       readonly everyPlayer?: true;
     }
+  /**
+   * "If an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard." (Library of Leng; CR 614.1a, 616.1, 701.9):
+   * a replacement of where the controller's card goes when an effect makes them discard it, optional and card by card. A discard paid as a cost (CR 601.2h, 602.2b, 118.12), and the
+   * cleanup step's (CR 514.1), are no effect's (`rules/discard-redirect.ts`).
+   */
+  | { readonly kind: 'discardToLibraryTop' }
   /**
    * "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon; CR 700.5, 700.5a): the controller's devotion to any color or group of
    * colors (`devotionOf`) is `amount` greater for each of these static abilities on the permanents they control, so devotion to {W}{U} grows by `amount`, not by twice as much.

@@ -1725,11 +1725,18 @@ export function describeEvent(
           : forSpell
             ? ` as an additional cost to cast ${label(paying.object)}`
             : ` to pay for ${label(paying.object)}`;
+      // Library of Leng (CR 701.9c): a card put into a library unshown is named only to the player who discarded it.
+      const hidden = event.toLibrary === true && event.shown !== true && event.seat !== viewer;
+      const what = hidden ? 'a card' : name(event.object);
+      const instead =
+        event.toLibrary === true
+          ? ` and ${verb(event.seat, 'put', 'puts')} it on top of ${event.seat === viewer ? 'your' : 'their'} library`
+          : '';
       return line(
         'major',
-        `${who(event.seat)} ${verb(event.seat, 'discard', 'discards')} ${name(event.object)}${why}.`,
+        `${who(event.seat)} ${verb(event.seat, 'discard', 'discards')} ${what}${why}${instead}.`,
         event.seat,
-        [event.object],
+        hidden ? [] : [event.object],
         forSpell ? 'CR 601.2h' : forAbility ? 'CR 602.2b' : 'CR 701.9',
       );
     }

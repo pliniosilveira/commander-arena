@@ -2141,6 +2141,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P43 (D-193): the damage that stays and the redirection of Ancient Adamantoise, lines of their own.
   'static.keeps-damage': asIs,
   'static.keeps-counters': asIs,
+  'static.discard-to-library-top': asIs,
   'static.graveyard-cards-cant-be-targeted': asIs,
   'static.attached-cant-be-targeted-by-opponents': asIs,
   'static.cant-be-targeted-by-sources': asIs,

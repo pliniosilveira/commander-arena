@@ -83,7 +83,8 @@ export const EFFECT_EXILE_TWO_PILES = defineRule<Clauses>({
 /**
  * `effect.cast-from-among` (CR 608.2g: spells cast during resolution, CR 118.9: without paying the mana cost): the cards are "them", "those cards" or "the other cards exiled this way"
  * (the cards the instructions before it moved; the lowering reads each only after the instruction that makes it true). "A spell" is one spell with "its mana cost"; "up to two spells" and
- * "any number of spells" agree with "their mana costs". Not read: another number ("up to three"), "a spell ... their mana costs", "any number of spells ... its mana cost", a spell from a
+ * "any number of spells" agree with "their mana costs". "Up to X instant and/or sorcery spells" (Wand of Wonder) is read for an X that the results table of a die roll defines
+ * (`effect.die-row-x`). Not read: another number ("up to three"), "a spell ... their mana costs", "any number of spells ... its mana cost", a spell from a
  * hand or a zone ("from your hand", "from your graveyard"), "this turn", a cost paid instead, "may" left out.
  */
 export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
@@ -117,6 +118,8 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
     'you may cast any number of spells from among cards exiled this way without paying their mana costs',
     'You may cast a spell from among them without paying its mana cost',
     'cast up to two spells from among the other cards exiled this way without paying their mana costs',
+    // Wand of Wonder: X is defined by the rows of a results table.
+    'You may cast up to X instant and/or sorcery spells from among cards exiled this way without paying their mana costs',
     // Primeval Spawn (CR 608.2g, 202.3): the mana values of the spells cast add up to no more than the number.
     'You may cast any number of spells with total mana value 10 or less from among them without paying their mana costs',
     'you may cast any number of spells with total mana value 6 or less from among those cards without paying their mana costs',
@@ -215,7 +218,7 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
       };
     }
     const head = pattern(
-      /(you may )?cast (a spell|an instant or sorcery spell with mana value X or less|up to two spells|any number of spells(?: with mana value X or less)?|instant and sorcery spells(?: with mana value X or less)?) from among (them|those cards|those nonland cards|the nonland cards exiled this way|the other cards exiled this way|cards exiled with ~|cards exiled this way)( with total mana value X or less)? without paying (its mana cost|their mana costs)(?![\p{L}\p{N}])/iu,
+      /(you may )?cast (a spell|an instant or sorcery spell with mana value X or less|up to two spells|up to X instant and\/or sorcery spells|any number of spells(?: with mana value X or less)?|instant and sorcery spells(?: with mana value X or less)?) from among (them|those cards|those nonland cards|the nonland cards exiled this way|the other cards exiled this way|cards exiled with ~|cards exiled this way)( with total mana value X or less)? without paying (its mana cost|their mana costs)(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
     if (!head.ok) return head;
     const [, may = '', count = '', from = '', total = '', cost = ''] = head.value;
@@ -240,7 +243,12 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
       // "you may" said inside the rule, or by the sentence before the rule (a trigger's "you may ..." is read as the sentence's own).
       may: flag(id, may !== '', span),
       // Kefka, Dancing Mad (issue 97): "from among cards exiled this way": the spells cast are remembered for "a spell you cast this way".
-      remember: flag(id, from.toLowerCase() === 'cards exiled this way', span),
+      remember: flag(
+        id,
+        from.toLowerCase() === 'cards exiled this way' &&
+          count.toLowerCase() !== 'up to x instant and/or sorcery spells',
+        span,
+      ),
       // Fevered Suspicion: "those nonland cards": only the nonland cards among the ones the instruction before it exiled are offered.
       // Etali, Primal Conqueror: "the nonland cards exiled this way" says the same of the cards the instruction before it exiled.
       nonland: flag(
@@ -253,6 +261,10 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
     if (total !== '') args.totalX = flag(id, true, span);
     const lower = count.toLowerCase();
     if (lower === 'up to two spells') args.max = number(2, span);
+    if (lower === 'up to x instant and/or sorcery spells') {
+      args.maxX = flag(id, true, span);
+      args.instantOrSorcery = flag(id, true, span);
+    }
     if (lower === 'any number of spells') args.any = flag(id, true, span);
     // Villainous Wealth (CR 608.2g, 202.3, 107.3a): any number of spells, of any type, with a mana value no more than the X of the spell.
     if (lower === 'any number of spells with mana value x or less') {
@@ -415,15 +427,18 @@ export const EFFECT_EXILE_TOP_AS_MANY_TIMES = defineRule<Clauses>({
 
 /**
  * `effect.each-player-exiles-until-nonland` (CR 701.13, 101.4: the active player first, then in turn order; each exiles from their own library until a nonland card is exiled, or the
- * library is empty). "Each opponent" (Fevered Suspicion) is the same for the opponents of the controller only. Not read: "target player", "an opponent", a land card, "a creature card",
+ * library is empty). "Each opponent" (Fevered Suspicion) is the same for the opponents of the controller only. "An instant or sorcery card" (Wand of Wonder) is the other card read,
+ * and ", then shuffles the rest into their library" (CR 701.24) puts the other cards exiled back. Not read: "target player", "an opponent", a land card, "a creature card",
  * "a card with ...", the cards put anywhere else.
  */
 export const EFFECT_EACH_PLAYER_EXILES_UNTIL_NONLAND = defineRule<Clauses>({
   id: 'effect.each-player-exiles-until-nonland',
   family: 'effect',
   leading: ['each'],
-  cites: ['CR 701.13 (Exile)', 'CR 101.4 (Golden Rules)'],
+  cites: ['CR 701.13 (Exile)', 'CR 101.4 (Golden Rules)', 'CR 701.24 (Shuffle)'],
   examples: [
+    // Wand of Wonder.
+    'Each opponent exiles cards from the top of their library until they exile an instant or sorcery card, then shuffles the rest into their library',
     'each player exiles cards from the top of their library until they exile a nonland card',
     'Each player exiles cards from the top of their library until they exile a nonland card',
     // Fevered Suspicion (CR 701.13, 101.4): each opponent of the controller.
@@ -439,24 +454,64 @@ export const EFFECT_EACH_PLAYER_EXILES_UNTIL_NONLAND = defineRule<Clauses>({
     'each player exiles the top card of their library',
     'each player exiles cards from the top of their library until they exile a nonland card and draws a card',
     'each player reveals cards from the top of their library until they reveal a nonland card',
+    'each opponent exiles cards from the top of their library until they exile an instant card',
+    'each opponent exiles cards from the top of their library until they exile an instant or sorcery card, then puts the rest into their graveyard',
   ],
   parse: (ctx, pos) => {
     const id = 'effect.each-player-exiles-until-nonland';
     const r = pattern(
-      /each (player|opponent) exiles cards from the top of their library until they exile a nonland card(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+      /each (player|opponent) exiles cards from the top of their library until they exile (a nonland card|an instant or sorcery card)(, then shuffles the rest into their library)?(?![\p{L}\p{N}])(?!(?:,)?\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
     )(ctx, pos);
     if (!r.ok) return r;
     const span = { start: pos, end: r.pos };
+    const [, who = '', card = '', shuffled] = r.value;
     return {
       ok: true,
       value: [
         makeClause(
           id,
           'exileUntilNonland',
-          r.value[1]?.toLowerCase() === 'opponent' ? { opponents: flag(id, true, span) } : {},
+          {
+            ...(who.toLowerCase() === 'opponent' ? { opponents: flag(id, true, span) } : {}),
+            ...(card.toLowerCase() === 'a nonland card'
+              ? {}
+              : { instantOrSorcery: flag(id, true, span) }),
+            ...(shuffled === undefined || shuffled === ''
+              ? {}
+              : { shuffleRest: flag(id, true, span) }),
+          },
           span,
         ),
       ],
+      pos: r.pos,
+    };
+  },
+});
+
+const ROW_NUMBERS = ['one', 'two', 'three', 'four', 'five'];
+
+/**
+ * `effect.die-row-x` (CR 706.3a, 107.3c; Wand of Wonder): "X is two" as a row of the results table of a die roll: the row does nothing but say what the X of the sentence before
+ * the table is. Only the lowering of a results table reads it (`lowerDieTable`); anywhere else it is refused. Not read: a number above five, a digit, anything more in the row.
+ */
+export const EFFECT_DIE_ROW_X = defineRule<Clauses>({
+  id: 'effect.die-row-x',
+  family: 'effect',
+  leading: ['x'],
+  cites: ['CR 706.3a (Rolling a Die)', 'CR 107.3c (Numbers and Symbols)'],
+  examples: ['X is one', 'x is three'],
+  rejects: ['X is 2', 'X is ten', 'X is one and draw a card', 'X is the result', 'Y is one'],
+  parse: (ctx, pos) => {
+    const id = 'effect.die-row-x';
+    const r = pattern(
+      /x is (one|two|three|four|five)(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const value = ROW_NUMBERS.indexOf((r.value[1] ?? '').toLowerCase()) + 1;
+    return {
+      ok: true,
+      value: [makeClause(id, 'dieRowX', { value: number(value, span) }, span)],
       pos: r.pos,
     };
   },
@@ -555,6 +610,7 @@ export const PRISMARI_G3_EFFECT_RULES = [
   quietly(EFFECT_SHUFFLE_REVEAL_UNTIL_EXILE),
   quietly(EFFECT_EXILE_TOP_AS_MANY_TIMES),
   quietly(EFFECT_EACH_PLAYER_EXILES_UNTIL_NONLAND),
+  quietly(EFFECT_DIE_ROW_X),
   quietly(EFFECT_OPPONENT_CHOOSES_NONLAND_EXILED),
   quietly(EFFECT_DELAYED_COMBAT_DAMAGE_COPY_EXILED),
 ];

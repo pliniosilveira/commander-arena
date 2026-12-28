@@ -326,6 +326,7 @@ export function runChooseMove(
                   seat: instruction.handOf,
                   count: objects.length,
                   chosen: objects,
+                  ...(instruction.shown === true ? { shown: true as const } : {}),
                 },
               ],
         ),
