@@ -240,6 +240,11 @@ export type Amount =
    * is a player selector and nothing else (as `lifeLostThisTurn` is for a `loseLife`), so it is not valid inside another amount or in any other effect.
    */
   | { readonly kind: 'cardsInHandOfAffected' }
+  /**
+   * "Twice the number of nonbasic lands that player controls" (Price of Progress; CR 120.3, 109.4, 608.2h): the permanents `filter` matches that the player the effect applies to controls
+   * (the filter states no controller), times `factor`, counted for each of them as the damage is dealt. The whole `amount` of a `dealDamage` whose recipient is a player selector and nothing else.
+   */
+  | { readonly kind: 'permanentsOfAffected'; readonly filter: ObjectFilter; readonly factor?: number }
   /** Life actually gained by this instruction's controller this turn, before this instruction runs. */
   | { readonly kind: 'lifeGainedThisTurn' }
   /**
@@ -1890,6 +1895,12 @@ export interface ObjectFilter {
    * same way, from the abilities `derive` gives it (those printed on a card in a library). Like it, it depends on layer 6, so `validateCard` refuses it in a static ability's subject.
    */
   readonly hasManaAbility?: true;
+  /**
+   * "Target creature that has an activated ability with {T} in its cost" (Magewright's Stone; CR 602.1a): the object has an activated ability, a mana ability included, with the tap symbol
+   * in its cost, read like `hasManaAbility` from the abilities `derive` gives it (granted ones count). A cost that taps other permanents ("tap an untapped creature you control") has no
+   * symbol and does not count. Like it, it depends on layer 6, so `validateCard` refuses it in a static ability's subject.
+   */
+  readonly hasTapAbility?: true;
   readonly controller?: ControllerFilter;
   /**
    * Only cards whose owner the selector names ("target player's graveyard" is
@@ -6330,6 +6341,11 @@ export type Effect =
        * right after it, before the draw step.
        */
       readonly afterStep?: true;
+      /**
+       * "That player gets an additional upkeep step after this step." (Paradox Haze): the player of the trigger's event gets it rather than the controller (CR 500.10a: nothing is added
+       * in a turn that is not theirs).
+       */
+      readonly forPlayer?: { readonly kind: 'triggerPlayer' };
       /** "That many": how many phases are added, worked out as the effect resolves (each one directly after this phase, CR 500.8). One when absent; nothing for 0 or less. */
       readonly count?: Amount;
     }
@@ -9665,6 +9681,11 @@ export type Effect =
       readonly kind: 'exchangeControl';
       readonly first: ObjectSelector;
       readonly second?: ObjectSelector;
+      /**
+       * "This ability still resolves if its target becomes illegal." (Gilded Drake): an exception to CR 608.2b that the text states. A triggered ability whose first instruction has it resolves
+       * with every target illegal; the illegal target is not affected, so no exchange is made.
+       */
+      readonly resolvesWithIllegalTarget?: true;
     }
   /**
    * "You and that opponent each gain control of all creatures the other controls until end of turn." (CR 701.12a, 613.1b, 611.2a, 611.2c): `objects` is an `each` selector naming a
@@ -9809,6 +9830,16 @@ export type Effect =
    * once (each set read before either moves), even when one of the two zones is empty. The cards put into the hand are not drawn (CR 121.1). A commander leaving the hand may go to the command
    * zone instead (CR 903.9a). The library is not shuffled here: the words that shuffle it are an instruction of their own (`shuffle`).
    */
+  /**
+   * "Adapt N" (CR 701.46a): if the permanent with the ability has no +1/+1 counters on it, or an effect lets it adapt as though it had none (`adaptAsThoughFresh`), put `count`
+   * +1/+1 counters on it. The effect of that kind is used up by this adapting.
+   */
+  | { readonly kind: 'adapt'; readonly count: Amount }
+  /**
+   * "The next time target creature adapts this turn, it adapts as though it had no +1/+1 counters on it." (Biomancer's Familiar): each permanent `objects` names gets that, until it next
+   * adapts or the turn ends (CR 514.2). It adds and removes no counter itself.
+   */
+  | { readonly kind: 'adaptAsThoughFresh'; readonly objects: ObjectSelector }
   | { readonly kind: 'exchangeHandAndLibrary' }
   /**
    * "Exile it and the top six cards of your library in a face-down pile. If you do, shuffle that pile and put it back on top of your library." (Triumph of Saint Katherine; CR 406.3,
@@ -11652,6 +11683,8 @@ export type Trigger =
   | {
       readonly kind: 'step';
       readonly step: TriggerStep;
+      /** "At the beginning of enchanted player's first upkeep each turn" (Paradox Haze): only the first upkeep step of the turn. Only with `step` `upkeep`. */
+      readonly firstEachTurn?: true;
       /**
        * `monarch` (Archivist of Gondor, "At the beginning of the monarch's end step", CR 725.2, 603.2b): the turn of the player who is the monarch as the step begins;
        * with no monarch it never triggers. `triggerPlayer` is that player.
@@ -15707,6 +15740,12 @@ export type Replacement =
   | {
       readonly kind: 'entersAsCopy';
       readonly what: ObjectFilter;
+      /**
+       * "As ~ enters, you may exchange his text box and another creature's." (Deadpool, Trading Card; CR 612.5, 614.12a): the permanent does not become a copy. It and the creature
+       * chosen, a permanent `what` names, each get the other's rules text in layer 3, for as long as each stays on the battlefield (no duration: it does not end when the other leaves).
+       * The other exceptions of `entersAsCopy` are not used with it.
+       */
+      readonly exchangeTextBox?: true;
       readonly optional?: true;
       readonly duration: Duration;
       readonly gains?: readonly Keyword[];

@@ -376,6 +376,15 @@ export const lifeAction: Action = (subject, you, rule) => {
     map(
       spanned(
         choice(
+          // "loses two times X life" (CR 107.3a): read before a plain number, which would take "two" alone.
+          map(
+            sequence(
+              verbWord(base, you),
+              family<IrArg>('amount', { only: ['amount.times-x'] }),
+              LIFE,
+            ),
+            ([, amount]) => amount,
+          ),
           quantityForEach(verbWord(base, you), LIFE, choice(FOR_EACH, FOR_EACH_TOKENS)),
           map(
             sequence(

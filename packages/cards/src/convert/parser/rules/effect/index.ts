@@ -993,7 +993,7 @@ export const EFFECT_DAMAGE_IT = defineRule<Clauses>({
 export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
   id: 'effect.damage-by-it',
   family: 'effect',
-  leading: ['it', 'he', 'she', 'that', 'this', 'the'],
+  leading: ['it', 'he', 'she', 'that', 'this', 'the', 'enchanted', 'equipped'],
   cites: ['CR 120.2 (Damage)', 'CR 113.7a (Abilities)', 'CR 115.4 (Targets)'],
   examples: [
     'it deals 1 damage to you',
@@ -1035,7 +1035,15 @@ export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
     satisfy(
       sequence(
         family<IrNoun>('noun', {
-          only: ['noun.it', 'noun.he', 'noun.that-object', 'noun.this-card', 'noun.amassed-army'],
+          only: [
+            'noun.it',
+            'noun.he',
+            'noun.that-object',
+            'noun.this-card',
+            'noun.amassed-army',
+            // Pain for All (CR 303.4b): the creature an Aura or Equipment is attached to deals the damage.
+            'noun.attached-permanent',
+          ],
         }),
         literal(' deals '),
         DAMAGE_AMOUNT,

@@ -49,7 +49,7 @@ import {
 } from './segment-exile-instead-return';
 import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
 import { EXTRA_TURN_PAIR_JOINS } from './segment-extra-turn';
-import { FACELESS_MENACE_PAIR_JOINS } from './segment-faceless-menace';
+import { FACELESS_MENACE_PAIR_JOINS, GILDED_DRAKE_SENTENCES } from './segment-faceless-menace';
 import { FLICKER_WITH_AURAS_TRIPLE_JOINS } from './segment-flickerform';
 import { FORETELL_PAIR_JOINS, FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
@@ -2616,9 +2616,11 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     if (
       a !== undefined &&
       c !== undefined &&
-      ((said(a, EXILE_UNTIL_LEGENDARY_SENTENCE) &&
-        said(b, PLAY_WHILE_REMAINS_SENTENCE) &&
-        said(c, REST_TO_BOTTOM_SENTENCE)) ||
+      // Gilded Drake: the exchange, what happens when it is not made and the ability resolving anyway (`effect.exchange-control-or-sacrifice`).
+      (GILDED_DRAKE_SENTENCES.every((re, at) => said([a, b, c][at], re)) ||
+        (said(a, EXILE_UNTIL_LEGENDARY_SENTENCE) &&
+          said(b, PLAY_WHILE_REMAINS_SENTENCE) &&
+          said(c, REST_TO_BOTTOM_SENTENCE)) ||
         (said(a, CHOOSE_UP_TO_SUBTYPE) && said(b, MAY_EXILE_OTHERS) && said(c, IF_DO_DAMAGE_YOU)) ||
         (said(a, UNTAP_THEN_PHASES_OUT) &&
           said(b, CANT_PHASE_IN_WHILE_TAPPED) &&

@@ -1801,6 +1801,35 @@ function searchInstructions(
   return [later.length === 0 ? one(first) : { ...one(first), together: { later, held: [] } }];
 }
 
+/** `adapt` (CR 701.46a): the counters go on through `addCounters`, so what changes counters put on a permanent applies. */
+function runAdapt(
+  state: GameState,
+  res: ResolutionContext,
+  effect: Extract<Effect, { kind: 'adapt' }>,
+  targets: readonly ChosenTarget[],
+  flow: Parameters<typeof runEffect>[4],
+): StepOutcome {
+  const self = state.objects[res.source];
+  if (self?.zone !== 'battlefield') return done(state);
+  const freed = state.continuousEffects.some(
+    (e) => e.change.kind === 'adaptAsThoughFresh' && e.objects.includes(self.id),
+  );
+  if (!freed && (self.counters['+1/+1'] ?? 0) > 0) return done(state);
+  // "The next time ... adapts": this adapting uses up every such effect on the permanent.
+  const continuousEffects = state.continuousEffects.flatMap((e) => {
+    if (e.change.kind !== 'adaptAsThoughFresh' || !e.objects.includes(self.id)) return [e];
+    const objects = e.objects.filter((id) => id !== self.id);
+    return objects.length === 0 ? [] : [{ ...e, objects }];
+  });
+  return runEffect(
+    freed ? { ...state, continuousEffects } : state,
+    res,
+    { kind: 'addCounters', objects: { kind: 'this' }, counter: '+1/+1', count: effect.count },
+    targets,
+    flow,
+  );
+}
+
 function runEffect(
   state: GameState,
   res: ResolutionContext,
@@ -5719,8 +5748,8 @@ function runEffect(
       // CR 500.8 (D-356): a whole beginning phase directly after the phase that is going on; the most recently created one occurs first, so a second
       // one added in the same step goes before the first (both happen before the end step they were added in front of).
       // CR 500.10a (Obeka): "you get" an additional upkeep step adds nothing in a turn that is not the controller's.
-      if (effect.upkeepOnly === true && state.turn.activeSeat !== res.controller)
-        return done(state);
+      const getter = effect.forPlayer === undefined ? res.controller : res.triggerPlayer;
+      if (effect.upkeepOnly === true && state.turn.activeSeat !== getter) return done(state);
       const count = effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets);
       if (count <= 0) return done(state);
       // CR 500.9 (The Ninth Doctor): "after this step", in an upkeep step, is before the draw step of the same phase.
@@ -9289,6 +9318,30 @@ function runEffect(
     case 'flickerWithAuras':
       // CR 603.7c, 303.4f (Flickerform): exile the permanent with its Auras, then one delayed ability to return them (`rules/flicker-auras.ts`).
       return runFlickerWithAuras(state, res, effect, ctx, targets);
+
+    case 'adapt':
+      return runAdapt(state, res, effect, targets, flow);
+
+    case 'adaptAsThoughFresh': {
+      const objects = resolveObjects(state, effect.objects, ctx, targets).filter(
+        (id) => state.objects[id]?.zone === 'battlefield',
+      );
+      if (objects.length === 0) return done(state);
+      const [timestamp, stamped] = allocateTimestamp(state);
+      return done({
+        ...stamped,
+        continuousEffects: [
+          ...stamped.continuousEffects,
+          {
+            id: `ce${timestamp}`,
+            timestamp,
+            objects,
+            until: 'endOfTurn',
+            change: { kind: 'adaptAsThoughFresh' },
+          },
+        ],
+      });
+    }
 
     case 'exchangeControl':
       // CR 701.12a, 701.12b (Galadriel group 3): two layer 2 effects made together, or nothing (`rules/control-effects.ts`).

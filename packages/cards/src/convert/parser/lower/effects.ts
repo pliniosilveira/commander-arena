@@ -1111,6 +1111,21 @@ const DAMAGE: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "any other target" of damage that the attached creature deals: an any-target slot that leaves out the permanent the source is attached to (CR 115.4, 303.4b). */
+function anyTargetButHost(noun: IrNoun, ctx: LowerContext): ReturnType<typeof recipientOf> {
+  const { otherTarget: _apart, ...plain } = noun;
+  const declared = recipientOf(plain, ctx);
+  if (!declared.ok) return declared;
+  const spec = ctx.targets[ctx.targets.length - 1];
+  if (spec === undefined || spec.what.kind !== 'anyTarget')
+    return { ok: false, needs: [], at: noun.span, rule: noun.rule };
+  ctx.targets[ctx.targets.length - 1] = {
+    ...spec,
+    what: { ...spec.what, excluding: { hostOfSource: true } },
+  };
+  return declared;
+}
+
 function lowerDamage(clause: IrClause, ctx: LowerContext): LowerResult<Effects> {
   // "It deals 1 damage to you": the damage comes from the ability's own source when "it" is `~` (the binding pass
   // says so with the reference `self`). Since stage P28 (D-131) the creature that deals the damage may be another
@@ -1142,6 +1157,8 @@ function lowerDamage(clause: IrClause, ctx: LowerContext): LowerResult<Effects> 
       } else if (
         ref.value.kind !== 'target' &&
         ref.value.kind !== 'triggerSubject' &&
+        // Pain for All (CR 303.4b, 120.3): "enchanted creature deals damage equal to its power" of an ability of the Aura itself: the creature it is attached to.
+        ref.value.kind !== 'attached' &&
         ref.value.kind !== 'moved'
       ) {
         return failure(clause);
@@ -1204,8 +1221,12 @@ function lowerDamage(clause: IrClause, ctx: LowerContext): LowerResult<Effects> 
     }
     // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature attacks.
     // Storm, Queen of Wakanda (CR 120.3, 603.2): "~ deals damage equal to her power to that creature" in a trigger about another creature: the object whose event started it.
-    const recipient =
-      item.det === 'attackedBy'
+    // Pain for All (CR 115.4, 109.1): "enchanted creature deals damage ... to any other target": any target but that creature. There is no earlier target slot to differ from.
+    const notHost =
+      from?.kind === 'attached' && item.otherTarget === true && item.filter.anyTarget === true;
+    const recipient = notHost
+      ? anyTargetButHost(item, ctx)
+      : item.det === 'attackedBy'
         ? attackedByOf(item, ctx)
         : item.det === 'triggerDamagedRecipient'
           ? triggerDamagedRecipientOf(item, ctx)

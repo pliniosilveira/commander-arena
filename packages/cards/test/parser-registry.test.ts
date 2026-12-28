@@ -838,6 +838,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast': whenever,
   'trigger.becomes-target': whenever,
   'trigger.upkeep': atStep,
+  'trigger.enchanted-first-upkeep': atStep,
   'trigger.end-step': atStep,
   'trigger.step-of-enchanted-controller': atStep,
   // Stage P18: the other steps, a card drawn, combat damage dealt, leaving the battlefield.
@@ -1720,6 +1721,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 77 (Voq, Torchbearer).
   'replacement.enters-as-copy-graveyard-except': asIs,
   'replacement.enters-as-copy-graveyard-plain': asIs,
+  'replacement.enters-exchange-text-box': asIs,
   'replacement.enters-as-copy-exile-two': asIs,
   // Counter Intelligence deck, group 3 (Phyrexian Metamorph).
   'replacement.enters-as-copy-except-types': asIs,

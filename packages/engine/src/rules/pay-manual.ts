@@ -21,6 +21,8 @@ import { lifeLossIsLocked } from './player-lock';
 export type PaymentUse = SpendTarget;
 
 export interface ManualTap {
+  /** The card a source's "Discard a card" cost discards (CR 601.2b, 701.9). */
+  readonly discard?: ObjectId;
   readonly object: ObjectId;
   readonly abilityIndex: number;
   readonly color?: ManaColor | null;
@@ -83,6 +85,7 @@ export function payByTapping(
       tap.removed,
       undefined,
       tap.sacrificedMany,
+      tap.discard,
     );
     if ('error' in r) return { error: r.error };
     working = r.state;

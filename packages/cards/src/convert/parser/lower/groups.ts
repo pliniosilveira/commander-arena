@@ -14,7 +14,7 @@ const CREATURE_TYPE_KEYS =
   /^(?:subtypes|notSubtypes|outlaw|chosenType|notChosenType|sharesCreatureTypeWith)$/u;
 const COLOR_KEYS = /^(?:colors|notColors|colorless|colorCount|sharesColorWith|chosenColor)$/u;
 const ABILITY_KEYS =
-  /^(?:keywords|notKeywords|notLandwalks|noAbilities|noManaAbilities|hasManaAbility|hasMutate|hasCycling|hasMadness)$/u;
+  /^(?:keywords|notKeywords|notLandwalks|noAbilities|noManaAbilities|hasManaAbility|hasTapAbility|hasMutate|hasCycling|hasMadness)$/u;
 
 /** Whether the effect can change what a filter key asks about. */
 function changes(effect: Effect, key: string): boolean {

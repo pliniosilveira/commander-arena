@@ -251,6 +251,8 @@ export interface Scope {
   readonly activatedAbility?: boolean;
   /** True in the effect of a triggered ability of an attack (`attacks`): an `extraCombat` has a combat phase to follow (D-151). */
   readonly attackTrigger?: boolean;
+  /** A "whenever ~ becomes blocked" triggered ability (CR 509.3c): the combat phase it happens in. */
+  readonly blockedTrigger?: boolean;
   /** True in the effect of "When this creature enters, if it's attacking" (Thousand-Faced Shadow, CR 603.4, 508.4): the source is an attacker as it resolves, so a creature may enter attacking. */
   readonly attackingSourceTrigger?: boolean;
   /** True in the effect of a triggered ability of exerting a creature as it attacks (`exerted`): that happens as attackers are declared, in a combat phase an `extraCombat` can follow. */
@@ -741,6 +743,9 @@ export function checkFilter(
   }
   if (f.noManaAbilities !== undefined && f.noManaAbilities !== true) {
     issue(out, `${path}.noManaAbilities`, 'noManaAbilities must be true when present');
+  }
+  if (f.hasTapAbility !== undefined && f.hasTapAbility !== true) {
+    issue(out, `${path}.hasTapAbility`, 'hasTapAbility must be true when present');
   }
   if (f.hasManaAbility !== undefined && f.hasManaAbility !== true) {
     issue(out, `${path}.hasManaAbility`, 'hasManaAbility must be true when present');
@@ -1695,7 +1700,8 @@ export const readsKeywords = (f: ObjectFilter): boolean =>
   f.notLandwalks !== undefined ||
   f.noAbilities !== undefined ||
   f.noManaAbilities !== undefined ||
-  f.hasManaAbility !== undefined;
+  f.hasManaAbility !== undefined ||
+  f.hasTapAbility !== undefined;
 
 /** `diceResultCount` counts the dice whose result is even, or exactly a die result from 1. */
 /** A `countOf` that reads only the game as the effect runs: its filter has no target, no moved object, no trigger subject and no X (the shape `manaValueAtMost` takes, D-230). */
@@ -3923,6 +3929,8 @@ function checkDamageSource(ref: ObjectRef, path: string, scope: Scope, out: Out)
     case 'this':
     case 'target':
     case 'moved':
+    // Pain for All (CR 303.4b, 120.3): the creature an Aura or Equipment is attached to.
+    case 'attached':
       checkRef(ref, 'object', path, scope, out);
       break;
     default:
@@ -5616,6 +5624,13 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         out,
         path,
         'cardsInHandOfAffected is the whole amount of a dealDamage to players, not part of another amount',
+      );
+      break;
+    case 'permanentsOfAffected':
+      issue(
+        out,
+        path,
+        'permanentsOfAffected is the whole amount of a dealDamage to players, not part of another amount',
       );
       break;
     case 'attackersOfAffected':
@@ -11562,6 +11577,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'cardsInHandOfAffected is the amount of a dealDamage to players',
           );
         }
+      } else if (kindOf(e.amount) === 'permanentsOfAffected') {
+        // CR 109.4: the player each count is of is the recipient, so the filter states no controller.
+        const amount = e.amount as {
+          filter?: { controller?: unknown; zone?: unknown };
+          factor?: unknown;
+        };
+        if (!PLAYER_ONLY.includes(kindOf(e.to))) {
+          issue(
+            out,
+            `${path}.amount`,
+            'permanentsOfAffected is the amount of a dealDamage to players',
+          );
+        }
+        if (amount.filter === undefined || amount.filter.controller !== undefined) {
+          issue(out, `${path}.amount.filter`, 'needs a filter with no controller');
+        }
+        if (amount.factor !== undefined && !Number.isInteger(amount.factor)) {
+          issue(out, `${path}.amount.factor`, 'factor must be a whole number');
+        }
       } else {
         checkAmount(e.amount, `${path}.amount`, scope, out);
       }
@@ -12762,6 +12796,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     }
     case 'blockSameSector':
       // Space Beleren: no parameters.
+      break;
+    case 'adapt':
+      checkAmount(e.count, `${path}.count`, scope, out);
+      break;
+    case 'adaptAsThoughFresh':
+      checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
       break;
     case 'exchangeTextBoxes':
       // CR 612.5 (Exchange of Words): the two permanents are the targets of a slot of two.

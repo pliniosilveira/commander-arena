@@ -16,11 +16,14 @@ export const GRANT_ABILITY: Lowering<IrClause, Effects> = {
     if (clause.duration?.scope !== 'untilEndOfTurn') return failure(clause);
     const quoted = arg(clause, 'ability');
     if (quoted?.kind !== 'quoted') return failure(clause);
+    const objects = arg(clause, 'objects');
+    const itself = objects?.kind === 'noun' && objects.det === 'self';
     const ability = lowerQuotedGrantedAbility(
       quoted as IrQuotedAbility,
       clause,
       ctx,
-      ['creature'],
+      // The permanent that gains it keeps its own types (Vorpal Sword is an Equipment).
+      itself ? ctx.faceTypes : ['creature'],
       true,
     );
     if (!ability.ok) return ability;

@@ -44,6 +44,7 @@ import { ENTERS_DISCARD_REPLACEMENT_RULES } from './enters-discard';
 import { ENTERS_EMBLEM_REPLACEMENT_RULES } from './enters-emblem';
 import { ENTERS_EXILE_REPLACEMENT_RULES } from './enters-exile';
 import { ENTERS_TURN_FACE_DOWN_REPLACEMENT_RULES } from './enters-turn-face-down';
+import { EXCHANGE_TEXT_BOX_REPLACEMENT_RULES } from './exchange-text-box';
 import { EXILE_PAIR_COPY_REPLACEMENT_RULES } from './exile-pair-copy';
 import { EXILE_UNCAST_REPLACEMENT_RULES } from './exile-uncast';
 import { EXPLORE_AGAIN_REPLACEMENT_RULES } from './explore-again';
@@ -626,6 +627,7 @@ export const REPLACEMENT_RULES = [
   // Issue 103: "You may have ~ enter as a copy of a creature you control with power 4 or greater, except it's a Dragon in addition to its other types ...".
   ...COPY_EXCEPT_REPLACEMENT_RULES,
   ...COPY_GRAVEYARD_EXCEPT_REPLACEMENT_RULES,
+  ...EXCHANGE_TEXT_BOX_REPLACEMENT_RULES,
   ...COPY_EXCEPT_QUOTED_REPLACEMENT_RULES,
   ...COPY_KEEPS_OWN_REPLACEMENT_RULES,
   ...COPY_TURNED_UP_REPLACEMENT_RULES,

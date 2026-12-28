@@ -144,11 +144,39 @@ export function textValuesOf(state: GameState, obj: GameObject): CopiableValues 
   const changed = applyTextLayer(copiableValues(state, obj), effects);
   // CR 612.5, 613.1c (Exchange of Words): the rules text is the other object's, as the text layer leaves it; the last exchange in timestamp order decides.
   let partner: ObjectId | undefined;
-  for (const e of effects) if (e.change.kind === 'exchangeText') partner = e.change.with;
+  // Deadpool, Trading Card: a text box exchanged for good is the other's text as it was then; whichever exchange has the later timestamp decides (CR 613.7).
+  let fixed: readonly Ability[] | undefined;
+  for (const e of effects) {
+    if (e.change.kind === 'exchangeText') {
+      partner = e.change.with;
+      fixed = undefined;
+    } else if (e.change.kind === 'exchangedText') {
+      fixed = e.change.abilities;
+      partner = undefined;
+    }
+  }
+  if (fixed !== undefined) return withText(changed, fixed);
   const other = partner === undefined ? undefined : state.objects[partner];
   if (other === undefined) return changed;
   const theirs = applyTextLayer(copiableValues(state, other), effectsOn(state, other.id));
   return exchanged(changed, theirs);
+}
+
+const fixedValues = new WeakMap<CopiableValues, WeakMap<readonly Ability[], CopiableValues>>();
+
+/** `mine` with the rules text `abilities`, kept by the pair so the answer is the same object every time. */
+function withText(mine: CopiableValues, abilities: readonly Ability[]): CopiableValues {
+  let byText = fixedValues.get(mine);
+  if (byText === undefined) {
+    byText = new WeakMap();
+    fixedValues.set(mine, byText);
+  }
+  let hit = byText.get(abilities);
+  if (hit === undefined) {
+    hit = { ...mine, abilities };
+    byText.set(abilities, hit);
+  }
+  return hit;
 }
 
 const exchangedValues = new WeakMap<CopiableValues, WeakMap<CopiableValues, CopiableValues>>();

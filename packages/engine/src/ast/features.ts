@@ -124,7 +124,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'oncePerTurn',
     // CR 605.3a: "Activate only as an instant." of a mana ability (`ManaAbility.asInstant`).
     'manaAsInstant',
-    // CR 701.9, 118.3: "Discard your hand" as a cost of a mana ability; a discard of a chosen card (`manaCost:discard`) is not paid for mana.
+    // CR 701.9, 118.3: "Discard your hand" as a cost of a mana ability; a discard of one chosen card is `manaCost:discard`.
     'manaDiscardHand',
     // CR 702.57: a forecast ability, activated from the hand, revealing its card (`revealThis.forecast`, `GameObject.shownInHand`).
     'forecast',
@@ -448,8 +448,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyAsTurnedFaceUp',
     // Vesuvan Shapeshifter (CR 611.2a, 708.8): "..., until ~ is turned face down, it becomes a copy of that creature" (`entersAsCopy.untilTurnedFaceDown`).
     'copyEntersUntilFaceDown',
+    // Deadpool, Trading Card (CR 612.5): "As ~ enters, you may exchange his text box and another creature's" (`entersAsCopy.exchangeTextBox`).
+    'exchangeTextBoxAsEnters',
     // Sudden Substitution (CR 701.12b, 112.2, 110.2b): "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it" (`exchangeControl` with a spell side, `chooseNewTargets.chooser`).
     'exchangeControlOfSpell',
+    // Gilded Drake: "This ability still resolves if its target becomes illegal." (`exchangeControl.resolvesWithIllegalTarget`).
+    'resolvesWithIllegalTarget',
     // "Gain control of target spell" (CR 112.2, Aethersnatch): `gainControl` of a spell on the stack.
     'gainControlOfSpell',
     // "... and the damage can't be prevented" (CR 615.12, Urza's Rage): `dealDamage.unpreventable`.
@@ -845,6 +849,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exchangeControl',
     // "You and that opponent each gain control of all creatures the other controls until end of turn" (CR 701.12a, 613.1b).
     'exchangeControlOfAll',
+    // Adapt (CR 701.46a) and Biomancer's Familiar's "it adapts as though it had no +1/+1 counters on it".
+    'adapt',
+    'adaptAsThoughFresh',
     'flickerWithAuras',
     // Exchange of Words (CR 612.5, 613.1c): "exchange the text boxes of those creatures" (`exchangeTextBoxes`, layer 3).
     'exchangeTextBoxes',
@@ -1557,6 +1564,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'stepMonarch',
     // Tenuous Truce: "At the beginning of enchanted opponent's end step" (`step` with `whose: 'enchantedPlayer'`).
     'stepEnchantedPlayer',
+    // Paradox Haze: "the first upkeep each turn" (`step.firstEachTurn`).
+    'stepFirstEachTurn',
     // Righteous Authority: "At the beginning of the draw step of enchanted creature's controller" (`step` with `whose: 'enchantedController'`).
     'stepEnchantedController',
     // Maddening Hex: "Whenever enchanted player casts a noncreature spell" (`castSpell` with `by: 'enchantedPlayer'`).
@@ -1956,6 +1965,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
   // D-625: `tapPermanents` ("{T}, Tap an untapped creature you control: Add one mana of any color"), one permanent, chosen as the ability is activated.
   manaAbilityCostKinds: [
     'tap',
+    // CR 701.9, 118.3 (Skirge Familiar): "Discard a card: Add {B}.", one card of the hand the player names (`Action.discard`). The payment planner never discards a card.
+    'discard',
     'sacrifice',
     'mana',
     'payLife',
@@ -2290,6 +2301,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'noManaAbilities',
     // Midnight Hunt Commander deck (Moonsilver Key): "an artifact card with a mana ability" (`ObjectFilter.hasManaAbility`).
     'hasManaAbility',
+    // Magewright's Stone: "an activated ability with {T} in its cost" (`ObjectFilter.hasTapAbility`).
+    'hasTapAbility',
     'firstManaSpentFromSubtypeThisTurn',
     // Scions of Spellcraft deck: "the second spell you cast each turn" (`ObjectFilter.nthSpellThisTurn`).
     'nthSpellThisTurn',
@@ -3527,6 +3540,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackersOfAffected',
     // CR 402.1: "the number of cards in that player's hand", read for each player a `dealDamage` hurts.
     'cardsInHandOfAffected',
+    // "The number of nonbasic lands that player controls" (CR 109.4), read for each player a `dealDamage` hurts.
+    'permanentsOfAffected',
     'lifeGainedThisTurn',
     'controllerLifeLostThisTurn',
     'opponentsLifeLostThisTurn',
@@ -4384,8 +4399,12 @@ export const ABILITY_FEATURES = [
   'copyAsTurnedFaceUp',
   /** "..., until ~ is turned face down, it becomes a copy of that creature" (CR 611.2a, 708.8): the engine's `entersAsCopy.untilTurnedFaceDown`. */
   'copyEntersUntilFaceDown',
+  /** "As ~ enters, you may exchange his text box and another creature's" (CR 612.5, 614.12a): the engine's `entersAsCopy.exchangeTextBox` (`rules/text-change.ts`). */
+  'exchangeTextBoxAsEnters',
   /** "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it" (CR 701.12b, 112.2, 110.2b): the engine's `exchangeControl` with a spell on the stack as a side (`rules/spell-control.ts`) and `chooseNewTargets.chooser`. */
   'exchangeControlOfSpell',
+  /** "This ability still resolves if its target becomes illegal." (Gilded Drake, an exception to CR 608.2b): the engine's `exchangeControl.resolvesWithIllegalTarget`. */
+  'resolvesWithIllegalTarget',
   /** "Gain control of target spell" (CR 112.2, Aethersnatch): `gainControl` of a spell on the stack. */
   'gainControlOfSpell',
   /** "... and the damage can't be prevented" (CR 615.12, Urza's Rage): `dealDamage.unpreventable`. */
@@ -4649,6 +4668,8 @@ export const TRIGGER_FEATURES = [
   'stepMonarch',
   /** "At the beginning of enchanted opponent's end step" (CR 303.4m, 603.2b): the engine's `step` with `whose: 'enchantedPlayer'`. */
   'stepEnchantedPlayer',
+  /** "At the beginning of enchanted player's first upkeep each turn" (CR 503.1a, Paradox Haze): the engine's `step.firstEachTurn`. */
+  'stepFirstEachTurn',
   /** "At the beginning of the draw step of enchanted creature's controller" (CR 303.4b, 603.2b): the engine's `step` with `whose: 'enchantedController'`. */
   'stepEnchantedController',
   /** "Whenever enchanted player casts a spell" (CR 303.4m, 601.2i, 603.2): the engine's `castSpell` trigger with `by: 'enchantedPlayer'`. */
@@ -5023,6 +5044,8 @@ export const SELECTOR_KINDS = [
   'noManaAbilities',
   /** "An artifact card with a mana ability" (CR 605.1, Moonsilver Key): the engine's `ObjectFilter.hasManaAbility`. */
   'hasManaAbility',
+  /** "A creature that has an activated ability with {T} in its cost" (CR 602.1a, Magewright's Stone): the engine's `ObjectFilter.hasTapAbility`. */
+  'hasTapAbility',
   /** "The first spell you cast each turn that mana from a Treasure was spent to cast" (CR 601.2i, Rain of Riches): the engine's `ObjectFilter.firstManaSpentFromSubtypeThisTurn`. */
   'firstManaSpentFromSubtypeThisTurn',
   /** "The second spell you cast each turn" (CR 601.2i, Alisaie Leveilleur): the engine's `ObjectFilter.nthSpellThisTurn`. */
@@ -6167,6 +6190,8 @@ export const AMOUNT_KINDS = [
   'attackersOfAffected',
   /** "The number of cards in that player's hand" (CR 402.1): the engine's `cardsInHandOfAffected`, the whole amount of a `dealDamage` to players or a `mill` of each player. */
   'cardsInHandOfAffected',
+  /** "Twice the number of nonbasic lands that player controls" (CR 109.4, 120.3): the engine's `permanentsOfAffected`, the whole amount of a `dealDamage` to players. */
+  'permanentsOfAffected',
   'lifeGainedThisTurn',
   /** "The amount of life you lost this turn" (Betor, CR 119.3): the engine's `controllerLifeLostThisTurn`, the controller's own life lost, valid anywhere an amount is. */
   'controllerLifeLostThisTurn',
@@ -6706,7 +6731,9 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersWhenYouDo: true,
   copyAsTurnedFaceUp: true,
   copyEntersUntilFaceDown: true,
+  exchangeTextBoxAsEnters: true,
   exchangeControlOfSpell: true,
+  resolvesWithIllegalTarget: true,
   gainControlOfSpell: true,
   dealDamageUnpreventable: true,
   dealtDamageToPlayerBySourceController: true,
@@ -6936,6 +6963,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainControl: true,
   exchangeControl: true,
   exchangeControlOfAll: true,
+  adapt: true,
+  adaptAsThoughFresh: true,
   flickerWithAuras: true,
   exchangeTextBoxes: true,
   blockSameSector: true,
@@ -7330,6 +7359,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   votingFinished: true,
   stepMonarch: true,
   stepEnchantedPlayer: true,
+  stepFirstEachTurn: true,
   stepEnchantedController: true,
   castEnchantedPlayer: true,
   drawEnchantedPlayer: true,

@@ -2247,6 +2247,44 @@ export const TRIGGER_UPKEEP = stepRule(
   true,
 );
 
+/**
+ * `trigger.enchanted-first-upkeep`: "the beginning of enchanted player's first upkeep each turn" (Paradox Haze; CR 303.4m, 503.1a, 603.2b): the first upkeep step of a turn of the player
+ * the Aura is attached to; an added upkeep step is a later one.
+ */
+export const TRIGGER_ENCHANTED_FIRST_UPKEEP = defineRule<IrTrigger>({
+  id: 'trigger.enchanted-first-upkeep',
+  family: 'trigger',
+  leading: ['the'],
+  cites: ['CR 603.2b (Handling Triggered Abilities)', 'CR 503.1a (Upkeep Step)'],
+  examples: ["the beginning of enchanted player's first upkeep each turn"],
+  rejects: [
+    "the beginning of enchanted player's first upkeep",
+    'the beginning of your first upkeep each turn',
+    "the beginning of enchanted player's first end step each turn",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /the beginning of enchanted player['’]s first upkeep each turn(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const actor = makeNoun('trigger.enchanted-first-upkeep', span, 'eachPlayer', {
+      raw: 'eachPlayer',
+    });
+    return {
+      ok: true,
+      value: {
+        ...trigger('trigger.enchanted-first-upkeep', span, 'upkeep', {
+          actor,
+          firstEachTurn: true,
+        }),
+        enchantedPlayerTurn: true as const,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 /** `trigger.end-step`: "the beginning of your end step", "... each end step" (CR 513.1a). */
 export const TRIGGER_END_STEP = stepRule(
   'trigger.end-step',
@@ -2738,6 +2776,7 @@ export const TRIGGER_RULES = [
   TRIGGER_SACRIFICE,
   TRIGGER_STEP_OF_ENCHANTED_CONTROLLER,
   TRIGGER_UPKEEP,
+  TRIGGER_ENCHANTED_FIRST_UPKEEP,
   TRIGGER_END_STEP,
   ...EVENT_TRIGGER_RULES,
   ...TIMEY_TRIGGER_RULES,

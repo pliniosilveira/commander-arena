@@ -1020,6 +1020,16 @@ export function checkDragonsEffect(
       if (e.afterStep !== undefined && (e.afterStep !== true || e.upkeepOnly !== true)) {
         issue(out, `${path}.afterStep`, 'afterStep must be true, on an added upkeep step');
       }
+      if (
+        e.forPlayer !== undefined &&
+        (e.forPlayer.kind !== 'triggerPlayer' || e.afterStep !== true)
+      ) {
+        issue(
+          out,
+          `${path}.forPlayer`,
+          'forPlayer is the player of the event, on an added upkeep step',
+        );
+      }
       if (e.afterStep === true) return true;
       if (
         e.upkeepOnly === true
@@ -1046,6 +1056,7 @@ export function checkDragonsEffect(
         // Akki Battle Squad (CR 508.1, 603.2, 500.8): "Whenever one or more modified creatures you control attack, ... After this phase, there is an additional combat phase."
         scope.attackBatchTrigger !== true &&
         scope.exertTrigger !== true &&
+        scope.blockedTrigger !== true &&
         scope.combatDamageTrigger !== true &&
         scope.mainPhaseTrigger !== true &&
         scope.combatPhaseCondition !== true &&
@@ -1058,7 +1069,7 @@ export function checkDragonsEffect(
         issue(
           out,
           path,
-          'an additional combat phase is added by a triggered ability of an attack, of a batch of attackers or of combat damage, one that checks that it is your main phase, an effect that checks that it is your combat phase, or a spell cast only during a step of combat',
+          'an additional combat phase is added by a triggered ability of an attack, of a block, of a batch of attackers or of combat damage, one that checks that it is your main phase, an effect that checks that it is your combat phase, or a spell cast only during a step of combat',
         );
       }
       if (e.afterSecondMain !== undefined && e.afterSecondMain !== true) {
@@ -1903,7 +1914,9 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
         f.attacking !== undefined ||
         f.attackingYou !== undefined ||
         // CR 708.11 (Vesuvan Shapeshifter): "another creature", read as the permanent is turned face up: only with `orTurnedFaceUp`.
-        (f.other !== undefined && !(f.other === true && r.orTurnedFaceUp === true)),
+        // Deadpool, Trading Card: "another creature's" text box, as he enters.
+        (f.other !== undefined &&
+          !(f.other === true && (r.orTurnedFaceUp === true || r.exchangeTextBox === true))),
     )
   ) {
     issue(
@@ -2139,7 +2152,9 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
         (t) =>
           typeof t !== 'string' ||
           (isNonCreatureSubtype(t) &&
-            !(Array.isArray(r.setTypes) && subtypeFitsTypes(t, r.setTypes))),
+            !(Array.isArray(r.setTypes) && subtypeFitsTypes(t, r.setTypes)) &&
+            // Echoing Deeps (CR 205.3i): a land card is copied "except it's a Cave in addition to its other types".
+            !(r.what?.types?.join() === 'land' && subtypeFitsTypes(t, ['land']))),
       ))
   ) {
     issue(

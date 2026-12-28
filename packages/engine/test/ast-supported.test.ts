@@ -692,6 +692,7 @@ describe('supported feature gate', () => {
       'surveilsFirstEachTurn',
       'stepMonarch',
       'stepEnchantedPlayer',
+      'stepFirstEachTurn',
       'stepEnchantedController',
       'castEnchantedPlayer',
       'drawEnchantedPlayer',
@@ -714,6 +715,8 @@ describe('supported feature gate', () => {
     ]);
     expect(SUPPORTED_FEATURES.manaAbilityCostKinds).toEqual([
       'tap',
+      // Skirge Familiar: "Discard a card: Add {B}."
+      'discard',
       'sacrifice',
       'mana',
       'payLife',

@@ -89,6 +89,8 @@ export type PriorityOption =
       readonly abilityIndex: number;
       /** A mana ability whose cost discards the player's whole hand (CR 118.3): the web client says so and an agent leaves it alone. */
       readonly discardsHand?: true;
+      /** The card a mana ability's "Discard a card" cost discards in this play (CR 601.2b, 701.9). */
+      readonly discard?: ObjectId;
       /** For mana abilities with a choice of color (any color, commander identity, "could produce"). */
       readonly color: ManaColor | null;
       /**
@@ -601,6 +603,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
   readonly subjectPlayer?: SeatId;
   /** The spell or ability on the stack that is resolving. */
   readonly source: ObjectId;
+  /** With purpose `'entersCopy'`: the permanent does not copy the one chosen, the two exchange their text boxes (`entersAsCopy.exchangeTextBox`, CR 612.5). */
+  readonly exchangeText?: true;
   /**
    * `'sacrifice'`: an effect or cost makes the controller sacrifice (CR 608.2d). `'legendRule'`:
    * the legend rule (CR 704.5j): `seat` controls the permanents in `legal`, which are legendary and

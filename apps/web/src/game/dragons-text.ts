@@ -283,6 +283,10 @@ export function entersAsCopyText(
   replacement: Extract<Replacement, { kind: 'entersAsCopy' }>,
   noun: string,
 ): string | null {
+  // CR 612.5 (Deadpool, Trading Card).
+  if (replacement.exchangeTextBox === true) {
+    return `As this ${noun} enters, you may exchange its text box and another creature's`;
+  }
   const what = thingsPhrase(replacement.what, false)?.replace(' on the battlefield', '') ?? null;
   if (what === null) return null;
   const except =

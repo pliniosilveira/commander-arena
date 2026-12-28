@@ -51,6 +51,17 @@ import { moveObject } from './zones';
 export const discardsHand = (ability: ManaAbility): boolean =>
   ability.cost.some((c) => c.kind === 'discard' && c.hand === true);
 
+/** True when the ability's cost discards one card the player chooses ("Discard a card: Add {B}.", CR 701.9, 118.3). */
+export const discardsOne = (ability: ManaAbility): boolean =>
+  ability.cost.some((c) => c.kind === 'discard' && c.hand !== true);
+
+/** The cards a cost "Discard a card" may discard: the whole hand of the seat (CR 701.9), empty for an ability with no such cost. */
+export const manaDiscardCandidates = (
+  state: GameState,
+  seat: SeatId,
+  ability: ManaAbility,
+): readonly ObjectId[] => (discardsOne(ability) ? getSeat(state, seat).hand : []);
+
 /** Whether the permanent's ability at `abilityIndex` is a mana ability that "Activate only as an instant" restricts. */
 export function onlyAsInstant(state: GameState, id: ObjectId, abilityIndex: number): boolean {
   const obj = state.objects[id];
@@ -608,6 +619,10 @@ export function physicalRefusal(
     if ((obj.counters[counter] ?? 0) < count)
       return `${name} has fewer than ${count} ${counter} counters`;
   }
+  // CR 701.9, 118.3: "Discard a card" needs a card in the hand.
+  if (discardsOne(ability) && getSeat(state, seat).hand.length === 0) {
+    return `you have no card to discard for ${name}`;
+  }
   // CR 701.21a, 118.3: "Sacrifice a Spirit" needs a permanent of the kind that the seat controls.
   const kind = sacrificeFilterOf(ability);
   if (kind !== null && sacrificeCandidates(state, seat, obj.id, kind).length === 0) {
@@ -660,6 +675,8 @@ export function payManaAbilityCosts(
   removed?: number,
   /** The permanents a cost "Sacrifice X Goats" sacrifices, as the player named them (the caller has checked them). */
   sacrificedMany?: readonly ObjectId[],
+  /** The card a cost "Discard a card" discards, as the player named it (the caller has checked it). */
+  discard?: ObjectId,
 ): { state: GameState; events: GameEvent[] } {
   let next = state;
   const events: GameEvent[] = [];
@@ -674,6 +691,15 @@ export function payManaAbilityCosts(
   // CR 701.9, 118.3: "Discard your hand": every card goes, none chosen (madness and discard triggers as for any discard); an empty hand pays it.
   if (discardsHand(ability)) {
     const discarded = discardObjects(next, seat, [...getSeat(next, seat).hand]);
+    if (discarded !== null) {
+      next = discarded.state;
+      events.push(...discarded.events);
+    }
+  }
+  // CR 701.9, 118.3: "Discard a card": the card the player named (discard triggers and madness as for any discard); no payment plan discards one.
+  if (discardsOne(ability)) {
+    const given = discard ?? getSeat(next, seat).hand[0];
+    const discarded = given === undefined ? null : discardObjects(next, seat, [given]);
     if (discarded !== null) {
       next = discarded.state;
       events.push(...discarded.events);

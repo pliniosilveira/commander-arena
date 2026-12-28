@@ -53,6 +53,8 @@ export type Action =
       readonly extraColors?: readonly ManaColor[];
       /** The permanent a cost "Sacrifice a Spirit" gives up (D-222, CR 601.2b): named when the player has more than one to give up. */
       readonly sacrifice?: ObjectId;
+      /** The card a cost "Discard a card: Add {B}." discards (CR 601.2b, 701.9): named when the hand holds more than one. */
+      readonly discard?: ObjectId;
       /** The permanent a cost "Tap an untapped creature you control" taps (D-625, CR 601.2b): named when the player has more than one to tap. */
       readonly tapped?: ObjectId;
       /**
@@ -151,6 +153,8 @@ export type Action =
         readonly extraColors?: readonly ManaColor[] | null;
         /** For a source whose cost sacrifices another permanent ("Sacrifice a Spirit: Add {R}.", D-216): the one given up; the engine chooses when left out. */
         readonly sacrifice?: ObjectId;
+        /** For a source whose cost discards a card ("Discard a card: Add {B}."): the card. */
+        readonly discard?: ObjectId;
         /** For a source whose cost taps another permanent ("{T}, Tap an untapped creature you control: Add one mana of any color.", D-625): the one tapped; the engine chooses when left out. */
         readonly tapped?: ObjectId;
         /** For a source whose cost taps X untapped permanents ("{T}, Pay 2 life, Tap X untapped tokens you control: Add X mana in any combination of colors."): the ones tapped; `combination` has one color for each. */

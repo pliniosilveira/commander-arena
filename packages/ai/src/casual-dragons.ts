@@ -39,6 +39,7 @@ export function chooseNamedOption(d: ChooseOptionDecision): Action {
  * nothing: it wants the creature that is the strongest as it is.
  */
 export function chooseEntersCopy(view: GameView, d: ChoosePermanentDecision): Action {
+  if (d.exchangeText === true) return chooseTextExchange(view, d);
   let best: ObjectId | undefined;
   let bestScore = Number.NEGATIVE_INFINITY;
   for (const id of d.legal) {
@@ -53,6 +54,31 @@ export function chooseEntersCopy(view: GameView, d: ChoosePermanentDecision): Ac
     }
   }
   return { kind: 'choosePermanents', objects: best === undefined || d.max < 1 ? [] : [best] };
+}
+
+/**
+ * Deadpool, Trading Card (CR 612.5): the agent hands the permanent's drawbacks to an opponent and takes their rules text, so it takes the opponent's creature with the most abilities
+ * (the bigger one on a tie); with no creature of an opponent it exchanges with none, when it may.
+ */
+function chooseTextExchange(view: GameView, d: ChoosePermanentDecision): Action {
+  const worth = (id: ObjectId) => {
+    const o = findObject(view, id);
+    return o === undefined || o.controller === view.viewer
+      ? null
+      : (o.oracleText?.length ?? 0) * 100 + powerOf(o);
+  };
+  let best: ObjectId | undefined;
+  let bestScore = Number.NEGATIVE_INFINITY;
+  for (const id of d.legal) {
+    const score = worth(id);
+    if (score !== null && score > bestScore) {
+      best = id;
+      bestScore = score;
+    }
+  }
+  const [first] = d.legal;
+  const pick = best ?? (d.min > 0 ? first : undefined);
+  return { kind: 'choosePermanents', objects: pick === undefined || d.max < 1 ? [] : [pick] };
 }
 
 /** "Behold a Dragon": a permanent it controls over a card of the hand (nothing is revealed), the cheapest first. */

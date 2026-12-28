@@ -1021,6 +1021,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.notLandwalks !== undefined ||
             f.noManaAbilities !== undefined ||
             f.hasManaAbility !== undefined ||
+            f.hasTapAbility !== undefined ||
             f.targetsObject !== undefined ||
             f.abilitySource !== undefined ||
             readsCombatOrSource(f),
@@ -1143,6 +1144,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.notLandwalks !== undefined ||
             f.noManaAbilities !== undefined ||
             f.hasManaAbility !== undefined ||
+            f.hasTapAbility !== undefined ||
             f.targetsObject !== undefined ||
             readsCombatOrSource(f),
         )
@@ -3175,6 +3177,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       );
       break;
     case 'step':
+      if (t.firstEachTurn !== undefined && (t.firstEachTurn !== true || t.step !== 'upkeep')) {
+        issue(out, `${path}.firstEachTurn`, 'firstEachTurn must be true, on an upkeep step');
+      }
       if (!isOneOf(t.step, TRIGGER_STEPS)) {
         issue(out, `${path}.step`, `unknown step ${String(t.step)}`);
       }
@@ -4304,6 +4309,8 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         triggeredAbility: true,
         ...(a.trigger.kind === 'tappedForMana' ? { triggeredMana: true } : {}),
         ...(a.trigger?.kind === 'attacks' ? { attackTrigger: true } : {}),
+        // Anzrag (CR 509.3c, 500.8): "becomes blocked" happens in the combat phase, so "after this phase" is that combat.
+        ...(a.trigger?.kind === 'becomesBlocked' ? { blockedTrigger: true } : {}),
         // Thousand-Faced Shadow (CR 603.4, 508.4): "When this creature enters, if it's attacking": the source attacks as the ability resolves, so a creature may enter attacking.
         ...(a.trigger?.kind === 'entersBattlefield' &&
         kindOf(a.trigger.what) === 'this' &&

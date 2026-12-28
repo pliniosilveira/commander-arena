@@ -89,6 +89,8 @@ describe('amounts that read an object', () => {
       'attackersOfAffected',
       // CR 402.1: the cards in that player's hand, read for each player a dealDamage hurts.
       'cardsInHandOfAffected',
+      // CR 109.4: the permanents of that player, read for each player a dealDamage hurts.
+      'permanentsOfAffected',
       'lifeGainedThisTurn',
       // CR 119.3 (Betor): the controller's own life lost this turn.
       'controllerLifeLostThisTurn',

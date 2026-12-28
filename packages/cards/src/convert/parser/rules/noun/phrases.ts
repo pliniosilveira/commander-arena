@@ -742,6 +742,15 @@ export const NO_MANA_ABILITIES_SUFFIX: Parser<boolean> = map(
   () => true,
 );
 
+/**
+ * " that has an activated ability with {T} in its cost" (Magewright's Stone, CR 602.1a): the object has an activated ability, a mana ability included, whose cost has the tap symbol;
+ * the engine's `ObjectFilter.hasTapAbility`. Not read: "{Q}", "tap an untapped creature you control" in a cost (no symbol), a mana ability said alone.
+ */
+export const TAP_ABILITY_SUFFIX: Parser<boolean> = map(
+  pattern(/ that (?:has|have) an activated ability with \{T\} in its cost(?![\p{L}\p{N}])/iu),
+  () => true,
+);
+
 /** What " with flying" and " without flying" say (stage P29, D-133): the keyword, and whether it is had or not. */
 export interface KeywordSuffix {
   readonly has: boolean;
@@ -909,6 +918,7 @@ export function permanentPhrase(
     keyword: KeywordSuffix | undefined;
     noAbilities: boolean;
     noManaAbilities: boolean;
+    tapAbility: boolean;
     manaValueX: boolean;
     damaged: boolean;
     counter: true | string | undefined;
@@ -958,8 +968,11 @@ export function permanentPhrase(
     // "artifacts without mana abilities" (Midnight Arsonist, CR 605.1).
     const noManaAbilities = optional(quiet(NO_MANA_ABILITIES_SUFFIX), false)(ctx, noAbilities.pos);
     if (!noManaAbilities.ok) return noManaAbilities;
+    // "target creature that has an activated ability with {T} in its cost" (Magewright's Stone, CR 602.1a).
+    const tapAbility = optional(quiet(TAP_ABILITY_SUFFIX), false)(ctx, noManaAbilities.pos);
+    if (!tapAbility.ok) return tapAbility;
     // "whose controller was dealt combat damage by ~ this turn" (stage P31).
-    const damaged = optional(quiet(DAMAGED_BY_SOURCE), false)(ctx, noManaAbilities.pos);
+    const damaged = optional(quiet(DAMAGED_BY_SOURCE), false)(ctx, tapAbility.pos);
     if (!damaged.ok) return damaged;
     // "creatures you control with a counter on it" (stage P32).
     const counter = optional(quiet(counterSuffix(plural)), undefined)(ctx, damaged.pos);
@@ -993,6 +1006,7 @@ export function permanentPhrase(
         keyword.value !== undefined ||
         noAbilities.value ||
         noManaAbilities.value ||
+        tapAbility.value ||
         counter.value !== undefined ||
         noCounter.value !== undefined ||
         aboveBase.value !== false ||
@@ -1015,6 +1029,7 @@ export function permanentPhrase(
         keyword: keyword.value,
         noAbilities: noAbilities.value,
         noManaAbilities: noManaAbilities.value,
+        tapAbility: tapAbility.value,
         manaValueX: manaValueX.value,
         damaged: damaged.value,
         counter: counter.value,
@@ -1086,6 +1101,7 @@ export function permanentPhrase(
         keyword,
         noAbilities,
         noManaAbilities,
+        tapAbility,
         manaValueX,
         damaged,
         counter,
@@ -1124,6 +1140,7 @@ export function permanentPhrase(
           ...(notChosenType ? { notChosenType: true as const } : {}),
           ...(manaValueX ? { manaValueX: true as const } : {}),
           ...(noManaAbilities ? { noManaAbilities: true as const } : {}),
+          ...(tapAbility ? { hasTapAbility: true as const } : {}),
           ...(damaged ? { controllerDamagedBySource: true as const } : {}),
           ...(counter === undefined ? {} : { hasCounter: counter }),
           ...(noCounter === undefined ? {} : { noCounter }),

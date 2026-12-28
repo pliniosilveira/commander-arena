@@ -19,3 +19,10 @@ export const FACELESS_MENACE_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] 
     /^if you do, you get (?:\{E\})+, then sacrifice that creature unless you pay an amount of \{E\} equal to its mana value\.$/i,
   ],
 ];
+
+/** Gilded Drake: the three sentences of its trigger, read together. */
+export const GILDED_DRAKE_SENTENCES: readonly RegExp[] = [
+  /exchange control of ~ and up to one target creature an opponent controls\.$/i,
+  /^if you don['’]t or can['’]t make an exchange, sacrifice ~\.$/i,
+  /^this ability still resolves if its target becomes illegal\.$/i,
+];

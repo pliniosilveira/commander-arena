@@ -1403,6 +1403,8 @@ export interface TurnState {
   readonly extraEndSteps?: number;
   /** How many end steps have begun this turn (CR 513.1), for "the first end step of the turn". Absent before the first. */
   readonly endStepsBegun?: number;
+  /** How many upkeep steps have begun this turn (CR 503.1), for "the first upkeep each turn". Absent before the first. */
+  readonly upkeepsBegun?: number;
   /** Present while an added phase with `upkeepOnly` goes on (CR 500.10, 500.11): its draw step is skipped, so the phase ends with its upkeep step. */
   readonly upkeepOnly?: true;
   /**
@@ -4680,6 +4682,8 @@ export type ContinuousChange =
   | { readonly kind: 'blockerLimit'; readonly seat: SeatId; readonly max: number }
   /** "Block it this turn if able" (`requireBlockOf`, CR 509.1c): each of the effect's `objects` is required to block `attacker` if able. */
   | { readonly kind: 'mustBlockAttacker'; readonly attacker: ObjectId }
+  /** "It adapts as though it had no +1/+1 counters on it" (`adaptAsThoughFresh`): each of the effect's `objects`, until it next adapts. */
+  | { readonly kind: 'adaptAsThoughFresh' }
   | {
       readonly kind: 'cantAttackPlayer';
       readonly seat: SeatId;
@@ -4737,6 +4741,8 @@ export type ContinuousChange =
    * rules text, with the text changes on it applied); name, types and power and toughness stay (CR 612.5, 208.1). One such effect is made for each of the two objects.
    */
   | { readonly kind: 'exchangeText'; readonly with: ObjectId }
+  /** The rules text the permanent has instead of its own (`entersAsCopy.exchangeTextBox`, CR 612.5): the other permanent's text as it was when the two were exchanged. */
+  | { readonly kind: 'exchangedText'; readonly abilities: readonly Ability[] }
   /**
    * Layer 1 (CR 613.2a): the object becomes a copy: the copiable values (CR 707.2) it was given when
    * the effect began replace its own (CR 707.2b: later changes to the original do not reach it).

@@ -17,6 +17,7 @@ import { derive } from './derive';
 import { layoutParts } from './layouts';
 import { copyReflexive } from './reflexive-trigger';
 import { matchesFilter } from './select';
+import { textValuesOf } from './text-change';
 
 export type CopyRule = Extract<Replacement, { kind: 'entersAsCopy' }>;
 
@@ -102,6 +103,44 @@ export function copyPairOthers(
 }
 
 /**
+ * "As ~ enters, you may exchange his text box and another creature's" (CR 612.5, 614.12a): `entering` gets the rules text of `other` and `other` that of `entering`, two layer 3 effects
+ * with their own timestamps (CR 613.7b) that each last as long as its permanent does.
+ */
+function exchangeTextAsItEnters(
+  state: GameState,
+  entering: ObjectId,
+  other: ObjectId,
+): { state: GameState; events: GameEvent[]; counterEvents: GameEvent[] } {
+  const mine = state.objects[entering];
+  const theirs = state.objects[other];
+  if (mine === undefined || theirs === undefined || entering === other) {
+    return { state, events: [], counterEvents: [] };
+  }
+  const give = [
+    [entering, textValuesOf(state, theirs).abilities],
+    [other, textValuesOf(state, mine).abilities],
+  ] as const;
+  let next = state;
+  for (const [id, abilities] of give) {
+    const [timestamp, stamped] = allocateTimestamp(next);
+    next = {
+      ...stamped,
+      continuousEffects: [
+        ...stamped.continuousEffects,
+        {
+          id: `ce${timestamp}`,
+          timestamp,
+          objects: [id],
+          until: 'permanent',
+          change: { kind: 'exchangedText', abilities },
+        },
+      ],
+    };
+  }
+  return { state: next, events: [], counterEvents: [] };
+}
+
+/**
  * The permanent `entering` (already on the battlefield) becomes a copy of `copied` as it enters: a copy effect of the duration the rule says, with the
  * copiable values of `copied` as they are now (CR 707.2: not counters or damage) and the keyword abilities the exception adds (CR 707.9b); and, for a copy of a
  * planeswalker, the loyalty counters it enters with (CR 306.5b). Returns the events of the copy and of the counters (`counterEvents`, reported later).
@@ -120,6 +159,7 @@ export function becomeCopyAsItEnters(
   if (original === undefined || original.zone !== copySourceZone(rule)) {
     return { state, events: [], counterEvents: [] };
   }
+  if (rule.exchangeTextBox === true) return exchangeTextAsItEnters(state, entering, copied);
   // CR 707.9b, 702.128b: "except if this creature was embalmed, the token has no mana cost, it's white, ...": exceptions only an embalmed token has.
   const copiedValues = valuesToCopy(state, original);
   const withEmbalm =
