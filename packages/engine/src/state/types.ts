@@ -3337,6 +3337,8 @@ export type Instruction =
       /** The artifacts and creatures chosen for the generic mana of a waterbend cost (Ward—Waterbend, CR 701.67a), tapped as the rest is paid. */
       readonly waterbent?: readonly ObjectId[];
       readonly purpose: 'ward' | 'counterUnlessPays';
+      /** "If that spell is countered this way, exile it instead" (Spell Shrivel, CR 701.6a, 614.1a): the spell not paid for goes to exile. */
+      readonly exileInstead?: true;
     }
   /**
    * "[Do something] unless [a player] pays [cost]" (CR 118.12a, D-111) for the player `seat`: the payer.

@@ -12101,6 +12101,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'counterUnlessPays names a target spell or ability, or the triggering one (triggerSubject)',
         );
       }
+      // Spell Shrivel (CR 701.6a, 614.1a): the spell that is not paid for is exiled; a target spell only.
+      if (
+        e.exileInstead !== undefined &&
+        (e.exileInstead !== true || kindOf(e.objects) !== 'target')
+      ) {
+        issue(out, `${path}.exileInstead`, 'exileInstead is true, and of a target spell');
+      }
       if (e.genericAmount !== undefined) {
         // Galadriel group 3 (CR 118.12a): "unless its controller pays mana equal to ...": the whole cost is that much generic mana, of a target spell.
         if (kindOf(e.objects) !== 'target') {
@@ -14907,6 +14914,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           `${path}.topOrBottomInstead`,
           'topOrBottomInstead is true, and not with exileInstead or bottomInstead',
         );
+      }
+      // Memory Lapse, Remand (CR 701.6a, 614.1a): where the spell goes instead of the graveyard, one place only.
+      for (const key of ['topInstead', 'handInstead'] as const) {
+        if (e[key] === undefined) continue;
+        const others = [
+          'exileInstead',
+          'bottomInstead',
+          'topOrBottomInstead',
+          key === 'topInstead' ? 'handInstead' : 'topInstead',
+        ] as const;
+        if (e[key] !== true || others.some((other) => e[other] !== undefined)) {
+          issue(out, `${path}.${key}`, `${key} is true, and the spell goes to one place only`);
+        }
       }
       break;
     case 'putTopFaceDown':

@@ -544,10 +544,6 @@ describe('"Counter target spell unless its controller pays {N}" (CR 701.6, 118.1
       'Counter target spell unless its controller discards a card.',
       'unless its controller discards a card.',
     ],
-    [
-      'Counter target spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner’s graveyard.',
-      'If that spell is countered this way, exile it instead of putting it into its owner’s graveyard.',
-    ],
   ])('%s stops at "%s"', (text, stoppedAt) => {
     expect(dropped(text)).toMatchObject({ reason: 'unrecognised', stoppedAt });
   });

@@ -8037,6 +8037,16 @@ export type Effect =
        * nothing is asked. Never with `exileInstead` or `bottomInstead`.
        */
       readonly topOrBottomInstead?: true;
+      /**
+       * "If that spell is countered this way, put it on top of its owner's library instead of into that player's graveyard" (Memory Lapse, CR 701.6a, 614.1a): each spell countered goes to
+       * the top of its owner's library. Never with `exileInstead`, `bottomInstead`, `topOrBottomInstead` or `handInstead`.
+       */
+      readonly topInstead?: true;
+      /**
+       * "If that spell is countered this way, put it into its owner's hand instead of into that player's graveyard" (Remand, CR 701.6a, 614.1a): each spell countered goes to its owner's
+       * hand. Never with `exileInstead`, `bottomInstead`, `topOrBottomInstead` or `topInstead`.
+       */
+      readonly handInstead?: true;
     }
   /**
    * "Counter [it] unless its controller pays [cost]" (CR 702.21a Ward, 701.6): the controller of
@@ -8056,6 +8066,11 @@ export type Effect =
        * nothing is countered. Only a target spell (not the triggering spell of a Ward).
        */
       readonly genericAmount?: Amount;
+      /**
+       * "If that spell is countered this way, exile it instead of putting it into its owner's graveyard" (Spell Shrivel, Reject, No More Lies; CR 701.6a, 614.1a): the spell that is
+       * not paid for is exiled. Only a target spell (not the triggering spell of a Ward).
+       */
+      readonly exileInstead?: true;
     }
   /**
    * "[Do something] unless [a player] pays [cost]" (CR 118.12a, D-111): "you may draw a card unless that
