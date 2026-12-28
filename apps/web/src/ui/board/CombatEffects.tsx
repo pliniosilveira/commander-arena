@@ -24,7 +24,7 @@ import {
 import { useStoreApi } from '../store-context';
 import { planCombat } from './combat-effects';
 import { createPlayer } from './combat-fx-play';
-import { clearSlots, holdSlot } from './departing';
+import { clearSlots, holdSlot, releaseSlots } from './departing';
 import { clearEffectsBusy, markEffectsBusy } from './effects-busy';
 
 export function CombatEffects() {
@@ -48,7 +48,10 @@ export function CombatEffects() {
         }
         return;
       }
-      if (snapshot === prev.snapshot || snapshot.steps.length === 0) return;
+      if (snapshot === prev.snapshot) return;
+      // A take-back brings a card back with no step of its own.
+      releaseSlots(snapshot.view.battlefield);
+      if (snapshot.steps.length === 0) return;
       if (typeof document !== 'undefined' && document.hidden) return;
       const scale = SPEED_FACTOR[currentAnimationSpeed()];
       const plan = planCombat(snapshot.steps, prev.snapshot?.view ?? null, scale);
