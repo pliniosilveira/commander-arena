@@ -7,7 +7,7 @@
 // stops parsing always lowers a count. Refresh the baseline (`--update-baseline`) when the bulk
 // file changes.
 //
-// The top-2,500 and top-3,000 populations are picked by EDHREC rank, and ranks change from one bulk
+// The top-3,000 and top-4,000 populations are picked by EDHREC rank, and ranks change from one bulk
 // file to the next, so on a different bulk file those counts can drop without any parser
 // regression. The check therefore fails on them only when the run reads the same bulk file (same
 // `source`) as the baseline; on a different file only `all` fails, and a drop in the top lists is
@@ -17,7 +17,7 @@ import { readFile } from 'node:fs/promises';
 import { type CoverageStats, percent, type Share } from './types.ts';
 
 export const BASELINE_VERSION = 1;
-export const GROUPS = ['top2500', 'top3000', 'all'] as const;
+export const GROUPS = ['top3000', 'top4000', 'all'] as const;
 export type Group = (typeof GROUPS)[number];
 
 export interface Baseline {
@@ -27,8 +27,8 @@ export interface Baseline {
   readonly parserVersion: number;
   readonly all: Share;
   /** A top list is absent from a baseline written before it was counted: that group is then not checked. */
-  readonly top2500?: Share;
   readonly top3000?: Share;
+  readonly top4000?: Share;
 }
 
 export function makeBaseline(
@@ -41,8 +41,8 @@ export function makeBaseline(
     source: meta.source,
     parserVersion: meta.parserVersion,
     all: stats.all,
-    top2500: stats.top2500,
     top3000: stats.top3000,
+    top4000: stats.top4000,
   };
 }
 
@@ -79,8 +79,8 @@ export async function readBaseline(file: string): Promise<Baseline | Error> {
     record.version !== BASELINE_VERSION ||
     (scope !== 'commander-legal' && scope !== 'all-cards') ||
     !isShare(record.all) ||
-    (record.top2500 !== undefined && !isShare(record.top2500)) ||
-    (record.top3000 !== undefined && !isShare(record.top3000))
+    (record.top3000 !== undefined && !isShare(record.top3000)) ||
+    (record.top4000 !== undefined && !isShare(record.top4000))
   ) {
     return new Error(
       `the baseline ${file} does not have the expected shape (version ${BASELINE_VERSION})`,
@@ -92,8 +92,8 @@ export async function readBaseline(file: string): Promise<Baseline | Error> {
     source: typeof record.source === 'string' ? record.source : '',
     parserVersion: typeof record.parserVersion === 'number' ? record.parserVersion : 0,
     all: record.all,
-    ...(record.top2500 === undefined ? {} : { top2500: record.top2500 }),
     ...(record.top3000 === undefined ? {} : { top3000: record.top3000 }),
+    ...(record.top4000 === undefined ? {} : { top4000: record.top4000 }),
   };
 }
 
@@ -104,8 +104,8 @@ export interface CheckResult {
 
 const LABELS: Readonly<Record<Group, string>> = {
   all: 'all cards',
-  top2500: 'top 2,500',
   top3000: 'top 3,000',
+  top4000: 'top 4,000',
 };
 
 /**
