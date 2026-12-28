@@ -1,6 +1,6 @@
 // `node tools/corpus/coverage-badge.ts --baseline <json> --reports <dir> --out <dir> --date <YYYY-MM-DD>` (D-410): turns the numbers of a
 // coverage run (the baseline JSON that `pnpm coverage:cards --update-baseline --baseline <file>` writes) into what the repository's front
-// page shows, a small site for GitHub Pages: `coverage.json`, `coverage-top2500.json` and `coverage-top3000.json` (the endpoint format of
+// page shows, a small site for GitHub Pages: `coverage.json`, `coverage-top3000.json` and `coverage-top4000.json` (the endpoint format of
 // shields.io, for a README badge), `coverage.svg` (a self-contained image of the three shares), and `index.html` with the full report as
 // text. The weekly workflow `coverage-report.yml` runs it and deploys the folder, so the README never needs a pull request to stay current.
 // No network and no dependency; the date is an argument, never the clock.
@@ -18,8 +18,8 @@ export interface CoverageNumbers {
   readonly source: string;
   readonly parserVersion: number;
   readonly all: Share;
-  readonly top2500: Share;
   readonly top3000: Share;
+  readonly top4000: Share;
 }
 
 const isShare = (v: unknown): v is Share => {
@@ -40,15 +40,15 @@ export function parseNumbers(text: string): CoverageNumbers | Error {
   if (typeof v.source !== 'string' || !Number.isInteger(v.parserVersion)) {
     return new Error('the coverage numbers lack their source or parser version');
   }
-  if (!isShare(v.all) || !isShare(v.top2500) || !isShare(v.top3000)) {
-    return new Error('the coverage numbers lack a share (all, top2500, top3000)');
+  if (!isShare(v.all) || !isShare(v.top3000) || !isShare(v.top4000)) {
+    return new Error('the coverage numbers lack a share (all, top3000, top4000)');
   }
   return {
     source: v.source,
     parserVersion: v.parserVersion as number,
     all: v.all,
-    top2500: v.top2500,
     top3000: v.top3000,
+    top4000: v.top4000,
   };
 }
 
@@ -99,8 +99,8 @@ export function sourceDate(source: string): string {
 /** A self-contained image of the three shares; it follows a dark or light page through `prefers-color-scheme`. */
 export function renderSvg(n: CoverageNumbers, updated: string): string {
   const rows: { label: string; share: Share }[] = [
-    { label: 'Top 2,500 by EDHREC rank', share: n.top2500 },
     { label: 'Top 3,000 by EDHREC rank', share: n.top3000 },
+    { label: 'Top 4,000 by EDHREC rank', share: n.top4000 },
     { label: 'All Commander cards', share: n.all },
   ];
   const barX = 200;
@@ -181,8 +181,8 @@ export async function main(argv: readonly string[], out: (text: string) => void)
   await mkdir(outDir, { recursive: true });
   const put = (name: string, content: string) => writeFile(path.join(outDir, name), content);
   await put('coverage.json', badgeJson('cards supported', numbers.all));
-  await put('coverage-top2500.json', badgeJson('top 2500 supported', numbers.top2500));
   await put('coverage-top3000.json', badgeJson('top 3000 supported', numbers.top3000));
+  await put('coverage-top4000.json', badgeJson('top 4000 supported', numbers.top4000));
   await put('coverage.svg', renderSvg(numbers, values.date));
   await put('index.html', renderIndex(numbers, values.date, report));
   await put('backlog.txt', backlog);
