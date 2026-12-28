@@ -133,8 +133,10 @@ const SWITCH_SELF_PT: Lowering<IrClause, Effects> = {
     if (subject?.kind !== 'noun') return failure(clause);
     // `~` itself, or (Inversion Behemoth, CR 115.1) each of a slot of any number of targets.
     const anyNumberTargets = subject.det === 'target' && subject.anyNumber === true;
+    // "target creature's" (About Face, CR 115.1): the one target of the ability.
+    const oneTarget = subject.det === 'target' && subject.anyNumber !== true;
     // "each creature's" (Reverse the Polarity).
-    if (subject.det !== 'self' && subject.det !== 'each' && !anyNumberTargets) {
+    if (subject.det !== 'self' && subject.det !== 'each' && !anyNumberTargets && !oneTarget) {
       return failure(clause);
     }
     if (clause.duration?.scope !== 'untilEndOfTurn') return failure(clause);
