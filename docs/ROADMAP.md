@@ -134,8 +134,9 @@ Unbuilt designs: decision log D-117.
 
 ## Unread wordings and small limits
 
-- **Top 3,000:** Library of Leng and Wand of Wonder unbuilt; web-slinging needs a tapped creature; Skirge Familiar isn't auto-paid; Court discards one by one.
-- Forage exiles the oldest unless named; Deadpool's swapped text is a snapshot.
+- **Top 3,000:** web-slinging needs a tap; Skirge Familiar isn't auto-paid; Court discards singly; casual skips Wand.
+- Leng: unshown cards lack characteristics; batched triggers may repeat.
+- Forage defaults to oldest; Deadpool's text swap is a snapshot.
 - **Cast permissions:** Quilled Greatwurm still asks six counters under another permission; free creature-type casts skip graveyard and adventure exile; ripple only when granted.
 - **Choices not offered:** Eladamri revealing a noncreature card; Karn's sideboard; the order of mill doubling and "plus N"; Food Chain in payment planning.
 - **Gonti, Firebender Ascension:** read only in full; only an attacker's own attack abilities count.
