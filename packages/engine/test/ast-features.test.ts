@@ -435,6 +435,7 @@ describe('the dimensions', () => {
       'setPt',
       'cantBeBlockedBy',
       'mustBeBlockedBy',
+      'cantBlockCreatures',
       'takeFromLinkedExile',
       // Issue 144: "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card."
       'grantActivatedAbilitiesOfTopCard',

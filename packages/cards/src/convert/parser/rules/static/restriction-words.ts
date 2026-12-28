@@ -286,6 +286,24 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
   ];
   if (subject === 'self' || subject === 'selfGrant') {
     return choice(
+      // Before `common`: its plain "can't block" would stop short of "creatures with power ...".
+      // CR 509.1a (Zurgo Bellstriker, Sunweb): "~ can't block creatures with power 2 or greater", the attackers a creature may not block, said of `~` itself.
+      map(
+        pattern(
+          new RegExp(`can['’]t block creatures with power (\\d+) or (greater|less)${END}`, 'iu'),
+        ),
+        (match): IrStaticEffect => ({
+          kind: 'cantBlockCreatures',
+          attackers: {
+            types: ['creature'],
+            power: {
+              cmp: (match[2] ?? '').toLowerCase() === 'greater' ? 'atLeast' : 'atMost',
+              value: Number(match[1]),
+            },
+            raw: match[0].replace(/^can['’]t block /iu, ''),
+          },
+        }),
+      ),
       ...common,
       // CR 609.4, 702.3b (Weathered Sentinels): the players the creature may attack as though it didn't have defender are those who attacked its controller during their last turn.
       phrase(

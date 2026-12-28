@@ -1043,6 +1043,7 @@ function walkAbility(
         // matched after the layers that change power, as a restriction's is (`derive-statics.ts`).
         a.static.kind !== 'cantBeBlockedBy' &&
         a.static.kind !== 'mustBeBlockedBy' &&
+        a.static.kind !== 'cantBlockCreatures' &&
         // CR 603.2d (Delney, Streetwise Lookout: "a creature you control with power 2 or less"): the doubling is read as the ability triggers, from the source as it is then (or as it
         // last was, CR 603.10a), after every layer (`trigger-doubling.ts`); it changes no characteristic, so CR 613.8 has nothing to settle.
         a.static.kind !== 'doubleTriggers' &&

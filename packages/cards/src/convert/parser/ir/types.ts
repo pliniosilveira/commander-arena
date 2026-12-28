@@ -3687,6 +3687,8 @@ export type IrStaticEffect =
     }
   /** "can't be blocked by Walls", "can't be blocked by creatures with power 2 or less" (stage P31, CR 509.1b): the blockers excluded. */
   | { readonly kind: 'cantBeBlockedBy'; readonly blockers: IrFilter }
+  /** "can't block creatures with power 2 or greater" (Zurgo Bellstriker, CR 509.1a): the attackers the subject can't block, the mirror of `cantBeBlockedBy`. */
+  | { readonly kind: 'cantBlockCreatures'; readonly attackers: IrFilter }
   /** "must be blocked by a Dalek if able" (Ace's Baseball Bat, CR 509.1c): a creature of the kind must block the subject when one can. */
   | { readonly kind: 'mustBeBlockedBy'; readonly blockers: IrFilter }
   /** "have base power and toughness 5/3" (stage P31, CR 613.4b): the subject's power and toughness are set in layer 7b. */

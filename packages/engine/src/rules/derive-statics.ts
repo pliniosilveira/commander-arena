@@ -76,6 +76,7 @@ type Modifier = Extract<
       | 'setPt'
       | 'cantBeBlockedBy'
       | 'mustBeBlockedBy'
+      | 'cantBlockCreatures'
       | 'takeFromLinkedExile'
       | 'grantActivatedAbilitiesOfTopCard'
       | 'grantActivatedAbilitiesOfLinkedExile'
@@ -621,6 +622,7 @@ function isModifier(a: Ability): a is Extract<Ability, { kind: 'static' }> & { s
       a.static.kind === 'setPt' ||
       a.static.kind === 'cantBeBlockedBy' ||
       a.static.kind === 'mustBeBlockedBy' ||
+      a.static.kind === 'cantBlockCreatures' ||
       a.static.kind === 'takeFromLinkedExile' ||
       a.static.kind === 'grantActivatedAbilitiesOfTopCard' ||
       a.static.kind === 'grantActivatedAbilitiesOfLinkedExile' ||
@@ -1621,6 +1623,8 @@ export interface StaticEffects {
   readonly blockLimits: readonly BlockLimit[];
   /** The creatures that must block it if able (`mustBeBlockedBy`, CR 509.1c): one requirement each. */
   readonly blockNeeds: readonly BlockLimit[];
+  /** The attackers this creature can't block (`cantBlockCreatures`, CR 509.1a): the filters each name the attackers barred, read as blockers are declared. */
+  readonly blockBars: readonly BlockLimit[];
   /**
    * The restrictions its static abilities, and those of the permanents that affect it, give it
    * (D-094; `derive` adds the ones continuous effects give). Read where the rule acts, not in a layer.
@@ -1784,6 +1788,7 @@ function otherZoneEffects(grants: readonly StaticGrant[]): StaticEffects {
     sets: [],
     blockLimits: [],
     blockNeeds: [],
+    blockBars: [],
     restrictions: [],
     goadedBy: [],
     affectedBy: NONE,
@@ -1967,6 +1972,7 @@ export function staticEffectsOn(
   const sets: StaticSet[] = [];
   const blockLimits: BlockLimit[] = [];
   const blockNeeds: BlockLimit[] = [];
+  const blockBars: BlockLimit[] = [];
   const apply = (source: ModifierSource, mod: Modifier, view: FilterSubject): boolean => {
     if (mod.animate !== undefined) {
       // CR 613.6: the same set of objects as in layer 4, which the type line of the target settled (asked first, so the answer is there).
@@ -2081,6 +2087,13 @@ export function staticEffectsOn(
       // CR 509.1c (Ace's Baseball Bat): read where blockers are declared, not in a layer.
       blockNeeds.push({
         filter: mod.blockers,
+        controller: controllerOf(state, source.object),
+        source: source.object.id,
+      });
+    } else if (mod.kind === 'cantBlockCreatures') {
+      // CR 509.1a, 613.11: the attackers it can't block, read where blockers are declared, not in a layer.
+      blockBars.push({
+        filter: mod.attackers,
         controller: controllerOf(state, source.object),
         source: source.object.id,
       });
@@ -2306,6 +2319,7 @@ export function staticEffectsOn(
     sets,
     blockLimits,
     blockNeeds,
+    blockBars,
     restrictions,
     goadedBy,
     affectedBy,
