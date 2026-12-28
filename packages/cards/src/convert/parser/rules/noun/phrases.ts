@@ -687,11 +687,12 @@ const powerLessThanSelf: Parser<'less' | 'atMost'> = map(
 /**
  * " with a counter on it", " with a +1/+1 counter on it", " with a stun counter on it" and, in the plural, " with counters on them",
  * " with +1/+1 counters on them" (stage P32, D-147, CR 122.1): the object has a counter, of any kind (`true`) or of the kind named.
+ * "no" and "any" are never a kind (issue 1348, Damning Verdict): "with no counters on them" is `noCounterSuffix`'s.
  */
 export function counterSuffix(plural: boolean): Parser<true | string> {
   const kind = '([+-]\\d+\\/[+-]\\d+|[a-z]+)';
   const re = plural
-    ? new RegExp(` with (?:${kind} )?counters on them${BOUNDARY}`, 'iu')
+    ? new RegExp(` with (?!(?:no|any) )(?:${kind} )?counters on them${BOUNDARY}`, 'iu')
     : // Slurrk, All-Ingesting: "each creature you control that has a +1/+1 counter on it" says what "with a +1/+1 counter on it" says.
       new RegExp(` (?:with|that has) an? (?:${kind} )?counter on it${BOUNDARY}`, 'iu');
   return map(pattern(re), (m): true | string => (m[1] === undefined ? true : m[1].toLowerCase()));
