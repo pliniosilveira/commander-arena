@@ -1,4 +1,4 @@
-import { literal, sequence } from '../../combinators';
+import { literal, pattern, sequence } from '../../combinators';
 import type { IrArg, IrNoun } from '../../ir/types';
 import { defineRule, family } from '../registry';
 import { type Clauses, single } from './operands';
@@ -40,11 +40,13 @@ export const EFFECT_ADAPT_AS_THOUGH_FRESH = defineRule<Clauses>({
   parse: single(
     'effect.adapt-as-though-fresh',
     sequence(
+      // Looked at first, so that another "the next time" wording that stops does not name this rule.
+      pattern(/(?=the next time [^.]* adapts )/iu),
       literal('the next time '),
       family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
       literal(' adapts this turn, it adapts as though it had no +1/+1 counters on it'),
     ),
-    ([, creature]) => ({ verb: 'adaptAsThoughFresh', args: { creature } }),
+    ([, , creature]) => ({ verb: 'adaptAsThoughFresh', args: { creature } }),
   ),
 });
 
