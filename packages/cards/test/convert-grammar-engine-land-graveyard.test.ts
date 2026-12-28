@@ -310,11 +310,10 @@ describe('the nodes the grammar writes for the new wordings', () => {
     });
   });
 
-  test('"unless you sacrifice ~", "another" and several permanents are not read', () => {
+  test('"unless you sacrifice ~" and a land with a creature are not read', () => {
     for (const text of [
       'At the beginning of your upkeep, sacrifice ~ unless you sacrifice ~.',
-      'At the beginning of your upkeep, sacrifice ~ unless you sacrifice another creature.',
-      'At the beginning of your upkeep, sacrifice ~ unless you sacrifice two lands.',
+      'At the beginning of your upkeep, sacrifice ~ unless you sacrifice a land and a creature.',
     ]) {
       expect(read(text, 'creature').unparsed, text).not.toEqual([]);
     }
