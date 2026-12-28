@@ -40,6 +40,7 @@ import {
   powerOf,
   toughnessOf,
 } from './casual-view';
+import { ownUnits, splitCost } from './heuristic-mana';
 
 const DAMAGE_X = /deals X damage/i;
 const DRAW_X = /draw X cards?/i;
@@ -337,19 +338,31 @@ export function chooseXDamageTarget(view: GameView, d: TargetsDecision): ChosenT
   return face === undefined ? null : [face];
 }
 
+/** "Enters with a charge counter on it for each time it was kicked": the counters are what the permanent is for. */
+const ENTERS_PER_KICK = /\benters with an? [^.]*counters? on it for each time it was kicked/i;
+
 /**
- * Whether an instant or sorcery with Multikicker would be cast with at least one kick: the agent has at
- * least one more untapped land or mana in its pool than the rest of the cost asks for, so a spell whose
- * whole effect is "for each time it was kicked" is not cast for nothing. A spell with no multikicker, and
- * a permanent, are not judged here.
+ * Whether a spell with Multikicker (CR 702.33c) would be cast with at least one kick, where a cast without
+ * one does nothing:
+ *  - an instant or sorcery (its effect is "for each time it was kicked"): at least one more untapped land or
+ *    mana in the pool than the rest of the cost asks for;
+ *  - a noncreature permanent that enters with a counter for each kick (Everflowing Chalice, issue 1346): the
+ *    mana its untapped permanents make, with the pool, pays the rest of the cost and one kick.
+ * A spell with no multikicker, a creature (it has a body) and any other permanent are not judged here.
  */
 export function multikickerHasRoom(view: GameView, o: ObjectView, cost: number): boolean {
-  if (!/\bmultikicker\b/i.test(o.oracleText) || o.types.includes('creature')) return true;
-  const seat = view.seats.find((s) => s.id === view.viewer);
+  const kick = /\bmultikicker ((?:\{[^}]+\})+)/i.exec(o.oracleText)?.[1];
+  if (kick === undefined || o.types.includes('creature')) return true;
+  const pool = view.seats.find((s) => s.id === view.viewer)?.manaPool.length ?? 0;
+  if (!isNonPermanent(o)) {
+    if (!ENTERS_PER_KICK.test(o.oracleText)) return true;
+    const { coloured, generic } = splitCost(kick.match(/\{[^}]+\}/g) ?? []);
+    return ownUnits(view).length + pool >= cost + coloured.length + generic;
+  }
   const lands = view.battlefield.filter(
     (p) => p.controller === view.viewer && p.types.includes('land') && !p.tapped,
   ).length;
-  return lands + (seat?.manaPool.length ?? 0) > cost;
+  return lands + pool > cost;
 }
 
 /** Whether the card's mana cost has an {X}. */
