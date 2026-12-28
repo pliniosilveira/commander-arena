@@ -556,7 +556,7 @@ function withSpan<T>(node: T, span: { start: number; end: number }): T {
 
 /**
  * `static.cant-attack-unless-defending-player`: "~ can't attack unless defending player controls an Island.", "... is the monarch.", "... has seven or more cards in their graveyard."
- * (Serpent of the Endless Sea, Manta Ray; CR 508.1a, 508.5): the creature may be declared attacking only a player (or a planeswalker's controller, a battle's protector) of whom the
+ * (Serpent of the Endless Sea, Manta Ray; CR 508.1a, 508.5; "can't attack if defending player controls an untapped land" is the same with the condition negated): the creature may be declared attacking only a player (or a planeswalker's controller, a battle's protector) of whom the
  * condition holds, and may still attack another player. The condition is read in the words of "you" (`asYou`) and evaluated by the engine once for each player that may be attacked
  * (`restrictionUnless` with `defending`). Not read: "can't block", another subject, a condition `asYou` does not turn into one the grammar reads ("is poisoned"), a second instruction.
  */
@@ -576,8 +576,17 @@ export const STATIC_CANT_ATTACK_UNLESS_DEFENDING_PLAYER = defineRule<IrStatic>({
     '~ can’t attack unless defending player controls a Swamp.',
     "~ can't attack unless defending player is the monarch.",
     "~ can't attack unless defending player has seven or more cards in their graveyard.",
+    // CR 508.1a (Mogg Jailer, Goblin Mutant, Veteran Brawlers): the same restriction said the other way round, "if" the condition holds.
+    "~ can't attack if defending player controls an untapped land.",
+    "~ can't attack if defending player controls an untapped creature with power 2 or less.",
+    "~ can't attack if defending player controls an untapped creature with power 3 or greater.",
   ],
   rejects: [
+    "~ can't attack if defending player controls an untapped land",
+    "~ can't attack if defending player is poisoned.",
+    "~ can't attack if defending player controls an untapped land and draw a card.",
+    "~ can't block if defending player controls an untapped land.",
+    "~ can't attack or block if defending player controls an untapped land.",
     "~ can't attack unless defending player controls an Island",
     "~ can't attack unless defending player controls a",
     "~ can't attack or block unless defending player controls an Island.",
@@ -589,9 +598,9 @@ export const STATIC_CANT_ATTACK_UNLESS_DEFENDING_PLAYER = defineRule<IrStatic>({
     "~ can't attack unless you control a Dragon.",
   ],
   parse: (ctx, pos) => {
-    const head = pattern(/~ can['’]t attack unless defending player ([^.]+)\./iu)(ctx, pos);
+    const head = pattern(/~ can['’]t attack (unless|if) defending player ([^.]+)\./iu)(ctx, pos);
     if (!head.ok) return head;
-    const text = asYou((head.value[1] ?? '').trim());
+    const text = asYou((head.value[2] ?? '').trim());
     if (text === null) return fail(ctx, pos);
     // The condition is read from its own text; it must be the whole of it.
     const inner = { ...ctx, text };
@@ -617,7 +626,13 @@ export const STATIC_CANT_ATTACK_UNLESS_DEFENDING_PLAYER = defineRule<IrStatic>({
           {
             kind: 'restrictUnless',
             restrictions: ['cantAttack'],
-            unless: withSpan(c.value, span),
+            // "can't attack if C" is "can't attack unless not C".
+            unless: withSpan(
+              (head.value[1] ?? '').toLowerCase() === 'if'
+                ? { ...c.value, test: { kind: 'not' as const, term: c.value } }
+                : c.value,
+              span,
+            ),
             defending: true,
           },
         ],
