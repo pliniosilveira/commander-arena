@@ -10,7 +10,16 @@
  * - `effect.exile-copy-cast`: "Exile up to one target instant or sorcery card from your graveyard and copy it. You may cast the copy without paying its mana cost." (CR 707.12, 608.2g): the two
  *   sentences of one instruction, joined by `segment.ts`. The engine's `exile` of the target and `copyCardAndCast` of the card exiled.
  */
-import { choice, fail, literal, map, optional, pattern, sequence } from '../../combinators';
+import {
+  choice,
+  fail,
+  literal,
+  map,
+  optional,
+  pattern,
+  satisfy,
+  sequence,
+} from '../../combinators';
 import type {
   IrAmount,
   IrBasePt,
@@ -457,11 +466,15 @@ export const EFFECT_SWITCH_SELF_PT = defineRule<Clauses>({
     "switch ~'s power and toughness until end of turn",
     'Switch ~’s power and toughness until end of turn',
     "switch each creature's power and toughness until end of turn",
+    "switch target creature's power and toughness until end of turn",
   ],
   rejects: [
     "switch ~'s power and toughness",
     "switch ~'s power and toughness until your next turn",
-    "switch target creature's power and toughness until end of turn",
+    "switch target creature's power and toughness",
+    "switch target player's power and toughness until end of turn",
+    "switch target land's power and toughness until end of turn",
+    "switch up to one target creature's power and toughness until end of turn",
     "switch ~'s power and toughness until end of turn and draw a card",
     "switch ~'s power and toughness until end of turns",
   ],
@@ -482,6 +495,16 @@ export const EFFECT_SWITCH_SELF_PT = defineRule<Clauses>({
             span,
             rule: 'effect.switch-self-pt',
           }),
+        ),
+        // About Face, Twisted Image (CR 613.4d, 115.1): "target creature's power and toughness", the one target of the ability.
+        satisfy(
+          family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+          (noun) =>
+            noun.det === 'target' &&
+            noun.anyNumber !== true &&
+            noun.upTo !== true &&
+            noun.filter.player === undefined &&
+            (noun.filter.types ?? []).join() === 'creature',
         ),
         // Reverse the Polarity: every creature.
         map(
