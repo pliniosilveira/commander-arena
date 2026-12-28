@@ -411,9 +411,8 @@ export function spellPlays(
       if (free || airbend || granted || alt !== undefined || !xSpellHasRoom(view, play.obj))
         continue;
     }
-    // D-110: a Multikicker spell is cast only with mana to kick it at least once.
+    // D-110: a Multikicker spell that does nothing unkicked is cast only with mana to kick it at least once.
     if (
-      isNonPermanentSpell(play.obj) &&
       !free &&
       alt === undefined &&
       !multikickerHasRoom(view, play.obj, effectiveCost(play.obj))
