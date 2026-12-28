@@ -71,3 +71,10 @@ test('CI asks for the scope on pull requests only', () => {
   expect(workflow).toContain('if [ "$GITHUB_EVENT_NAME" = pull_request ]; then');
   expect(workflow).toContain('node tools/test/scope.ts --base HEAD^1 --head HEAD');
 });
+
+test('Coverage skips its run on pull requests only, by the same rule', () => {
+  const workflow = readFileSync(new URL('.github/workflows/coverage.yml', ROOT), 'utf8');
+  expect(workflow).toContain("if: github.event_name == 'pull_request'");
+  expect(workflow).toContain('node tools/test/scope.ts --base HEAD^1 --head HEAD');
+  expect(workflow).toContain('fetch-depth: 2');
+});
