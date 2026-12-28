@@ -3124,6 +3124,13 @@ function runEffect(
       if (effect.topOrBottomInstead === true) {
         return counterToLibraryChoice(state, events, ids);
       }
+      // CR 701.6a, 614.1a (Memory Lapse, Remand): "put it on top of its owner's library / into its owner's hand instead of into that player's graveyard".
+      if (effect.topInstead === true) {
+        return done(state, events, moveInstructions(ids, 'library', 'top'));
+      }
+      if (effect.handInstead === true) {
+        return done(state, events, moveInstructions(ids, 'hand'));
+      }
       // CR 113.7a, 701.6a (Green Slime): "If a permanent's ability is countered this way, destroy that permanent": the permanents on the battlefield that were the sources of the abilities
       // countered are what `moved` names afterwards. A countered spell names nothing (it is a card that goes to a graveyard, and no instruction reads it).
       const sources = ids.flatMap((id) => {
@@ -3173,6 +3180,7 @@ function runEffect(
           // 'counterUnlessPays' (rules/pay-unless.ts).
           purpose:
             effect.objects.kind === 'target' ? ('counterUnlessPays' as const) : ('ward' as const),
+          ...(effect.exileInstead === true ? { exileInstead: true as const } : {}),
         })),
       );
     }

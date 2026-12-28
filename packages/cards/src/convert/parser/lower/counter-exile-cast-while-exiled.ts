@@ -2,8 +2,10 @@
  * Lowering of "Counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard. You may cast that card without paying its mana cost
  * for as long as it remains exiled." Same contract as effects.ts: each lowering declares the engine features it needs and is checked before it runs.
  */
+import type { Cost } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
-import { amountArg, arg, type Effects, eachObject, failure } from './clauses';
+import { amountArg, arg, type Effects, eachObject, failure, operand } from './clauses';
+import { lowerCost } from './costs';
 import { objectRefOf } from './nouns';
 import type { Lowering } from './types';
 
@@ -65,6 +67,63 @@ export const COUNTER_BOTTOM_INSTEAD: Lowering<IrClause, Effects> = {
       objects,
       bottomInstead: true,
     }));
+  },
+};
+
+/** "Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into that player's graveyard." (Memory Lapse, CR 701.6a, 614.1a): the engine's `counter` with `topInstead`. */
+export const COUNTER_TOP_INSTEAD: Lowering<IrClause, Effects> = {
+  head: 'counterTopInstead',
+  id: 'lower.counter-top-instead',
+  needs: ['effect:counter'],
+  lower(clause, ctx) {
+    return eachObject(clause, ctx, (objects) => ({
+      kind: 'counter',
+      objects,
+      topInstead: true,
+    }));
+  },
+};
+
+/** "... put it into its owner's hand instead of into that player's graveyard." (Remand, CR 701.6a, 614.1a): the engine's `counter` with `handInstead`. */
+export const COUNTER_HAND_INSTEAD: Lowering<IrClause, Effects> = {
+  head: 'counterHandInstead',
+  id: 'lower.counter-hand-instead',
+  needs: ['effect:counter'],
+  lower(clause, ctx) {
+    return eachObject(clause, ctx, (objects) => ({
+      kind: 'counter',
+      objects,
+      handInstead: true,
+    }));
+  },
+};
+
+/**
+ * "Counter target spell unless its controller pays {4}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard." (Spell Shrivel, CR 701.6a, 614.1a,
+ * 118.12a): the engine's `counterUnlessPays` of a target spell with `exileInstead`.
+ */
+export const COUNTER_UNLESS_EXILE_INSTEAD: Lowering<IrClause, Effects> = {
+  head: 'counterUnlessPaysExileInstead',
+  id: 'lower.counter-unless-exile-instead',
+  needs: ['effect:counterUnlessPays', 'cost:mana'],
+  lower(clause, ctx) {
+    const objects = operand(clause, 'objects');
+    const costs = arg(clause, 'cost');
+    if (objects?.kind !== 'noun' || costs?.kind !== 'costList') return failure(clause);
+    const spell = objectRefOf(objects, ctx);
+    if (!spell.ok) return spell;
+    if (spell.value.kind !== 'target') return failure(clause);
+    const cost: Cost[] = [];
+    for (const item of costs.costs) {
+      const lowered = lowerCost(item);
+      if (!lowered.ok) return lowered;
+      cost.push(lowered.value);
+    }
+    return {
+      ok: true,
+      value: [{ kind: 'counterUnlessPays', objects: spell.value, cost, exileInstead: true }],
+      rule: clause.rule,
+    };
   },
 };
 
@@ -177,6 +236,9 @@ export const COUNTER_EXILE_CAST_WHILE_EXILED_LOWERINGS = [
   COUNTER_EXILE_TIME_SUSPEND,
   COUNTER_BOTTOM_INSTEAD,
   COUNTER_TOP_OR_BOTTOM_INSTEAD,
+  COUNTER_TOP_INSTEAD,
+  COUNTER_HAND_INSTEAD,
+  COUNTER_UNLESS_EXILE_INSTEAD,
   COUNTER_EXILE_CAST_WHILE_EXILED,
   COUNTER_EXILE_INSTEAD,
 ];

@@ -98,7 +98,9 @@ function paid(head: UnlessInstruction, rest: readonly Instruction[]): readonly I
 
 /** What happens when the payer does not pay (declines, cannot, or backs out of the payment). */
 function notPaid(state: GameState, head: UnlessInstruction, by: SeatId): StepOutcome {
-  if (head.kind === 'counterUnlessPays') return counterOutcome(state, head.object, by);
+  if (head.kind === 'counterUnlessPays') {
+    return counterOutcome(state, head.object, by, head.exileInstead === true);
+  }
   // "You may pay [cost]. If you do, [effect]": not paying (or not being able to) does nothing (D-120).
   if (head.ifPaid === true) {
     return head.otherwise === undefined ? done(state) : done(state, [], head.otherwise);
@@ -320,7 +322,12 @@ function unlessPayment(state: GameState, head: UnlessInstruction, payer: SeatId)
 }
 
 /** CR 701.6: the spell or ability is countered: the event, then it leaves the stack. */
-export function counterOutcome(state: GameState, object: ObjectId, by: SeatId): StepOutcome {
+export function counterOutcome(
+  state: GameState,
+  object: ObjectId,
+  by: SeatId,
+  exileInstead = false,
+): StepOutcome {
   return done(
     state,
     [{ kind: 'countered', object, by }],
@@ -328,7 +335,8 @@ export function counterOutcome(state: GameState, object: ObjectId, by: SeatId): 
       {
         kind: 'move',
         object,
-        to: 'graveyard',
+        // CR 701.6a, 614.1a: "exile it instead of putting it into its owner's graveyard".
+        to: exileInstead ? 'exile' : 'graveyard',
         position: 'top',
         tapped: false,
         commanderChoice: null,
