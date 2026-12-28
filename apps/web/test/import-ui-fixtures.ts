@@ -101,9 +101,9 @@ export const ENGINE_GAP: ImportedCard = importCard(
     name: 'SYNTHETIC Engine Gap',
     manaCost: '{1}{U}',
     typeLine: 'Creature — Wizard',
-    // A mana ability with a discard cost is not run by the engine (needs manaCost:discard): a real
-    // `notRunnable`. (Blood, used here before, runs since CR 111.10g.)
-    oracleText: '{T}, Discard a card: Add {R}{R}.',
+    // A mana ability with the untap symbol as its cost is not run by the engine (needs
+    // manaCost:untap, CR 107.6): a real `notRunnable`.
+    oracleText: '{Q}: Add {R}{R}.',
     power: '1',
     toughness: '1',
     colors: ['U'],
@@ -116,7 +116,7 @@ export const BOTH_GAPS: ImportedCard = importCard(
     name: 'SYNTHETIC Both Gaps',
     manaCost: '{2}{U}',
     typeLine: 'Creature — Wizard',
-    oracleText: '{T}, Discard a card: Add {R}{R}.\nFrobnicate the glorp.',
+    oracleText: '{Q}: Add {R}{R}.\nFrobnicate the glorp.',
     power: '1',
     toughness: '1',
     colors: ['U'],
