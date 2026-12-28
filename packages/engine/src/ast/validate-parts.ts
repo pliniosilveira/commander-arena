@@ -13384,6 +13384,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Wand of Wonder (CR 701.24): the rest goes back into the library, which is then shuffled, so nothing else decides where it goes.
+      if (
+        e.shuffleRest !== undefined &&
+        (e.shuffleRest !== true ||
+          e.outcome !== undefined ||
+          e.restToBottom !== undefined ||
+          e.onlyFound !== undefined ||
+          e.count !== undefined ||
+          e.totalManaValue !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.shuffleRest`,
+          'shuffleRest is true and does not go with outcome, restToBottom, onlyFound, count or totalManaValue',
+        );
+      }
       // Venture Forth (CR 701.13, 401.4): the card found goes onto the battlefield, the rest to the bottom of the library; the library is the controller's own.
       if (e.outcome !== undefined) {
         const battlefield = e.outcome.found === 'battlefield' && e.outcome.rest === 'bottomRandom';

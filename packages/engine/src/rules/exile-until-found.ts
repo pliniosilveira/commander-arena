@@ -29,6 +29,7 @@ export function runExileUntilFound(
   const events: GameEvent[] = [];
   const exiled: ObjectId[] = [];
   const found: ObjectId[] = [];
+  const back: Instruction[] = [];
   for (const seat of apnapOrder(state, resolvePlayers(state, effect.players, ctx, targets))) {
     const rest: ObjectId[] = [];
     // CR 202.3, 701.13 (Tasha's Hideous Laughter): the mana value of the cards this player has exiled so far, for `totalManaValue`.
@@ -77,7 +78,20 @@ export function runExileUntilFound(
         events.push(...back.events);
       }
     }
+    // CR 701.24c, 903.9b (Wand of Wonder): "then shuffles the rest into their library": the moves go through the interpreter, which asks about a commander, and the shuffle follows
+    // them whether or not there was a card to put back.
+    if (effect.shuffleRest === true) {
+      // `notMoved`: the cards put back are not what `moved` names (the cards found are).
+      back.push(
+        ...moveInstructions(rest, 'library', 'top').map((move) => ({
+          ...move,
+          notMoved: true as const,
+        })),
+        { kind: 'shuffle', seat },
+      );
+    }
   }
+  if (effect.shuffleRest === true) return { ...done(next, events, back), lastMoved: found };
   // CR 701.13, 401.4, 110.2a (Venture Forth): the card found goes onto the battlefield, the others on the bottom of the library in a random order (the seeded generator's).
   // CR 701.13, 608.2d, 110.2a (Illuna, Apex of Wishes): the card found goes onto the battlefield or into the hand, as its controller chooses; the other cards stay exiled.
   if (effect.outcome?.found === 'battlefieldOrHand') {

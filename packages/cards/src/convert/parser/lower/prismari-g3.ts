@@ -76,6 +76,12 @@ const CAST_FROM_AMONG: Lowering<IrClause, Effects> = {
     let max: number | 'any' | undefined;
     if (any?.kind === 'flag' && any.value) {
       max = 'any';
+    } else if (arg(clause, 'maxX') !== undefined) {
+      // Wand of Wonder (CR 706.3a, 107.3c): the X of the row of the results table being lowered; with no table there is no X.
+      const x = ctx.dieTableX;
+      if (x === undefined || x === null) return failure(clause);
+      x.used = true;
+      max = x.value === 1 ? undefined : x.value;
     } else if (arg(clause, 'max') !== undefined) {
       const counted = amountArg(clause, 'max', ctx);
       // The engine casts one spell, up to a number of two or more, or any number of them.
@@ -196,14 +202,31 @@ const EXILE_UNTIL_NONLAND: Lowering<IrClause, Effects> = {
   needs: ['effect:exileUntilFound'],
   lower(clause) {
     const opponents = arg(clause, 'opponents');
+    const typed = arg(clause, 'instantOrSorcery');
+    const shuffled = arg(clause, 'shuffleRest');
     const effect: Effect = {
       kind: 'exileUntilFound',
       players: {
         kind: opponents?.kind === 'flag' && opponents.value ? 'eachOpponent' : 'eachPlayer',
       },
-      filter: NOT_LAND,
+      filter:
+        typed?.kind === 'flag' && typed.value
+          ? { anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }] }
+          : NOT_LAND,
+      // CR 701.24 (Wand of Wonder): "then shuffles the rest into their library".
+      ...(shuffled?.kind === 'flag' && shuffled.value ? { shuffleRest: true as const } : {}),
     };
     return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
+/** "X is two" (CR 706.3a, 107.3c): a row of a results table, read by `lowerDieTable` alone; anywhere else it says nothing the engine can do. */
+const DIE_ROW_X: Lowering<IrClause, Effects> = {
+  head: 'dieRowX',
+  id: 'lower.die-row-x',
+  needs: ['effect:rollDie'],
+  lower(clause) {
+    return failure(clause);
   },
 };
 
@@ -248,6 +271,7 @@ export const PRISMARI_G3_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SHUFFLE_REVEAL_UNTIL_EXILE,
   EXILE_TOP_ANY_NUMBER,
   EXILE_UNTIL_NONLAND,
+  DIE_ROW_X,
   OPPONENT_CHOOSES_NONLAND,
   DELAYED_COMBAT_DAMAGE_COPY_EXILED,
 ];

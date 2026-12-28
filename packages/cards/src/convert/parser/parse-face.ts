@@ -105,7 +105,7 @@ export function parseFaceText(
   const lines =
     face === 'spell'
       ? joinDieTableLines(joinUntapLines(joinReferenceLines(joinInsteadLines(split))))
-      : split;
+      : joinDieTableLines(split, ACTIVATED_ROLL_LINE);
   const ruleSet = buildRuleSet(rules);
   // CR 702.103a: a card with bestow is an Aura while it is attached, so its abilities may speak of "enchanted creature". CR 303.4, 205.1b (Cloudform): so may an enchantment whose
   // enters ability makes it an Aura with an enchant ability ("When ~ enters, it becomes an Aura with enchant creature"), the only way it is ever attached.
@@ -618,13 +618,16 @@ function joinUntapLines(lines: readonly string[]): string[] {
 // Danse Macabre: the roll may follow another sentence of its line and add an amount ("Each player sacrifices ... Roll a d20 and add the toughness of the creature you sacrificed this way.").
 const DIE_ROLL_LINE =
   /(?:^|\. )Roll (?:a d\d+(?: and add [^.]*)?|two d\d+ and ignore the lower roll)\.(?: |$)/u;
+// Wand of Wonder: on a permanent, the roll that starts the effect of an activated ability, with more of the effect after it. (A line that ends with the roll is joined by
+// `splitAbilities`.)
+const ACTIVATED_ROLL_LINE = /^[^":]+: Roll a d\d+\. [^"]*$/u;
 const DIE_ROW_LINE = /^\d+(?:[—–-]\d+|\+)? \| /u;
 
-function joinDieTableLines(lines: readonly string[]): string[] {
+function joinDieTableLines(lines: readonly string[], roll: RegExp = DIE_ROLL_LINE): string[] {
   const out: string[] = [];
   for (const line of lines) {
     const last = out.length - 1;
-    if (last >= 0 && DIE_ROW_LINE.test(line) && DIE_ROLL_LINE.test(out[last] ?? '')) {
+    if (last >= 0 && DIE_ROW_LINE.test(line) && roll.test(out[last] ?? '')) {
       out[last] = `${out[last]} ${line}`;
     } else out.push(line);
   }

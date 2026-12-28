@@ -6924,6 +6924,12 @@ export type Effect =
        */
       readonly restToBottom?: true;
       /**
+       * "... until they exile an instant or sorcery card, then shuffles the rest into their library" (CR 701.13, 701.24, Wand of Wonder): the cards each player exiled other than the one the filter
+       * matched go back into that player's library (a commander among them may go to the command zone instead, CR 903.9b), which is then shuffled (CR 701.24c, even with none to put
+       * back), and only the matching cards are what `moved` names afterwards. Not with `outcome`, `restToBottom`, `onlyFound`, `count` or `totalManaValue`.
+       */
+      readonly shuffleRest?: true;
+      /**
        * "Exile cards from the top of your library until you exile a nonland card. Put two time counters on that card." (Kang Prime, CR 701.13, 608.2c): the cards that were not the one the filter
        * matched stay in exile, and only the matching card is what `moved` names afterwards ("that card"). Not with `outcome` or `restToBottom`.
        */
