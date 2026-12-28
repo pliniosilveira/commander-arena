@@ -216,6 +216,7 @@ export function runEnterToken(
         source: res.object,
         subject: res.object,
         purpose: 'entersCopy',
+        ...(copyRule.exchangeTextBox === true ? { exchangeText: true as const } : {}),
         min: copyRule.optional === true ? 0 : 1,
         max: 1,
         legal: [...copyLegal],

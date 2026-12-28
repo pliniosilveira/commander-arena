@@ -4739,6 +4739,8 @@ export type ContinuousChange =
    * rules text, with the text changes on it applied); name, types and power and toughness stay (CR 612.5, 208.1). One such effect is made for each of the two objects.
    */
   | { readonly kind: 'exchangeText'; readonly with: ObjectId }
+  /** The rules text the permanent has instead of its own (`entersAsCopy.exchangeTextBox`, CR 612.5): the other permanent's text as it was when the two were exchanged. */
+  | { readonly kind: 'exchangedText'; readonly abilities: readonly Ability[] }
   /**
    * Layer 1 (CR 613.2a): the object becomes a copy: the copiable values (CR 707.2) it was given when
    * the effect began replace its own (CR 707.2b: later changes to the original do not reach it).

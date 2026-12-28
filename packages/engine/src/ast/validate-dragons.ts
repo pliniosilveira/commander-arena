@@ -1914,7 +1914,9 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
         f.attacking !== undefined ||
         f.attackingYou !== undefined ||
         // CR 708.11 (Vesuvan Shapeshifter): "another creature", read as the permanent is turned face up: only with `orTurnedFaceUp`.
-        (f.other !== undefined && !(f.other === true && r.orTurnedFaceUp === true)),
+        // Deadpool, Trading Card: "another creature's" text box, as he enters.
+        (f.other !== undefined &&
+          !(f.other === true && (r.orTurnedFaceUp === true || r.exchangeTextBox === true))),
     )
   ) {
     issue(

@@ -603,6 +603,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
   readonly subjectPlayer?: SeatId;
   /** The spell or ability on the stack that is resolving. */
   readonly source: ObjectId;
+  /** With purpose `'entersCopy'`: the permanent does not copy the one chosen, the two exchange their text boxes (`entersAsCopy.exchangeTextBox`, CR 612.5). */
+  readonly exchangeText?: true;
   /**
    * `'sacrifice'`: an effect or cost makes the controller sacrifice (CR 608.2d). `'legendRule'`:
    * the legend rule (CR 704.5j): `seat` controls the permanents in `legal`, which are legendary and

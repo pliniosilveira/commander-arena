@@ -15717,6 +15717,12 @@ export type Replacement =
   | {
       readonly kind: 'entersAsCopy';
       readonly what: ObjectFilter;
+      /**
+       * "As ~ enters, you may exchange his text box and another creature's." (Deadpool, Trading Card; CR 612.5, 614.12a): the permanent does not become a copy. It and the creature
+       * chosen, a permanent `what` names, each get the other's rules text in layer 3, for as long as each stays on the battlefield (no duration: it does not end when the other leaves).
+       * The other exceptions of `entersAsCopy` are not used with it.
+       */
+      readonly exchangeTextBox?: true;
       readonly optional?: true;
       readonly duration: Duration;
       readonly gains?: readonly Keyword[];

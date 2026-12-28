@@ -448,6 +448,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyAsTurnedFaceUp',
     // Vesuvan Shapeshifter (CR 611.2a, 708.8): "..., until ~ is turned face down, it becomes a copy of that creature" (`entersAsCopy.untilTurnedFaceDown`).
     'copyEntersUntilFaceDown',
+    // Deadpool, Trading Card (CR 612.5): "As ~ enters, you may exchange his text box and another creature's" (`entersAsCopy.exchangeTextBox`).
+    'exchangeTextBoxAsEnters',
     // Sudden Substitution (CR 701.12b, 112.2, 110.2b): "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it" (`exchangeControl` with a spell side, `chooseNewTargets.chooser`).
     'exchangeControlOfSpell',
     // Gilded Drake: "This ability still resolves if its target becomes illegal." (`exchangeControl.resolvesWithIllegalTarget`).
@@ -4393,6 +4395,8 @@ export const ABILITY_FEATURES = [
   'copyAsTurnedFaceUp',
   /** "..., until ~ is turned face down, it becomes a copy of that creature" (CR 611.2a, 708.8): the engine's `entersAsCopy.untilTurnedFaceDown`. */
   'copyEntersUntilFaceDown',
+  /** "As ~ enters, you may exchange his text box and another creature's" (CR 612.5, 614.12a): the engine's `entersAsCopy.exchangeTextBox` (`rules/text-change.ts`). */
+  'exchangeTextBoxAsEnters',
   /** "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it" (CR 701.12b, 112.2, 110.2b): the engine's `exchangeControl` with a spell on the stack as a side (`rules/spell-control.ts`) and `chooseNewTargets.chooser`. */
   'exchangeControlOfSpell',
   /** "This ability still resolves if its target becomes illegal." (Gilded Drake, an exception to CR 608.2b): the engine's `exchangeControl.resolvesWithIllegalTarget`. */
@@ -6719,6 +6723,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersWhenYouDo: true,
   copyAsTurnedFaceUp: true,
   copyEntersUntilFaceDown: true,
+  exchangeTextBoxAsEnters: true,
   exchangeControlOfSpell: true,
   resolvesWithIllegalTarget: true,
   gainControlOfSpell: true,

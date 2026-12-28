@@ -276,13 +276,13 @@ export function angelsPermanentPrompt(
 
 /** The badge on a chosen permanent of the three questions, or null for any other. */
 export function angelsBadge(
-  decision: Pick<ChoosePermanentDecision, 'purpose' | 'forCost' | 'source'>,
+  decision: Pick<ChoosePermanentDecision, 'purpose' | 'forCost' | 'source' | 'exchangeText'>,
   index: Index,
 ): string | null {
   if (isProliferate(decision)) return 'Proliferate';
   if (decision.purpose === 'waterbendCost') return 'Waterbend';
   if (isAuraHost(decision)) return 'Enchant';
-  if (isEntersCopy(decision)) return 'Copy';
+  if (isEntersCopy(decision)) return decision.exchangeText === true ? 'Exchange' : 'Copy';
   if (isRingBearer(decision)) return RING_BEARER_BADGE;
   if (isAmass(decision)) return AMASS_BADGE;
   if (isBolster(decision)) return BOLSTER_BADGE;

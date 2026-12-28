@@ -2080,6 +2080,9 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       'ability:replacement',
       'replacement:entersAsCopy',
       ...(event.args.withX === undefined ? [] : (['ability:copyEntersWithX'] as const)),
+      ...(event.args.exchangeText === undefined
+        ? []
+        : (['ability:exchangeTextBoxAsEnters'] as const)),
       ...(event.args.fromGraveyard === undefined
         ? []
         : (['ability:copyEntersFromGraveyard'] as const)),
@@ -2273,6 +2276,9 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     return built({
       kind: 'entersAsCopy',
       what: kind,
+      ...(event.args.exchangeText?.kind === 'flag' && event.args.exchangeText.value
+        ? { exchangeTextBox: true as const }
+        : {}),
       optional: true,
       duration: until.value ? 'untilEndOfTurn' : 'permanent',
       // CR 614.1c, 614.12 (Vesuva): "enter tapped as a copy of any land".
