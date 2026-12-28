@@ -759,6 +759,7 @@ export interface GameView {
       | 'handChoice'
       | 'entersExile'
       | 'entersDiscard'
+      | 'discardToTop'
       | 'openingExile'
       | 'behold'
       | 'additionalExile'

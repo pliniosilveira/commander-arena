@@ -125,8 +125,10 @@ interface Occurrence {
   readonly damaged?: DamageRecipient;
   /** For `entersBattlefield` with `attachedToCreature`: the creature the permanent entered attached to. */
   readonly attachedHost?: ObjectId;
-  /** For `leftGraveyard`: the card as it was in the graveyard it left (CR 400.7), which the trigger's filter reads. */
+  /** For `leftGraveyard`: the card as it was in the graveyard it left (CR 400.7), which the trigger's filter reads; for `discarded`, a shown card that went to a library. */
   readonly card?: ObjectId;
+  /** For `discarded`: the card went unshown to a library, so none of its characteristics is defined (CR 701.9c), whatever was last known of it in the hand. */
+  readonly unknown?: true;
   /** For `leavesBattlefield`: the zone the permanent went to. */
   readonly toZone?: Zone;
   /** For `drawn`: how many cards the player has drawn this turn, this one included. */
@@ -894,9 +896,18 @@ function occurrences(
       return event.kind === 'untapped' ? [{ subject: event.object, seat: null }] : [];
     case 'discarded':
       // CR 701.9a (D-206): the card is the object it became in the graveyard (or exile, for madness), so the ability may name it.
-      return event.kind === 'discarded' && event.to !== null
-        ? [{ subject: event.to, seat: event.seat, player: event.seat }]
-        : [];
+      if (event.kind !== 'discarded' || event.to === null) return [];
+      // A card put into a library instead is in a hidden zone, where no ability finds "that card" (CR 400.7j): the subject is the id it left. A filter reads it only if it was shown (CR 701.9c).
+      return [
+        event.toLibrary === true
+          ? {
+              subject: event.object,
+              seat: event.seat,
+              player: event.seat,
+              ...(event.shown === true ? { card: event.to } : { unknown: true as const }),
+            }
+          : { subject: event.to, seat: event.seat, player: event.seat },
+      ];
     case 'diesBatch':
       // CR 603.10a, 603.2c (D-206): every creature that died in these events is an occurrence; `findTriggers` keeps the first one that the filter names.
       return event.kind === 'died' ? [{ subject: event.object, seat: null }] : [];
@@ -1776,11 +1787,22 @@ function matches(
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       // D-374: "another card" is any card but the one with this ability (the Oracle word excludes the object itself).
       if (trigger.another === true && subject !== null && subject.id === candidate.id) return false;
-      // D-383 (CR 701.9a): "a creature card": the card as it is where it went (its graveyard, or exile for madness), or as it last was.
+      // D-383 (CR 701.9a): "a creature card": the card as it is where it went (its graveyard, or exile for madness), or as it last was; `occ.card` is a shown card in a library.
+      const discardedCard =
+        occ.unknown === true
+          ? null
+          : occ.card === undefined
+            ? subject
+            : (state.objects[occ.card] ?? subject);
       return (
         trigger.filter === undefined ||
-        (subject !== null &&
-          matchesFilter(state, subject, { ...trigger.filter, zone: subject.zone }, ctx))
+        (discardedCard !== null &&
+          matchesFilter(
+            state,
+            discardedCard,
+            { ...trigger.filter, zone: discardedCard.zone },
+            ctx,
+          ))
       );
     case 'cyclesCard':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
@@ -2812,6 +2834,8 @@ function firstDiscardOfTurn(
     .some(
       (entry) =>
         entry.seat === seat &&
+        // CR 701.9c: a card of no defined characteristics is no card of a kind.
+        !(entry.unknown === true && (types !== undefined || notTypes !== undefined)) &&
         (types === undefined || types.every((t) => entry.types?.includes(t) === true)) &&
         (notTypes === undefined || !notTypes.some((t) => entry.types?.includes(t) === true)),
     );

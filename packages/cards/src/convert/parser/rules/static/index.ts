@@ -86,6 +86,7 @@ import { HASHATON_G6_STATIC_RULES } from './hashaton-group-6';
 import { HOFRI_STATIC_RULES } from './hofri';
 import { INSTANT_LOYALTY_STATIC_RULES } from './instant-loyalty';
 import { JESKAI_FLASHBACK_STATIC_RULES } from './jeskai-flashback';
+import { DISCARD_TO_LIBRARY_TOP_STATIC_RULES } from './discard-to-library-top';
 import { KEEPS_COUNTERS_STATIC_RULES } from './keeps-counters';
 import { KEYWORDS_OF_CARDS_STATIC_RULES } from './keywords-of-cards';
 import { KOPALA_STATIC_RULES } from './kopala';
@@ -299,6 +300,7 @@ export const STATIC_RULES = [
   // Stage P43 (D-193): all damage that would be dealt to you and other permanents you control dealt to ~ instead, damage that stays through cleanup steps.
   ...ADAMANTOISE_STATIC_RULES,
   ...KEEPS_COUNTERS_STATIC_RULES,
+  ...DISCARD_TO_LIBRARY_TOP_STATIC_RULES,
   // Group E1 (Dennick, Pious Apprentice): "Cards in graveyards can't be the targets of spells or abilities."
   ...GRAVEYARD_UNTARGETABLE_STATIC_RULES,
   ...STUN_LOCK_STATIC_RULES,

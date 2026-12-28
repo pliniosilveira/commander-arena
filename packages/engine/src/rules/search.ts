@@ -27,6 +27,12 @@ import { counterCountOn } from './counter-bonus';
 import { counterBlocked } from './counter-prevention';
 import { derive } from './derive';
 import { discardPrompt } from './discard-cost';
+import {
+  commanderToAsk,
+  discardGatedByIfDone,
+  discardToTopDecision,
+  mayDiscardToTop,
+} from './discard-redirect';
 import { searchTopLimit } from './global-statics';
 import { landCardsToGraveyard } from './graveyard-lands';
 import { discardOne } from './madness';
@@ -780,6 +786,27 @@ export function runDiscard(
       held.map((h) => ({ ...single, seat: h.seat, chosen: h.cards })),
     );
   }
+  // Library of Leng (CR 614.1a, 616.1, 701.9): an effect's discard may go on top of the library instead; a cost (CR 118.12) may not.
+  const asCost =
+    instruction.asCost === true ||
+    discardGatedByIfDone(res.queue) ||
+    // CR 118.12a (D-139): "discard two cards unless you discard an artifact card": the one card discarded instead is a cost.
+    (choice && count > 1 && chosen.length === 1 && alone.includes(chosen[0] as ObjectId));
+  const offersTop = !asCost && chosen.length > 0 && mayDiscardToTop(state, seat);
+  let toTop: readonly ObjectId[] = [];
+  if (offersTop) {
+    // The cards the generator or the hand itself chose are kept before anything is asked.
+    if (instruction.chosen === null) {
+      const drawn = random === null ? state : { ...state, rng: random.rng };
+      return done(drawn, [], [{ ...instruction, chosen }]);
+    }
+    if (instruction.toTop === undefined) {
+      return { state, events: [], front: [], needs: discardToTopDecision(res.object, seat, chosen) };
+    }
+    toTop = instruction.toTop.filter((id) => chosen.includes(id));
+    const commander = commanderToAsk(state, toTop, instruction.commanderChoices);
+    if (commander !== null) return { state, events: [], front: [], needs: commander };
+  }
   let next = random === null ? state : { ...state, rng: random.rng };
   const events: GameEvent[] = [];
   // CR 701.20a (Crosis): "reveals their hand", shown before any card leaves it.
@@ -798,18 +825,23 @@ export function runDiscard(
       });
     }
   }
+  // CR 701.9c: what goes to a library unshown has no characteristics for "discarded this way".
+  const shown = instruction.shown === true || instruction.revealsHand === true;
+  const known = shown
+    ? chosen
+    : chosen.filter((id) => !toTop.includes(id) || instruction.commanderChoices?.[id] === true);
   let discardedCards = 0;
   let discardedCreatures = 0;
   let discardedSpells = 0;
   const wasCreature = new Set(
-    chosen.filter((id) => {
+    known.filter((id) => {
       const card = state.objects[id];
       return card?.zone === 'hand' && derive(state, card).types.includes('creature');
     }),
   );
   // D-358: "If you discarded an instant or sorcery card this way", read before the card leaves the hand.
   const wasSpell = new Set(
-    chosen.filter((id) => {
+    known.filter((id) => {
       const card = state.objects[id];
       if (card?.zone !== 'hand') return false;
       const types = derive(state, card).types;
@@ -817,14 +849,14 @@ export function runDiscard(
     }),
   );
   // CR 202.3 (Summon: Kujata): "that card's mana value", read before the card leaves the hand; the total of the cards discarded, as an {X} in the cost of a card in the hand counts 0.
-  const discardedValue = chosen.reduce((total, id) => {
+  const discardedValue = known.reduce((total, id) => {
     const card = state.objects[id];
     return card?.zone === 'hand'
       ? total + manaValueOfCost(derive(state, card).manaCost, card)
       : total;
   }, 0);
   // CR 202.3 (Scythe Specter): the greatest mana value among the cards discarded, each read in the hand.
-  const discardedGreatest = chosen.reduce((most, id) => {
+  const discardedGreatest = known.reduce((most, id) => {
     const card = state.objects[id];
     return card?.zone === 'hand'
       ? Math.max(most, manaValueOfCost(derive(state, card).manaCost, card))
@@ -833,7 +865,7 @@ export function runDiscard(
   // Occult Epiphany (CR 205.2a): the card types of the cards discarded, read before they leave the hand; a card with two types counts for both.
   const discardedTypes = [
     ...new Set(
-      chosen.flatMap((id) => {
+      known.flatMap((id) => {
         const card = state.objects[id];
         return card?.zone === 'hand' ? derive(state, card).types : [];
       }),
@@ -841,7 +873,7 @@ export function runDiscard(
   ];
   // Federation Fleet group D (CR 603.12): the cards that are not lands, read before they leave the hand ("When you discard a nonland card this way").
   const wasNonland = new Set(
-    chosen.filter((id) => {
+    known.filter((id) => {
       const card = state.objects[id];
       return card?.zone === 'hand' && !derive(state, card).types.includes('land');
     }),
@@ -849,7 +881,7 @@ export function runDiscard(
   let discardedNonlands = 0;
   // CR 608.2c, 701.9 (Lord Windgrace): "if a land card is discarded this way", read before the card leaves the hand, so a replacement effect that exiles it does not change the count.
   const wasLand = new Set(
-    chosen.filter((id) => {
+    known.filter((id) => {
       const card = state.objects[id];
       return card?.zone === 'hand' && derive(state, card).types.includes('land');
     }),
@@ -857,21 +889,34 @@ export function runDiscard(
   let discardedLands = 0;
   // CR 608.2c, 701.9 (Discard): "if an artifact card was discarded this way", read in the hand as above.
   const wasArtifact = new Set(
-    chosen.filter((id) => {
+    known.filter((id) => {
       const card = state.objects[id];
       return card?.zone === 'hand' && derive(state, card).types.includes('artifact');
     }),
   );
   let discardedArtifacts = 0;
   // CR 701.50a (D-209): "if a nonland card is discarded this way", read before the card leaves the hand.
-  const nonland = chosen.some((id) => {
+  const nonland = known.some((id) => {
     const card = state.objects[id];
     return card?.zone === 'hand' && !derive(state, card).types.includes('land');
   });
-  for (const id of chosen) {
+  // CR 401.4: the first chosen for the library ends on top, so it is put there last.
+  const inOrder = [...chosen.filter((id) => !toTop.includes(id)), ...[...toTop].reverse()];
+  for (const id of inOrder) {
     if (next.objects[id]?.zone !== 'hand') continue;
     // CR 702.35a: a card with madness is exiled instead of going to the graveyard (`discardOne`).
-    const discarded = discardOne(next, seat, id);
+    const discarded = discardOne(
+      next,
+      seat,
+      id,
+      false,
+      toTop.includes(id)
+        ? {
+            commanderChoice: instruction.commanderChoices?.[id] ?? null,
+            shown: instruction.shown === true || instruction.revealsHand === true,
+          }
+        : undefined,
+    );
     // Only a move into the hand or library asks about a commander (CR 903.9b), never a discard.
     if (discarded === null) throw new Error('A discard asked for a decision');
     next = discarded.state;

@@ -1007,7 +1007,11 @@ export function runInstruction(
         [
           {
             kind: 'effect',
-            effect: chosen,
+            // CR 118.12, 118.12a: "may discard a card. If they don't, ...": the discard is a cost.
+            effect:
+              instruction.answer && instruction.otherwise !== undefined && chosen.kind === 'discard'
+                ? { ...chosen, asCost: true as const }
+                : chosen,
             ...(as === undefined ? {} : { as }),
             ...(!instruction.answer ? { declinedBy: instruction.seat } : {}),
           },
@@ -2854,7 +2858,12 @@ function runEffect(
                 ? {}
                 : (() => {
                     const owner = hand ?? handOwners[0];
-                    return owner === undefined ? { among: [] } : { handOf: owner };
+                    return owner === undefined
+                      ? { among: [] }
+                      : {
+                          handOf: owner,
+                          ...(sel.revealHand === true ? { shown: true as const } : {}),
+                        };
                   })()),
               // Duress (CR 701.9, 608.2d): "That player discards that card": the owner of the revealed hand discards what the controller chose.
               ...(effect.discard === true ? { discard: true as const } : {}),
@@ -7245,6 +7254,7 @@ function runEffect(
           ...(wholeHand ? { hand: true as const } : {}),
           ...(effect.random === true ? { random: true as const } : {}),
           ...(effect.revealsHand === true ? { revealsHand: true as const } : {}),
+          ...(effect.asCost === true ? { asCost: true as const } : {}),
           ...(effect.unless === undefined ? {} : { unless: effect.unless }),
           ...(group === undefined ? {} : { together: group }),
           chosen: null,

@@ -4491,6 +4491,8 @@ export type IrStaticEffect =
   | { readonly kind: 'keepsDamage' }
   /** "Counters remain on ~ as it moves to any zone other than a player's hand or library." (Skullbriar, CR 122.1): the subject is `~`. */
   | { readonly kind: 'keepsCounters' }
+  /** "If an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard." (Library of Leng): the subject is a placeholder (`~`). */
+  | { readonly kind: 'discardToLibraryTop' }
   /**
    * "Cards in graveyards can't be the targets of spells or abilities." (Dennick, Pious Apprentice; CR 115.1, 604.1): no card in any graveyard can be targeted while the permanent has the
    * ability. The subject is a placeholder (`~`); the engine's `graveyardCardsCantBeTargeted`.

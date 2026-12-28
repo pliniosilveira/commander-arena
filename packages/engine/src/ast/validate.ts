@@ -1467,6 +1467,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         issue(out, `${path}.everyPlayer`, 'everyPlayer must be true when present');
       }
       break;
+    case 'discardToLibraryTop': // Library of Leng (CR 614.1a, 701.9): no field.
     case 'graveyardCardsCantBeTargeted':
     case 'attachedCantBeTargetedByOpponents':
     case 'opposingCreaturesLoseHexproofAndWard':

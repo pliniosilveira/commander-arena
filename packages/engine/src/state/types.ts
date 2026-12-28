@@ -2672,6 +2672,8 @@ export type Instruction =
       readonly handOf?: SeatId;
       /** `moveToZone.discard` (CR 701.9): the cards chosen from the hand of `handOf` are discarded by that player instead of moved. */
       readonly discard?: true;
+      /** The hand of `handOf` was revealed for this choice (`ChooseSelector.revealHand`). */
+      readonly shown?: true;
       /** "From your hand or graveyard" (`ChooseSelector.alsoGraveyard`, D-544): the cards of the graveyard are candidates besides those of the hand `filter` names. */
       readonly alsoGraveyard?: true;
       /** "From your hand or from the command zone" (`ChooseSelector.alsoCommand`): the cards of the command zone are candidates besides those of the hand `filter` names. */
@@ -3209,6 +3211,14 @@ export type Instruction =
       /** The creature that connives (CR 701.50a, 701.50d, D-209): each nonland card discarded puts a +1/+1 counter on it, if it is still on the battlefield. */
       readonly conniver?: ObjectId;
       readonly chosen: readonly ObjectId[] | null;
+      /** `discard.asCost` (CR 118.12): a cost, so it is no discard an effect causes. */
+      readonly asCost?: true;
+      /** The cards of `chosen` were chosen by another player from a hand they were shown (CR 701.9c: their characteristics stay defined in a library). */
+      readonly shown?: true;
+      /** The cards the player puts on top of their library instead of into their graveyard (`discardToLibraryTop`), the top one first; absent until asked. */
+      readonly toTop?: readonly ObjectId[];
+      /** The owner's answers to CR 903.9b for the commanders of `toTop`. */
+      readonly commanderChoices?: Readonly<Record<ObjectId, boolean>>;
       /**
        * `discard.together` (CR 701.9, 101.4): the players who choose after `seat`, in order, and the cards the earlier ones chose; nothing is discarded until the last has chosen,
        * then every chosen card is discarded at once.
@@ -5226,6 +5236,8 @@ export interface TurnLog {
     readonly object: ObjectId | null;
     /** The card types the card had in the hand as it was discarded (CR 603.2, 701.9a: "for the first time each turn" with a kind of card). Absent in a log written before this was kept. */
     readonly types?: readonly CardType[];
+    /** CR 701.9c: it went unshown to a library, so none of its characteristics is defined. */
+    readonly unknown?: true;
   }[];
   /**
    * The player who cycled each card this turn (CR 702.29a, 702.29c), in order, for "whenever you cycle a card for the first time each turn". Absent until a card was cycled, so the state of a

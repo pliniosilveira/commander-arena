@@ -49,6 +49,7 @@ import { exiledAsItResolves, returnExiledSpell } from './exile-on-resolve';
 import { faceDownBy, isFaceDown } from './face-down';
 import { isAdventureSpell, isOmenSpell } from './layouts';
 import { faceOf, targetSpecsOf } from './legality';
+import { mayDiscardToTop } from './discard-redirect';
 import { discardOne } from './madness';
 import { millOfferImpossible } from './mill-offer';
 import { chosenEffect, modalOfObject } from './modes';
@@ -1610,6 +1611,16 @@ export function answerResolutionCards(
     const answer = putExileUnless(state, res, head, d.seat, chosen);
     return answer === null ? null : continueUnless(answer, res);
   }
+  // Library of Leng: the cards of an effect's discard that go on top of the library, the first chosen on top.
+  if (res && head?.kind === 'discard' && state.pending?.kind === 'chooseCards') {
+    if (state.pending.purpose === 'discardToTop') {
+      const updated: Instruction = { ...head, toTop: chosen };
+      return continueResolution(
+        { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
+        [],
+      );
+    }
+  }
   if (
     !res ||
     head === undefined ||
@@ -2015,6 +2026,14 @@ export function answerResolutionEntersDiscard(
   let next: GameState = { ...state, pending: null };
   const events: GameEvent[] = [];
   const done: ObjectId[] = [];
+  // Library of Leng: this discard is an effect's, so it runs as one (with its question) before the permanent goes on entering.
+  if (chosen.length > 0 && mayDiscardToTop(state, d.seat)) {
+    const discard: Instruction = { kind: 'discard', seat: d.seat, count: chosen.length, chosen };
+    return continueResolution(
+      { ...next, resolution: { ...res, entersDiscarded: chosen, queue: [discard, ...res.queue] } },
+      events,
+    );
+  }
   for (const id of chosen) {
     const discarded = discardOne(next, d.seat, id);
     if (discarded === null) continue;
@@ -2755,6 +2774,17 @@ export function answerResolutionCommanderChoice(
   if (!res || head === undefined) return null;
   // The question is asked by a move of that object, or by a draw whose top card it is (CR 903.9b).
   // A draw also asks about the card a replacement of it puts into the hand: the one dredged back from the graveyard, or the one an Abundance found in the library.
+  // A discard put on top of a library (Library of Leng) asks for each commander.
+  if (head.kind === 'discard' && head.toTop?.includes(object)) {
+    const updated: Instruction = {
+      ...head,
+      commanderChoices: { ...head.commanderChoices, [object]: moveToCommandZone },
+    };
+    return continueResolution(
+      { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
+      [],
+    );
+  }
   const asked =
     head.kind === 'move'
       ? head.object === object

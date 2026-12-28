@@ -1089,6 +1089,10 @@ export type GameEvent =
       readonly seat: SeatId;
       readonly object: ObjectId;
       readonly to: ObjectId | null;
+      /** The card was put on top of its owner's library instead (`discardToLibraryTop`): a hidden zone, so `to` can't be found (CR 400.7j). */
+      readonly toLibrary?: true;
+      /** With `toLibrary`: the card was shown as it was discarded, so its characteristics stay defined (CR 701.9c). */
+      readonly shown?: true;
     }
   /**
    * A card was cycled (CR 702.29c, 702.29f, D-179): `seat` discarded it to pay an activation cost of a cycling ability (Cycling or typecycling). `object`

@@ -3202,6 +3202,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'noMaximumHandSize',
     // Price of Knowledge: "Players have no maximum hand size." (`noMaximumHandSize.everyPlayer`, CR 402.2).
     'noMaximumHandSizeEveryPlayer',
+    // Library of Leng: "If an effect causes you to discard a card, discard it, but you may put it on top of your library instead" (CR 614.1a, 701.9).
+    'discardToLibraryTop',
     // Altar of the Pantheon: "Your devotion to each color and each combination of colors is increased by one." (CR 700.5).
     'devotionBonus',
     // Twenty-Toed Toad: "Your maximum hand size is twenty." (CR 402.2, 613.11).
@@ -5809,6 +5811,8 @@ export const STATIC_KINDS = [
   'noMaximumHandSize',
   /** "Players have no maximum hand size." (CR 402.2): `noMaximumHandSize.everyPlayer`. */
   'noMaximumHandSizeEveryPlayer',
+  /** "If an effect causes you to discard a card, discard it, but you may put it on top of your library instead" (CR 614.1a, 701.9): the engine's static `discardToLibraryTop`. */
+  'discardToLibraryTop',
   /** "Your devotion to each color and each combination of colors is increased by one" (CR 700.5): the engine's static `devotionBonus`. */
   'devotionBonus',
   /** "Your maximum hand size is twenty." (CR 402.2, 613.11): the engine's static `maximumHandSize`. */
