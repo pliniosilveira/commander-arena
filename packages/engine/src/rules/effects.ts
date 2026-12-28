@@ -5748,8 +5748,8 @@ function runEffect(
       // CR 500.8 (D-356): a whole beginning phase directly after the phase that is going on; the most recently created one occurs first, so a second
       // one added in the same step goes before the first (both happen before the end step they were added in front of).
       // CR 500.10a (Obeka): "you get" an additional upkeep step adds nothing in a turn that is not the controller's.
-      if (effect.upkeepOnly === true && state.turn.activeSeat !== res.controller)
-        return done(state);
+      const getter = effect.forPlayer === undefined ? res.controller : res.triggerPlayer;
+      if (effect.upkeepOnly === true && state.turn.activeSeat !== getter) return done(state);
       const count = effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets);
       if (count <= 0) return done(state);
       // CR 500.9 (The Ninth Doctor): "after this step", in an upkeep step, is before the draw step of the same phase.

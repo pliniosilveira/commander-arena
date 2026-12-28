@@ -1558,6 +1558,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'stepMonarch',
     // Tenuous Truce: "At the beginning of enchanted opponent's end step" (`step` with `whose: 'enchantedPlayer'`).
     'stepEnchantedPlayer',
+    // Paradox Haze: "the first upkeep each turn" (`step.firstEachTurn`).
+    'stepFirstEachTurn',
     // Righteous Authority: "At the beginning of the draw step of enchanted creature's controller" (`step` with `whose: 'enchantedController'`).
     'stepEnchantedController',
     // Maddening Hex: "Whenever enchanted player casts a noncreature spell" (`castSpell` with `by: 'enchantedPlayer'`).
@@ -4654,6 +4656,8 @@ export const TRIGGER_FEATURES = [
   'stepMonarch',
   /** "At the beginning of enchanted opponent's end step" (CR 303.4m, 603.2b): the engine's `step` with `whose: 'enchantedPlayer'`. */
   'stepEnchantedPlayer',
+  /** "At the beginning of enchanted player's first upkeep each turn" (CR 503.1a, Paradox Haze): the engine's `step.firstEachTurn`. */
+  'stepFirstEachTurn',
   /** "At the beginning of the draw step of enchanted creature's controller" (CR 303.4b, 603.2b): the engine's `step` with `whose: 'enchantedController'`. */
   'stepEnchantedController',
   /** "Whenever enchanted player casts a spell" (CR 303.4m, 601.2i, 603.2): the engine's `castSpell` trigger with `by: 'enchantedPlayer'`. */
@@ -7340,6 +7344,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   votingFinished: true,
   stepMonarch: true,
   stepEnchantedPlayer: true,
+  stepFirstEachTurn: true,
   stepEnchantedController: true,
   castEnchantedPlayer: true,
   drawEnchantedPlayer: true,

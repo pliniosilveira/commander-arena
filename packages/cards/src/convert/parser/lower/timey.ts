@@ -95,7 +95,16 @@ const ADDITIONAL_UPKEEP_AFTER_STEP: Lowering<IrClause, Effects> = {
   needs: ['effect:extraBeginningPhase'],
   lower: (clause) => ({
     ok: true,
-    value: [{ kind: 'extraBeginningPhase', upkeepOnly: true, afterStep: true }],
+    value: [
+      {
+        kind: 'extraBeginningPhase',
+        upkeepOnly: true,
+        afterStep: true,
+        ...(clause.args.thatPlayer === undefined
+          ? {}
+          : { forPlayer: { kind: 'triggerPlayer' as const } }),
+      },
+    ],
     rule: clause.rule,
   }),
 };

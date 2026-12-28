@@ -2,7 +2,7 @@
  * Effect rules of the phasing cards of Doctor Who (CR 702.26). Each rule is one phrase; the lowerings are in `lower/timey.ts`.
  */
 import { literal, pattern, satisfy, sequence } from '../../combinators';
-import type { IrNoun, IrToken } from '../../ir/types';
+import type { IrArg, IrNoun, IrToken } from '../../ir/types';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { number } from './dragons';
 import { type Clauses, makeClause, operands, single } from './operands';
@@ -179,17 +179,35 @@ export const EFFECT_DELAYED_COMBAT_TIME_TRAVEL = defineRule<Clauses>({
 export const EFFECT_ADDITIONAL_UPKEEP_AFTER_STEP = defineRule<Clauses>({
   id: 'effect.additional-upkeep-after-step',
   family: 'effect',
-  leading: ['you'],
+  leading: ['you', 'that'],
   cites: ['CR 500.9 (Turn Structure)', 'CR 500.10a (Turn Structure)'],
-  examples: ['you get an additional upkeep step after this step'],
+  examples: [
+    'you get an additional upkeep step after this step',
+    // Paradox Haze: the player of the trigger's event.
+    'that player gets an additional upkeep step after this step',
+  ],
   rejects: [
     'you get an additional upkeep step after this phase',
     'you get an additional draw step after this step',
   ],
   parse: single(
     'effect.additional-upkeep-after-step',
-    pattern(/you get an additional upkeep step after this step(?![\p{L}\p{N}])/iu),
-    () => ({ verb: 'additionalUpkeepAfterStep', args: {} }),
+    pattern(
+      /(you get|that player gets) an additional upkeep step after this step(?![\p{L}\p{N}])/iu,
+    ),
+    (m): { verb: string; args: Record<string, IrArg> } => {
+      const span = { start: m.index ?? 0, end: (m.index ?? 0) + m[0].length };
+      const flag = {
+        kind: 'flag' as const,
+        value: true,
+        span,
+        rule: 'effect.additional-upkeep-after-step',
+      };
+      return {
+        verb: 'additionalUpkeepAfterStep',
+        args: (m[1] ?? '').toLowerCase() === 'that player gets' ? { thatPlayer: flag } : {},
+      };
+    },
   ),
 });
 

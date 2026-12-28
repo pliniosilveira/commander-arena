@@ -1020,6 +1020,16 @@ export function checkDragonsEffect(
       if (e.afterStep !== undefined && (e.afterStep !== true || e.upkeepOnly !== true)) {
         issue(out, `${path}.afterStep`, 'afterStep must be true, on an added upkeep step');
       }
+      if (
+        e.forPlayer !== undefined &&
+        (e.forPlayer.kind !== 'triggerPlayer' || e.afterStep !== true)
+      ) {
+        issue(
+          out,
+          `${path}.forPlayer`,
+          'forPlayer is the player of the event, on an added upkeep step',
+        );
+      }
       if (e.afterStep === true) return true;
       if (
         e.upkeepOnly === true

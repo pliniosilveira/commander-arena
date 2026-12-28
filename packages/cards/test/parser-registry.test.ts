@@ -833,6 +833,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast': whenever,
   'trigger.becomes-target': whenever,
   'trigger.upkeep': atStep,
+  'trigger.enchanted-first-upkeep': atStep,
   'trigger.end-step': atStep,
   'trigger.step-of-enchanted-controller': atStep,
   // Stage P18: the other steps, a card drawn, combat damage dealt, leaving the battlefield.

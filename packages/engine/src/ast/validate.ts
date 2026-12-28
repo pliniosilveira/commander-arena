@@ -3173,6 +3173,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       );
       break;
     case 'step':
+      if (t.firstEachTurn !== undefined && (t.firstEachTurn !== true || t.step !== 'upkeep')) {
+        issue(out, `${path}.firstEachTurn`, 'firstEachTurn must be true, on an upkeep step');
+      }
       if (!isOneOf(t.step, TRIGGER_STEPS)) {
         issue(out, `${path}.step`, `unknown step ${String(t.step)}`);
       }

@@ -1403,6 +1403,8 @@ export interface TurnState {
   readonly extraEndSteps?: number;
   /** How many end steps have begun this turn (CR 513.1), for "the first end step of the turn". Absent before the first. */
   readonly endStepsBegun?: number;
+  /** How many upkeep steps have begun this turn (CR 503.1), for "the first upkeep each turn". Absent before the first. */
+  readonly upkeepsBegun?: number;
   /** Present while an added phase with `upkeepOnly` goes on (CR 500.10, 500.11): its draw step is skipped, so the phase ends with its upkeep step. */
   readonly upkeepOnly?: true;
   /**

@@ -6337,6 +6337,11 @@ export type Effect =
        * right after it, before the draw step.
        */
       readonly afterStep?: true;
+      /**
+       * "That player gets an additional upkeep step after this step." (Paradox Haze): the player of the trigger's event gets it rather than the controller (CR 500.10a: nothing is added
+       * in a turn that is not theirs).
+       */
+      readonly forPlayer?: { readonly kind: 'triggerPlayer' };
       /** "That many": how many phases are added, worked out as the effect resolves (each one directly after this phase, CR 500.8). One when absent; nothing for 0 or less. */
       readonly count?: Amount;
     }
@@ -11665,6 +11670,8 @@ export type Trigger =
   | {
       readonly kind: 'step';
       readonly step: TriggerStep;
+      /** "At the beginning of enchanted player's first upkeep each turn" (Paradox Haze): only the first upkeep step of the turn. Only with `step` `upkeep`. */
+      readonly firstEachTurn?: true;
       /**
        * `monarch` (Archivist of Gondor, "At the beginning of the monarch's end step", CR 725.2, 603.2b): the turn of the player who is the monarch as the step begins;
        * with no monarch it never triggers. `triggerPlayer` is that player.

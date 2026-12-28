@@ -2331,6 +2331,8 @@ function matches(
       return matchesFilter(state, subject, trigger.filter, ctx);
     }
     case 'step':
+      // Paradox Haze: "first upkeep each turn": an added upkeep step is a later one.
+      if (trigger.firstEachTurn === true && state.turn.upkeepsBegun !== 1) return false;
       // CR 503 to 514: whose turn it is, relative to the controller of the ability.
       if (trigger.whose === 'you') return occ.seat === candidate.controller;
       // CR 725.2, 603.2b: the active player is the monarch as the step begins.

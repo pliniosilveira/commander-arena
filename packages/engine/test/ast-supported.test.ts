@@ -690,6 +690,7 @@ describe('supported feature gate', () => {
       'surveilsFirstEachTurn',
       'stepMonarch',
       'stepEnchantedPlayer',
+      'stepFirstEachTurn',
       'stepEnchantedController',
       'castEnchantedPlayer',
       'drawEnchantedPlayer',

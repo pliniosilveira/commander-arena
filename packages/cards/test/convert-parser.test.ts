@@ -775,6 +775,7 @@ describe('unmatched abilities', () => {
       'trigger.sacrifice',
       'trigger.step-of-enchanted-controller',
       'trigger.upkeep',
+      'trigger.enchanted-first-upkeep',
       'trigger.end-step',
       'trigger.step',
       'trigger.drawn',

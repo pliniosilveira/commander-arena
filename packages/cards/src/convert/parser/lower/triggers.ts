@@ -1176,9 +1176,18 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       // CR 303.4m, 603.2b (Tenuous Truce): "At the beginning of enchanted opponent's end step": the engine's `step` of the player the Aura is attached to.
       if (t.enchantedPlayerTurn === true) {
-        const blocked = missingFeatures(['trigger:stepEnchantedPlayer']);
+        const first = t.firstEachTurn === true;
+        const blocked = missingFeatures([
+          'trigger:stepEnchantedPlayer',
+          ...(first ? (['trigger:stepFirstEachTurn'] as const) : []),
+        ]);
         if (blocked.length > 0) return { ...failure(t), needs: blocked };
-        return ok({ kind: 'step', step: t.event, whose: 'enchantedPlayer' });
+        return ok({
+          kind: 'step',
+          step: t.event,
+          whose: 'enchantedPlayer',
+          ...(first ? { firstEachTurn: true as const } : {}),
+        });
       }
       // CR 503.1a, 603.2b (Stab Wound): "the upkeep of enchanted creature's controller": the engine's `step` of the controller of the permanent the Aura is attached to.
       if (t.enchantedControllerTurn === true) {
