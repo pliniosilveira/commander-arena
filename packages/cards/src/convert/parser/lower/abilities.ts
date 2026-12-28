@@ -1164,6 +1164,29 @@ export function lowerKeyword(
     const keyword = { kind: 'hexproofFrom' as const, colors: [], abilities: true as const };
     return { ok: true, value: [{ kind: 'keyword', keyword }], rule: ability.rule };
   }
+  // CR 702.11d, 105.2a, 105.2b: the engine's `hexproofFrom` of a quality of the source: monocolored, multicolored, or the colors named.
+  if (
+    ability.name === 'hexproofFromMonocolored' ||
+    ability.name === 'hexproofFromMulticolored' ||
+    ability.name === 'hexproofFromColors'
+  ) {
+    const blocked = gate(ability, ['ability:keyword', 'keyword:hexproofFrom']);
+    if (blocked !== null) return blocked;
+    const named = (ability.colors ?? []).map((w) => colorLetter(w));
+    if (
+      ability.name === 'hexproofFromColors' &&
+      (named.length === 0 || named.some((c) => c === undefined))
+    ) {
+      return failure(ability);
+    }
+    const keyword: Keyword =
+      ability.name === 'hexproofFromMonocolored'
+        ? { kind: 'hexproofFrom', colors: [], monocolored: true }
+        : ability.name === 'hexproofFromMulticolored'
+          ? { kind: 'hexproofFrom', colors: [], multicolored: true }
+          : { kind: 'hexproofFrom', colors: named as Color[] };
+    return { ok: true, value: [{ kind: 'keyword', keyword }], rule: ability.rule };
+  }
   if (ability.name === 'suspend') return lowerSuspend(ability);
   if (ability.name === 'reinforce') return lowerReinforce(ability);
   if (ability.name === 'storm' || ability.name === 'gravestorm') return lowerStorm(ability);

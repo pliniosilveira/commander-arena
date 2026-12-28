@@ -12,7 +12,7 @@ import { node } from '../registry';
 const COLOR_WORD = /(white|blue|black|red|green)(?![\p{L}\p{N}])/iu;
 
 /** What follows "protection from " in a protection from colors: "each color" (the five), or "red", "red and from blue": the color words, lowercase. */
-const COLOR_QUALITIES: Parser<string[]> = (ctx, pos) => {
+export const COLOR_QUALITIES: Parser<string[]> = (ctx, pos) => {
   // Etched Champion (CR 702.16a, 105.1): "protection from each color" is protection from all five colors (not "each color that's not in ...", which is another rule).
   const each = pattern(/each color(?! that)(?![\p{L}\p{N}])/iu)(ctx, pos);
   if (each.ok) {
