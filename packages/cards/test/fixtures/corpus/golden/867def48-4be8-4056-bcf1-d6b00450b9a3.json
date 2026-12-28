@@ -1,0 +1,17 @@
+{
+  "name": "Library of Leng",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "If an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard.",
+      "reason": "unrecognised",
+      "slot": "condition",
+      "closestRule": "static.opponent-gains-life-alt-cost"
+    }
+  ],
+  "reasons": [],
+  "ast": "35ed3531"
+}
