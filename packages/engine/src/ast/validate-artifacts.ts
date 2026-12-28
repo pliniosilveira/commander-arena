@@ -11,7 +11,14 @@ import { GRANTABLE_KEYWORDS } from './features';
 import type { ObjectFilter, StaticEffect } from './types';
 import { checkStaticSubject } from './validate-attach';
 import { isOneOf, kindOf } from './validate-base';
-import { type AstIssue, checkEnumList, checkFilter, filterSome, issue } from './validate-parts';
+import {
+  type AstIssue,
+  checkEnumList,
+  checkFilter,
+  checkStaticPtAmount,
+  filterSome,
+  issue,
+} from './validate-parts';
 
 /** CR 702.92a: Living weapon belongs to an Equipment (it attaches "this Equipment" to the Germ). */
 function checkLivingWeapon(face: CardFace, path: string, out: AstIssue[]): void {
@@ -283,6 +290,8 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
   switch (s?.kind) {
     case 'setPt':
       checkStaticSubject(s.subject, `${path}.subject`, out);
+      // CR 613.4b: the one amount both are equal to, a count or your life total.
+      if (s.equalTo !== undefined) checkStaticPtAmount(s.equalTo, `${path}.equalTo`, false, out);
       for (const key of ['power', 'toughness'] as const) {
         // "have base toughness 1" (CR 613.4b) sets the toughness alone.
         if (key === 'power' && s.power === null) continue;

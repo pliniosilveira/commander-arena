@@ -63,6 +63,15 @@ export function repeatedManaSymbols(card: StoredCard): string[] {
   return repeated;
 }
 
+const PERMANENT_TYPES: ReadonlySet<string> = new Set([
+  'Artifact',
+  'Battle',
+  'Creature',
+  'Enchantment',
+  'Land',
+  'Planeswalker',
+]);
+
 /** The cards of the starting deck that break the condition, each with what breaks it. */
 function violations(
   condition: CompanionCondition,
@@ -78,6 +87,13 @@ function violations(
       // A card in the deck has the characteristics of its front face (CR 712.8a) and its mana value is Scryfall's `cmc` ({X} is 0, CR 202.3e; a split card adds its halves, CR 709.4).
       return startingDeck.flatMap((card) =>
         frontType(card).types.includes('Land') || card.cmc >= condition.min
+          ? []
+          : [{ name: card.name, detail: `mana value ${card.cmc}` }],
+      );
+    case 'permanentMaxManaValue':
+      // CR 110.4: the permanent card types. The front face's types, as above.
+      return startingDeck.flatMap((card) =>
+        !frontType(card).types.some((t) => PERMANENT_TYPES.has(t)) || card.cmc <= condition.max
           ? []
           : [{ name: card.name, detail: `mana value ${card.cmc}` }],
       );

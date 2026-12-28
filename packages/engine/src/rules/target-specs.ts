@@ -15,11 +15,19 @@ import { printedFaceOf } from './layouts';
 import { chosenModeSpecs, modalOfAbility, modalOfSpellText } from './modes';
 import { MUTATE_TARGET_SPEC } from './mutate-target';
 
-export function faceOf(state: GameState, obj: GameObject): CardFace | null {
+export function faceOf(
+  state: GameState,
+  obj: GameObject,
+  /** CR 702.148a (Cleave): the spell is cast for its cleave cost: its text is the one without the words in square brackets. */
+  cleaved = obj.stack?.alt === 'cleave' && obj.stack.ability == null,
+): CardFace | null {
   // A copy of a spell has the face it copies (CR 707.10, D-129).
   const card = printedCard(obj);
   if (card === null) return null;
-  return printedFaceOf(definitionOf(state, card), obj);
+  const face = printedFaceOf(definitionOf(state, card), obj);
+  if (!cleaved || face === null) return face;
+  const cleave = face.alternativeCosts?.find((alt) => alt.kind === 'cleave');
+  return cleave?.kind === 'cleave' ? { ...face, spell: cleave.spell } : face;
 }
 
 /**
@@ -41,6 +49,8 @@ export function targetSpecsOf(
   mutating = obj.stack?.alt === 'mutate',
   /** CR 702.113b: the spell is cast for its awaken cost: it has the target of the awaken spell ability, a land its caster controls, after the others. */
   awakened = obj.stack?.alt === 'awaken',
+  /** CR 702.148a: the spell is cast for its cleave cost: the slots of the text without the bracketed words. */
+  cleaved = obj.stack?.alt === 'cleave',
 ): readonly TargetSpec[] {
   // CR 702.96b: a spell cast for its overload cost won't require any targets.
   if (overloaded && obj.stack?.ability == null) return [];
@@ -51,7 +61,7 @@ export function targetSpecsOf(
     const modal = modalOfAbility(ability);
     return modal ? chosenModeSpecs(modal, chosenModes).map((e) => e.spec) : (ability.targets ?? []);
   }
-  const face = faceOf(state, obj);
+  const face = faceOf(state, obj, cleaved);
   const modal = modalOfSpellText(face?.spell);
   // D-135: a slot with a gift condition is chosen only in the matching promised or unpromised branch.
   const promised = giftPromised;

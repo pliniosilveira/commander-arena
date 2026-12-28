@@ -124,7 +124,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'oncePerTurn',
     // CR 605.3a: "Activate only as an instant." of a mana ability (`ManaAbility.asInstant`).
     'manaAsInstant',
-    // CR 701.9, 118.3: "Discard your hand" as a cost of a mana ability; a discard of a chosen card (`manaCost:discard`) is not paid for mana.
+    // CR 701.9, 118.3: "Discard your hand" as a cost of a mana ability; a discard of one chosen card is `manaCost:discard`.
     'manaDiscardHand',
     // CR 702.57: a forecast ability, activated from the hand, revealing its card (`revealThis.forecast`, `GameObject.shownInHand`).
     'forecast',
@@ -448,8 +448,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyAsTurnedFaceUp',
     // Vesuvan Shapeshifter (CR 611.2a, 708.8): "..., until ~ is turned face down, it becomes a copy of that creature" (`entersAsCopy.untilTurnedFaceDown`).
     'copyEntersUntilFaceDown',
+    // Deadpool, Trading Card (CR 612.5): "As ~ enters, you may exchange his text box and another creature's" (`entersAsCopy.exchangeTextBox`).
+    'exchangeTextBoxAsEnters',
     // Sudden Substitution (CR 701.12b, 112.2, 110.2b): "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it" (`exchangeControl` with a spell side, `chooseNewTargets.chooser`).
     'exchangeControlOfSpell',
+    // Gilded Drake: "This ability still resolves if its target becomes illegal." (`exchangeControl.resolvesWithIllegalTarget`).
+    'resolvesWithIllegalTarget',
     // "Gain control of target spell" (CR 112.2, Aethersnatch): `gainControl` of a spell on the stack.
     'gainControlOfSpell',
     // "... and the damage can't be prevented" (CR 615.12, Urza's Rage): `dealDamage.unpreventable`.
@@ -845,6 +849,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exchangeControl',
     // "You and that opponent each gain control of all creatures the other controls until end of turn" (CR 701.12a, 613.1b).
     'exchangeControlOfAll',
+    // Adapt (CR 701.46a) and Biomancer's Familiar's "it adapts as though it had no +1/+1 counters on it".
+    'adapt',
+    'adaptAsThoughFresh',
     'flickerWithAuras',
     // Exchange of Words (CR 612.5, 613.1c): "exchange the text boxes of those creatures" (`exchangeTextBoxes`, layer 3).
     'exchangeTextBoxes',
@@ -1509,6 +1516,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificedDuringYourTurn',
     // CR 701.21a, 603.10a (Ordeal of Nylea): "When you sacrifice this Aura" (`permanentSacrificed` with `self`).
     'sacrificedSelf',
+    // "Whenever you sacrifice one or more Foods" (`permanentSacrificed` with `batch`).
+    'sacrificedBatch',
     // Desert Warfare: "a Desert card is put into your graveyard from your hand or library" (`putIntoGraveyard` with `from` `handOrLibrary`).
     'putIntoGraveyardFromHand',
     // "A permanent is put into an opponent's graveyard" (CR 404.1, 700.4): `dies` with `graveyardOwner: 'opponent'`.
@@ -1547,12 +1556,16 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lifeLostBatch',
     // "Whenever an opponent loses life for the first time during each of their turns" (`lifeLost` with `duringTheirTurn`).
     'lifeLostDuringTheirTurn',
+    // "Whenever an opponent loses life during your turn" (`lifeLost` with `duringTurn` "you").
+    'lifeLostDuringYourTurn',
     // Whispering Snitch: "Whenever you surveil for the first time each turn" (`surveils` with `firstEachTurn`).
     'surveilsFirstEachTurn',
     // "At the beginning of the monarch's end step" (`step` with `whose: 'monarch'`).
     'stepMonarch',
     // Tenuous Truce: "At the beginning of enchanted opponent's end step" (`step` with `whose: 'enchantedPlayer'`).
     'stepEnchantedPlayer',
+    // Paradox Haze: "the first upkeep each turn" (`step.firstEachTurn`).
+    'stepFirstEachTurn',
     // Righteous Authority: "At the beginning of the draw step of enchanted creature's controller" (`step` with `whose: 'enchantedController'`).
     'stepEnchantedController',
     // Maddening Hex: "Whenever enchanted player casts a noncreature spell" (`castSpell` with `by: 'enchantedPlayer'`).
@@ -1871,6 +1884,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lifeGainDouble',
     // Plague Drone: "If an opponent would gain life, that player loses that much life instead".
     'lifeGainToLoss',
+    // Sulfuric Vortex: "If a player would gain life, that player gains no life instead".
+    'lifeGainNone',
     // Bloodletter of Aclazotz: "If an opponent would lose life during your turn, they lose twice that much life instead".
     'lifeLossDouble',
     // "If you would get one or more {E}, you get twice that many {E} instead" (Aether Refinery), "... that many plus one {E} instead" (Izzet Generatorium).
@@ -1950,6 +1965,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
   // D-625: `tapPermanents` ("{T}, Tap an untapped creature you control: Add one mana of any color"), one permanent, chosen as the ability is activated.
   manaAbilityCostKinds: [
     'tap',
+    // CR 701.9, 118.3 (Skirge Familiar): "Discard a card: Add {B}.", one card of the hand the player names (`Action.discard`). The payment planner never discards a card.
+    'discard',
     'sacrifice',
     'mana',
     'payLife',
@@ -2242,6 +2259,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'drawnThisTurn',
     // D-235: "spells you cast from anywhere other than your hand" (`ObjectFilter.notCastFromHand`).
     'notCastFromHand',
+    // Wash Away (`ObjectFilter.notCastFromOwnersHand`).
+    'notCastFromOwnersHand',
     // D-638: "an instant or sorcery spell ... from your hand" (`ObjectFilter.castFromHand`).
     'castFromHand',
     // Issue 102 (River Kelpie): "a spell cast from a graveyard" (`ObjectFilter.castFromGraveyard`).
@@ -2282,6 +2301,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'noManaAbilities',
     // Midnight Hunt Commander deck (Moonsilver Key): "an artifact card with a mana ability" (`ObjectFilter.hasManaAbility`).
     'hasManaAbility',
+    // Magewright's Stone: "an activated ability with {T} in its cost" (`ObjectFilter.hasTapAbility`).
+    'hasTapAbility',
     'firstManaSpentFromSubtypeThisTurn',
     // Scions of Spellcraft deck: "the second spell you cast each turn" (`ObjectFilter.nthSpellThisTurn`).
     'nthSpellThisTurn',
@@ -3423,6 +3444,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'keepsCounters',
     // Dennick, Pious Apprentice (CR 115.1): "Cards in graveyards can't be the targets of spells or abilities."
     'graveyardCardsCantBeTargeted',
+    'opposingCreaturesLoseHexproofAndWard',
     // Shielding Plax (CR 115.1, 303.4b): "Enchanted creature can't be the target of spells or abilities your opponents control."
     'attachedCantBeTargetedByOpponents',
     // CR 115.1, 105.2 (Gaea's Revenge): "~ can't be the target of nongreen spells or abilities from nongreen sources."
@@ -3518,6 +3540,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackersOfAffected',
     // CR 402.1: "the number of cards in that player's hand", read for each player a `dealDamage` hurts.
     'cardsInHandOfAffected',
+    // "The number of nonbasic lands that player controls" (CR 109.4), read for each player a `dealDamage` hurts.
+    'permanentsOfAffected',
     'lifeGainedThisTurn',
     'controllerLifeLostThisTurn',
     'opponentsLifeLostThisTurn',
@@ -3784,8 +3808,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'blitz',
     // CR 702.113: Awaken.
     'awaken',
+    'cleave',
     // Sneak (rule number UNVERIFIED: the CR text is not in the repository).
     'sneak',
+    // CR 118.9 (Daze) and CR 702.188a (Web-slinging): a permanent the caster controls is returned to its owner's hand as part of the cost.
+    'returnPermanents',
+    'webSlinging',
     // D-128: Madness (CR 702.35) and Foretell (CR 702.143).
     'madness',
     // D-274: Miracle (CR 702.94).
@@ -4371,8 +4399,12 @@ export const ABILITY_FEATURES = [
   'copyAsTurnedFaceUp',
   /** "..., until ~ is turned face down, it becomes a copy of that creature" (CR 611.2a, 708.8): the engine's `entersAsCopy.untilTurnedFaceDown`. */
   'copyEntersUntilFaceDown',
+  /** "As ~ enters, you may exchange his text box and another creature's" (CR 612.5, 614.12a): the engine's `entersAsCopy.exchangeTextBox` (`rules/text-change.ts`). */
+  'exchangeTextBoxAsEnters',
   /** "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it" (CR 701.12b, 112.2, 110.2b): the engine's `exchangeControl` with a spell on the stack as a side (`rules/spell-control.ts`) and `chooseNewTargets.chooser`. */
   'exchangeControlOfSpell',
+  /** "This ability still resolves if its target becomes illegal." (Gilded Drake, an exception to CR 608.2b): the engine's `exchangeControl.resolvesWithIllegalTarget`. */
+  'resolvesWithIllegalTarget',
   /** "Gain control of target spell" (CR 112.2, Aethersnatch): `gainControl` of a spell on the stack. */
   'gainControlOfSpell',
   /** "... and the damage can't be prevented" (CR 615.12, Urza's Rage): `dealDamage.unpreventable`. */
@@ -4574,6 +4606,8 @@ export const TRIGGER_FEATURES = [
   'sacrificedDuringYourTurn',
   /** "When you sacrifice this Aura" (CR 701.21a, 603.10a, Ordeal of Nylea): `permanentSacrificed` with `self`. */
   'sacrificedSelf',
+  /** "Whenever you sacrifice one or more Foods" (CR 603.2c): the engine's `permanentSacrificed` with `batch`. */
+  'sacrificedBatch',
   /** "Whenever a Desert card is put into your graveyard from your hand or library" (CR 603.2, Desert Warfare): `putIntoGraveyard` with `from` `handOrLibrary`. */
   'putIntoGraveyardFromHand',
   /** "A permanent is put into an opponent's graveyard" (CR 404.1, 700.4): `dies` with `graveyardOwner: 'opponent'`. */
@@ -4626,12 +4660,16 @@ export const TRIGGER_FEATURES = [
   'lifeLostBatch',
   /** "Whenever an opponent loses life for the first time during each of their turns" (CR 119.3, 603.2): the engine's `lifeLost` with `duringTheirTurn`. */
   'lifeLostDuringTheirTurn',
+  /** "Whenever an opponent loses life during your turn" (CR 603.2): the engine's `lifeLost` with `duringTurn` "you". */
+  'lifeLostDuringYourTurn',
   /** "Whenever you surveil for the first time each turn" (CR 701.25, 603.2): the engine's `surveils` with `firstEachTurn`, only the first surveil of the player in the turn. */
   'surveilsFirstEachTurn',
   /** "At the beginning of the monarch's end step" (CR 725.2, 603.2b): the engine's `step` with `whose: 'monarch'`. */
   'stepMonarch',
   /** "At the beginning of enchanted opponent's end step" (CR 303.4m, 603.2b): the engine's `step` with `whose: 'enchantedPlayer'`. */
   'stepEnchantedPlayer',
+  /** "At the beginning of enchanted player's first upkeep each turn" (CR 503.1a, Paradox Haze): the engine's `step.firstEachTurn`. */
+  'stepFirstEachTurn',
   /** "At the beginning of the draw step of enchanted creature's controller" (CR 303.4b, 603.2b): the engine's `step` with `whose: 'enchantedController'`. */
   'stepEnchantedController',
   /** "Whenever enchanted player casts a spell" (CR 303.4m, 601.2i, 603.2): the engine's `castSpell` trigger with `by: 'enchantedPlayer'`. */
@@ -4961,6 +4999,8 @@ export const SELECTOR_KINDS = [
   /** "Spells you cast from anywhere other than your hand" (CR 601.2a, D-235): the engine's `ObjectFilter.notCastFromHand`. */
   'notCastFromHand',
   /** "A spell you cast from your hand" (CR 601.2a, D-638): the engine's `ObjectFilter.castFromHand`. */
+  /** "A spell that wasn't cast from its owner's hand" (CR 601.2a, Wash Away): the engine's `ObjectFilter.notCastFromOwnersHand`. */
+  'notCastFromOwnersHand',
   'castFromHand',
   /** "A spell cast from a graveyard" (CR 601.2a, issue 102): the engine's `ObjectFilter.castFromGraveyard`. */
   'castSpellFromGraveyard',
@@ -5004,6 +5044,8 @@ export const SELECTOR_KINDS = [
   'noManaAbilities',
   /** "An artifact card with a mana ability" (CR 605.1, Moonsilver Key): the engine's `ObjectFilter.hasManaAbility`. */
   'hasManaAbility',
+  /** "A creature that has an activated ability with {T} in its cost" (CR 602.1a, Magewright's Stone): the engine's `ObjectFilter.hasTapAbility`. */
+  'hasTapAbility',
   /** "The first spell you cast each turn that mana from a Treasure was spent to cast" (CR 601.2i, Rain of Riches): the engine's `ObjectFilter.firstManaSpentFromSubtypeThisTurn`. */
   'firstManaSpentFromSubtypeThisTurn',
   /** "The second spell you cast each turn" (CR 601.2i, Alisaie Leveilleur): the engine's `ObjectFilter.nthSpellThisTurn`. */
@@ -6036,6 +6078,8 @@ export const STATIC_KINDS = [
   'keepsCounters',
   /** "Cards in graveyards can't be the targets of spells or abilities" (CR 115.1, Dennick, Pious Apprentice): the engine's `graveyardCardsCantBeTargeted`. */
   'graveyardCardsCantBeTargeted',
+  /** Nowhere to Run (CR 702.11e, 702.21a): the engine's `opposingCreaturesLoseHexproofAndWard`. */
+  'opposingCreaturesLoseHexproofAndWard',
   /** "Enchanted creature can't be the target of spells or abilities your opponents control" (CR 115.1, 303.4b, Shielding Plax): the engine's `attachedCantBeTargetedByOpponents`. */
   'attachedCantBeTargetedByOpponents',
   /** "~ can't be the target of nongreen spells or abilities from nongreen sources" (CR 115.1, 105.2, Gaea's Revenge): the engine's `cantBeTargetedBySources`. */
@@ -6144,8 +6188,10 @@ export const AMOUNT_KINDS = [
   'lifeLostThisTurn',
   /** "The number of creatures attacking them" (issue 101, CR 508.1b): the engine's `attackersOfAffected`, the whole amount of a `loseLife`. */
   'attackersOfAffected',
-  /** "The number of cards in that player's hand" (CR 402.1): the engine's `cardsInHandOfAffected`, the whole amount of a `dealDamage` to players. */
+  /** "The number of cards in that player's hand" (CR 402.1): the engine's `cardsInHandOfAffected`, the whole amount of a `dealDamage` to players or a `mill` of each player. */
   'cardsInHandOfAffected',
+  /** "Twice the number of nonbasic lands that player controls" (CR 109.4, 120.3): the engine's `permanentsOfAffected`, the whole amount of a `dealDamage` to players. */
+  'permanentsOfAffected',
   'lifeGainedThisTurn',
   /** "The amount of life you lost this turn" (Betor, CR 119.3): the engine's `controllerLifeLostThisTurn`, the controller's own life lost, valid anywhere an amount is. */
   'controllerLifeLostThisTurn',
@@ -6457,7 +6503,10 @@ export const CAST_ALTERNATIVE_KINDS = [
   'impending',
   'blitz',
   'awaken',
+  'cleave',
   'sneak',
+  'returnPermanents',
+  'webSlinging',
   // "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value": granted by an effect, not listed on a face.
   'lifeForMana',
   // Issue 105 (Nissa, Worldsoul Speaker): energy rather than the mana cost, granted by a static ability of a permanent.
@@ -6682,7 +6731,9 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersWhenYouDo: true,
   copyAsTurnedFaceUp: true,
   copyEntersUntilFaceDown: true,
+  exchangeTextBoxAsEnters: true,
   exchangeControlOfSpell: true,
+  resolvesWithIllegalTarget: true,
   gainControlOfSpell: true,
   dealDamageUnpreventable: true,
   dealtDamageToPlayerBySourceController: true,
@@ -6912,6 +6963,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainControl: true,
   exchangeControl: true,
   exchangeControlOfAll: true,
+  adapt: true,
+  adaptAsThoughFresh: true,
   flickerWithAuras: true,
   exchangeTextBoxes: true,
   blockSameSector: true,
@@ -7161,6 +7214,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   cleanupStep: true,
   permanentSacrificed: true,
   sacrificedSelf: true,
+  sacrificedBatch: true,
   becomesAttached: true,
   becomesUnattached: true,
   becomesTapped: true,
@@ -7300,10 +7354,12 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   countersAddedByOpponent: true,
   lifeLostBatch: true,
   lifeLostDuringTheirTurn: true,
+  lifeLostDuringYourTurn: true,
   surveilsFirstEachTurn: true,
   votingFinished: true,
   stepMonarch: true,
   stepEnchantedPlayer: true,
+  stepFirstEachTurn: true,
   stepEnchantedController: true,
   castEnchantedPlayer: true,
   drawEnchantedPlayer: true,
@@ -7503,6 +7559,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   lifeGainBonus: true,
   lifeGainDouble: true,
   lifeGainToLoss: true,
+  lifeGainNone: true,
   lifeLossDouble: true,
   energyGainDouble: true,
   energyGainBonus: true,

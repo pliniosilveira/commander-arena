@@ -112,6 +112,52 @@ export const STATIC_DAMAGE_CANT_BE_PREVENTED = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.combat-damage-by-your-creatures-cant-be-prevented`: "Combat damage that would be dealt by creatures you control can't be prevented." (Questing Beast; CR 615.12,
+ * 604.1): the engine's `damageCantBePrevented` of the creatures of the controller. Not read: another source, noncombat damage, "this turn", a condition, no period.
+ */
+export const STATIC_YOUR_CREATURES_DAMAGE_CANT_BE_PREVENTED = defineRule<IrStatic>({
+  id: 'static.combat-damage-by-your-creatures-cant-be-prevented',
+  family: 'static',
+  leading: ['combat'],
+  cites: ['CR 615.12 (Prevention Effects)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: [
+    "Combat damage that would be dealt by creatures you control can't be prevented.",
+    'Combat damage that would be dealt by creatures you control can’t be prevented.',
+  ],
+  rejects: [
+    "Combat damage that would be dealt by creatures you control can't be prevented",
+    "Damage that would be dealt by creatures you control can't be prevented.",
+    "Combat damage that would be dealt by creatures your opponents control can't be prevented.",
+    "Combat damage that would be dealt by creatures you control can't be prevented this turn.",
+    "Combat damage that would be dealt to creatures you control can't be prevented.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(
+        pattern(
+          /combat damage that would be dealt by creatures you control can['’]t be prevented/iu,
+        ),
+      ),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [read] = r.value;
+    const id = 'static.combat-damage-by-your-creatures-cant-be-prevented';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        damageNoun(read.span, id),
+        [{ kind: 'damageCantBePrevented', combatOnly: true, ofYourCreatures: true }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 /** `static.no-creature-entry-from-graveyard-or-library`: "Creature cards in graveyards and libraries can't enter the battlefield." (Grafdigger's Cage; CR 101.2). Not read: one zone alone, other cards, a duration. */
 export const STATIC_NO_CREATURE_ENTRY_FROM_YARD = defineRule<IrStatic>({
   id: 'static.no-creature-entry-from-graveyard-or-library',
@@ -606,6 +652,7 @@ export const WORLD_RULES_STATIC_RULES = [
   STATIC_OPPONENT_SEARCH_TOP_ONLY,
   STATIC_PLAYERS_CANT_GAIN_LIFE,
   STATIC_DAMAGE_CANT_BE_PREVENTED,
+  STATIC_YOUR_CREATURES_DAMAGE_CANT_BE_PREVENTED,
   STATIC_NO_CREATURE_ENTRY_FROM_YARD,
   STATIC_NO_CAST_FROM_YARD,
   STATIC_EVERYTHING_IS_COLORLESS,

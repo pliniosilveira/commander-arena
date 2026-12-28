@@ -164,6 +164,7 @@ import { shuffleLibrary } from './shuffle-library';
 import { sourceInfo } from './source-info';
 import { controlEffectsFor } from './spell-control';
 import { keepsCounters } from './statics';
+import { textValuesOf } from './text-change';
 import { createTokens } from './tokens';
 import { returnDelayedFor, turnExileReplacementFor } from './turn-exile-replacement';
 import { turnFaceDownAll } from './turn-face-down';
@@ -880,6 +881,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           source: old.id,
           subject: old.id,
           purpose: 'entersCopy',
+          ...(copyRule.exchangeTextBox === true ? { exchangeText: true as const } : {}),
           min: copyRule.optional === true ? 0 : 1,
           max: 1,
           legal,
@@ -892,7 +894,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   const copiedNow = copyRule === null || entersCopy == null ? undefined : state.objects[entersCopy];
   const copiedEntry =
     copyRule !== null && copiedNow !== undefined && copiedNow.zone === copySourceZone(copyRule)
-      ? valuesToCopy(state, copiedNow)
+      ? copyRule.exchangeTextBox === true
+        ? // CR 612.5, 614.12: the permanent keeps its own characteristics and enters with the other's rules text, so its "enters" abilities come from it.
+          { ...copiableValues(state, old), abilities: textValuesOf(state, copiedNow).abilities }
+        : valuesToCopy(state, copiedNow)
       : null;
   const copyAbilities: readonly Ability[] | null =
     copyRule === null || copiedEntry === null

@@ -439,6 +439,9 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
         issue(out, `${path}.amount`, 'the extra energy is a positive whole number');
       }
       return true;
+    case 'lifeGainNone':
+      if (r.players !== 'all') issue(out, `${path}.players`, 'players must be all');
+      return true;
     case 'lifeGainToLoss':
       if (r.players !== 'opponents') issue(out, `${path}.players`, 'players must be opponents');
       return true;
@@ -1045,10 +1048,12 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
         );
       }
       return true;
+    case 'damageCantBePrevented':
+      if (s.sources !== undefined) checkFilter(s.sources, `${path}.sources`, out);
+      return true;
     case 'cantActivateLoyaltyAbilities':
     case 'instantSpeedEquip':
     case 'firstEquipCostReplacement':
-    case 'damageCantBePrevented':
     case 'everythingIsColorless':
     case 'noCreatureEntryFromGraveyardOrLibrary':
     case 'noCastFromGraveyardOrLibrary':
@@ -1068,6 +1073,13 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       }
       return true;
     case 'cantSearchLibraries':
+      if (s.ownEffects !== undefined && (s.ownEffects !== true || s.opponents !== true)) {
+        issue(
+          out,
+          `${path}.ownEffects`,
+          'ownEffects is true when present, and only with opponents',
+        );
+      }
       if (
         s.ignore !== undefined &&
         (s.ignore.length === 0 || s.ignore.some((c) => c.kind !== 'mana'))
@@ -1164,6 +1176,16 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
               !entering.every((t) => isOneOf(t, CARD_TYPES)))
           ) {
             issue(out, `${path}.cause.entering`, 'entering is a non-empty list of card types');
+          }
+        } else if (kindOf(s.cause) === 'permanentEntersOrLeaves') {
+          const c = s.cause as { supertypes?: unknown; types?: unknown };
+          if (
+            !Array.isArray(c.supertypes) ||
+            !Array.isArray(c.types) ||
+            c.supertypes.length + c.types.length === 0 ||
+            !c.types.every((t) => isOneOf(t, CARD_TYPES))
+          ) {
+            issue(out, `${path}.cause`, 'supertypes and types name what enters or leaves');
           }
         } else if (kindOf(s.cause) !== 'castOrCopySpell') {
           issue(

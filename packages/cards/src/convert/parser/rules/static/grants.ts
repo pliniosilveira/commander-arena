@@ -412,6 +412,17 @@ export function areTypes(plural: boolean): Parser<Effects> {
         ),
         ([, land]): Effects => [{ kind: 'addTypes', subtypes: [land[1] ?? ''], types: ['land'] }],
       ),
+      // Ygra, Eater of All (CR 205.1b, 205.3g, 613.1d): "are Food artifacts in addition to their other types": the card type and an artifact type, added in layer 4.
+      map(
+        sequence(
+          literal('are '),
+          pattern(/(Food|Treasure|Clue|Blood) artifacts/u),
+          pattern(/ in addition to their other types(?![\p{L}\p{N}])/iu),
+        ),
+        ([, subtype]): Effects => [
+          { kind: 'addTypes', subtypes: [subtype[1] ?? ''], types: ['artifact'] },
+        ],
+      ),
       // Miracle Worker deck (Secret Arcade, CR 205.1b, 613.1d): "are enchantments in addition to their other types": a card type added in layer 4.
       map(
         sequence(
@@ -881,6 +892,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Creatures you control are Zombies in addition to their other creature types.',
     "Creatures you control but don't own are Mercenaries in addition to their other types.",
     'Nontoken creatures you control are Forest lands in addition to their other types.',
+    // Ygra, Eater of All: an artifact type and an ability given to every other creature.
+    'Other creatures are Food artifacts in addition to their other types and have "{2}, {T}, Sacrifice ~: You gain 3 life."',
     'Commanders you control have hexproof.',
     // CR 702.101b (Extort): a keyword whose instances each trigger, given to a group.
     'Other creatures you control have extort.',

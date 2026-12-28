@@ -871,6 +871,15 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
           by: 'tapper',
         });
       }
+      // Gauntlet of Power (CR 106.12, 605.1b, 607.2d): any player's basic land that makes the chosen color; the mana is the tapper's.
+      if (t.anyTapper === true) {
+        if (t.subject === undefined || t.chosenColor !== true) return failure(t);
+        const land = lowerFilter(t.subject);
+        if (!land.ok) return land;
+        const missing = missingFeatures(['trigger:tappedForMana']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({ kind: 'tappedForMana', what: land.value, by: 'tapper', chosenColor: true });
+      }
       if (t.enchantedTapped === true) {
         if (t.subject === undefined) return failure(t);
         const host = lowerFilter(t.subject);
@@ -1167,9 +1176,18 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       // CR 303.4m, 603.2b (Tenuous Truce): "At the beginning of enchanted opponent's end step": the engine's `step` of the player the Aura is attached to.
       if (t.enchantedPlayerTurn === true) {
-        const blocked = missingFeatures(['trigger:stepEnchantedPlayer']);
+        const first = t.firstEachTurn === true;
+        const blocked = missingFeatures([
+          'trigger:stepEnchantedPlayer',
+          ...(first ? (['trigger:stepFirstEachTurn'] as const) : []),
+        ]);
         if (blocked.length > 0) return { ...failure(t), needs: blocked };
-        return ok({ kind: 'step', step: t.event, whose: 'enchantedPlayer' });
+        return ok({
+          kind: 'step',
+          step: t.event,
+          whose: 'enchantedPlayer',
+          ...(first ? { firstEachTurn: true as const } : {}),
+        });
       }
       // CR 503.1a, 603.2b (Stab Wound): "the upkeep of enchanted creature's controller": the engine's `step` of the controller of the permanent the Aura is attached to.
       if (t.enchantedControllerTurn === true) {
@@ -1365,8 +1383,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // "Whenever one or more opponents lose life" (CR 603.2c): one trigger for the losses of one run of events, only of other players and with no ordinal.
       if (t.batch === true && (who === 'you' || t.firstEachTurn === true)) return failure(t);
       if (t.duringTheirTurn === true && (t.batch === true || who === 'you')) return failure(t);
+      if (t.duringTurn !== undefined && (t.duringTurn !== 'you' || t.batch === true))
+        return failure(t);
       const blocked = missingFeatures([
         'trigger:lifeLost',
+        ...(t.duringTurn === 'you' ? (['trigger:lifeLostDuringYourTurn'] as const) : []),
         ...(t.batch === true ? (['trigger:lifeLostBatch'] as const) : []),
         ...(t.duringTheirTurn === true ? (['trigger:lifeLostDuringTheirTurn'] as const) : []),
       ]);
@@ -1376,6 +1397,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         who,
         ...(t.firstEachTurn === true ? { firstEachTurn: true as const } : {}),
         ...(t.batch === true ? { batch: true as const } : {}),
+        ...(t.duringTurn === 'you' ? { duringTurn: 'you' as const } : {}),
       });
     }
     case 'countersPut': {
@@ -1741,6 +1763,16 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:sacrificedSelf']);
         if (blocked.length > 0) return failure(t, blocked);
         return ok({ kind: 'permanentSacrificed', by, self: true });
+      }
+      // "Whenever you sacrifice one or more Foods" (CR 603.2c): one trigger for those sacrificed together.
+      if (t.batch === true) {
+        if (by !== 'you' || t.duringTurn !== undefined || t.subject === undefined)
+          return failure(t);
+        const blocked = missingFeatures(['trigger:sacrificedBatch']);
+        if (blocked.length > 0) return failure(t, blocked);
+        const filter = lowerFilter(t.subject);
+        if (!filter.ok) return filter;
+        return ok({ kind: 'permanentSacrificed', by, filter: filter.value, batch: true });
       }
       // "... during your turn" (Szarel, CR 603.2): the active player is the controller of this ability.
       if (t.duringTurn === 'you') {

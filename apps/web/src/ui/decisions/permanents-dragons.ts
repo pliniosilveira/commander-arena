@@ -68,11 +68,16 @@ function lasts(
  * the permanents the engine lists ("creature" when they all are); "or none" says that declining is an answer.
  */
 export function entersCopyPrompt(
-  decision: Pick<ChoosePermanentDecision, 'subject' | 'source' | 'legal' | 'min'> & Partial<Asked>,
+  decision: Pick<ChoosePermanentDecision, 'subject' | 'source' | 'legal' | 'min' | 'exchangeText'> &
+    Partial<Asked>,
   index: Index,
   noun: string,
 ): string {
   const none = decision.min === 0 ? ', or none' : '';
+  // CR 612.5 (Deadpool, Trading Card): the permanent copies nothing: the two exchange their rules text.
+  if (decision.exchangeText === true) {
+    return `Choose a creature to exchange text boxes with${none}, as ${entering(decision, index)} enters.`;
+  }
   // CR 708.11: "As ~ is turned face up, you may choose another creature ... it becomes a copy of that creature": the permanent is already on the battlefield.
   if (decision.purpose === 'turnUpCopy') {
     return `Choose ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun} for ${entering(decision, index)} to copy as it is turned face up${none}.`;
@@ -92,10 +97,18 @@ export function entersCopyTitle(
 /** The bar's second line: what a click does, and what Confirm does with nothing chosen. */
 export function entersCopyDetail(
   chosen: readonly ObjectId[],
-  decision: Pick<ChoosePermanentDecision, 'min'>,
+  decision: Pick<ChoosePermanentDecision, 'min' | 'exchangeText'>,
   index: Index,
 ): string {
   const [one] = chosen;
+  if (decision.exchangeText === true) {
+    if (one !== undefined) {
+      return `Exchanging with ${nameOf(index, one)}. Click it again to take it back.`;
+    }
+    return decision.min === 0
+      ? 'Click a creature, or Confirm to exchange with none.'
+      : 'Click a creature.';
+  }
   if (one !== undefined) return `Copying ${nameOf(index, one)}. Click it again to take it back.`;
   return decision.min === 0
     ? 'Click a creature to copy it, or Confirm to copy none.'
@@ -103,7 +116,13 @@ export function entersCopyDetail(
 }
 
 /** The label of Confirm: "Copy it", or "Copy nothing" when none is chosen and that is allowed. */
-export function entersCopyConfirm(chosen: readonly ObjectId[]): string {
+export function entersCopyConfirm(
+  chosen: readonly ObjectId[],
+  decision?: Pick<ChoosePermanentDecision, 'exchangeText'>,
+): string {
+  if (decision?.exchangeText === true) {
+    return chosen.length === 0 ? 'Exchange nothing' : 'Exchange';
+  }
   return chosen.length === 0 ? 'Copy nothing' : 'Copy it';
 }
 

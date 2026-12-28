@@ -39,7 +39,7 @@ import type { DestroyAsked } from './destroy-replacement';
 import { amountOf, PLAYER_ONLY_KINDS } from './effect-support';
 import { abilitiesHaveKeyword } from './keywords';
 import { turnUpMasked } from './masked';
-import { resolveObjects, resolvePlayers, type SelectContext } from './select';
+import { countMatching, resolveObjects, resolvePlayers, type SelectContext } from './select';
 import { orderForShields } from './shield-contest';
 import { done, type StepOutcome } from './step-outcome';
 import type { TokensAsked } from './token-replacement';
@@ -121,8 +121,14 @@ function dealPlainDamage(
   // CR 402.1: "equal to the number of cards in that player's hand" is each recipient's own hand size (`validateCard` allows it only for damage to players).
   const perHand =
     typeof effect.amount === 'object' && effect.amount.kind === 'cardsInHandOfAffected';
-  let amount = perHand ? 0 : amountOf(state, effect.amount, ctx, targets);
-  if (!perHand && amount <= 0) return done(state);
+  // CR 109.4: "the number of nonbasic lands that player controls" is each recipient's own count, taken before any of the damage is dealt.
+  const perBoard =
+    typeof effect.amount === 'object' && effect.amount.kind === 'permanentsOfAffected'
+      ? effect.amount
+      : null;
+  const perRecipient = perHand || perBoard !== null;
+  let amount = perRecipient ? 0 : amountOf(state, effect.amount, ctx, targets);
+  if (!perRecipient && amount <= 0) return done(state);
   // CR 120.3, 701.14 (D-131): the damage is dealt by the spell or ability, or by the creature `from` names ("Target
   // creature you control deals damage equal to its power ..."). A creature that is no longer a legal target, or no
   // longer known, deals none (CR 608.2b); one that left since is read from last-known information (CR 113.7a).
@@ -193,8 +199,26 @@ function dealPlainDamage(
   const events: GameEvent[] = [];
   // CR 702.15b, 702.15e, 608.2: the damage of the instruction is dealt at the same time by one source, so lifelink gains the total in one event, after all of it.
   const tally = lifelinkTally();
+  // The counts are of the board as the effect starts: damage dealt to one player does not change another's (CR 608.2h, 704.3).
+  const counts = new Map(
+    perBoard === null
+      ? []
+      : seats.map((seat) => [
+          seat,
+          (perBoard.factor ?? 1) *
+            countMatching(
+              state,
+              { ...perBoard.filter, controller: 'you' },
+              { controller: seat, source: res.source },
+            ),
+        ]),
+  );
   for (const seat of seats) {
-    const dealt = perHand ? (next.seats[seat]?.hand.length ?? 0) : amount;
+    const dealt = perHand
+      ? (next.seats[seat]?.hand.length ?? 0)
+      : perBoard !== null
+        ? (counts.get(seat) ?? 0)
+        : amount;
     if (dealt <= 0) continue;
     const r = dealDamageAsking(
       next,

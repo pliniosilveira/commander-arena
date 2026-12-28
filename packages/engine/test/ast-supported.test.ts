@@ -657,6 +657,7 @@ describe('supported feature gate', () => {
       'sacrificedDuringYourTurn',
       // Ordeal of Nylea: "When you sacrifice this Aura" (the sacrificed permanent is the source).
       'sacrificedSelf',
+      'sacrificedBatch',
       // Desert Warfare: "a Desert card is put into your graveyard from your hand or library".
       'putIntoGraveyardFromHand',
       'diesToOpponentsGraveyard',
@@ -686,10 +687,12 @@ describe('supported feature gate', () => {
       // "Whenever one or more opponents lose life".
       'lifeLostBatch',
       'lifeLostDuringTheirTurn',
+      'lifeLostDuringYourTurn',
       // Whispering Snitch: "Whenever you surveil for the first time each turn".
       'surveilsFirstEachTurn',
       'stepMonarch',
       'stepEnchantedPlayer',
+      'stepFirstEachTurn',
       'stepEnchantedController',
       'castEnchantedPlayer',
       'drawEnchantedPlayer',
@@ -712,6 +715,8 @@ describe('supported feature gate', () => {
     ]);
     expect(SUPPORTED_FEATURES.manaAbilityCostKinds).toEqual([
       'tap',
+      // Skirge Familiar: "Discard a card: Add {B}."
+      'discard',
       'sacrifice',
       'mana',
       'payLife',

@@ -335,7 +335,7 @@ export function dealDamageAsking(
   // CR 702.16e (D-229): damage that would be dealt to a permanent with protection from a color (D-376: or a card type) of the source is prevented. It is applied before the
   // other prevention effects (CR 616.1: the affected player chooses the order; taking protection first keeps a shield for later and never costs them).
   // CR 615.12: with "damage can't be prevented" in play, protection prevents nothing.
-  if (damageCantBePrevented(input, combat)) {
+  if (damageCantBePrevented(input, combat, source)) {
     // nothing is prevented
   } else if (wouldDealTo.kind === 'object') {
     const target = input.objects[wouldDealTo.id];
@@ -608,6 +608,17 @@ export function dealDamageAsking(
     for (let i = taken.length; i < state.seats.length; i += 1) taken[i] = 0;
     taken[to.seat] = (taken[to.seat] ?? 0) + amount;
     state = { ...state, turnLog: { ...state.turnLog, damageTaken: taken } };
+    // CR 120.2b (Chandra's Incinerator): the part of it that was not combat damage.
+    if (!combat) {
+      const before = state.turnLog.noncombatDamageTaken ?? {};
+      state = {
+        ...state,
+        turnLog: {
+          ...state.turnLog,
+          noncombatDamageTaken: { ...before, [to.seat]: (before[to.seat] ?? 0) + amount },
+        },
+      };
+    }
     const seat = getSeat(state, to.seat);
     if (info?.infect === true) {
       // CR 120.3b, 702.90b: the damage gives poison counters instead of causing life loss.

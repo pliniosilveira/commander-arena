@@ -757,6 +757,56 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME_DYING = defineRule<IrStatic>({
 });
 
 /**
+ * `static.triggers-additional-time-legendary-or-artifact` (Gandalf the White; CR 603.2d, 603.6a, 603.6c): "If a legendary permanent or an artifact entering or leaving the battlefield causes a
+ * triggered ability of a permanent you control to trigger, that ability triggers an additional time." Not read: another kind of permanent, only entering or only leaving, "two additional times".
+ */
+export const STATIC_TRIGGERS_ADDITIONAL_TIME_ENTERS_OR_LEAVES = defineRule<IrStatic>({
+  id: 'static.triggers-additional-time-legendary-or-artifact',
+  family: 'static',
+  leading: ['if'],
+  cites: ['CR 603.2d (Handling Triggered Abilities)', 'CR 603.6a (Zone-Change Triggers)'],
+  examples: [
+    'If a legendary permanent or an artifact entering or leaving the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+  ],
+  rejects: [
+    'If a legendary permanent or an artifact entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+    'If a legendary permanent or an artifact entering or leaving the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers two additional times.',
+    'If a legendary creature or an artifact entering or leaving the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.triggers-additional-time-legendary-or-artifact';
+    const r = sequence(
+      literal(
+        'if a legendary permanent or an artifact entering or leaving the battlefield causes a triggered ability of a permanent you control to trigger',
+      ),
+      literal(TAIL),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { controller: 'you', raw: 'permanent' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subject,
+        [{ kind: 'doubleTriggers', causeEntersOrLeaves: true }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.triggers-additional-time-colorless` (Echoes of Eternity): "If a triggered ability of a colorless spell you control or another colorless permanent you control triggers,
  * that ability triggers an additional time." (CR 603.2d, 105.2c: a spell's own triggered abilities, such as those of casting it, and those of the colorless permanents other than
  * this one). Not read: another color, a spell or a permanent alone, another number of times.
@@ -808,6 +858,7 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME_COLORLESS = defineRule<IrStatic>({
 
 export const EDHREC_STATIC_RULES = [
   STATIC_TRIGGERS_ADDITIONAL_TIME_DYING,
+  STATIC_TRIGGERS_ADDITIONAL_TIME_ENTERS_OR_LEAVES,
   STATIC_TRIGGERS_ADDITIONAL_TIME_COLORLESS,
   STATIC_TRIGGERS_ADDITIONAL_TIME_DAMAGED,
   STATIC_TRIGGERS_ADDITIONAL_TIME_COMBAT_DAMAGE,

@@ -10,6 +10,7 @@
  */
 
 import { overloadedText } from '../ast/overload';
+import type { Ability } from '../ast/types';
 import { COLORS, isPermanentType, type PartyType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
@@ -87,6 +88,13 @@ import { moveObject } from './zones';
  * What a resolution did. Its `events` have all been checked for triggers already (CR 603.2, 603.10): `continueResolution` checks them
  * as the resolution goes, against the game as it is right after each instruction of the text, so the flow after it does not check them again.
  */
+/** Whether the triggered ability says it resolves even with its target illegal (an exception to CR 608.2b: `exchangeControl.resolvesWithIllegalTarget`, its first instruction). */
+function resolvesWithIllegalTarget(ability: Ability | null): boolean {
+  if (ability?.kind !== 'triggered') return false;
+  const first = ability.effect.kind === 'sequence' ? ability.effect.effects[0] : ability.effect;
+  return first?.kind === 'exchangeControl' && first.resolvesWithIllegalTarget === true;
+}
+
 export interface ResolveOutcome {
   readonly state: GameState;
   readonly events: GameEvent[];
@@ -173,6 +181,8 @@ export function resolveTop(input: GameState): ResolveOutcome {
     specs.length > 0 &&
     chosen.length > 0 &&
     legal.length === 0 &&
+    // Gilded Drake: "This ability still resolves if its target becomes illegal."
+    !resolvesWithIllegalTarget(obj.stack?.ability ?? null) &&
     obj.stack?.alt !== 'bestow' &&
     obj.stack?.alt !== 'mutate'
   ) {
@@ -514,6 +524,14 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   : {
                       discardedLand:
                         (res.thisWay?.discardedLand ?? 0) + (out.thisWay.discardedLand ?? 0),
+                    }),
+                ...(res.thisWay?.discardedArtifact === undefined &&
+                out.thisWay.discardedArtifact === undefined
+                  ? {}
+                  : {
+                      discardedArtifact:
+                        (res.thisWay?.discardedArtifact ?? 0) +
+                        (out.thisWay.discardedArtifact ?? 0),
                     }),
                 ...(res.thisWay?.landCardsToGraveyard === undefined &&
                 out.thisWay.landCardsToGraveyard === undefined

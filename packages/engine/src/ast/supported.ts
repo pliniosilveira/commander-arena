@@ -469,6 +469,7 @@ function walkEffect(
         } else if (
           (token.setPt !== undefined ||
             token.setColors !== undefined ||
+            token.addColors !== undefined ||
             token.setCreatureTypes !== undefined ||
             token.setTypes !== undefined ||
             token.noManaCost !== undefined) &&
@@ -950,6 +951,17 @@ function walkAbility(
       for (const [i, c] of a.cost.entries()) {
         // CR 118.3: "Discard your hand" is the one discard a mana ability pays (`ability:manaDiscardHand`).
         if (c.kind === 'discard' && c.hand === true) continue;
+        // CR 118.3, 701.9: the other discard is of one card of the hand, any card (no filter, name or mana value).
+        if (
+          c.kind === 'discard' &&
+          (c.count !== 1 || Object.keys(c).some((k) => k !== 'kind' && k !== 'count'))
+        ) {
+          out.push({
+            path: `${path}.cost[${i}]`,
+            message: 'a mana ability discards one card of the hand, any card',
+          });
+          continue;
+        }
         if (!SUPPORTED_FEATURES.manaAbilityCostKinds.includes(c.kind)) {
           out.push({
             path: `${path}.cost[${i}]`,
@@ -1623,17 +1635,21 @@ export function unsupportedFeatureIssues(def: CardDefinition): AstIssue[] {
         message: 'more than one flashback ability is not implemented by the engine yet',
       });
     }
-    const spell = face.spell;
-    if (spell) {
+    // CR 702.148a: the cleaved text is run as the printed one is, so it is checked the same way.
+    const cleaved = face.alternativeCosts?.flatMap((alt, i) =>
+      alt.kind === 'cleave' ? [{ spell: alt.spell, at: `alternativeCosts[${i}].spell` }] : [],
+    );
+    for (const { spell, at } of [{ spell: face.spell, at: 'spell' }, ...(cleaved ?? [])]) {
+      if (!spell) continue;
       for (const id of kickerOnlyTargets(spell)) {
         out.push({
-          path: `${base}.spell.targets`,
+          path: `${base}.${at}.targets`,
           message: `target "${id}" is used only if the spell was kicked (or only if it was not) but is not declared ifKicked or unlessKicked (CR 702.33g, 601.2c)`,
         });
       }
-      if (spell.modes) walkModes(spell.modes, spell.chooseModes, `${base}.spell`, out);
+      if (spell.modes) walkModes(spell.modes, spell.chooseModes, `${base}.${at}`, out);
       if (spell.effect) {
-        walkEffect(spell.effect, `${base}.spell.effect`, out, targetMap(spell.targets));
+        walkEffect(spell.effect, `${base}.${at}.effect`, out, targetMap(spell.targets));
       }
     }
   }

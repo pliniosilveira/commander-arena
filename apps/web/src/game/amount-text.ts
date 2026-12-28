@@ -345,6 +345,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'discardedNonland':
       // Federation Fleet group D: "When you discard a nonland card this way".
       return 'the number of nonland cards discarded this way';
+    case 'discardedArtifact':
+      // Reckless Handling: "If an artifact card was discarded this way".
+      return 'the number of artifact cards discarded this way';
     case 'discardedLand':
       // Lord Windgrace: "If a land card is discarded this way".
       return 'the number of land cards discarded this way';
@@ -448,6 +451,12 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     case 'attackersOfAffected':
       // Issue 101 (CR 508.1b): read for each player the instruction affects.
       return 'the number of creatures attacking them';
+    case 'permanentsOfAffected': {
+      // CR 109.4: read for each player the damage is dealt to.
+      const what = amount.filter.notSupertypes?.includes('basic') ? 'nonbasic ' : '';
+      const kind = `${what}${amount.filter.types?.[0] ?? 'permanent'}s`;
+      return `${amount.factor === 2 ? 'twice ' : ''}the number of ${kind} that player controls`;
+    }
     case 'lifeGainedThisTurn':
       return 'the amount of life you gained this turn';
     case 'controllerLifeLostThisTurn':

@@ -1403,6 +1403,8 @@ export interface TurnState {
   readonly extraEndSteps?: number;
   /** How many end steps have begun this turn (CR 513.1), for "the first end step of the turn". Absent before the first. */
   readonly endStepsBegun?: number;
+  /** How many upkeep steps have begun this turn (CR 503.1), for "the first upkeep each turn". Absent before the first. */
+  readonly upkeepsBegun?: number;
   /** Present while an added phase with `upkeepOnly` goes on (CR 500.10, 500.11): its draw step is skipped, so the phase ends with its upkeep step. */
   readonly upkeepOnly?: true;
   /**
@@ -1987,7 +1989,8 @@ export type Instruction =
       /** `chooseObjects.unchosen` (CR 608.2c): what `id` already names is no candidate, unless this choice is the `first`. */
       readonly unchosen?: true;
       /** `chooseObjects.perChoice` (CR 101.4): the candidates are the permanents of `seat` the filter matches, `seat` is not the chooser, and the choice joins what `id` already names (`first` starts it afresh). */
-      readonly ofPlayer?: { readonly seat: SeatId; readonly first: boolean };
+      /** `owned` (Expropriate): the permanents `seat` owns, not controls. */
+      readonly ofPlayer?: { readonly seat: SeatId; readonly first: boolean; readonly owned?: true };
       /** `chooseObjects.fromChosen` (Benthic Anomaly): the candidates are only the objects remembered under this id. */
       readonly fromChosen?: string;
       /** `chooseObjects.fromTarget` (Change of Plans): the candidates are only these objects (the ones the target slot named), when they are still on the battlefield. */
@@ -2853,6 +2856,8 @@ export type Instruction =
       readonly upTo?: true;
       /** The cards chosen are revealed (CR 701.20a): a `cardsRevealed` event, and the decision shows them (`reveal`). */
       readonly reveal?: true;
+      /** Urza's Bauble: `cards` holds the one card picked at random, which `seat` only looks at (a question with nothing to choose). */
+      readonly lookOnly?: true;
     }
   /**
    * "An opponent chooses a nonland card exiled this way" (`opponentChoosesCard`, D-660, CR 608.2d): `seat` is the opponent who chooses, `cards` the cards of `moved` the filter
@@ -2951,7 +2956,8 @@ export type Instruction =
    */
   | {
       readonly kind: 'lookTake';
-      readonly stage: 'take' | 'rest';
+      /** `mayGraveyard`: the card not taken is being offered to the graveyard (`rest` `mayGraveyard`). */
+      readonly stage: 'take' | 'rest' | 'mayGraveyard';
       readonly seat: SeatId;
       readonly count: number;
       readonly filter: ObjectFilter;
@@ -3012,7 +3018,14 @@ export type Instruction =
       /** With `otherChosenToHand`, once every kind has its card: the cards chosen (more than one), of which the controller chooses the one that goes onto the battlefield. */
       readonly splitFrom?: readonly ObjectId[];
       /** The remaining cards are left, ordered or randomized as the effect says. */
-      readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand';
+      readonly rest:
+        | 'bottomRandom'
+        | 'graveyard'
+        | 'mayGraveyard'
+        | 'top'
+        | 'bottomChosen'
+        | 'topChosen'
+        | 'hand';
       readonly chosen: readonly ObjectId[] | null;
       readonly left?: readonly ObjectId[];
     }
@@ -3380,9 +3393,12 @@ export type Instruction =
       readonly variant?: {
         readonly foundAtMost?: number;
         readonly castAtMost?: number;
+        /** Jodah, the Unifier: the card found has a mana value below this and matches `filter`. */
+        readonly foundBelow?: number;
+        readonly filter?: ObjectFilter;
         readonly rest: 'bottomRandom' | 'stayExiled';
-        /** Ryan Sinclair: the card found that is not cast goes on the bottom with the others. */
-        readonly notCast?: 'bottom';
+        /** Ryan Sinclair: the card found that is not cast goes on the bottom with the others. Jodah: it stays in exile. */
+        readonly notCast?: 'bottom' | 'exile';
         /**
          * `revealTopCast` (CR 701.20a, 608.2g): the card is the top card of the library, revealed and not exiled, and may be cast, from the library, only when it
          * is not a land and its mana value is less than `below` (read as the effect ran); a card that is not cast goes into the hand.
@@ -3399,6 +3415,10 @@ export type Instruction =
           readonly landTapped?: true;
           /** Commander Spock: a card still on top of the library, neither cast nor put onto the battlefield, is drawn. */
           readonly draw?: true;
+          /** Powerbalance: the card may be cast only when its mana value is exactly this (read as the effect ran). */
+          readonly equals?: number;
+          /** Powerbalance: a card that is not cast stays on top of the library. */
+          readonly stay?: true;
         };
       };
     }
@@ -4079,6 +4099,7 @@ export interface ThisWayCounts {
   readonly discardedNonland?: number;
   /** The land cards discarded by `discard` effects, read in the hand (Lord Windgrace: "If a land card is discarded this way", CR 608.2c, 701.9); left out until there is one. */
   readonly discardedLand?: number;
+  readonly discardedArtifact?: number;
   /** The total mana value of the cards discarded by `discard` effects, each as it was in the hand (Summon: Kujata: "that card's mana value", CR 202.3, 608.2c). */
   readonly discardedValue?: number;
   /** The counters `addCounters` effects put on objects (Federation Fleet group D: "If you put two or more +1/+1 counters on creatures this way", CR 122.6); left out until some are put. */
@@ -4661,6 +4682,8 @@ export type ContinuousChange =
   | { readonly kind: 'blockerLimit'; readonly seat: SeatId; readonly max: number }
   /** "Block it this turn if able" (`requireBlockOf`, CR 509.1c): each of the effect's `objects` is required to block `attacker` if able. */
   | { readonly kind: 'mustBlockAttacker'; readonly attacker: ObjectId }
+  /** "It adapts as though it had no +1/+1 counters on it" (`adaptAsThoughFresh`): each of the effect's `objects`, until it next adapts. */
+  | { readonly kind: 'adaptAsThoughFresh' }
   | {
       readonly kind: 'cantAttackPlayer';
       readonly seat: SeatId;
@@ -4703,6 +4726,8 @@ export type ContinuousChange =
       readonly remove?: readonly CardType[];
       /** CR 205.3m, 613.1d: the object loses every creature type it has ("loses all creature types"); its card types stay. */
       readonly loseCreatureTypes?: true;
+      /** `loseLandTypes` (Ultima, CR 205.3i): every land type goes. */
+      readonly loseLandTypes?: true;
     }
   | { readonly kind: 'setColors'; readonly colors: readonly Color[]; readonly additive?: true }
   /**
@@ -4716,6 +4741,8 @@ export type ContinuousChange =
    * rules text, with the text changes on it applied); name, types and power and toughness stay (CR 612.5, 208.1). One such effect is made for each of the two objects.
    */
   | { readonly kind: 'exchangeText'; readonly with: ObjectId }
+  /** The rules text the permanent has instead of its own (`entersAsCopy.exchangeTextBox`, CR 612.5): the other permanent's text as it was when the two were exchanged. */
+  | { readonly kind: 'exchangedText'; readonly abilities: readonly Ability[] }
   /**
    * Layer 1 (CR 613.2a): the object becomes a copy: the copiable values (CR 707.2) it was given when
    * the effect began replace its own (CR 707.2b: later changes to the original do not reach it).
@@ -5138,6 +5165,8 @@ export interface TurnLog {
    * ("red sources you controlled dealt 4 or more noncombat damage this turn"). Absent until some colored source dealt noncombat damage.
    */
   readonly noncombatDamage?: Readonly<Record<string, number>>;
+  /** The noncombat damage each player has been dealt this turn, by seat (CR 120.2b, after prevention). Absent until a player was dealt some. */
+  readonly noncombatDamageTaken?: Readonly<Record<number, number>>;
   /**
    * The damage each source has dealt each permanent or player this turn (CR 120.3, after prevention, combat or not), added up over every damage event, keyed by the source's id as it
    * dealt the damage, `>`, then `p` and the seat for a player or the permanent's id as it was dealt the damage (CR 400.7), for "the greatest amount of damage dealt by a source to a
@@ -5320,6 +5349,8 @@ export interface TurnLog {
     readonly object: ObjectId;
     /** The spell's mana cost has an {X} (CR 107.3). */
     readonly hasX?: true;
+    /** How many colors the spell had as it was cast (CR 105.2): "their first multicolored spell each turn". Absent for a colorless spell. */
+    readonly colorCount?: number;
     /** The spell was cast from a graveyard (issue 159, CR 601.2a: "if you've cast a spell from a graveyard this turn"). */
     readonly fromGraveyard?: true;
     /** The spell was cast from its caster's own graveyard (CR 601.2a, 404.1; Sevinne, the Chronoclasm: "your first instant or sorcery spell from your graveyard each turn"). */

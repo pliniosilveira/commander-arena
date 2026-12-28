@@ -181,6 +181,8 @@ function ownLibraryAmount(
   players: PlayerSelector,
 ): number | null {
   if (typeof amount !== 'object') return null;
+  // Folio of Fancies (CR 402.1): each milling player's own hand, read before anyone mills.
+  if (amount.kind === 'cardsInHandOfAffected') return getSeat(state, seat).hand.length;
   if (amount.kind === 'cardsInLibraryOf') {
     return JSON.stringify(amount.player) === JSON.stringify(players)
       ? getSeat(state, seat).library.length

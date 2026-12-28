@@ -53,6 +53,20 @@ export const OTHER_SUBTYPES: ReadonlySet<string> = new Set([
   'Town',
 ]);
 
+/** The land types (CR 205.3i) of the table above. */
+export const LAND_TYPES: ReadonlySet<string> = new Set([
+  ...Object.keys(BASIC_LAND_TYPES),
+  'Cave',
+  'Desert',
+  'Gate',
+  'Lair',
+  'Locus',
+  'Mine',
+  'Sphere',
+  'Tower',
+  'Town',
+]);
+
 /**
  * The planeswalker types (CR 205.3j, stage P34, D-152): "Return target Dragon creature card or Ugin planeswalker card from your graveyard to
  * your hand." Copied from the CR text in `docs/rules/` (a test compares them).

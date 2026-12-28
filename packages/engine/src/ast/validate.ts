@@ -1021,6 +1021,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.notLandwalks !== undefined ||
             f.noManaAbilities !== undefined ||
             f.hasManaAbility !== undefined ||
+            f.hasTapAbility !== undefined ||
             f.targetsObject !== undefined ||
             f.abilitySource !== undefined ||
             readsCombatOrSource(f),
@@ -1143,6 +1144,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.notLandwalks !== undefined ||
             f.noManaAbilities !== undefined ||
             f.hasManaAbility !== undefined ||
+            f.hasTapAbility !== undefined ||
             f.targetsObject !== undefined ||
             readsCombatOrSource(f),
         )
@@ -1467,6 +1469,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'graveyardCardsCantBeTargeted':
     case 'attachedCantBeTargetedByOpponents':
+    case 'opposingCreaturesLoseHexproofAndWard':
       break;
     // CR 115.1, 105.2: "can't be the target of nongreen spells or abilities from nongreen sources".
     // CR 602.5, 605.1a: "Activated abilities of artifacts can't be activated".
@@ -2429,6 +2432,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           (t.filter?.types?.length ?? 0) > 0 ||
           (t.filter?.notTypes?.length ?? 0) > 0 ||
           t.filter?.outlaw === true ||
+          t.filter?.colorCount !== undefined ||
           (t.filter?.anyOf?.some((m) => (m.types?.length ?? 0) > 0) ?? false) ||
           (t.filter?.anyOf?.some((m) => (m.subtypes?.length ?? 0) > 0) ?? false);
         if (t.firstOfKind !== undefined && t.firstOfKind !== true)
@@ -2440,7 +2444,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           issue(
             out,
             `${path}.filter`,
-            'firstOfKind names at least one card type, or one it must not have',
+            'firstOfKind names at least one card type, one it must not have, or a number of colors',
           );
       }
       if (t.duringTurn !== undefined && t.duringTurn !== 'opponent' && t.duringTurn !== 'you') {
@@ -2767,14 +2771,11 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'tappedForMana':
       // CR 605.1b (D-139): "whenever you tap a permanent for {C}, add an additional {C}": the permanents, whose mana it is, which type.
       checkFilter(t.what, `${path}.what`, out);
-      if (
-        t.chosenColor !== undefined &&
-        (t.chosenColor !== true || t.by !== 'you' || t.mana !== undefined)
-      ) {
+      if (t.chosenColor !== undefined && (t.chosenColor !== true || t.mana !== undefined)) {
         issue(
           out,
           `${path}.chosenColor`,
-          'chosenColor is true when present, only for by: you and without a type of mana',
+          'chosenColor is true when present, and without a type of mana',
         );
       }
       if (t.whileMonarch !== undefined && (t.whileMonarch !== true || t.by !== 'you')) {
@@ -3157,6 +3158,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         issue(out, `${path}.self`, 'self names the permanent with the ability: no filter');
       }
       if (t.filter !== undefined) checkFilter(t.filter, `${path}.filter`, out);
+      if (t.batch !== undefined && (t.batch !== true || t.by !== 'you' || t.self !== undefined)) {
+        issue(out, `${path}.batch`, "batch is true, with by 'you' and no self");
+      }
       break;
     case 'upkeep':
     case 'endStep':
@@ -3173,6 +3177,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       );
       break;
     case 'step':
+      if (t.firstEachTurn !== undefined && (t.firstEachTurn !== true || t.step !== 'upkeep')) {
+        issue(out, `${path}.firstEachTurn`, 'firstEachTurn must be true, on an upkeep step');
+      }
       if (!isOneOf(t.step, TRIGGER_STEPS)) {
         issue(out, `${path}.step`, `unknown step ${String(t.step)}`);
       }
@@ -3419,6 +3426,8 @@ function hasDamage(t: Trigger): boolean {
     t?.kind === 'lifeGained' ||
     // CR 602.2b, 119.4 (Verrak): "pay that much life again": the life the ability's cost paid.
     (t?.kind === 'activatesAbility' && t.lifePaidAsCost === true) ||
+    // CR 603.2c (Magmakin Artillerist's wording): "that much" of "you discard one or more cards" is how many cards the trigger names.
+    (t?.kind === 'discarded' && t.batch === true) ||
     // CR 603.2c (Hero of Bretagard): "that many" is the cards and permanents the batch exiled.
     t?.kind === 'exiledBatch' ||
     // CR 603.2c (Ingenious Artillerist): "that much" of "one or more artifacts enter" is how many entered.
@@ -4300,6 +4309,8 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         triggeredAbility: true,
         ...(a.trigger.kind === 'tappedForMana' ? { triggeredMana: true } : {}),
         ...(a.trigger?.kind === 'attacks' ? { attackTrigger: true } : {}),
+        // Anzrag (CR 509.3c, 500.8): "becomes blocked" happens in the combat phase, so "after this phase" is that combat.
+        ...(a.trigger?.kind === 'becomesBlocked' ? { blockedTrigger: true } : {}),
         // Thousand-Faced Shadow (CR 603.4, 508.4): "When this creature enters, if it's attacking": the source attacks as the ability resolves, so a creature may enter attacking.
         ...(a.trigger?.kind === 'entersBattlefield' &&
         kindOf(a.trigger.what) === 'this' &&
@@ -5545,6 +5556,23 @@ function checkFace(
     }
   }
 
+  // CR 702.148a (Cleave): the text without the bracketed words is spell text of its own.
+  face.alternativeCosts?.forEach((alt, i) => {
+    if (alt?.kind !== 'cleave') return;
+    const at = `${path}.alternativeCosts[${i}].spell`;
+    if (face.spell === null || alt.spell === null || typeof alt.spell !== 'object') {
+      issue(out, at, 'cleave needs the spell text with and without the bracketed words');
+      return;
+    }
+    checkSpellText(
+      alt.spell,
+      at,
+      out,
+      castOnlyDuringCombatStep(face),
+      face.types.includes('sorcery'),
+      (face.additionalCosts ?? []).some((c) => c?.kind === 'sacrifice' && c.anyNumber !== true),
+    );
+  });
   if (face.spell !== null) {
     checkSpellText(
       face.spell,

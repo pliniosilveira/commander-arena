@@ -24,6 +24,18 @@ import { REFLEXIVE_TRIGGER } from './reflexive-trigger';
 import { matchesFilter, resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
+/** CR 603.12, 706.2: "where X is the result" of the roll that made the ability: the number, written into the amounts that name it. */
+function withRoll(effect: Effect, result: number): Effect {
+  const fix = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(fix);
+    if (value === null || typeof value !== 'object') return value;
+    const node = value as { readonly kind?: unknown; readonly compare?: unknown };
+    if (node.kind === 'dieResult' && node.compare === undefined) return result;
+    return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, fix(v)]));
+  };
+  return fix(effect) as Effect;
+}
+
 /**
  * CR 603.12: "When you do, [effect]". If the earlier part of this resolution did what its `may` offered (`res.performed` is more
  * than 0), a triggered ability controlled by the controller of this spell or ability is created at once. It waits in the list of
@@ -110,11 +122,13 @@ export function runReflexive(
   });
   // CR 603.12, 707.9b (Aurora Shifter): "When you do, ~ becomes a copy of ..., except it has this ability": "this ability" is the ability whose resolution creates this one.
   const creator = state.objects[res.object]?.stack?.ability;
+  const rolled =
+    effect.afterRoll === true ? withRoll(effect.effect, res.dieResult ?? 0) : effect.effect;
   const ability: TriggeredAbility = {
     kind: 'triggered',
     trigger: REFLEXIVE_TRIGGER,
     ...(targets === undefined ? {} : { targets }),
-    effect: creator == null ? effect.effect : withCreatorAbility(effect.effect, creator),
+    effect: creator == null ? rolled : withCreatorAbility(rolled, creator),
     ...(effect.interveningIf === undefined ? {} : { interveningIf: effect.interveningIf }),
     // D-511 (CR 603.12, 700.2b): "When you do, choose one —": the modes are chosen as the reflexive ability goes on the stack (CR 603.3c).
     ...(effect.modes === undefined ? {} : { modes: effect.modes }),

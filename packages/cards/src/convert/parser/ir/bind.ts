@@ -1498,9 +1498,15 @@ class Binder {
             /^it$/iu.test(test.who.filter.raw.trim()));
         // Deathbringer Liege: "destroy target creature if it's tapped": a condition that ends the sentence says "it" of what the clauses before it named (the target), so its pronoun is bound
         // after them, not before.
+        // Fatal Push: "destroy that creature if it has mana value 4 or less instead if <test>" ends with an "and" of the two tests, whose "it" is the creature the clause names.
+        const trailingBound =
+          test?.kind === 'and' &&
+          test.terms.some(
+            (t) => t.test.kind === 'objectMatches' && t.rule === 'condition.its-mana-value',
+          );
         const trailingTest =
           s.condition !== undefined &&
-          test?.kind === 'objectMatches' &&
+          (test?.kind === 'objectMatches' || trailingBound) &&
           s.clauses.length > 0 &&
           s.clauses.every((c) => c.span.end <= (s.condition?.span.start ?? 0));
         const condition =
@@ -1567,10 +1573,26 @@ class Binder {
             ? undefined
             : { ...s.delayed, spell: seeded };
         const clauses = s.clauses.map((c) => withThoseCounters(this.clause(c), condition));
+        // Fatal Push's "it" is the creature the clause of the sentence destroys ("destroy that creature if it has ...").
+        const destroyed = clauses[0]?.args.objects;
         const lateCondition =
-          trailingTest && s.condition !== undefined && test?.kind === 'objectMatches'
-            ? { ...s.condition, test: { ...test, who: this.noun(test.who) } }
-            : undefined;
+          !trailingTest || s.condition === undefined
+            ? undefined
+            : test?.kind === 'objectMatches'
+              ? { ...s.condition, test: { ...test, who: this.noun(test.who) } }
+              : test?.kind === 'and' && destroyed?.kind === 'noun'
+                ? {
+                    ...s.condition,
+                    test: {
+                      ...test,
+                      terms: test.terms.map((t) =>
+                        t.test.kind === 'objectMatches'
+                          ? { ...t, test: { ...t.test, who: destroyed } }
+                          : t,
+                      ),
+                    },
+                  }
+                : undefined;
         // "..., where X is that creature's power": the definition follows the clauses in the text.
         return {
           ...s,

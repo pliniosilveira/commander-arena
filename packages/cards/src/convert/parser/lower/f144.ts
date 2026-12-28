@@ -25,6 +25,24 @@ export const PUT_EXILED_INTO_GRAVEYARD: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "If any of those cards remain exiled, return them to their owners' graveyards." (Mnemonic Betrayal; CR 400.7, 603.7c): the engine's `moveToZone` of the cards the exile before it moved
+ * (`moved`) to the graveyard. In a delayed ability the engine binds them as the ability is created and finds only those still in exile. Only after such an exile.
+ */
+export const RETURN_EXILED_TO_GRAVEYARDS: Lowering<IrClause, Effects> = {
+  head: 'returnExiledToGraveyards',
+  id: 'lower.return-exiled-to-graveyards',
+  needs: ['effect:moveToZone'],
+  lower(clause, ctx) {
+    if (ctx.exiled !== 'cards') return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'moveToZone', objects: { kind: 'moved' }, to: 'graveyard' }],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** The `castFree` of the Counterpoint reading of `CAST_CHOSEN_GRAVEYARD_SPELL`: the types the spell may have and the mana value of the target spell as the limit. */
 function lowerByValueOfThatSpell(
   clause: IrClause,
@@ -200,6 +218,7 @@ export const CAST_ANY_GRAVEYARD_SPELL_SPIRITS: Lowering<IrClause, Effects> = {
 
 export const F144_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PUT_EXILED_INTO_GRAVEYARD,
+  RETURN_EXILED_TO_GRAVEYARDS,
   CAST_CHOSEN_GRAVEYARD_SPELL,
   CAST_ANY_GRAVEYARD_SPELL_SPIRITS,
 ];

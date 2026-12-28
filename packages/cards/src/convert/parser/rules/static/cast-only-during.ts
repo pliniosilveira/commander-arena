@@ -22,7 +22,7 @@ const STEPS = {
  * `cantCastThis` with the negation of that condition (`duringStep`, `not yourTurn`). Not read: another step or a phase ("during your upkeep"), "before"
  * or "after" a point of combat (CR 506.8) except Berserker's Frenzy's whole phrase "before combat or during combat before blockers are declared" (every step ahead of the declare blockers
  * step, the engine's `beforeBlockers`) and Master Warcraft's "before attackers are declared" (every step ahead of the first declare attackers step of the turn, the engine's `beforeAttackers`, CR 508.1),
- * "on your turn", a second restriction. "During combat" (Take the Bait) is any step of the combat phase (CR 506.1).
+ * a second restriction. "On your turn" (Savage Beating) is also only while it is your turn. "During combat" (Take the Bait) is any step of the combat phase (CR 506.1).
  */
 export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
   id: ID,
@@ -40,6 +40,9 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
     "Cast ~ only during combat on an opponent's turn.",
     'Cast ~ only during combat.',
     'Cast ~ only during the declare attackers step.',
+    // Savage Beating (CR 601.3): any step of the caster's own combat.
+    'Cast ~ only during combat on your turn.',
+    'Cast ~ only during the declare blockers step on your turn.',
     // Heavy Fog (CR 508.1, 508.6): and a creature was declared attacking the caster.
     "Cast ~ only during the declare attackers step and only if you've been attacked this step.",
     'Cast ~ only during the declare attackers step and only if you’ve been attacked this step.',
@@ -55,7 +58,6 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
     "Cast ~ only during the declare blockers step on an opponent's turn",
     "Cast ~ only during an opponent's turn.",
     'Cast ~ only during the combat damage step.',
-    'Cast ~ only during the declare blockers step on your turn.',
     'Cast ~ only before blockers are declared.',
     'Cast ~ only before attackers are declared',
     'Cast ~ only before attackers are declared on your turn.',
@@ -101,7 +103,7 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
       pattern(/cast /iu),
       spanned(literal('~')),
       pattern(
-        / only (?:during (?:the (declare attackers|declare blockers) step|(combat))( on an opponent['’]s turn)?|(before combat or during combat before blockers are declared)|(before attackers are declared))( and only if you['’]ve been attacked this step)?\./iu,
+        / only (?:during (?:the (declare attackers|declare blockers) step|(combat))( on an opponent['’]s turn| on your turn)?|(before combat or during combat before blockers are declared)|(before attackers are declared))( and only if you['’]ve been attacked this step)?\./iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -132,7 +134,11 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
             kind: 'cantCastThis',
             onlyDuring: {
               step,
-              ...(words[3] === undefined ? {} : { opponentsTurn: true as const }),
+              ...(words[3] === undefined
+                ? {}
+                : /your/iu.test(words[3])
+                  ? { yourTurn: true as const }
+                  : { opponentsTurn: true as const }),
               ...(attacked ? { attacked: true as const } : {}),
             },
           },

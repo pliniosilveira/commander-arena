@@ -284,7 +284,10 @@ function tailFor(
     )(ctx, afterReveal);
     // Nissa's Pilgrimage: the shuffle is a sentence of its own that the segmenter keeps with the search ("... into your hand. Then shuffle.").
     const shuffledAfter = (at: number) =>
-      spanned(pattern(/(?:, then|\. then) shuffle(?: your library)?/i))(ctx, at);
+      spanned(
+        // Reckless Handling: "put it into your hand, shuffle, then discard ...": the comma alone, where a "then" instruction follows the shuffle.
+        pattern(/(?:, then|\. then) shuffle(?: your library)?|, shuffle(?=, then )/i),
+      )(ctx, at);
     if (!placed.ok) {
       // Sunforger (CR 608.2g, 118.9, 701.23): "search your library for a red or white instant card with mana value 4 or less and cast that card without paying its mana cost. Then shuffle.":
       // the one card found is cast as the search resolves; no reveal, and the shuffle after it is a sentence of its own.
@@ -410,6 +413,8 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for a Forest card, put that card onto the battlefield, then shuffle',
     'search your library for a creature card, reveal it, put it into your hand, then shuffle',
     'search your library for a card, exile it face down, then shuffle',
+    // Beseech the Queen (CR 202.3): the limit is a count of your permanents.
+    'search your library for a card with mana value less than or equal to the number of lands you control, reveal it, put it into your hand, then shuffle',
     // Dina's Guidance (CR 701.23, 608.2d): the card found goes into the hand or the graveyard, as the player chooses.
     'search your library for a creature card, reveal it, put it into your hand or graveyard, then shuffle',
     'search your library for a card, put that card into your hand, then shuffle',
@@ -632,6 +637,17 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
           limit = equalTo.value[1];
           exact = true;
           after = equalTo.pos;
+        }
+      }
+      // Beseech the Queen (CR 202.3, 608.2h): "a card with mana value less than or equal to the number of lands you control": at most a count, read as the search resolves.
+      if (limit === null && cards.count === undefined && cards.filter.manaValueAtMostX !== true) {
+        const atMost = sequence(
+          literal(' with mana value less than or equal to '),
+          family<IrAmount>('amount'),
+        )(ctx, after);
+        if (atMost.ok) {
+          limit = atMost.value[1];
+          after = atMost.pos;
         }
       }
       // Final Parting (CR 701.23d): after a counted noun the put may be a sentence of its own ("... for two cards. Put one into your hand and the other into your graveyard.").

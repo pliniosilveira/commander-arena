@@ -16,6 +16,14 @@ export interface SearchLock {
   readonly ignore: readonly Cost[] | null;
   /** The controller of the permanent, when only its opponents are locked (`opponents`, CR 102.2). */
   readonly spares: SeatId | null;
+  /** Only a search of the searcher's own library by their own spell or ability (`ownEffects`). */
+  readonly ownEffects: boolean;
+}
+
+/** Whose spell or ability asks for the search, and whose library it is. */
+export interface SearchCause {
+  readonly controller: SeatId;
+  readonly libraryOf: SeatId;
 }
 
 function searchLocks(state: GameState): SearchLock[] {
@@ -27,6 +35,7 @@ function searchLocks(state: GameState): SearchLock[] {
               object: obj.id,
               ignore: a.static.ignore ?? null,
               spares: a.static.opponents === true ? controllerOf(state, obj) : null,
+              ownEffects: a.static.ownEffects === true,
             },
           ]
         : [],
@@ -35,16 +44,19 @@ function searchLocks(state: GameState): SearchLock[] {
 }
 
 /** The locks that apply to `seat` now: those it has not paid to ignore this turn. */
-function locksOn(state: GameState, seat: SeatId): SearchLock[] {
+function locksOn(state: GameState, seat: SeatId, cause?: SearchCause): SearchLock[] {
   const paid = state.turnLog.searchLockIgnored ?? [];
   return searchLocks(state).filter(
-    (l) => l.spares !== seat && !paid.some((p) => p.seat === seat && p.object === l.object),
+    (l) =>
+      l.spares !== seat &&
+      (!l.ownEffects || (cause?.controller === seat && cause.libraryOf === seat)) &&
+      !paid.some((p) => p.seat === seat && p.object === l.object),
   );
 }
 
-/** Whether `seat` can't search a library now. */
-export const cantSearchLibraries = (state: GameState, seat: SeatId): boolean =>
-  locksOn(state, seat).length > 0;
+/** Whether `seat` can't search a library now; `cause` is the effect asking for the search (CR 701.23). */
+export const cantSearchLibraries = (state: GameState, seat: SeatId, cause?: SearchCause): boolean =>
+  locksOn(state, seat, cause).length > 0;
 
 /** The mana to pay to ignore the lock of `object`, or null when `seat` has nothing to ignore there. */
 export function searchLockCost(

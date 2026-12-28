@@ -50,7 +50,8 @@ const wordsFor = (plural: boolean): readonly (readonly [RegExp, IrRestrictionKin
     'mustBlock',
   ],
   // Stage P49 (D-206, CR 509.1c): "must be blocked this turn if able".
-  [/ must be blocked this turn if able(?![\p{L}\p{N}])/iu, 'mustBeBlocked'],
+  // "each combat this turn" (Anzrag) is the same requirement: it lasts the turn, so it holds in every combat of it.
+  [/ must be blocked (?:each combat )?this turn if able(?![\p{L}\p{N}])/iu, 'mustBeBlocked'],
 ];
 
 const tail = (plural: boolean) => {

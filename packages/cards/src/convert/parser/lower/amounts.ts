@@ -49,7 +49,8 @@ function statSource(
         | 'movedFrom'
         | 'eachObject'
         | 'linkedExile'
-        | 'moved';
+        | 'moved'
+        | 'attached';
     }
   >
 > {
@@ -90,7 +91,9 @@ function statSource(
     ref.value.kind === 'discardedCost' ||
     ref.value.kind === 'sacrificed' ||
     ref.value.kind === 'movedFrom' ||
-    ref.value.kind === 'eachObject'
+    ref.value.kind === 'eachObject' ||
+    // Pain for All (CR 303.4b, 608.2h): "enchanted creature deals damage equal to its power": the attached creature, as it is or as it last was.
+    ref.value.kind === 'attached'
   ) {
     return { ok: true, value: ref.value, rule };
   }
@@ -722,7 +725,11 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return {
         ok: true,
-        value: { kind: 'damageDealtToThisTurn', player: { kind: 'eachOpponent' } },
+        value: {
+          kind: 'damageDealtToThisTurn',
+          player: { kind: 'eachOpponent' },
+          ...(amount.noncombat === true ? { noncombat: true as const } : {}),
+        },
         rule,
       };
     }

@@ -731,7 +731,70 @@ export const EFFECT_PUT_SELF_LIBRARY = defineRule<Clauses>({
   },
 });
 
+const SHUFFLE_SELF_RULE = 'effect.shuffle-self-from-graveyard';
+
+/**
+ * `effect.shuffle-self-from-graveyard`: "shuffle this card into your library from your graveyard" (Kogla and Yidaro; CR 701.24c, 701.24d, 400.7): an ability whose cost discards the card
+ * itself moves the card it became in the graveyard into its owner's library, then that library is shuffled, even when the card is no longer there (CR 701.24d). The lowering checks the cost.
+ */
+export const EFFECT_SHUFFLE_SELF_FROM_GRAVEYARD = defineRule<Clauses>({
+  id: SHUFFLE_SELF_RULE,
+  family: 'effect',
+  leading: ['shuffle'],
+  cites: ['CR 701.24c (Shuffle)', 'CR 701.24d (Shuffle)', 'CR 400.7 (General)'],
+  examples: [
+    'shuffle this card into your library from your graveyard',
+    'shuffle ~ into your library from your graveyard',
+    'shuffle this card from your graveyard into your library',
+  ],
+  rejects: [
+    'shuffle this card into your library',
+    'shuffle this card into its owner’s library from your graveyard',
+    'shuffle this card into your library from a graveyard',
+    'shuffle that card into your library from your graveyard',
+    'shuffle your graveyard into your library',
+  ],
+  parse: (ctx, pos) => {
+    const self = choice(literal('this card'), literal('~'));
+    const r = sequence(
+      literal('shuffle '),
+      spanned(self),
+      choice(
+        literal(' into your library from your graveyard'),
+        literal(' from your graveyard into your library'),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, named] = r.value;
+    const objects: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: named.value },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: named.span,
+      rule: SHUFFLE_SELF_RULE,
+    };
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'clause',
+          verb: 'shuffleSelfFromGraveyard',
+          args: { objects },
+          optional: false,
+          span: { start: pos, end: r.pos },
+          rule: SHUFFLE_SELF_RULE,
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const RECURSION_EFFECT_RULES = [
+  EFFECT_SHUFFLE_SELF_FROM_GRAVEYARD,
   EFFECT_PUT_LIBRARY_NTH,
   EFFECT_PUT_LIBRARY_BENEATH,
   EFFECT_MAY_CAST,

@@ -49,7 +49,7 @@ import {
 } from './segment-exile-instead-return';
 import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
 import { EXTRA_TURN_PAIR_JOINS } from './segment-extra-turn';
-import { FACELESS_MENACE_PAIR_JOINS } from './segment-faceless-menace';
+import { FACELESS_MENACE_PAIR_JOINS, GILDED_DRAKE_SENTENCES } from './segment-faceless-menace';
 import { FLICKER_WITH_AURAS_TRIPLE_JOINS } from './segment-flickerform';
 import { FORETELL_PAIR_JOINS, FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
@@ -669,7 +669,7 @@ const MAY_CAST_ANY_TYPE_END =
  */
 const STILL_A_TYPE_SENTENCE = /^it['’]s still an? (?:artifact|enchantment|land)\.$/i;
 const BECOMES_CREATURE_WITH_END =
-  /\bbecomes an? (?:\d+|X)\/(?:\d+|X) [^.]* creature with [^.]* until end of turn(?:, where X is [^.]*)?\.$/i;
+  /\bbecomes an? (?:\d+|X)\/(?:\d+|X) [^.]* creature with [^.]* until (?:end of turn(?:, where X is [^.]*)?|your next turn)\.$/i;
 /** "... becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control." (Destiny Spinner): the same, with X defined after the duration. */
 const BECOMES_CREATURE_WHERE_X_END =
   /\bbecomes an X\/X [^.]* creature with [^.]* until end of turn, where X is [^.]*\.$/i;
@@ -927,8 +927,9 @@ const IF_ITS_CARD_MAY_PUT_TAPPED =
 /** N'Yami-Class Mother Ship (CR 608.2c): the card put onto the battlefield untapped, and the second sentence naming it "it". */
 const IF_ITS_CARD_MAY_PUT =
   /^if it['’]s an? [^.,]* card, you may put it onto the battlefield(?: tapped)?\.$/i;
+/** Fecund Greenshell says the same "Otherwise": a card not put onto the battlefield, of the kind or not, goes into the hand. */
 const IF_NOT_ONTO_BATTLEFIELD_HAND =
-  /^if you don['’]t put (?:the card|it) onto the battlefield, put it into your hand\.$/i;
+  /^(?:if you don['’]t put (?:the card|it) onto the battlefield|otherwise), put it into your hand\.$/i;
 
 /**
  * "Choose an opponent at random that ~ didn't attack during your last combat. ~ attacks that player this combat if able. If you can't choose an opponent this way, tap ~." (Territorial
@@ -1034,6 +1035,8 @@ const SHARE_KEYWORD_SENTENCE =
 const RETURN_TO_BATTLEFIELD_SENTENCE = /^return [^.]* to the battlefield\.$/i;
 const IF_X_THOSE_ARE_CREATURES_SENTENCE =
   /^if x is \d+ or more, those permanents are \d+\/\d+ creatures in addition to their other types\.$/i;
+/** Karn, Legacy Reforged: the restriction between the sentence that adds mana and the one that keeps it (`effect.add-mana-stays`). */
+const MANA_NOT_NONARTIFACT_SENTENCE = /^this mana can['’]t be spent to cast nonartifact spells\.$/i;
 const MANA_STAYS_SENTENCE =
   /^until end of turn, you don['’]t lose this mana as steps and phases end\.$/i;
 /** Avatar Roku, Firebender (CR 500.5a, 106.4): the same for the steps of combat, "Until end of combat, you don't lose this mana as steps end." */
@@ -1380,7 +1383,7 @@ const IF_YOU_DO_GOADED_WHILE_THEY_CONTROL =
  */
 const LOOK_AT_TOP_CARD = /^look at the top card of your library\.$/i;
 const IF_ITS_CARD_MAY_TAKE =
-  /^if it['’]s an? [^.,]* card(?: of the chosen type)?, you may reveal it and put it into your hand\.$/i;
+  /^if it['’]s an? (?:[^.,]* )?card(?: of the chosen type)?, you may reveal it and put it into your hand\.$/i;
 /**
  * "Look at the top card of your library. You may exile it face down." (Urianger Augurelt, CR 701.20, 406.3): the second sentence says what is done with the card the first one looked at, so
  * the two are one instruction, kept together for `effect.look-top-may-exile-face-down`.
@@ -1394,7 +1397,7 @@ const UNTIL_EOT_PLAY_CARDS_EXILED_WITH = /^until end of turn, you may play cards
 const SPELLS_CAST_THIS_WAY_COST_LESS = /^spells you cast this way cost \{\d+\} less to cast\.$/i;
 /** "If you don't put the card into your hand, put it on the bottom of your library." (Vivien's Grizzly, issue 345): the third sentence of the instruction of `LOOK_AT_TOP_CARD`. */
 const ELSE_BOTTOM_OF_LIBRARY =
-  /^if you don['’]t put the card into your hand, put it on the bottom of your library\.$/i;
+  /^if you don['’]t put the card into your hand, (?:put it on the bottom of your library|you may put it into your graveyard)\.$/i;
 
 /**
  * "Each player exiles a card from their graveyard. When one or more nonland cards are exiled this way, put that many +1/+1 counters on target attacking creature."
@@ -2362,6 +2365,13 @@ const DAMAGE_DIFFERENCE_OF_SPELL_AND_FOUND =
  */
 const EXILE_UNTIL_YOU_EXILE =
   /(?:^|, )exile cards from the top of your library until you exile [^.]*\.$/i;
+/** Jodah, the Unifier: the third sentence of `effect.exile-until-lesser-cast-free`. */
+const PUT_THE_REST_BOTTOM_RANDOM =
+  /^put the rest on the bottom of your library in a random order\.$/i;
+/** Powerbalance: the two sentences of `effect.reveal-top-may-cast-same-value`. */
+const MAY_REVEAL_TOP_CARD = /(?:^|, )you may reveal the top card of your library\.$/i;
+const IF_DO_CAST_IF_SAME_VALUE =
+  /^if you do, you may cast that card without paying its mana cost if the two spells have the same mana value\.$/i;
 const MAY_CAST_THAT_CARD_ENERGY =
   /^you may cast that card by paying an amount of \{E\} equal to its mana value rather than paying its mana cost\.$/i;
 /**
@@ -2606,9 +2616,11 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     if (
       a !== undefined &&
       c !== undefined &&
-      ((said(a, EXILE_UNTIL_LEGENDARY_SENTENCE) &&
-        said(b, PLAY_WHILE_REMAINS_SENTENCE) &&
-        said(c, REST_TO_BOTTOM_SENTENCE)) ||
+      // Gilded Drake: the exchange, what happens when it is not made and the ability resolving anyway (`effect.exchange-control-or-sacrifice`).
+      (GILDED_DRAKE_SENTENCES.every((re, at) => said([a, b, c][at], re)) ||
+        (said(a, EXILE_UNTIL_LEGENDARY_SENTENCE) &&
+          said(b, PLAY_WHILE_REMAINS_SENTENCE) &&
+          said(c, REST_TO_BOTTOM_SENTENCE)) ||
         (said(a, CHOOSE_UP_TO_SUBTYPE) && said(b, MAY_EXILE_OTHERS) && said(c, IF_DO_DAMAGE_YOU)) ||
         (said(a, UNTAP_THEN_PHASES_OUT) &&
           said(b, CANT_PHASE_IN_WHILE_TAPPED) &&
@@ -3051,6 +3063,29 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, EACH_OPPONENT_REVEALS_TOP) &&
       said(b, IF_ANY_SHARES_TYPE_COPY) &&
       said(c, OTHERWISE_YOU_DRAW)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Powerbalance (CR 608.2c, 701.20a): the offer to reveal and the cast of the card revealed are one instruction (`effect.reveal-top-may-cast-same-value`).
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, MAY_REVEAL_TOP_CARD) &&
+      said(b, IF_DO_CAST_IF_SAME_VALUE)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // Jodah, the Unifier (CR 608.2g, 401.4): the exile until a legendary card, the cast of it and the rest to the bottom are one instruction (`effect.exile-until-lesser-cast-free`).
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EXILE_UNTIL_YOU_EXILE) &&
+      said(b, MAY_CAST_THAT_CARD_FREE) &&
+      said(c, PUT_THE_REST_BOTTOM_RANDOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
@@ -4040,8 +4075,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       b !== undefined &&
       c !== undefined &&
-      said(a, ADD_X_COMBINATION_SENTENCE) &&
-      said(b, SPEND_ONLY_SPELLS_SENTENCE) &&
+      ((said(a, ADD_X_COMBINATION_SENTENCE) && said(b, SPEND_ONLY_SPELLS_SENTENCE)) ||
+        (said(a, ADD_MANA_SENTENCE) && said(b, MANA_NOT_NONARTIFACT_SENTENCE))) &&
       said(c, MANA_STAYS_SENTENCE)
     ) {
       out.push({ start: a.start, end: c.end });
@@ -4853,7 +4888,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     REPLACEMENT_UMBRA_ARMOR.test(text) ||
     REPLACEMENT_IF_ENTERS.test(text) ||
     // Raphael, the Muscle (CR 614.1a): "Double all damage that creatures you control with counters on them would deal." is a replacement effect of the permanent, said without "instead".
-    /^double all damage that creatures you control with counters on them would deal\.$/iu.test(
+    /^double all damage that (?:creatures you control with counters on them|sources you control of the chosen type) would deal\.$/iu.test(
       text,
     ) ||
     // Mana Reflection (CR 106.12, 614.1a): "If you tap a permanent for mana, it produces twice as much of that mana instead."

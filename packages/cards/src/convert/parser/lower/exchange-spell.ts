@@ -86,7 +86,47 @@ const EXCHANGE_CONTROL_ENERGY_OR_SACRIFICE: Lowering<IrClause, Effects> = {
   },
 };
 
+/** Gilded Drake: the exchange, then the sacrifice of the permanent when no exchange was made; the ability resolves even with its target illegal (CR 608.2b, 701.12a). */
+const EXCHANGE_CONTROL_OR_SACRIFICE: Lowering<IrClause, Effects> = {
+  head: 'exchangeControlOrSacrifice',
+  id: 'lower.exchange-control-or-sacrifice',
+  needs: [
+    'effect:exchangeControl',
+    'effect:conditional',
+    'condition:didPrevious',
+    'condition:not',
+    'effect:sacrifice',
+    'selector:target',
+    'ability:resolvesWithIllegalTarget',
+  ],
+  lower(clause, ctx) {
+    const noun = arg(clause, 'creature');
+    if (noun?.kind !== 'noun') return failure(clause);
+    const creature = objectSelectorOf(noun, ctx);
+    if (!creature.ok) return creature;
+    if (creature.value.kind !== 'target') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'exchangeControl',
+          first: { kind: 'this' },
+          second: creature.value,
+          resolvesWithIllegalTarget: true,
+        },
+        {
+          kind: 'conditional',
+          condition: { kind: 'not', term: { kind: 'didPrevious' } },
+          effect: { kind: 'sacrifice', objects: { kind: 'this' } },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const EXCHANGE_SPELL_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXCHANGE_CONTROL_SPELL_RETARGET,
   EXCHANGE_CONTROL_ENERGY_OR_SACRIFICE,
+  EXCHANGE_CONTROL_OR_SACRIFICE,
 ];

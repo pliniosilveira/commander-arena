@@ -124,6 +124,10 @@ export function checkDinosaursFace(face: CardFace, path: string, out: AstIssue[]
       (a?.kind === 'mana' && JSON.stringify(a.spentRider ?? null).includes('"exileLinked":true')) ||
       // Living Lore (CR 607.2a, 614.12): the card exiled as the permanent enters.
       (a?.kind === 'replacement' && a.replacement?.kind === 'asEntersExile') ||
+      // Gisa, Glorious Resurrector (CR 607.2a): a `wouldDie` replacement that exiles and says `linkExiled` remembers the cards it exiled.
+      (a?.kind === 'replacement' &&
+        a.replacement?.kind === 'wouldDie' &&
+        a.replacement.linkExiled === true) ||
       ((a?.kind === 'triggered' || a?.kind === 'activated') &&
         (JSON.stringify(a.effect ?? null).includes('"linked":true') ||
           // Urianger Augurelt (CR 607.2a, 406.3): "You may exile it face down": a `lookAtTop` that takes a card into exile face down remembers it, as Hideaway does (`rules/look-take.ts`).

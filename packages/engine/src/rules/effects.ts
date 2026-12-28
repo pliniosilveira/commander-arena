@@ -646,7 +646,9 @@ export function runInstruction(
           ) &&
           // CR 101.4 (`perChoice`): only what the player who chose controls.
           (instruction.ofPlayer === undefined ||
-            controllerOf(state, getObject(state, id)) === instruction.ofPlayer.seat) &&
+            (instruction.ofPlayer.owned === true
+              ? getObject(state, id).owner
+              : controllerOf(state, getObject(state, id))) === instruction.ofPlayer.seat) &&
           (instruction.hostsSource !== true || couldHost(state, res.source, id)),
       );
     if (candidates.length === 0) return { ...done(state), front: [{ ...instruction, chosen: [] }] };
@@ -709,6 +711,7 @@ export function runInstruction(
         max,
         legal: candidates,
         ...(powers === null ? {} : { distinctPowers: powers }),
+        ...(instruction.ofPlayer?.owned === true ? { gainsControl: true as const } : {}),
         // CR 201.2 (Battle for Bretagard): "with different names": the names the answer may not repeat.
         ...(instruction.differentNames === true
           ? {
@@ -1798,6 +1801,35 @@ function searchInstructions(
   return [later.length === 0 ? one(first) : { ...one(first), together: { later, held: [] } }];
 }
 
+/** `adapt` (CR 701.46a): the counters go on through `addCounters`, so what changes counters put on a permanent applies. */
+function runAdapt(
+  state: GameState,
+  res: ResolutionContext,
+  effect: Extract<Effect, { kind: 'adapt' }>,
+  targets: readonly ChosenTarget[],
+  flow: Parameters<typeof runEffect>[4],
+): StepOutcome {
+  const self = state.objects[res.source];
+  if (self?.zone !== 'battlefield') return done(state);
+  const freed = state.continuousEffects.some(
+    (e) => e.change.kind === 'adaptAsThoughFresh' && e.objects.includes(self.id),
+  );
+  if (!freed && (self.counters['+1/+1'] ?? 0) > 0) return done(state);
+  // "The next time ... adapts": this adapting uses up every such effect on the permanent.
+  const continuousEffects = state.continuousEffects.flatMap((e) => {
+    if (e.change.kind !== 'adaptAsThoughFresh' || !e.objects.includes(self.id)) return [e];
+    const objects = e.objects.filter((id) => id !== self.id);
+    return objects.length === 0 ? [] : [{ ...e, objects }];
+  });
+  return runEffect(
+    freed ? { ...state, continuousEffects } : state,
+    res,
+    { kind: 'addCounters', objects: { kind: 'this' }, counter: '+1/+1', count: effect.count },
+    targets,
+    flow,
+  );
+}
+
 function runEffect(
   state: GameState,
   res: ResolutionContext,
@@ -1827,6 +1859,23 @@ function runEffect(
       // in the order the votes were cast; the filter is read for that voter as "you" and every choice is remembered under the one id.
       if (effect.perVote !== undefined) {
         const votes = (ctx.voteCast ?? []).filter((c) => c.option === effect.perVote);
+        if (effect.ownedByVoter === true) {
+          // Expropriate (CR 108.3): the controller chooses, for each vote, a permanent the voter owns that no earlier vote took.
+          return done(
+            state,
+            [],
+            votes.map((c, i) => ({
+              kind: 'chooseObjects' as const,
+              id: effect.id,
+              filter: effect.filter,
+              count: effect.count,
+              exactly: true as const,
+              ofPlayer: { seat: c.seat, first: i === 0, owned: true as const },
+              unchosen: true as const,
+              chosen: null,
+            })),
+          );
+        }
         return done(
           state,
           [],
@@ -4465,6 +4514,30 @@ function runEffect(
           ],
         });
       }
+      // Mnemonic Betrayal (CR 603.7, 603.7c, 400.7): "if any of those cards remain exiled, return them to their owners' graveyards": ONE delayed ability for all the cards the exile
+      // moved, bound as they are now; one that left exile since is a new object and is not found. With none in exile there is nothing to wait for.
+      if (
+        effect.effect.kind === 'moveToZone' &&
+        effect.effect.to === 'graveyard' &&
+        effect.effect.objects.kind === 'moved'
+      ) {
+        const ids = (res.lastMoved ?? []).filter(
+          (id) => state.objects[id]?.zone === 'exile' && state.objects[id]?.token === null,
+        );
+        if (ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { ...effect.effect, objects: { kind: 'boundObjects', ids, zone: 'exile' } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       if (
         (effect.effect.kind === 'exile' ||
           effect.effect.kind === 'sacrifice' ||
@@ -5675,8 +5748,8 @@ function runEffect(
       // CR 500.8 (D-356): a whole beginning phase directly after the phase that is going on; the most recently created one occurs first, so a second
       // one added in the same step goes before the first (both happen before the end step they were added in front of).
       // CR 500.10a (Obeka): "you get" an additional upkeep step adds nothing in a turn that is not the controller's.
-      if (effect.upkeepOnly === true && state.turn.activeSeat !== res.controller)
-        return done(state);
+      const getter = effect.forPlayer === undefined ? res.controller : res.triggerPlayer;
+      if (effect.upkeepOnly === true && state.turn.activeSeat !== getter) return done(state);
       const count = effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets);
       if (count <= 0) return done(state);
       // CR 500.9 (The Ninth Doctor): "after this step", in an upkeep step, is before the draw step of the same phase.
@@ -6566,7 +6639,10 @@ function runEffect(
           ? {
               ...described,
               power: amountOf(state, effect.token.ptAmount, ctx, targets),
-              toughness: amountOf(state, effect.token.ptAmount, ctx, targets),
+              toughness:
+                effect.token.ptAmountIsPower === true
+                  ? described.toughness
+                  : amountOf(state, effect.token.ptAmount, ctx, targets),
             }
           : described;
       const creators =
@@ -8913,6 +8989,10 @@ function runEffect(
               ...(effect.castAtMost === undefined
                 ? {}
                 : { castAtMost: amountOf(state, effect.castAtMost, ctx, targets) }),
+              ...(effect.foundBelow === undefined
+                ? {}
+                : { foundBelow: amountOf(state, effect.foundBelow, ctx, targets) }),
+              ...(effect.filter === undefined ? {} : { filter: effect.filter }),
               rest: effect.rest,
               ...(effect.notCast === undefined ? {} : { notCast: effect.notCast }),
             },
@@ -8940,6 +9020,10 @@ function runEffect(
                 ...(effect.ifMatches === undefined ? {} : { matches: effect.ifMatches }),
                 ...(effect.otherwiseTo === 'bottom' ? { bottom: true as const } : {}),
                 ...(effect.otherwiseTo === 'draw' ? { draw: true as const } : {}),
+                ...(effect.otherwiseTo === 'stay' ? { stay: true as const } : {}),
+                ...(effect.manaValueEquals === undefined
+                  ? {}
+                  : { equals: amountOf(state, effect.manaValueEquals, ctx, targets) }),
                 ...(effect.manaValueAtMost === undefined
                   ? {}
                   : { atMost: amountOf(state, effect.manaValueAtMost, ctx, targets) }),
@@ -9234,6 +9318,30 @@ function runEffect(
     case 'flickerWithAuras':
       // CR 603.7c, 303.4f (Flickerform): exile the permanent with its Auras, then one delayed ability to return them (`rules/flicker-auras.ts`).
       return runFlickerWithAuras(state, res, effect, ctx, targets);
+
+    case 'adapt':
+      return runAdapt(state, res, effect, targets, flow);
+
+    case 'adaptAsThoughFresh': {
+      const objects = resolveObjects(state, effect.objects, ctx, targets).filter(
+        (id) => state.objects[id]?.zone === 'battlefield',
+      );
+      if (objects.length === 0) return done(state);
+      const [timestamp, stamped] = allocateTimestamp(state);
+      return done({
+        ...stamped,
+        continuousEffects: [
+          ...stamped.continuousEffects,
+          {
+            id: `ce${timestamp}`,
+            timestamp,
+            objects,
+            until: 'endOfTurn',
+            change: { kind: 'adaptAsThoughFresh' },
+          },
+        ],
+      });
+    }
 
     case 'exchangeControl':
       // CR 701.12a, 701.12b (Galadriel group 3): two layer 2 effects made together, or nothing (`rules/control-effects.ts`).

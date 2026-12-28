@@ -69,7 +69,7 @@ Rules the engine does not implement and no supported card reaches (refused): sta
 - **Combat and rules.** Trample over planeswalkers (702.19c), Siege battles, "can block additional creatures".
 - **Statics and conditions.** Conditions that read characteristics or the battlefield are refused for layer 4, 5 and 7b statics (plain conditions only, CR 613.8); a group `setTypes` takes no condition; `duringStep` names combat steps only; the turn log keeps combat damage to players and activations only (no "damage dealt to a creature this turn"); the number of spells each player has cast this turn is `SeatState.spellsCastThisTurn` (read by `Condition` `spellsCastThisTurn`, D-318, and by Storm and `castSpell.nth`), not a turn log entry, and a kind of spell ("instant or sorcery spells cast this turn") is not counted.
 - **Choosing cards.** Choosing among another player's cards (701.20, "target opponent's hand"); a card chosen from the hand cannot enter with counters other than the effect's own; a play permission (`mayPlay`) does not follow a card to another exile object (400.7); linked exile only from an ability's own `exile` with `linked: true`.
-- **Deck validation.** A commander that chooses its colors (903.4b), interchangeable names (201.3), the rulebreaker rule (903.5e, the commander is flagged unsupported), Companion (only Jegantha's condition is read), Partner variants (Partner with, Friends forever, Background, Doctor's companion).
+- **Deck validation.** A commander that chooses its colors (903.4b), interchangeable names (201.3), the rulebreaker rule (903.5e, the commander is flagged unsupported), Companion (only Jegantha's and Lurrus's conditions are read), Partner variants (Partner with, Friends forever, Background, Doctor's companion).
 - **Vehicles and Crew.** Crew triggers and "can't crew" (702.122d, e), a crew cost combined with mana, a `crewed` event.
 - **Sagas.** Non-consecutive chapters, granting chapter abilities.
 - **Auras and Equipment.** Enchant player is run since D-629 for an Aura spell that is cast (an Aura that enchants a player and enters the battlefield another way stays where it is, CR 303.4g: no choice of player is asked, and no spell or ability can attach one to a player); Forest, several enchant abilities, equip restrictions (legendary creature, commander), an Aura that is a creature; an Aura entering by an effect is handled for `moveToZone` of an object selector and of a `choose` from a card zone (hand, graveyard, exile, command zone) the return of `exile.until`, a `search` and a `revealUntil` put onto the battlefield; other entries stay refused.
@@ -134,6 +134,8 @@ Unbuilt designs: decision log D-117.
 
 ## Unread wordings and small limits
 
+- **Top 3,000:** Library of Leng and Wand of Wonder unbuilt; web-slinging needs a tapped creature; Skirge Familiar isn't auto-paid; Court discards one by one.
+- Forage exiles the oldest unless named; Deadpool's swapped text is a snapshot.
 - **Cast permissions:** Quilled Greatwurm still asks six counters under another permission; free creature-type casts skip graveyard and adventure exile; ripple only when granted.
 - **Choices not offered:** Eladamri revealing a noncreature card; Karn's sideboard; the order of mill doubling and "plus N"; Food Chain in payment planning.
 - **Gonti, Firebender Ascension:** read only in full; only an attacker's own attack abilities count.
@@ -251,7 +253,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Necromancy's rider tests only the main-phase, empty-stack timing of a sorcery (CR 307.1); an effect that lets sorceries be cast at other times is not read. Scryfall rulings for it were unavailable: unverified.
 - Mirrormade (issue 109): a copy of an Aura that enchants a player (a Curse) is not offered a player to enchant, so the spell goes to the graveyard (CR 303.4g), as for any Aura an effect enters.
 - A choice by each player exiled until the source leaves (Foreboding Steamboat): each player's creatures are exiled in a separate move, not one simultaneous event. CR numbers cited for it are unchecked.
-- Earthbend: its delayed return stays in the game state until the land dies or is exiled, even after the land left to another zone (harmless). The Comprehensive Rules text here has no earthbend rule.
+- Earthbend: its delayed return stays in the game state until the land dies or is exiled, even after the land left to another zone.
 - Suspect (CR 701.60): no effect ends the designation and no trigger waits for a creature to become suspected. Havoc Eater's "goaded this way" skips a creature already goaded by you (CR 701.15d); no ruling found.
 - A source of your choice (Deflecting Palm, CR 609.7a) offers permanents and spells on the stack only, not abilities on the stack, cards in other zones or objects in the command zone.
 - Additional graveyard exile: alone, fixed or X cards of any kind, no "or" choice. A kicker that taps takes no other tap cost.

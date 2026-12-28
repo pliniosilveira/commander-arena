@@ -263,10 +263,10 @@ function spellKindsOf(
   // Issue 199 (CR 106.6, 607.2d): "a creature spell of the chosen type": the card types, and the creature type the permanent chose as it entered; not with named creature types.
   if (filter.chosen === 'type') {
     const only = filter.types ?? [];
-    if (only.length === 0 || filter.subtypes !== undefined || filter.anyOf !== undefined)
-      return null;
+    if (filter.subtypes !== undefined || filter.anyOf !== undefined) return null;
     if (!only.every((t) => (CARD_TYPES as readonly string[]).includes(t))) return null;
-    return { types: only as CardType[], chosenType: true };
+    // Eclipsed Realms: "a spell of the chosen type" names no card type: a spell of any card type with the creature type.
+    return { ...(only.length === 0 ? {} : { types: only as CardType[] }), chosenType: true };
   }
   const types = [...(filter.types ?? [])];
   const subtypes = [...(filter.subtypes ?? [])];
@@ -300,7 +300,13 @@ function spentRiderOf(clause: IrClause): ManaAbility['spentRider'] | null {
   // mana's own restriction names) can't be countered.
   const uncounterable = clause.args.uncounterable;
   if (uncounterable?.kind === 'flag' && uncounterable.value) {
-    return plainClause(clause) ? { spells: {}, grants: 'uncounterable' } : null;
+    if (!plainClause(clause)) return null;
+    // Boseiju: "If that mana is spent on an instant or sorcery spell, ..." names the spells itself, with no restriction of what the mana pays for.
+    const named = clause.args.spells;
+    if (named === undefined) return { spells: {}, grants: 'uncounterable' };
+    if (named.kind !== 'noun') return null;
+    const of = spellKindsOf(named.filter);
+    return of === null ? null : { spells: of, grants: 'uncounterable' };
   }
   // "When you spend this mana to cast your commander, scry X, where X is the number of times it's been cast from the command zone this game" (stage P68,
   // D-229, CR 903.8): the spells are the caster's commanders and the scry is as many as the times that commander was cast from the command zone.
@@ -874,9 +880,15 @@ function lowerManaAbility(
   const removals = costs.value.filter((c) => c.kind === 'removeCounters').length;
   // CR 118.3, 122.1 (Wall of Roots): "Put a -0/-1 counter on ~", one such cost, the permanent itself; it pays for the ability like a counter taken off it.
   const additions = costs.value.filter((c) => c.kind === 'putCounters').length;
-  // CR 701.9, 118.3 (Lion's Eye Diamond): "Discard your hand", once; the whole hand only.
+  // CR 701.9, 118.3 (Lion's Eye Diamond): "Discard your hand", once; or "Discard a card" (Skirge Familiar), one card of the hand, any card.
   const discards = costs.value.filter((c) => c.kind === 'discard');
-  if (discards.some((c) => c.kind !== 'discard' || c.hand !== true)) return failure(ability);
+  const plainCardDiscard = (c: (typeof discards)[number]): boolean =>
+    c.kind === 'discard' &&
+    c.count === 1 &&
+    Object.keys(c).every((k) => k === 'kind' || k === 'count');
+  if (discards.some((c) => c.kind !== 'discard' || (c.hand !== true && !plainCardDiscard(c)))) {
+    return failure(ability);
+  }
   // Issue 144 (Arena of Glory, CR 701.43a): "Exert ~", the permanent itself, once.
   const exerts = costs.value.filter((c) => c.kind === 'exert').length;
   const sacrifices = costs.value.filter((c) => c.kind === 'sacrifice');
@@ -904,6 +916,8 @@ function lowerManaAbility(
       // Relic of Legends (CR 605.3b): "Tap an untapped legendary creature you control: Add one mana of any color." needs no {T} of its own.
       tapsOther.length === 1 ||
       tapsXs.length === 1 ||
+      // Skirge Familiar (CR 605.1a): "Discard a card: Add {B}." needs no {T}.
+      (discards.length === 1 && discards.every(plainCardDiscard)) ||
       // Jeskai Devotee (CR 602.5b, 605.1a, 605.3a): "{1}: Add {U}, {R}, or {W}. Activate only once each turn." is paid by its mana cost alone, and the limit keeps it to one use a turn.
       (manas === 1 && restrictions.value.oncePerTurn === true)) &&
     manas <= 1 &&
@@ -1143,7 +1157,13 @@ function lowerManaInstead(
   if (base === null || !base.ok) return base;
   const [mana] = base.value;
   if (mana?.kind !== 'mana') return failure(ability);
-  const condition = lowerCondition(second.condition, false, newContext('ability', faceTypes));
+  // "If a card is exiled with ~" (Ugin's Labyrinth, CR 607.2a): a test of the linked cards, read as the mana is asked for, not only as an intervening "if".
+  const test = second.condition.test;
+  const asked =
+    test.kind === 'cardsExiledWithSelf'
+      ? { ...second.condition, test: { ...test, anyUse: true as const } }
+      : second.condition;
+  const condition = lowerCondition(asked, false, newContext('ability', faceTypes));
   if (!condition.ok) return condition;
   // "add three mana of that type instead" (Incubation Druid, CR 106.7, 605.3b): the first sentence's "could produce" production, with all `count` mana of the type chosen.
   const production =
@@ -1756,6 +1776,7 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   // "Return this card from your graveyard to the battlefield" (stage P30, D-135, CR 113.6b): an ability of the card itself that works
   // from the graveyard, which only an ordinary activation can be.
   ctx.graveyardSource = true;
+  ctx.discardsSelf = costs.some((c) => c.kind === 'discardThis');
   // The sentences are lowered as the body of any other ability is, so an X that a sentence defines ("..., where X is
   // the number of creatures you control", stage P28) and what "this way" counts are read as they are everywhere.
   ctx.activatedBody = true;
@@ -1768,6 +1789,7 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   ctx.activatedBody = false;
   ctx.costExiles = false;
   ctx.graveyardSource = false;
+  ctx.discardsSelf = false;
   const functionsInGraveyard = ctx.usedGraveyardSource;
   const functionsInHand = ctx.usedHandSource;
   ctx.usedHandSource = previousHandSource;
@@ -1983,7 +2005,36 @@ export function lowerActivated(
     const mana = lowerManaAbility(ability, clauses, ctx.faceTypes);
     if (mana !== null) return mana;
   }
+  if (ability.costs.some((c) => c.kind === 'forage')) return lowerForage(ability, ctx);
   return lowerOrdinary(ability, ctx);
+}
+
+/**
+ * "{2}, Forage: ..." (Camellia, the Seedmiser; CR 701.61a: to forage means "Exile three cards from your graveyard or sacrifice a Food", a choice of the cost): two activated
+ * abilities with the same effect, one paid by each way, so both choices are offered where abilities are chosen. Only one "forage" beside other costs that are no sacrifice and no
+ * exile, and an ability with no target and no modes.
+ */
+function lowerForage(ability: Activated, ctx: LowerContext): LowerResult<readonly Ability[]> {
+  const rest = ability.costs.filter((c) => c.kind !== 'forage');
+  if (
+    rest.length !== ability.costs.length - 1 ||
+    rest.some((c) => c.kind !== 'mana' && c.kind !== 'tap')
+  ) {
+    return failure(ability);
+  }
+  const blocked = missingFeatures(['cost:exileFromGraveyard', 'cost:sacrifice']);
+  if (blocked.length > 0) return failure(ability, blocked);
+  const plain = lowerOrdinary({ ...ability, costs: rest }, ctx);
+  if (!plain.ok) return plain;
+  const [only] = plain.value;
+  if (plain.value.length !== 1 || only?.kind !== 'activated' || only.targets !== undefined) {
+    return failure(ability);
+  }
+  const ways: readonly Cost[] = [
+    { kind: 'exileFromGraveyard', filter: {}, count: 3 },
+    { kind: 'sacrifice', what: { subtypes: ['Food'] } },
+  ];
+  return { ...plain, value: ways.map((way) => ({ ...only, cost: [...only.cost, way] })) };
 }
 
 /**
@@ -2069,6 +2120,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:spendOnlyChosenColor',
   'manaCost:tap',
   'manaCost:mana',
+  'manaCost:discard',
   'manaCost:sacrifice',
   'manaCost:payLife',
   'manaCost:removeCounters',

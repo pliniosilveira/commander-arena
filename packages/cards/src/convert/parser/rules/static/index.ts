@@ -25,6 +25,7 @@ import { STATIC_ATTACHED_BECOMES_LAND } from './attached-becomes-land';
 import { STATIC_ATTACHED_BECOMES_VEHICLE } from './attached-becomes-vehicle';
 import { ATTACHED_CONDITION_STATIC_RULES } from './attached-conditions';
 import { ATTACHED_TAXES_STATIC_RULES } from './attached-taxes';
+import { BASE_PT_EQUAL_STATIC_RULES } from './base-pt-equal';
 import { BESTOW_PT_STATIC_RULES } from './bestow-pt';
 import { BLITZ_GRANT_STATIC_RULES } from './blitz-grant';
 import { BLOCK_POWER_STATIC_RULES } from './block-power';
@@ -229,6 +230,7 @@ export const STATIC_RULES = [
   ...GRANT_STATIC_RULES,
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,
+  ...BASE_PT_EQUAL_STATIC_RULES,
   // Bruenor Battlehammer: "for each Equipment attached to it" of each creature, which `static.pt-count` reads as the source's own count.
   STATIC_PT_ATTACHED_TO_AFFECTED,
   ...PT_COUNT_STATIC_RULES,

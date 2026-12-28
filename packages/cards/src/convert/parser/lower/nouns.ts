@@ -152,6 +152,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:hasCycling',
   // Midnight Hunt Commander deck (Moonsilver Key): "an artifact card with a mana ability", the engine's `ObjectFilter.hasManaAbility`.
   'selector:hasManaAbility',
+  // Magewright's Stone: "that has an activated ability with {T} in its cost", the engine's `ObjectFilter.hasTapAbility`.
+  'selector:hasTapAbility',
   'selector:triggerPlayer',
   'selector:triggerAttackedPlayer',
   'selector:triggerDamagedPlayers',
@@ -468,6 +470,8 @@ function lowerFilterAt(
   if (filter.hasCycling === true) parts.push('selector:hasCycling');
   // CR 605.1 (Moonsilver Key): "with a mana ability".
   if (filter.hasManaAbility === true) parts.push('selector:hasManaAbility');
+  // CR 602.1a (Magewright's Stone): "an activated ability with {T} in its cost".
+  if (filter.hasTapAbility === true) parts.push('selector:hasTapAbility');
   // D-139 (stage P31): "attacking creatures" (CR 508.1k), a number of colors (CR 105.2).
   if (filter.attacking === true) parts.push('selector:attacking');
   if (filter.notAttacking === true) parts.push('selector:notAttacking');
@@ -542,6 +546,11 @@ function lowerFilterAt(
   if (filter.notCastFromHand === true) {
     if (inner) return bad([]);
     parts.push('selector:notCastFromHand');
+  }
+  // Wash Away: "a spell that wasn't cast from its owner's hand", a spell on the stack.
+  if (filter.notCastFromOwnersHand === true) {
+    if (inner) return bad([]);
+    parts.push('selector:notCastFromOwnersHand');
   }
   // D-638: "an instant or sorcery spell ... from your hand" (CR 601.2a), a spell on the stack.
   if (filter.castFromHand === true) {
@@ -1041,6 +1050,7 @@ function lowerFilterAt(
     ...(filter.noAbilities === true ? { noAbilities: true as const } : {}),
     ...(filter.noManaAbilities === true ? { noManaAbilities: true as const } : {}),
     ...(filter.hasManaAbility === true ? { hasManaAbility: true as const } : {}),
+    ...(filter.hasTapAbility === true ? { hasTapAbility: true as const } : {}),
     ...(filter.foretold === true ? { foretold: true as const } : {}),
     ...(filter.hasForetell === true ? { hasForetell: true as const } : {}),
     ...(filter.hasMutate === true ? { hasMutate: true as const } : {}),
@@ -1117,6 +1127,7 @@ function lowerFilterAt(
     ...(filter.putFromLibraryThisTurn === true ? { putFromLibraryThisTurn: true as const } : {}),
     ...(filter.milledThisTurn === true ? { milledThisTurn: true as const } : {}),
     ...(filter.notCastFromHand === true ? { notCastFromHand: true as const } : {}),
+    ...(filter.notCastFromOwnersHand === true ? { notCastFromOwnersHand: true as const } : {}),
     ...(filter.castFromHand === true ? { castFromHand: true as const } : {}),
     ...(filter.castFromGraveyard === true ? { castFromGraveyard: true as const } : {}),
     ...(filter.castFromExile === true ? { castFromExile: true as const } : {}),
@@ -3042,6 +3053,19 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       ) {
         const blockedExcept = gate(noun, ['selector:eachPlayerExcept']);
         return blockedExcept ?? ok({ kind: 'eachPlayerExcept', except: ctx.lastPlayer });
+      }
+      // Zenith Chronicler (CR 102.1, 603.2): "a player casts ..., each other player draws a card": in a trigger about another player's event, "other" is besides that player.
+      if (
+        noun.det === 'eachOpponent' &&
+        /^each other player$/iu.test(noun.filter.raw.trim()) &&
+        ctx.lastPlayer === null &&
+        // The player of the event: a trigger's "that player", or the caster of the spell (`controllerOf` the trigger's subject).
+        (ctx.thatPlayer?.selector.kind === 'triggerPlayer' ||
+          (ctx.thatPlayer?.selector.kind === 'controllerOf' &&
+            ctx.thatPlayer.selector.of.kind === 'triggerSubject'))
+      ) {
+        const blockedExcept = gate(noun, ['selector:eachPlayerExcept', ...ctx.thatPlayer.needs]);
+        return blockedExcept ?? ok({ kind: 'eachPlayerExcept', except: ctx.thatPlayer.selector });
       }
       // "Each player other than its controller" (Fractured Identity, CR 102.1, 109.4): every player but the controller of the object the pronoun stands for, read from
       // its last-known information when it has left (CR 608.2h).

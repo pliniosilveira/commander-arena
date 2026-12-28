@@ -480,10 +480,11 @@ export function lowerCondition(
         'selector:exiledWithSource',
       ]);
       if (blocked.length > 0) return failure(c, blocked);
-      if (ctx?.interveningCondition !== true) return failure(c, []);
+      if (test.anyUse !== true && ctx?.interveningCondition !== true) return failure(c, []);
       // "... if there are cards exiled with it" (Evercoat Ursine): "it" is the source only when the trigger is about `~` itself ("Whenever ~ ...", "When ~ ...").
-      if (test.viaIt === true && !/^(?:whenever|when) ~ /iu.test(ctx.text)) return failure(c, []);
-      ctx.exiledWithCondition = true;
+      if (test.viaIt === true && !/^(?:whenever|when) ~ /iu.test(ctx?.text ?? ''))
+        return failure(c, []);
+      if (ctx !== undefined && test.anyUse !== true) ctx.exiledWithCondition = true;
       return ok({
         kind: 'amountIs',
         amount: { kind: 'countOf', filter: { zone: 'exile', exiledWithSource: true } },
@@ -2097,11 +2098,13 @@ export function lowerCondition(
       return ok({
         kind: 'thisWayAtLeast',
         what:
-          test.card === 'land'
-            ? 'discardedLand'
-            : test.card === 'creature'
-              ? 'discardedCreature'
-              : 'discardedNoncreature',
+          test.card === 'artifact'
+            ? 'discardedArtifact'
+            : test.card === 'land'
+              ? 'discardedLand'
+              : test.card === 'creature'
+                ? 'discardedCreature'
+                : 'discardedNoncreature',
         count: 1,
       });
     }

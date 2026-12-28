@@ -82,6 +82,7 @@ function mayTakeWords(
 
 export function runLookTake(state: GameState, res: ResolutionContext, ins: LookTake): StepOutcome {
   if (ins.stage === 'rest') return putRest(state, ins);
+  if (ins.stage === 'mayGraveyard') return offerGraveyard(state, res, ins);
   const { seat } = ins;
   // Gonti: the library looked at may be another player's; `seat` is the one who looks and chooses.
   // Bounty of Skemfar: the second take (`alsoHand`) looks at the same cards again, those the first take left in the library (it moved its own out already).
@@ -420,6 +421,10 @@ function secondTake(ins: LookTake, looked: readonly ObjectId[]): LookTake {
 function putRest(state: GameState, ins: LookTake): StepOutcome {
   const left = (ins.left ?? []).filter((id) => state.objects[id]?.zone === 'library');
   if (left.length === 0) return done(state);
+  // CR 608.2d (Gathering Stone): the card not taken may go to the graveyard; the question is asked of the player who looked.
+  if (ins.rest === 'mayGraveyard') {
+    return done(state, [], [{ ...ins, stage: 'mayGraveyard', chosen: null, left }]);
+  }
   // D-151: "look at the top card": what was not taken stays where it is.
   if (ins.rest === 'top') return done(state);
   if (ins.rest === 'graveyard') {
@@ -468,6 +473,28 @@ function putRest(state: GameState, ins: LookTake): StepOutcome {
     );
   }
   return bottomInRandomOrder(state, ins.libraryOf ?? ins.seat, left);
+}
+
+/** "If you don't put the card into your hand, you may put it into your graveyard" (CR 608.2d): none or the one card, into the graveyard or left on top. */
+function offerGraveyard(state: GameState, res: ResolutionContext, ins: LookTake): StepOutcome {
+  const left = (ins.left ?? []).filter((id) => state.objects[id]?.zone === 'library');
+  if (left.length === 0) return done(state);
+  if (ins.chosen !== null) return done(state, [], moveInstructions(ins.chosen, 'graveyard'));
+  const decision: Omit<ChooseCardsDecision, 'id'> = {
+    kind: 'chooseCards',
+    seat: ins.seat,
+    source: res.object,
+    purpose: 'lookTake',
+    zone: 'library',
+    legal: left,
+    looked: left,
+    min: 0,
+    max: left.length,
+    reveal: false,
+    toGraveyard: true,
+    prompt: 'You may put the card into your graveyard; otherwise it stays on top of your library',
+  };
+  return { state, events: [], front: [], needs: decision };
 }
 
 /**

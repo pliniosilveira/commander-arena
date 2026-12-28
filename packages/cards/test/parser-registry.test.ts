@@ -201,6 +201,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-or-turned-up-as-copy': asIs,
   'replacement.life-gain-double': asIs,
   'replacement.life-gain-to-loss': asIs,
+  'replacement.life-gain-none': asIs,
   'static.opponents-must-attack': asIs,
   // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
   'replacement.energy-gain-double': asIs,
@@ -314,6 +315,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.blitz-discard': asIs,
   'keyword.mayhem': asIs,
   'keyword.sneak': asIs,
+  'keyword.web-slinging': asIs,
   'static.eminence-cost-reduction': asIs,
   'static.each-spell-cost-reduction': asIs,
   // Stage P25: Echo and Cumulative upkeep are lines of their own.
@@ -421,6 +423,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever another creature enters, create ${e}`,
   ),
   // Anikthea, Hand of Erebos: the same, with the color the copy has instead of its own.
+  'token.copy-not-legendary-adds-color': permanent(
+    (e) => `Whenever another creature you control dies, create ${e}.`,
+  ),
+  'token.copy-except-added-colors': spell((e) => `Create ${e}.`),
   'token.copy-except-additive-colored': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
@@ -820,6 +826,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.sacrifice': whenever,
   // Ordeal of Nylea (CR 701.21a, 603.10a): "When you sacrifice this Aura".
   'trigger.sacrifice-self': permanent((e) => `When ${e}, you gain 1 life.`),
+  'trigger.sacrifice-one-or-more': permanent((e) => `Whenever ${e}, you gain 1 life.`),
   'trigger.or-subjects': whenever,
   'trigger.dies-or-subjects': whenever,
   'trigger.attached-or-another': whenever,
@@ -831,6 +838,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast': whenever,
   'trigger.becomes-target': whenever,
   'trigger.upkeep': atStep,
+  'trigger.enchanted-first-upkeep': atStep,
   'trigger.end-step': atStep,
   'trigger.step-of-enchanted-controller': atStep,
   // Stage P18: the other steps, a card drawn, combat damage dealt, leaving the battlefield.
@@ -1172,6 +1180,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.self-and-group': permanent((e) => `${cap(e)} get +1/+1.`),
   'cost.tap-permanents': permanent((e) => `${e}: Draw a card.`),
   'cost.untap': permanent((e) => `${e}: Draw a card.`),
+  'cost.forage': permanent((e) => `{2}, ${e}: Draw a card.`),
   'cost.untap-permanents': permanent((e) => `{T}, ${e}: Draw a card.`),
   'cost.tap-permanents-x': permanent((e) => `{T}, ${e}: Add X mana in any combination of colors.`),
   'condition.control-your-commander': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
@@ -1347,6 +1356,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.damage-batch': whenever,
   'trigger.tapped-for-mana': whenever,
   'trigger.land-adds-chosen-color': whenever,
+  'trigger.basic-land-tapped-for-chosen-color': whenever,
   'trigger.taps-for-mana': whenever,
   'trigger.you-tap-self-for-mana': whenever,
   'trigger.state': whenever,
@@ -1379,6 +1389,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.all-they-control': spell((e) => `Each player sacrifices ${e}.`),
   'static.cast-as-though-flash': asIs,
+  'static.unlock-cost-reduction': asIs,
+  'static.opposing-creatures-lose-hexproof-and-ward': asIs,
+  'static.return-alt-cost': asIs,
   'static.linked-exile': asIs,
   'static.attached-unless-monarch': asIs,
   // Stage P32 (D-145, D-147): the Dinosaurs slice. Escalate and the statics are lines of their own; the trigger follows "Whenever"; the
@@ -1482,6 +1495,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Everlasting Torment: each line stands alone.
   'static.players-cant-gain-life': asIs,
   'static.damage-cant-be-prevented': asIs,
+  'static.combat-damage-by-your-creatures-cant-be-prevented': asIs,
+  'static.base-pt-equal': asIs,
   'static.no-creature-entry-from-graveyard-or-library': asIs,
   'static.no-casting-from-graveyards-or-libraries': asIs,
   'static.everything-is-colorless': asIs,
@@ -1510,6 +1525,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.opponents-who-attacked-cant-cast': asIs,
   'static.players-cant-cast-during-combat': asIs,
   'static.opponents-cant-search': asIs,
+  'static.opponents-cant-cause-own-search': asIs,
   'static.self-protection-chosen-color': asIs,
   'static.self-protection-chosen-player': asIs,
   // Hashaton deck, group 6 (D-377): the statement is a line of its own.
@@ -1705,6 +1721,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 77 (Voq, Torchbearer).
   'replacement.enters-as-copy-graveyard-except': asIs,
   'replacement.enters-as-copy-graveyard-plain': asIs,
+  'replacement.enters-exchange-text-box': asIs,
   'replacement.enters-as-copy-exile-two': asIs,
   // Counter Intelligence deck, group 3 (Phyrexian Metamorph).
   'replacement.enters-as-copy-except-types': asIs,
@@ -1712,6 +1729,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-plain': asIs,
   'replacement.redirect-damage': asIs,
   'replacement.damage-bonus': asIs,
+  'replacement.damage-bonus-counters': asIs,
+  'replacement.damage-double-chosen-type': asIs,
   'replacement.damage-mill': asIs,
   'replacement.damage-mill-self': asIs,
   // Harsh Judgment (CR 614.9): damage a spell would deal to you is dealt to its controller.
@@ -1736,6 +1755,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-surveiled-graveyard': asIs,
   'static.play-cards-from-graveyard-your-turn': asIs,
   'trigger.enters-and-upkeep': permanent((e) => `When ${e}, you gain 1 life.`),
+  'trigger.enters-and-sacrifice-self': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.remove-counter-exiled': whenever,
   'trigger.counter-removed-exiled': whenever,
   'trigger.counters-removed-self': whenever,
@@ -2556,6 +2576,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.triggers-additional-time-combat-damage': asIs,
   'static.triggers-additional-time-entering': asIs,
   'static.triggers-additional-time-dying': asIs,
+  'static.triggers-additional-time-legendary-or-artifact': asIs,
   'static.triggers-additional-time-colorless': asIs,
   'static.pt-unspent-mana': asIs,
   'static.unspent-mana-colorless': asIs,
@@ -3146,6 +3167,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Group 3-c (D-354): the cast of a card of a graveyard is read in the body of a trigger (a second rider sentence is joined to the first).
   'effect.cast-graveyard-card': permanent((e) => `When ~ enters, ${e}.`),
   // Wrexial, the Risen Deep: the player of the event is "that player".
+  'effect.cast-that-players-graveyard-card': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
+  ),
   'effect.cast-that-players-graveyard-card-free': permanent(
     (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
   ),
@@ -3684,6 +3708,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponent-you-have': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
+  // Aclazotz, Deepest Betrayal.
+  'amount.for-each-opponent-who-cant': permanent(
+    (e) => `Whenever ~ attacks, each opponent discards a card. You draw a card ${e}.`,
+  ),
   // Sudden Salvation: the opponents who control one of the permanents the instruction before put onto the battlefield.
   'amount.for-each-opponent-who-controls-those': spell(
     (e) =>
@@ -3881,6 +3909,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
   ), // Read the Runes: the count of the cards the draw before it drew.
   'effect.for-each-discard-unless-sacrifice': spell((e) => `Draw two cards. ${cap(e)}.`),
+  'effect.for-each-cant-draw': permanent(
+    (e) => `Whenever ~ attacks, each opponent discards a card. ${cap(e)}.`,
+  ),
 };
 
 function embedding(rule: PhraseRule<unknown>): Embed {

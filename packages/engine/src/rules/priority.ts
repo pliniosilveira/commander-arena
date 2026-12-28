@@ -28,6 +28,7 @@ import {
   activationChoices,
   discardsHand,
   exileCostOf,
+  manaDiscardCandidates,
   manaExileCandidates,
   manaExiledPermanentCandidates,
   manaSacrificeCandidates,
@@ -78,10 +79,14 @@ const ALTERNATIVES = [
   'impending',
   // CR 702.113a: Awaken.
   'awaken',
+  'cleave',
   // CR 702.152a: Blitz, from the hand (and from the graveyard, below).
   'blitz',
   // Sneak: from the hand during the declare blockers step of the caster's turn.
   'sneak',
+  // CR 118.9 (Daze), 702.188a (Web-slinging): a permanent returned as part of the cost.
+  'returnPermanents',
+  'webSlinging',
   // `nextSpellPayLife`: not listed on a face, but granted by an effect (the list of cards is the one of the ordinary cast).
   // CR 701.65a: a card airbent into exile, for {2}.
   'airbend',
@@ -266,6 +271,16 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
         exileCost !== null && exiles.length > exileCost.count
           ? { exileCandidates: [...exiles], exileCount: exileCost.count }
           : {};
+      // CR 601.2b, 701.9: "Discard a card": one option for each card of the hand, each card being a different play.
+      const discards = manaDiscardCandidates(state, seat, ability);
+      if (discards.length > 0) {
+        for (const choice of activationChoices(state, obj, ability)) {
+          for (const discard of discards) {
+            options.push({ kind: 'activateAbility', source: id, abilityIndex, ...choice, discard });
+          }
+        }
+        continue;
+      }
       // CR 118.3: the option says when its cost discards the hand, so that a player or an agent does not do that unawares.
       const handInfo = discardsHand(ability) ? { discardsHand: true as const } : {};
       for (const choice of activationChoices(state, obj, ability)) {

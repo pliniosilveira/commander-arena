@@ -100,7 +100,55 @@ export const TRIGGER_LINKED_NAME_TAPPED_FOR_MANA = defineRule<IrTrigger>({
   },
 });
 
+const BASIC_ID = 'trigger.basic-land-tapped-for-chosen-color';
+
+/**
+ * `trigger.basic-land-tapped-for-chosen-color`: "a basic land is tapped for mana of the chosen color" (Gauntlet of Power; CR 106.12, 605.1b, 205.4c, 607.2d): any player's basic
+ * land that makes mana of the color the permanent with the ability chose as it entered. The engine's `tappedForMana` by the tapper with `chosenColor`. Not read: a land that
+ * needn't be basic, another permanent, "of any color", "you tap".
+ */
+export const TRIGGER_BASIC_LAND_TAPPED_FOR_CHOSEN_COLOR = defineRule<IrTrigger>({
+  id: BASIC_ID,
+  family: 'trigger',
+  leading: ['a'],
+  cites: ['CR 106.12 (Mana)', 'CR 605.1b (Mana Abilities)', 'CR 607.2d (Linked Abilities)'],
+  examples: ['a basic land is tapped for mana of the chosen color'],
+  rejects: [
+    'a land is tapped for mana of the chosen color',
+    'a basic land is tapped for mana',
+    'a basic land is tapped for mana of the chosen colors',
+    'a basic creature is tapped for mana of the chosen color',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/a basic land is tapped for mana of the chosen color(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'tappedForMana',
+        subject: makeNoun(BASIC_ID, span, 'a', {
+          types: ['land'],
+          supertypes: ['basic'],
+          raw: 'basic land',
+        }),
+        chosenColor: true as const,
+        anyTapper: true as const,
+        args: {},
+        span,
+        rule: BASIC_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ENCHANTED_MANA_TRIGGER_RULES = [
+  TRIGGER_BASIC_LAND_TAPPED_FOR_CHOSEN_COLOR,
   TRIGGER_ENCHANTED_TAPPED_FOR_MANA,
   TRIGGER_LINKED_NAME_TAPPED_FOR_MANA,
 ].map(quietly);

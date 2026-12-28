@@ -155,4 +155,66 @@ export const EFFECT_ABILITY_WHILE_COUNTER = defineRule<Clauses>({
   },
 });
 
-export const HELD_BY_COUNTER_EFFECT_RULES = [EFFECT_HELD_BY_COUNTER, EFFECT_ABILITY_WHILE_COUNTER];
+const LOSE_ID = 'effect.lose-land-types-while-counter';
+
+/**
+ * `effect.lose-land-types-while-counter`: "For as long as that land has a blight counter on it, it loses all land types and abilities and has \"{T}: Add {C}.\"" (Ultima, Origin of Oblivion;
+ * CR 611.2b, 122.1, 205.3i, 613.1d, 613.1f): the land an instruction before it named loses its land types and its abilities and has the quoted mana ability, only while it has a counter of
+ * the kind. The engine's `setTypes.loseLandTypes`, `loseAllAbilities` and `grantAbility`, each `whileHasCounter`. Not read: another subject than "that land", "a" counter of no kind, only
+ * the types or only the abilities, a quoted ability that is not a mana ability.
+ */
+export const EFFECT_LOSE_LAND_TYPES_WHILE_COUNTER = defineRule<Clauses>({
+  id: LOSE_ID,
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 611.2b (Continuous Effects)',
+    'CR 122.1 (Counters)',
+    'CR 205.3i (Subtypes)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'For as long as that land has a blight counter on it, it loses all land types and abilities and has "{T}: Add {C}."',
+  ],
+  rejects: [
+    'For as long as target land has a blight counter on it, it loses all land types and abilities and has "{T}: Add {C}."',
+    'For as long as that creature has a blight counter on it, it loses all land types and abilities and has "{T}: Add {C}."',
+    'For as long as that land has a counter on it, it loses all land types and abilities and has "{T}: Add {C}."',
+    'For as long as that land has a blight counter on it, it loses all abilities and has "{T}: Add {C}."',
+    'For as long as that land has a blight counter on it, it loses all land types and abilities and has "When ~ dies, draw a card."',
+    'For as long as that land has a blight counter on it, it loses all land types and abilities',
+  ],
+  parse: (ctx, pos) => {
+    const head = sequence(
+      literal('for as long as '),
+      family<IrNoun>('noun', { only: ['noun.that-object'] }),
+      pattern(/ has an? ([a-z]+) counter on it, it loses all land types and abilities and has /iu),
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const [, subject, counter] = head.value;
+    if (!/^that land$/iu.test(subject.filter.raw)) return fail(ctx, pos);
+    const quoted = readQuotedAbility(ctx, head.pos, { mana: true });
+    if (!quoted.ok) return quoted;
+    if (quoted.value.ability.kind !== 'activated') return fail(ctx, pos);
+    const span = { start: pos, end: quoted.pos };
+    const named: IrNameArg = {
+      kind: 'name',
+      name: (counter[1] ?? '').toLowerCase(),
+      span,
+      rule: LOSE_ID,
+    };
+    const args = { objects: subject, counter: named, ability: quoted.value };
+    return {
+      ok: true,
+      value: [makeClause(LOSE_ID, 'loseLandTypesWhileCounter', args, span)],
+      pos: quoted.pos,
+    };
+  },
+});
+
+export const HELD_BY_COUNTER_EFFECT_RULES = [
+  EFFECT_HELD_BY_COUNTER,
+  EFFECT_ABILITY_WHILE_COUNTER,
+  EFFECT_LOSE_LAND_TYPES_WHILE_COUNTER,
+];

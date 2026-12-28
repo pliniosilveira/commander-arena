@@ -20,20 +20,22 @@ export const STATIC_PAY_ZERO_ALT_COST_FROM_EXILE = defineRule<IrStatic>({
   ],
   examples: [
     'Once each turn, you may pay {0} rather than pay the mana cost for a creature spell you cast from exile.',
+    // Warped Space: any kind of spell, permanent or not.
+    'Once each turn, you may pay {0} rather than pay the mana cost for a spell you cast from exile.',
   ],
   rejects: [
     'Once each turn, you may pay {0} rather than pay the mana cost for a creature spell you cast from exile',
     'Once each turn, you may pay {1} rather than pay the mana cost for a creature spell you cast from exile.',
     'Once each turn, you may pay {0} rather than pay the mana cost for a creature spell you cast from your graveyard.',
     'Once each turn, you may pay {0} rather than pay the mana cost for a creature spell you cast.',
-    'Once each turn, you may pay {0} rather than pay the mana cost for a spell you cast from exile.',
+    'Once each turn, you may pay {0} rather than pay the mana cost for a noncreature spell you cast from exile.',
     'Once each turn, you may pay {0} rather than pay the mana cost for creature spells you cast from exile.',
     'You may pay {0} rather than pay the mana cost for a creature spell you cast from exile.',
     'Once each turn, you may pay {0} rather than pay the mana cost for a creature spell an opponent casts from exile.',
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      /once each turn, you may pay \{0\} rather than pay the mana cost for a creature spell you cast from exile\.(?![\p{L}\p{N}])/iu,
+      /once each turn, you may pay \{0\} rather than pay the mana cost for a (creature )?spell you cast from exile\.(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
     if (!r.ok) return r;
     const id = 'static.pay-zero-alt-cost-creatures-from-exile';
@@ -48,7 +50,7 @@ export const STATIC_PAY_ZERO_ALT_COST_FROM_EXILE = defineRule<IrStatic>({
             count: 0,
             fromExile: true,
             oncePerTurn: true,
-            types: ['creature'],
+            ...(r.value[1] === undefined ? { anySpell: true as const } : { types: ['creature'] }),
           },
         ],
         pos,

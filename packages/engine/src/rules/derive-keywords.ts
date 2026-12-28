@@ -162,7 +162,7 @@ const PROWESS_ABILITY: Ability = {
 function wardAbility(cost: readonly Cost[]): Ability {
   return {
     kind: 'triggered',
-    trigger: { kind: 'becomesTarget', what: { kind: 'this' }, by: 'opponent' },
+    trigger: { kind: 'becomesTarget', what: { kind: 'this' }, by: 'opponent', ward: true },
     effect: { kind: 'counterUnlessPays', objects: { kind: 'triggerSubject' }, cost },
   };
 }

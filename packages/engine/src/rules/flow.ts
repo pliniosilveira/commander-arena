@@ -404,6 +404,12 @@ export function beginStep(input: GameState, step: StepId): Outcome {
       // CR 506.1: a combat phase begins; the one before it is the "last combat" of the player who had it (`rules/attack-random-opponent.ts`).
       state = beginCombatRecord(state, active);
       break;
+    case 'upkeep':
+      state = {
+        ...state,
+        turn: { ...state.turn, upkeepsBegun: (state.turn.upkeepsBegun ?? 0) + 1 },
+      };
+      break;
     case 'end':
       state = {
         ...state,

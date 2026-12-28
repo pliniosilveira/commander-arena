@@ -79,6 +79,7 @@ import {
 } from './own-flash';
 import { hasGrantedFlashCasting } from './player-flash';
 import { preparedPermanentOf } from './prepare';
+import { returnFilterOfAlternative } from './return-cost';
 import { controlledCandidates, tapCandidates } from './sacrifice';
 import { legalTargets, matchesFilter } from './select';
 import { sneakCandidates, sneakTimingAllows } from './sneak';
@@ -1002,11 +1003,13 @@ export function targetsPossible(
   mutating = obj.stack?.alt === 'mutate',
   /** CR 702.113b: the spell would be cast for its awaken cost (it needs a land its caster controls to target). */
   awakened = obj.stack?.alt === 'awaken',
+  /** CR 702.148a: the spell would be cast for its cleave cost (its targets are those of the text without the bracketed words). */
+  cleaved = obj.stack?.alt === 'cleave',
 ): boolean {
   // CR 702.96b: an overloaded spell needs no target (the "each" of its text affects what matches).
   if (overloaded) return true;
   const ctx = { controller: seat, source: obj.id };
-  const face = faceOf(state, obj);
+  const face = faceOf(state, obj, cleaved);
   const modal = modalOfSpellText(face?.spell);
   if (modal !== null && legalModeSets(state, modal, ctx).length === 0) return false;
   const giftBranches =
@@ -1025,6 +1028,7 @@ export function targetsPossible(
       bestowed,
       mutating,
       awakened,
+      cleaved,
     );
     return (
       specs.every((spec) => slotCanBeFilled(state, spec, ctx)) &&
@@ -1306,6 +1310,11 @@ export function canCast(
         );
   if (!timing.allowed) return false;
   if (alternative === 'sneak' && sneakCandidates(state, seat, obj.id).length === 0) return false;
+  // CR 118.3, 601.2h (Daze, web-slinging): a cost that returns a permanent can be paid only with one to return.
+  if (alternative === 'returnPermanents' || alternative === 'webSlinging') {
+    const back = returnFilterOfAlternative(faceOf(state, obj), alternative);
+    if (back !== null && controlledCandidates(state, seat, obj.id, back).length === 0) return false;
+  }
   // CR 702.196 (Beam me up), 601.2h: a flashback cost that returns a permanent can be paid only with one to return.
   if (alternative === 'flashback') {
     const back = flashbackCostOf(faceOf(state, obj))?.find((c) => c.kind === 'returnToHand');
@@ -1398,6 +1407,7 @@ export function canCast(
         alternative === 'bestow',
         alternative === 'mutate',
         alternative === 'awaken',
+        alternative === 'cleave',
       ),
   );
 }

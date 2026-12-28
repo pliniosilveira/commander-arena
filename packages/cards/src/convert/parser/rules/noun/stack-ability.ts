@@ -17,7 +17,7 @@ const ID = 'noun.target-activated-or-triggered-ability';
 export const NOUN_TARGET_ACTIVATED_OR_TRIGGERED_ABILITY = defineRule<IrNoun>({
   id: ID,
   family: 'noun',
-  leading: ['target'],
+  leading: ['target', 'up'],
   cites: [
     'CR 113.3b (Abilities)',
     'CR 113.3c (Abilities)',
@@ -30,6 +30,8 @@ export const NOUN_TARGET_ACTIVATED_OR_TRIGGERED_ABILITY = defineRule<IrNoun>({
     // Nimble Obstructionist (CR 109.4, 113.3b): an ability on the stack is controlled by the player who put it there.
     "target activated or triggered ability you don't control",
     'target activated or triggered ability an opponent controls',
+    // Tishana's Tidebinder (CR 115.6): no target is a legal choice.
+    'up to one target activated or triggered ability',
   ],
   rejects: [
     'target activated or triggered ability you control',
@@ -46,13 +48,14 @@ export const NOUN_TARGET_ACTIVATED_OR_TRIGGERED_ABILITY = defineRule<IrNoun>({
     ID,
     map(
       sequence(
+        optional(literal('up to one '), null),
         literal('target activated or triggered ability'),
         optional(
           pattern(/ (?:you don['’]t control|an opponent controls)(?![\p{L}\p{N}'’])/iu),
           null,
         ),
       ),
-      ([head, tail]): Bare => ({
+      ([upTo, head, tail]): Bare => ({
         kind: 'noun',
         det: 'target',
         filter: {
@@ -61,7 +64,7 @@ export const NOUN_TARGET_ACTIVATED_OR_TRIGGERED_ABILITY = defineRule<IrNoun>({
           ...(tail === null ? {} : { controller: 'opponent' as const }),
           raw: tail === null ? head : head + tail[0],
         },
-        upTo: false,
+        upTo: upTo !== null,
         plural: false,
         other: false,
       }),
@@ -177,12 +180,15 @@ export const NOUN_TARGET_INSTANT_SORCERY_SPELL_OR_ABILITY = defineRule<IrNoun>({
     'CR 701.6a (Counter)',
     'CR 115.1 (Targets)',
   ],
-  examples: ['target instant spell, sorcery spell, activated ability, or triggered ability'],
+  examples: [
+    'target instant spell, sorcery spell, activated ability, or triggered ability',
+    'target instant spell, sorcery spell, or triggered ability',
+  ],
   rejects: [
     'target instant spells, sorcery spells, activated abilities, or triggered abilities',
     'target instant or sorcery spell, activated ability, or triggered ability',
     'target sorcery spell, instant spell, activated ability, or triggered ability',
-    'target instant spell, sorcery spell, or triggered ability',
+    'target instant spell, sorcery spell, or activated ability',
     'target instant spell, sorcery spell, activated ability, or triggered',
     'target instant spell, sorcery spell, activated ability and triggered ability',
     'target creature spell, sorcery spell, activated ability, or triggered ability',
@@ -192,7 +198,7 @@ export const NOUN_TARGET_INSTANT_SORCERY_SPELL_OR_ABILITY = defineRule<IrNoun>({
     INSTANT_SORCERY_OR_ABILITY_ID,
     map(
       pattern(
-        /target instant spell, sorcery spell, activated ability, or triggered ability(?![\p{L}\p{N}])/u,
+        /target instant spell, sorcery spell, (?:activated ability, )?or triggered ability(?![\p{L}\p{N}])/u,
       ),
       (m): Bare => ({
         kind: 'noun',
@@ -203,7 +209,10 @@ export const NOUN_TARGET_INSTANT_SORCERY_SPELL_OR_ABILITY = defineRule<IrNoun>({
           anyOf: [
             { stackKind: 'spell', types: ['instant'], raw: 'instant spell' },
             { stackKind: 'spell', types: ['sorcery'], raw: 'sorcery spell' },
-            { stackKind: 'ability', raw: 'activated ability, or triggered ability' },
+            // Spider-Sense names triggered abilities only; Sister of Silence, both kinds.
+            m[0].includes('activated')
+              ? { stackKind: 'ability', raw: 'activated ability, or triggered ability' }
+              : { stackKind: 'triggeredAbility', raw: 'triggered ability' },
           ],
         },
         upTo: false,

@@ -682,6 +682,39 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
 const YOU = { kind: 'you' } as const;
 
 /**
+ * An "unless" sentence of a group that replaces the "unless" sentence of the same group before it when a condition holds ("... instead each opponent loses 6 life unless they discard
+ * two cards", CR 608.2c): the condition is tested as the ability resolves, and only one of the two runs.
+ */
+function lowerInsteadUnless(
+  sentence: IrSentence,
+  previous: Step | undefined,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  if (sentence.instead !== true || sentence.condition === undefined) return null;
+  if (sentence.clauses[0]?.condition?.test.kind !== 'unlessPays') return null;
+  const [before, ...rest] = previous?.effects ?? [];
+  if (before?.kind !== 'forEachPlayer' || before.effect.kind !== 'unlessPays' || rest.length > 0) {
+    return null;
+  }
+  const { condition: _guard, instead: _instead, ...unguarded } = sentence;
+  void _guard;
+  void _instead;
+  const bare = lowerUnless(unguarded, ctx);
+  if (bare === null || !bare.ok) return bare ?? refuse(sentence);
+  const [after] = bare.value;
+  if (after?.kind !== 'forEachPlayer' || after.players.kind !== before.players.kind) {
+    return refuse(sentence);
+  }
+  const guard = lowerCondition(sentence.condition, false, ctx);
+  if (!guard.ok) return guard;
+  return {
+    ok: true,
+    value: [{ kind: 'conditional', condition: guard.value, effect: after, else: before }],
+    rule: bare.rule,
+  };
+}
+
+/**
  * The instruction of an "unless" whose payer is "they" or "that player" of a group the instruction names ("Each player loses 4 life unless they sacrifice a creature"): one life or mill
  * effect of every player or every opponent, paid for by a sacrifice of a kind of permanent. The engine runs it for each player on their own, so the payer is that player; null for any other sentence.
  */
@@ -695,7 +728,14 @@ function unlessGroup(
     return null;
   }
   if (test.repeat === true || (test.orCost ?? []).length > 0) return null;
-  if (test.cost.some((c) => c.kind !== 'sacrifice' || c.what.det === 'anaphor')) return null;
+  // "Each opponent loses 3 life unless they discard a card." (Court of Ambition, CR 101.4, 701.9a): a discard is paid the same way.
+  if (
+    test.cost.some(
+      (c) => c.kind !== 'discard' && (c.kind !== 'sacrifice' || c.what.det === 'anaphor'),
+    )
+  ) {
+    return null;
+  }
   if (only.kind !== 'loseLife' && only.kind !== 'gainLife' && only.kind !== 'mill') return null;
   if (only.player.kind !== 'eachPlayer' && only.player.kind !== 'eachOpponent') return null;
   return { effect: only };
@@ -1430,8 +1470,15 @@ function lowerMayPay(
         };
   const outerX = ctx.xIs;
   if (defined !== null) ctx.xIs = defined;
-  const inner =
-    delayedBody ?? lowerClauses([...next.clauses, ...tail.flatMap((t) => t.clauses)], ctx);
+  const bought = () => {
+    if (tail[0]?.instead !== true)
+      return lowerClauses([...next.clauses, ...tail.flatMap((t) => t.clauses)], ctx);
+    // The "instead" sentence replaces the one the payment buys: read the two as sentences, without the "If you do" the payment already says.
+    const { condition: _paid, ...body } = next;
+    void _paid;
+    return lowerSentences([body, ...tail], ctx);
+  };
+  const inner = delayedBody ?? bought();
   ctx.xIs = outerX;
   if (!inner.ok) return inner;
   if (defined !== null) {
@@ -7217,7 +7264,10 @@ function lowerStep(
     // Cadric, Soul Kindler (CR 608.2c, 111.1, 603.7): "If you do, create a token that's a copy of it. That token gains haste. Sacrifice it at the beginning of the next end step.": the
     // sentences about the tokens the payment made (`grantKeywordToMade`, `sacrificeAtEndStepMade`) are part of what the payment buys.
     const makes = sentences[i + 1]?.clauses.some((c) => c.verb === 'createToken') === true;
-    for (let j = i + 2; j < sentences.length; j += 1) {
+    // Emiel the Blessed (CR 608.2c, 614.1a): "If you do, put a +1/+1 counter on it. If it's a Unicorn, put two +1/+1 counters on it instead.": the sentence replaces what the payment buys.
+    const replacing = sentences[i + 2];
+    if (replacing?.instead === true && replacing.condition !== undefined) tail.push(replacing);
+    for (let j = i + 2 + tail.length; j < sentences.length; j += 1) {
       const more = sentences[j];
       const verb = more?.clauses[0]?.verb;
       if (
@@ -7358,6 +7408,14 @@ function lowerStep(
   // An "If you do" that no offer came before is a test on what the player did, which there is nothing to test.
   if (sentence.condition?.test.kind === 'didPrevious' || sentence.reflexive === true) {
     return stop({ ...refuse(sentence), needs: missingFeatures(['condition:didPrevious']) });
+  }
+  // "If you're the monarch, instead each opponent loses 6 life unless they discard two cards." (Court of Ambition, CR 608.2c, 614.1a).
+  const insteadUnless = lowerInsteadUnless(sentence, steps[steps.length - 1], ctx);
+  if (insteadUnless !== null) {
+    if (!insteadUnless.ok) return stop(insteadUnless);
+    steps.pop();
+    steps.push({ effects: insteadUnless.value, replaceable: false });
+    return { last: i };
   }
   const unless = lowerUnless(sentence, ctx);
   if (unless !== null) {
@@ -7536,7 +7594,13 @@ function lowerStep(
     });
     return { last: i };
   }
-  if (previous === undefined || !previous.replaceable) return stop(refuse(sentence));
+  // Fatal Push (CR 608.2c, 614.1a): "Destroy target creature if it has mana value 2 or less. Destroy that creature if it has mana value 4 or less instead if <test>.": the
+  // sentence before is itself a test of the same creature, and the replacement destroys the same one.
+  const bound = boundedDestroy(sentence, previous);
+  if (bound === null && (previous === undefined || !previous.replaceable)) {
+    return stop(refuse(sentence));
+  }
+  if (previous === undefined) return stop(refuse(sentence));
   if (!condition.ok) return stop(condition);
   const slotsFrom = ctx.targets.length;
   const replacement =
@@ -7550,6 +7614,16 @@ function lowerStep(
             ? ellipticalSearch(sentence, first, previous)
             : lowerReplacement(sentence, previous, ctx);
   if (!replacement.ok) return stop(replacement);
+  if (bound !== null) {
+    const [only, ...others] = replacement.value;
+    if (
+      others.length > 0 ||
+      only?.kind !== 'destroy' ||
+      JSON.stringify(only.objects) !== JSON.stringify(bound)
+    ) {
+      return stop(refuse(sentence));
+    }
+  }
   // "If this spell was kicked, exile target nonland permanent instead.": the slots of each way (CR 702.33g, 601.2c).
   if (
     sentence.condition.test.kind === 'kicked' &&
@@ -7574,6 +7648,29 @@ function lowerStep(
   steps.pop();
   steps.push({ effects: [effect], replaceable: false });
   return { last: i };
+}
+
+/**
+ * The creature a test-bounded destroy names when `sentence` is the second test-bounded destroy that replaces it (Fatal Push), or null when it is not that pair: the step before is
+ * one `conditional` on a test of an object with no `else` whose effect is a destroy, and the sentence's own test includes a test of the object too.
+ */
+function boundedDestroy(sentence: IrSentence, previous: Step | undefined): ObjectSelector | null {
+  const test = sentence.condition?.test;
+  const [effect, ...rest] = previous?.effects ?? [];
+  if (
+    test?.kind !== 'and' ||
+    !test.terms.some((t) => t.test.kind === 'objectMatches') ||
+    sentence.clauses.length !== 1 ||
+    sentence.clauses[0]?.verb !== 'destroy' ||
+    rest.length > 0 ||
+    effect?.kind !== 'conditional' ||
+    effect.else !== undefined ||
+    effect.condition.kind !== 'objectMatches' ||
+    effect.effect.kind !== 'destroy'
+  ) {
+    return null;
+  }
+  return effect.effect.objects;
 }
 
 /**

@@ -308,9 +308,12 @@ export const EFFECT_PUT_EXILED_WITH_BATTLEFIELD = defineRule<Clauses>({
     'put each creature card exiled with ~ onto the battlefield under your control with a flying counter on it',
     'put each creature card exiled with ~ onto the battlefield under your control',
     'put each artifact card exiled with ~ onto the battlefield under your control with a +1/+1 counter on it',
+    // Gisa, Glorious Resurrector (CR 607.2a): "all creature cards" is the same set.
+    'put all creature cards exiled with ~ onto the battlefield under your control',
   ],
   rejects: [
     'put each card exiled with ~ onto the battlefield under your control',
+    'put all creature card exiled with ~ onto the battlefield under your control',
     'put a creature card exiled with ~ onto the battlefield under your control',
     'put each creature card exiled with ~ into your hand',
     "put each creature card exiled with ~ onto the battlefield under its owner's control",
@@ -326,15 +329,15 @@ export const EFFECT_PUT_EXILED_WITH_BATTLEFIELD = defineRule<Clauses>({
     const r = spanned(
       pattern(
         new RegExp(
-          `put each (${types}) card exiled with ~ onto the battlefield under your control(?: with an? ([+\\-\\p{L}/0-9]+(?: [\\p{L}]+)?) counter on it)?(?![\\p{L}\\p{N}])(?!\\s+(?:and|tapped))`,
+          `put (?:each (${types}) card|all (${types}) cards) exiled with ~ onto the battlefield under your control(?: with an? ([+\\-\\p{L}/0-9]+(?: [\\p{L}]+)?) counter on it)?(?![\\p{L}\\p{N}])(?!\\s+(?:and|tapped))`,
           'iu',
         ),
       ),
     )(ctx, pos);
     if (!r.ok) return r;
     const span = r.value.span;
-    const type = (r.value.value[1] ?? '').toLowerCase();
-    const counter = r.value.value[2]?.toLowerCase();
+    const type = (r.value.value[1] ?? r.value.value[2] ?? '').toLowerCase();
+    const counter = r.value.value[3]?.toLowerCase();
     const objects: IrNoun = {
       kind: 'noun',
       det: 'linkedExile',

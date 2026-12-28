@@ -310,8 +310,8 @@ describe('WhyDialog', () => {
   test('notRunnable: says the engine cannot run it and lists each missing feature', () => {
     const out = why(ENGINE_GAP);
     expect(out).toContain('The grammar reads this, but the engine cannot run it yet: needs ');
-    expect(out).toContain('manaCost: discard');
-    expect(out).toContain('Rules that matched before it stopped: cost.tap, cost.discard');
+    expect(out).toContain('manaCost: untap');
+    expect(out).toContain('Rules that matched before it stopped: cost.untap, effect.add-mana');
     expect(out).toContain('<mark');
   });
 

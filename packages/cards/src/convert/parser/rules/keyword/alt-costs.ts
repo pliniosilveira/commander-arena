@@ -787,6 +787,31 @@ export const KEYWORD_MAYHEM = defineRule<readonly IrKeyword[]>({
 });
 
 /**
+ * `keyword.web-slinging`: "Web-slinging {U}" (CR 702.188a: cast the spell for the cost if the caster also returns a tapped creature they control to its owner's hand, rather than paying its
+ * mana cost). The engine owns the return (`rules/return-cost.ts`); the line has a plain mana cost.
+ */
+export const KEYWORD_WEB_SLINGING = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.web-slinging',
+  family: 'keyword',
+  leading: ['web-slinging'],
+  cites: [
+    'CR 702.188a (Web-slinging)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 601.2b (Casting Spells)',
+  ],
+  examples: ['Web-slinging {U}', 'Web-slinging {2}{G}{W}', 'web-slinging {W}'],
+  rejects: [
+    'Web-slinging',
+    'Web-slinging {X}{U}',
+    'Web-slinging {U}.',
+    'Web-slinging—Discard a card.',
+    'Web-slinging {U}, web-slinging {1}',
+    'Web-slinging {U} and flying',
+  ],
+  parse: altCostKeyword('keyword.web-slinging', 'web-slinging'),
+});
+
+/**
  * `keyword.sneak`: "Sneak {U}" (Donatello's Technique; rule number UNVERIFIED, the CR text is not in the repository): cast the spell for the cost if an unblocked attacker the caster controls is
  * returned to its owner's hand, in the declare blockers step of the caster's turn. The engine owns the timing and the return (`rules/sneak.ts`); the line has a plain mana cost, and
  * `validateCard` refuses it on a card that is not an instant or a sorcery.
@@ -920,4 +945,5 @@ export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_BLITZ_DISCARD,
   KEYWORD_MAYHEM,
   KEYWORD_SNEAK,
+  KEYWORD_WEB_SLINGING,
 ];

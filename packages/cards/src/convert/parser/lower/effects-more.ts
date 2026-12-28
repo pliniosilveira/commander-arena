@@ -232,8 +232,10 @@ export const SEARCH: Lowering<IrClause, Effects> = {
     const limitArg = arg(clause, 'limitAmount');
     if (limitArg !== undefined) {
       const exact = arg(clause, 'limitExact') !== undefined;
+      // Beseech the Queen (CR 202.3): "less than or equal to the number of lands you control": at most a count, with no X in the noun.
+      const counted = atMostX !== true && !exact;
       if (
-        (atMostX === true) === exact ||
+        (atMostX === true && exact) ||
         !isIrAmount(limitArg) ||
         totalMV !== undefined ||
         ctx.xIs !== null
@@ -252,10 +254,10 @@ export const SEARCH: Lowering<IrClause, Effects> = {
       // The engine reads a sum, or the mana value of what the cost sacrificed, as the limit of a search; any other amount is another feature (a number the game reads, the X of the spell).
       if (
         typeof amount.value !== 'object' ||
-        !(
-          amount.value.kind === 'sum' ||
-          (amount.value.kind === 'manaValueOf' && amount.value.of.kind === 'sacrificedCost')
-        )
+        !(counted
+          ? amount.value.kind === 'countOf' && amount.value.filter.controller === 'you'
+          : amount.value.kind === 'sum' ||
+            (amount.value.kind === 'manaValueOf' && amount.value.of.kind === 'sacrificedCost'))
       ) {
         return failure(clause);
       }

@@ -51,7 +51,8 @@ const GRANT_TO_MADE: Lowering<IrClause, Effects> = {
       !aboutMadeTokens(ctx) &&
       group === null &&
       ctx.movedOnto !== null &&
-      clause.duration !== undefined;
+      // Gisa, Glorious Resurrector: "... They gain decayed." is for good, what the cards put onto the battlefield keep (CR 702.147a).
+      (clause.duration !== undefined || word.name.toLowerCase() === 'decayed');
     if (!aboutMadeTokens(ctx) && group === null && !putOnto) return failure(clause);
     // Hideous Taskmaster (issue 115, CR 702.86a): "They gain trample, haste, and annihilator 1": a keyword with a number is granted as `effect.gain-keyword` grants it.
     const keyword = grantedKeyword(word.name);

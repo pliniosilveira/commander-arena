@@ -373,6 +373,8 @@ export interface IrFilter {
   readonly noManaAbilities?: true;
   /** "an artifact card with a mana ability" (Moonsilver Key, CR 605.1): the object has a mana ability; the engine's `ObjectFilter.hasManaAbility`. */
   readonly hasManaAbility?: true;
+  /** "that has an activated ability with {T} in its cost" (Magewright's Stone, CR 602.1a): the engine's `ObjectFilter.hasTapAbility`. */
+  readonly hasTapAbility?: true;
   /** "foretold card you own in exile" (Niko Defies Destiny, CR 702.143c-d): a card in exile that became foretold; the engine's `ObjectFilter.foretold`. */
   readonly foretold?: true;
   /** "card with foretell" (Niko Defies Destiny, CR 702.143a): the card lists a foretell cost; the engine's `ObjectFilter.hasForetell`. */
@@ -649,6 +651,8 @@ export interface IrFilter {
   readonly milledThisTurn?: true;
   /** "from anywhere other than your hand" (stage P75, D-235, CR 601.2a): a spell that was cast from a zone other than the hand (the engine's `notCastFromHand`). */
   readonly notCastFromHand?: true;
+  /** "that wasn't cast from its owner's hand" (Wash Away): a spell not cast from a hand, a copy among them (the engine's `notCastFromOwnersHand`). */
+  readonly notCastFromOwnersHand?: true;
   /** "from your hand" (Prismari deck group 1, D-638, CR 601.2a): a spell that was cast from the hand (the engine's `castFromHand`). */
   readonly castFromHand?: true;
   /** "from a graveyard" (issue 102, River Kelpie, CR 601.2a): a spell that was cast from a graveyard (the engine's `castFromGraveyard`). */
@@ -977,7 +981,12 @@ export type IrAmount =
   // "the number of experience counters you have" (Meren of Clan Nel Toth, CR 122.1): the experience counters the controller has now
   | { readonly kind: 'experienceCounters'; readonly span: Span }
   // "the damage dealt to your opponents this turn" (Notorious Throng, CR 120.3, 102.2): all the damage dealt to the opponents of the controller so far this turn
-  | { readonly kind: 'damageDealtToOpponentsThisTurn'; readonly span: Span }
+  | {
+      readonly kind: 'damageDealtToOpponentsThisTurn';
+      /** "the total amount of noncombat damage ..." (Chandra's Incinerator, CR 120.2b). */
+      readonly noncombat?: true;
+      readonly span: Span;
+    }
   // "for each rad counter you have", "the total number of rad counters among players" (Mariposa Military Base, Vault 12: The Necropolis, CR 122.1i, 728.1): the rad counters of the controller or of every player
   | { readonly kind: 'radCounters'; readonly players: 'you' | 'eachPlayer'; readonly span: Span }
   // "for each counter among players and permanents" (Lumbering Megasloth, CR 122.1): the counters on the battlefield permanents plus those the players have
@@ -1346,7 +1355,10 @@ export interface IrCondition extends IrNode {
     // "If you don't put it onto the battlefield, ..." (Danitha deck group 1b, D-403, CR 608.2c): the card the sentence before it offered to put onto the battlefield did not enter it
     | { readonly kind: 'notPutOntoBattlefield' }
     // "If a creature card was discarded this way", "if a noncreature card was discarded this way" (stage P52, D-210, CR 608.2c), "if a land card is discarded this way" (Lord Windgrace)
-    | { readonly kind: 'discardedThisWay'; readonly card: 'creature' | 'noncreature' | 'land' }
+    | {
+        readonly kind: 'discardedThisWay';
+        readonly card: 'creature' | 'noncreature' | 'land' | 'artifact';
+      }
     // "If you discarded an instant or sorcery card this way" (D-358, CR 608.2c, 701.9): what a discard before it in the same text did
     | { readonly kind: 'discardedSpellThisWay' }
     // "If you discarded the card with the greatest mana value among those cards or tied for greatest" (Cait, Cage Brawler, CR 202.3, 608.2c): what the discards before it in the same text did
@@ -1567,7 +1579,13 @@ export interface IrCondition extends IrNode {
     // Valakut Exploration (CR 603.4, 607.2a): "there are cards exiled with ~": at least one card the permanent exiled with its linked ability is still in exile
     // `atLeast` (Colfenor's Urn, "if three or more cards have been exiled with ~"): at least that many of them; left out, one.
     // `viaIt` (Evercoat Ursine, "if there are cards exiled with it"): the permanent is named by the pronoun "it", which the lowering reads only where "it" is the subject of the trigger, `~`.
-    | { readonly kind: 'cardsExiledWithSelf'; readonly atLeast?: number; readonly viaIt?: true }
+    // `anyUse` ("a card is exiled with ~", Ugin's Labyrinth): a test read wherever a condition is, not only as the intervening "if" of a trigger.
+    | {
+        readonly kind: 'cardsExiledWithSelf';
+        readonly atLeast?: number;
+        readonly viaIt?: true;
+        readonly anyUse?: true;
+      }
     /** "cards with five or more different mana values are exiled with ~" (Azor's Gateway, CR 202.3, 607.2a): the engine's `amountIs` of `differentManaValuesAmong` the cards `exiledWithSource`. */
     | { readonly kind: 'differentManaValuesExiledWithSelf'; readonly atLeast: number }
     // D-278 (CR 701.42a, 712.4a): "you both own and control ~ and a creature named Bruna, the Fading Light": the card itself and a permanent of the type with that name
@@ -1942,6 +1960,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'mana'; readonly symbols: readonly string[] }
     | { readonly kind: 'tap' }
     | { readonly kind: 'untap' }
+    // "Forage" (CR 701.61a): exile three cards from your graveyard or sacrifice a Food; only the cost of an activated ability, lowered as one ability for each way.
+    | { readonly kind: 'forage' }
     // `count` is "Sacrifice two artifacts" (stage P29, D-133): 2 or more, a plural noun
     // `also` is "Sacrifice a Swamp and a Forest" (CR 701.21a): the other parts, each a noun of "a ..."
     | {
@@ -2356,7 +2376,7 @@ export interface IrToken extends IrNode {
   readonly investigate?: true;
   readonly power?: number;
   readonly toughness?: number;
-  /** "X/X creature token": use the X value bound by the enclosing ability's where-X clause. */
+  /** "X/X creature token": use the X value bound by the enclosing ability's where-X clause. With `toughness`, "X/1": the value is the power only. */
   readonly ptAmount?: true;
   /** "... with base power and toughness each equal to <amount>" (The Skullspore Nexus): the amount both numbers are set to as the token is created. */
   readonly ptFrom?: IrAmount;
@@ -2420,6 +2440,8 @@ export interface IrToken extends IrNode {
     readonly keywords: readonly string[];
     /** "..., except it's a 3/3 black Zombie creature in addition to its other types" (Anikthea, CR 707.9b): the copy is exactly these colors, instead of the ones it copies. */
     readonly colors?: readonly string[];
+    /** "... in addition to its other colors and types" (Ratadrabik of Urborg, CR 707.9b): these colors besides the ones copied. */
+    readonly addColors?: readonly string[];
   };
   /**
    * "..., except it's not legendary and its starting loyalty is 1" (Galadriel deck group 3, CR 707.9b, 205.4a, 306.5b): with `copyOf`, the copy has no legendary supertype
@@ -2997,6 +3019,8 @@ export interface IrTrigger extends IrNode {
   readonly enchantedTapped?: true;
   /** "a land with the same name as the exiled card is tapped for mana" (Extraplanar Lens, CR 607.2a): whoever taps it, for the lands named like the card the permanent exiled. */
   readonly linkedNameTapped?: true;
+  /** "A basic land is tapped for mana of the chosen color" (Gauntlet of Power): whoever taps it gets the mana. */
+  readonly anyTapper?: true;
   /**
    * 'tapsForMana' "Whenever fortified land is tapped for mana" (C.A.M.P., CR 106.12, 603.2): the permanent the Fortification is attached to (the `subject` says its kind) is tapped for mana by
    * whoever controls it: the engine's `tapsForMana` of any player with `hostOfSource`.
@@ -3409,6 +3433,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cyclingAbilityCostReduction'; readonly amount: number }
   /** "Ninjutsu abilities you activate cost {1} less to activate." (Silver-Fur Master, CR 702.49a, 601.2f, 602.2b): the engine's `abilityCostReduction` of `ninjutsu`. */
   | { readonly kind: 'ninjutsuAbilityCostReduction'; readonly amount: number }
+  // "Unlock costs you pay cost {1} less." (Inquisitive Glimmer, CR 709.5e, 601.2f).
+  | { readonly kind: 'unlockCostReduction'; readonly amount: number }
   /** "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn." (Gavi, Nest Warden), "you may pay {0} rather than pay cycling costs" (New Perspectives; CR 702.29a, 118.9): the engine's `cyclingCostReplacement`. */
   | {
       readonly kind: 'cyclingCostReplacement';
@@ -3573,7 +3599,12 @@ export type IrStaticEffect =
       readonly alsoCastForLife?: true;
     }
   /** "You may play Forests from your graveyard.", "You may play lands from your graveyard." (Death Toll deck, group D, CR 305.1): `landType` is the basic land type named, none for any land. The subject is `you`. */
-  | { readonly kind: 'playLandsFromGraveyard'; readonly landType?: string }
+  // `alsoCastPermanents`: "... and cast permanent spells from your graveyard" (the emblem of Wrenn and Realmbreaker).
+  | {
+      readonly kind: 'playLandsFromGraveyard';
+      readonly landType?: string;
+      readonly alsoCastPermanents?: true;
+    }
   /**
    * "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells."
    * (Haldan, Avid Arcanist; CR 601.2a, 305.1, 609.4b, 122.1): `counter` is the kind named ("fetch"). The subject is `you`.
@@ -3660,6 +3691,8 @@ export type IrStaticEffect =
   | { readonly kind: 'mustBeBlockedBy'; readonly blockers: IrFilter }
   /** "have base power and toughness 5/3" (stage P31, CR 613.4b): the subject's power and toughness are set in layer 7b. */
   | { readonly kind: 'basePt'; readonly power: number | null; readonly toughness: number }
+  /** "have base power and toughness each equal to <amount>" (CR 613.4b): both set to the amount as the characteristics are worked out. */
+  | { readonly kind: 'basePtEqualTo'; readonly count: IrAmount }
   /**
    * "are Juggernauts in addition to their other creature types" (stage P31, CR 205.1b, 613.1d): creature types added in layer 4. `types`
    * (Galadriel deck, group 2, D-541, "Nontoken creatures you control are Forest lands in addition to their other types"): card types added with them.
@@ -3969,6 +4002,8 @@ export type IrStaticEffect =
       readonly subtypes?: readonly string[];
       /** Darksteel Monolith (CR 118.9, 601.2b): "... for a colorless spell you cast from your hand": the spells are colorless ones of any kind, not only permanent spells. */
       readonly colorless?: true;
+      /** "... for a spell you cast from exile" (Warped Space): spells of any kind, not only permanent spells. */
+      readonly anySpell?: true;
       /**
        * As Foretold (CR 118.9, 202.3, 122.1): "... for a spell you cast with mana value X or less, where X is the number of time counters on ~": a spell of any kind whose mana value is at
        * most the counters of this kind on the permanent. Only with `oncePerTurn` and a count of 0.
@@ -4012,6 +4047,8 @@ export type IrStaticEffect =
       readonly causeEnters?: true;
       /** Teysa Karlov: "If a creature dying causes a triggered ability ... to trigger". */
       readonly causeDies?: true;
+      /** Gandalf the White: "If a legendary permanent or an artifact entering or leaving the battlefield causes ...". */
+      readonly causeEntersOrLeaves?: true;
       /** Echoes of Eternity: the permanents named and the spells on the stack. */
       readonly spellsToo?: true;
       /** Cloud: "~ or an Equipment attached to it". */
@@ -4051,7 +4088,12 @@ export type IrStaticEffect =
   /** "Your opponents can't gain life." (Hashaton deck group 2, D-363, CR 119.7). The subject is `you`, the controller of the permanent; "Players can't gain life." is said of `players`. */
   | { readonly kind: 'cantGainLife'; readonly who: 'opponents' | 'players' }
   /** "Damage can't be prevented." (CR 615.12): the permanent changes a rule of the game. `combatOnly`: "Combat damage can't be prevented." */
-  | { readonly kind: 'damageCantBePrevented'; readonly combatOnly?: true }
+  /** `ofYourCreatures`: "... that would be dealt by creatures you control ...". */
+  | {
+      readonly kind: 'damageCantBePrevented';
+      readonly combatOnly?: true;
+      readonly ofYourCreatures?: true;
+    }
   | { readonly kind: 'everythingIsColorless' }
   | { readonly kind: 'noCreatureEntryFromGraveyardOrLibrary' }
   | { readonly kind: 'noCastFromGraveyardOrLibrary' }
@@ -4092,6 +4134,8 @@ export type IrStaticEffect =
       readonly ignore?: readonly string[];
       /** "Your opponents can't search libraries." (Stranglehold): only the opponents of the controller. */
       readonly opponents?: true;
+      /** "... can't cause their controller to search their library." (Ashiok, Dream Render): only searches of their own library by their own spells and abilities. */
+      readonly ownEffects?: true;
     }
   /** "You control your opponents while they're searching their libraries." (Opposition Agent, CR 723.2, 723.5). */
   | { readonly kind: 'controlOpponentsSearching' }
@@ -4208,6 +4252,8 @@ export type IrStaticEffect =
           | 'beforeBlockers'
           | 'beforeAttackers';
         readonly opponentsTurn?: true;
+        /** "... on your turn" (Savage Beating): only on the caster's own turn. */
+        readonly yourTurn?: true;
         /** "... and only if you've been attacked this step" (Heavy Fog; CR 508.1, 508.6): also only when a creature was declared attacking the caster as a player. */
         readonly attacked?: true;
       };
@@ -4258,6 +4304,11 @@ export type IrStaticEffect =
       readonly what: IrNoun;
       readonly count: number;
     }
+  /**
+   * "You may return an Island you control to its owner's hand rather than pay ~'s mana cost." (Daze, CR 118.9, 118.3, 601.2h): an alternative cost of the face that pays no mana and returns one
+   * permanent `what` describes to its owner's hand. The subject is `~`.
+   */
+  | { readonly kind: 'returnAlternative'; readonly what: IrNoun }
   /**
    * "You don't lose unspent red mana as steps and phases end." (stage P34, D-152, CR 500.5, 106.4): mana of these colors (letters, `C` colorless) in
    * the controller's pool does not empty as a step or a phase ends. The subject is `you`.
@@ -4445,6 +4496,8 @@ export type IrStaticEffect =
    * ability. The subject is a placeholder (`~`); the engine's `graveyardCardsCantBeTargeted`.
    */
   | { readonly kind: 'graveyardCardsCantBeTargeted' }
+  // Nowhere to Run (CR 702.11e, 702.21a): no hexproof and no ward for the opponents' creatures.
+  | { readonly kind: 'opposingCreaturesLoseHexproofAndWard' }
   /** "Enchanted creature can't be the target of spells or abilities your opponents control." (Shielding Plax, CR 115.1, 303.4b): the engine's `attachedCantBeTargetedByOpponents`; the subject is a placeholder (`~`). */
   | { readonly kind: 'attachedCantBeTargetedByOpponents' }
   /** "~ can't be the target of nongreen spells or abilities from nongreen sources." (Gaea's Revenge, CR 115.1, 105.2): the engine's `cantBeTargetedBySources`; the subject is the permanent itself. */

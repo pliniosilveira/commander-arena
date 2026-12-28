@@ -217,16 +217,19 @@ export type TakeTo =
   | 'exile'
   | 'top'
   | 'manifest'
-  | 'reveal';
+  | 'reveal'
+  | 'graveyard';
 
 /**
  * Where the card taken from the top of the library goes, read from the `lookAtTop` of the ability on the stack; the hand
  * when the view does not show the ability (a spell's effect is not in the view): nothing is guessed beyond the default.
  */
 export function lookTakeDestination(
-  decision: Pick<ChooseCardsDecision, 'source'> & Partial<Pick<ChooseCardsDecision, 'prompt'>>,
+  decision: Pick<ChooseCardsDecision, 'source'> &
+    Partial<Pick<ChooseCardsDecision, 'prompt' | 'toGraveyard'>>,
   index: Index,
 ): TakeTo {
+  if (decision.toGraveyard === true) return 'graveyard';
   // Selective Adaptation (CR 608.2d): a card chosen for a keyword goes into the hand unless it is the one chosen card that enters the battlefield, which the engine's own words ask for
   // (a spell's effect is not in the view, so the words are what there is to read).
   if (decision.prompt?.startsWith('Put one of the chosen cards onto the battlefield') === true) {
@@ -299,10 +302,12 @@ const MOVE_CONFIRM: Readonly<Record<MoveTo, string>> = {
 /** The label of the Confirm button: a search that finds nothing says so. */
 export function confirmLabel(
   decision: Pick<ChooseCardsDecision, 'purpose'> &
-    Partial<Pick<ChooseCardsDecision, 'prompt' | 'min' | 'to' | 'minCardTypes'>>,
+    Partial<Pick<ChooseCardsDecision, 'prompt' | 'min' | 'to' | 'minCardTypes' | 'lookOnly'>>,
   chosen: readonly ObjectId[],
   to: TakeTo = 'hand',
 ): string {
+  // Urza's Bauble: the card is only looked at.
+  if (decision.lookOnly === true) return 'Done';
   // D-145: "You may cast a spell ... without paying its mana cost": cast it, or decline.
   if (decision.purpose === 'cast') {
     const verb = castVerb({ prompt: decision.prompt ?? '' });
@@ -364,6 +369,7 @@ export function confirmLabel(
     // Durnan of the Yawning Portal: "You may exile a creature card from among them".
     if (to === 'exile') return chosen.length === 0 ? 'Exile none' : 'Exile';
     if (to === 'top') return 'Put on top';
+    if (to === 'graveyard') return chosen.length === 0 ? 'Leave on top' : 'Put into graveyard';
     // Fisher's Talent (CR 701.20a): the card is only shown and stays on top of the library.
     if (to === 'reveal') return chosen.length === 0 ? "Don't reveal" : 'Reveal';
     // CR 701.62a: manifest dread manifests the one card it must take.
@@ -476,6 +482,7 @@ export function foundBadge(
     return MOVE_BADGE[to];
   }
   if (decision.purpose === 'lookTake') {
+    if (to === 'graveyard') return 'Graveyard';
     return to === 'exileFaceDown'
       ? 'Exile'
       : to === 'manifest'
@@ -884,6 +891,9 @@ function castPrompt(decision: ChooseCardsDecision, index: Index): string {
 export function discardTitle(decision: ChooseCardsDecision, index: Index): string {
   if (decision.purpose === 'move' && decision.minCardTypes !== undefined) {
     return `Exile cards for ${nameOf(index, decision.source)}`;
+  }
+  if (decision.lookOnly === true) {
+    return `Look at a card at random (${stackName(index, decision.source)})`;
   }
   if (decision.purpose === 'move') {
     return `${MOVE_TITLE[moveDestination(decision)]} for ${nameOf(index, decision.source)}`;

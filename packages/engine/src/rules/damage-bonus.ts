@@ -145,6 +145,8 @@ export function bonusesFor(
         ) {
           return;
         }
+        // Fated Firepower: with no counter of the kind the bonus adds nothing, so there is nothing to order.
+        if (bonusAmount(state, owner, effect.amount) === 0) return;
       }
       // CR 102.2: "to an opponent" (`opponentPlayers`) is a player who is not the controller, at any number of seats; "or a permanent an opponent controls" adds theirs.
       if (effect.kind === 'damageDouble' && effect.recipients === 'opponentPlayers') {
@@ -214,13 +216,17 @@ export function bonusApplied(state: GameState, bonus: DamageBonus, amount: numbe
   return amount + bonusAmount(state, owner, extra);
 }
 
-/** The extra damage of a `damageBonus`: its number, or the power of the permanent with the ability as it is now (Hawkeye, Young Avenger; CR 614.1a). */
+/**
+ * The extra damage of a `damageBonus`: its number, the power of the permanent with the ability as it is now (Hawkeye, Young Avenger), or the number of counters of
+ * a kind on it (Fated Firepower; CR 614.1a).
+ */
 function bonusAmount(
   state: GameState,
   owner: GameObject,
-  amount: number | { readonly kind: 'thisPower' },
+  amount: Extract<Bonus, { kind: 'damageBonus' }>['amount'],
 ): number {
   if (typeof amount === 'number') return amount;
+  if (amount.kind === 'thisCounters') return owner.counters[amount.counter] ?? 0;
   return thisPowerOf(state, owner);
 }
 

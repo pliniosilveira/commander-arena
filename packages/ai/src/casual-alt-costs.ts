@@ -118,6 +118,8 @@ export function chooseNamedAlternative(
   if (offered.has('spectacle')) return 'spectacle';
   // CR 702.113a (Awaken): the cost is offered only when it can be paid and a land is there to target; it does everything the ordinary cast does and one thing more, so it is the cast.
   if (offered.has('awaken')) return 'awaken';
+  // CR 702.148a (Cleave): the wider text for more mana, chosen when the printed text cannot be cast (no target for it, or no other way to pay).
+  if (offered.has('cleave') && !ordinary) return 'cleave';
   // CR 702.173a: the cheaper cost, offered only when it is paid for by combat damage already dealt this turn.
   if (offered.has('freerunning')) return 'freerunning';
   // CR 702.76a: likewise, offered only after combat damage to a player by a creature of a shared type this turn.
@@ -132,6 +134,9 @@ export function chooseNamedAlternative(
   // D-149: "pay {W} and tap four untapped creatures with flying": chosen when the ordinary cast cannot be paid; the creatures it
   // taps are chosen like any permanents tapped for a cost (`choosePermanentToTap`).
   if (offered.has('tapPermanents') && !ordinary) return 'tapPermanents';
+  // CR 702.188a (Web-slinging) and CR 118.9 (Daze): a cost that returns a permanent to hand, chosen only when the ordinary cast cannot be paid (the permanent returned is a tempo lost).
+  if (offered.has('webSlinging') && !ordinary) return 'webSlinging';
+  if (offered.has('returnPermanents') && !ordinary) return 'returnPermanents';
   // CR 118.9, 118.4 (Snuff Out): paying life rather than the mana cost, chosen when the ordinary cast cannot be paid and the life stays above `PAY_LIFE_ABOVE` (as for any life paid).
   if (offered.has('payLife') && !ordinary) {
     const life = card.alternativeCosts?.find((a) => a.kind === 'payLife')?.life ?? 0;

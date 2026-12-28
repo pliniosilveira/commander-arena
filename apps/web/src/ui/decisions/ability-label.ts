@@ -1056,10 +1056,16 @@ function tokenText(
   const words =
     size === null
       ? given
-      : {
-          one: given.one.replace('0/0 ', `${size}/${size} `),
-          many: given.many.replace('0/0 ', `${size}/${size} `),
-        };
+      : effect.token.kind === 'custom' && effect.token.ptAmountIsPower === true
+        ? {
+            // "X/1": the amount is the power only.
+            one: given.one.replace('0/', `${size}/`),
+            many: given.many.replace('0/', `${size}/`),
+          }
+        : {
+            one: given.one.replace('0/0 ', `${size}/${size} `),
+            many: given.many.replace('0/0 ', `${size}/${size} `),
+          };
   const what = quantity(effect.count, defs, { one: withArticle(words.one), many: words.many });
   // D-652 (CR 508.1d): "For each opponent, create two 3/3 ... tokens that attack that opponent this turn if able".
   if (effect.forEachOpponent !== undefined) {
@@ -1518,6 +1524,11 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
         ? `Choose one: ${choices}`
         : `Repeat this choice ${defs.say(effect.times, { self })} times (choose independently): ${choices}`;
     }
+    case 'adapt':
+      return `Adapt ${typeof effect.count === 'number' ? effect.count : 'X'}`;
+    case 'adaptAsThoughFresh':
+      // Biomancer's Familiar (CR 701.46a).
+      return `The next time ${object(effect.objects)} adapts this turn, it adapts as though it had no +1/+1 counters on it`;
     case 'switchPt':
       // CR 613.4d: "Switch this creature's power and toughness until end of turn".
       return `Switch ${object(effect.objects)}'s power and toughness${effect.duration === 'untilEndOfTurn' ? ' until end of turn' : ''}`;
@@ -2202,7 +2213,10 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       );
     case 'extraBeginningPhase': {
       // D-356 (CR 500.8): "After this phase, there is an additional beginning phase".
-      if (effect.afterStep === true) return 'You get an additional upkeep step after this step';
+      if (effect.afterStep === true) {
+        const who = effect.forPlayer === undefined ? 'You get' : 'That player gets';
+        return `${who} an additional upkeep step after this step`;
+      }
       if (effect.upkeepOnly !== true && effect.count === undefined) {
         return EXTRA_BEGINNING_PHASE_TEXT;
       }
@@ -2236,7 +2250,7 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return exileUntilCastText(effect);
     case 'revealTopCast':
       // CR 701.20a, 608.2g: "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value ...".
-      return revealTopCastText();
+      return revealTopCastText(effect);
     case 'behold':
       // D-151 (CR 701.4a): "Behold a Dragon".
       return beholdText(effect) ?? UNSAID;

@@ -126,7 +126,54 @@ export const COUNCIL_VOTES_NEEDS: readonly FeatureRef[] = [
   'amount:votesFor',
 ];
 
+/** "For each time vote, take an extra turn after this one." (Expropriate, CR 500.7): as many extra turns of the controller as the votes. */
+const FOR_EACH_VOTE_EXTRA_TURN: Lowering<IrClause, Effects> = {
+  head: 'forEachVoteExtraTurn',
+  id: 'lower.for-each-vote-extra-turn',
+  needs: ['effect:extraTurn', 'amount:votesFor'],
+  lower(clause) {
+    const option = arg(clause, 'option');
+    if (option?.kind !== 'name') return failure(clause);
+    const effect: Effect = {
+      kind: 'extraTurn',
+      player: { kind: 'you' },
+      count: { kind: 'votesFor', option: option.name },
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
+/** "For each money vote, choose a permanent owned by the voter and gain control of it." (Expropriate, CR 108.3, 613.1b): the choices of every vote, then the control for good. */
+const FOR_EACH_VOTE_TAKE_OWNED: Lowering<IrClause, Effects> = {
+  head: 'forEachVoteTakeOwned',
+  id: 'lower.for-each-vote-take-owned',
+  needs: ['effect:chooseObjects', 'effect:gainControl'],
+  lower(clause) {
+    const option = arg(clause, 'option');
+    if (option?.kind !== 'name') return failure(clause);
+    const effects: Effect[] = [
+      {
+        kind: 'chooseObjects',
+        id: 'taken-by-vote',
+        filter: { zone: 'battlefield' },
+        count: 1,
+        exactly: true,
+        perVote: option.name,
+        ownedByVoter: true,
+      },
+      {
+        kind: 'gainControl',
+        objects: { kind: 'chosen', id: 'taken-by-vote' },
+        duration: 'permanent',
+      },
+    ];
+    return { ok: true, value: effects, rule: clause.rule };
+  },
+};
+
 export const COUNCIL_VOTES_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  FOR_EACH_VOTE_EXTRA_TURN,
+  FOR_EACH_VOTE_TAKE_OWNED,
   EACH_PLAYER_RETURNS_UP_TO,
   EACH_PLAYER_RETURNS_ALL,
   CHOSEN_PLAYER_RETURNS_CARD,

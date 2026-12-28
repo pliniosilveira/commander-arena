@@ -270,6 +270,10 @@ const THIS_WAY_WORDS: Readonly<Record<string, { readonly yes: string; readonly n
     yes: 'a creature card was discarded this way',
     not: 'no creature card was discarded this way',
   },
+  discardedArtifact: {
+    yes: 'an artifact card was discarded this way',
+    not: 'no artifact card was discarded this way',
+  },
   discardedLand: {
     yes: 'a land card was discarded this way',
     not: 'no land card was discarded this way',

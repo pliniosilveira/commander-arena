@@ -147,6 +147,8 @@ export const EFFECT_LOOK_TOP_TAKE = defineRule<Clauses>({
     "look at the top card of your library. if it's a creature card of the chosen type, you may reveal it and put it into your hand",
     'look at the top card of your library. if it’s a land card, you may reveal it and put it into your hand',
     "look at the top card of your library. if it's a Dragon card, you may reveal it and put it into your hand",
+    // Gathering Stone: any card of the chosen type, and the other may be put into the graveyard.
+    "look at the top card of your library. if it's a card of the chosen type, you may reveal it and put it into your hand. if you don't put the card into your hand, you may put it into your graveyard",
     // Issue 345 (Vivien's Grizzly): the card that is not taken goes to the bottom of the library.
     "look at the top card of your library. if it's a creature or planeswalker card, you may reveal it and put it into your hand. if you don't put the card into your hand, put it on the bottom of your library",
   ],
@@ -182,7 +184,16 @@ export const EFFECT_LOOK_TOP_TAKE = defineRule<Clauses>({
         'iu',
       ),
     )(ctx, tail.pos);
-    const end = bottom.ok ? bottom.pos : tail.pos;
+    // Gathering Stone (CR 608.2d): "you may put it into your graveyard" instead of the bottom.
+    const binned = bottom.ok
+      ? fail(ctx, tail.pos)
+      : pattern(
+          new RegExp(
+            `\\. if you don['’]t put the card into your hand, you may put it into your graveyard${BOUNDARY}`,
+            'iu',
+          ),
+        )(ctx, tail.pos);
+    const end = bottom.ok ? bottom.pos : binned.ok ? binned.pos : tail.pos;
     const span = { start: pos, end };
     const take: IrNoun = {
       ...card.value,
@@ -203,7 +214,8 @@ export const EFFECT_LOOK_TOP_TAKE = defineRule<Clauses>({
             take,
             toGraveyard: flag(id, false, span),
             ontoBattlefield: flag(id, false, span),
-            onTop: flag(id, !bottom.ok, span),
+            onTop: flag(id, !bottom.ok && !binned.ok, span),
+            ...(binned.ok ? { mayGraveyard: flag(id, true, span) } : {}),
           },
           span,
         ),
@@ -377,6 +389,69 @@ export const EFFECT_MANA_RIDER = defineRule<Clauses>({
     return {
       ok: true,
       value: [makeClause(id, 'spentRider', { spells: noun }, { start: pos, end: r.pos })],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.mana-rider-uncounterable`: "If that mana is spent on an instant or sorcery spell, that spell can't be countered." (Boseiju, Who Shelters All; CR 106.6, 101.2,
+ * 701.6a): a rider of the mana ability before it, with no restriction of what the mana may pay for. The lowering of that ability reads it.
+ */
+export const EFFECT_MANA_RIDER_UNCOUNTERABLE = defineRule<Clauses>({
+  id: 'effect.mana-rider-uncounterable',
+  family: 'effect',
+  leading: ['if'],
+  cites: [
+    'CR 106.6 (Mana)',
+    'CR 101.2 (The Magic Golden Rules)',
+    'CR 701.6a (Counter)',
+    'CR 605.1a (Mana Abilities)',
+  ],
+  examples: [
+    "if that mana is spent on an instant or sorcery spell, that spell can't be countered",
+    "if that mana is spent on a creature spell, that spell can't be countered",
+  ],
+  rejects: [
+    "if that mana is spent on a spell, that spell can't be countered",
+    "if that mana is spent on an instant or sorcery spell, it can't be countered",
+    "if that mana is spent on an instant or sorcery spell, that spell can't be countered and you draw a card",
+    "if that mana is spent on an ability, that ability can't be countered",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.mana-rider-uncounterable';
+    const r = sequence(
+      pattern(/if that mana is spent on an? /iu),
+      spanned(spellPhrase(false)),
+      pattern(new RegExp(`, that spell can['’]t be countered${BOUNDARY}`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, spell] = r.value;
+    const filter = spell.value;
+    if (filter.types === undefined && filter.subtypes === undefined && filter.anyOf === undefined) {
+      return fail(ctx, pos);
+    }
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter,
+      upTo: false,
+      plural: true,
+      other: false,
+      span: spell.span,
+      rule: id,
+    };
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          id,
+          'spentRider',
+          { spells: noun, uncounterable: { kind: 'flag', value: true, span, rule: id } },
+          span,
+        ),
+      ],
       pos: r.pos,
     };
   },
@@ -755,6 +830,7 @@ export const DRAGON_LIBRARY_EFFECT_RULES = [
   EFFECT_BEHOLD,
   EFFECT_PAY_ANY_AMOUNT,
   EFFECT_MANA_RIDER,
+  EFFECT_MANA_RIDER_UNCOUNTERABLE,
   EFFECT_MANA_RIDER_SCRY,
   EFFECT_MANA_RIDER_SCRY_COMMANDER,
   EFFECT_MANA_RIDER_COUNTERS_COMMANDER,

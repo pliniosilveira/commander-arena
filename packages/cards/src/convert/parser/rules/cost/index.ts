@@ -79,6 +79,23 @@ export const COST_UNTAP = defineRule<IrCost>({
   ),
 });
 
+/**
+ * `cost.forage`: "Forage" (CR 701.61a: exile three cards from your graveyard or sacrifice a Food), in the cost of an activated ability. Not read: "forage" as an instruction.
+ */
+export const COST_FORAGE = defineRule<IrCost>({
+  id: 'cost.forage',
+  family: 'cost',
+  leading: ['forage'],
+  cites: ['CR 701.61a (Forage)'],
+  examples: ['Forage', 'forage'],
+  rejects: ['forages', 'you forage', 'Forage a Food'],
+  parse: node<string, IrCost>(
+    'cost.forage',
+    map(pattern(/forage(?![\p{L}\p{N}])(?! a )/iu), (m) => m[0]),
+    () => ({ kind: 'forage' }),
+  ),
+});
+
 /** The symbols of a plain mana cost: a generic number or a single color, as `{1}{G}`. */
 const PLAIN_SYMBOLS = map(pattern(/(?:\{(?:0|[1-9][0-9]*|[WUBRGC])\})+/i), (m): string[] =>
   [...m[0].matchAll(/\{([^}]+)\}/g)].map((s) => (s[1] ?? '').toUpperCase()),
@@ -631,10 +648,18 @@ export function tapPermanentsObjects(
   // "two untapped": the space is before the word; "another " and "an " end in it.
   const word = pattern(/ ?untapped /iu)(ctx, howMany.pos);
   if (!word.ok) return word;
-  const phrase = satisfy(
+  const typed = satisfy(
     map(permanentPhrase(plural, 'all'), withoutZone),
     (filter) => filter.controller === 'you',
   )(ctx, word.pos);
+  // "Tap two untapped tokens you control" (Baylen, CR 111.1): a token of any kind, which no permanent type names; plural only.
+  const phrase =
+    typed.ok || !plural
+      ? typed
+      : map(family<IrNoun>('noun', { only: ['noun.token-permanents'] }), (noun) => noun.filter)(
+          ctx,
+          word.pos,
+        );
   if (!phrase.ok) return phrase;
   if (phrase.value.anyOf !== undefined) return fail(ctx, pos);
   const noun: IrNoun = {
@@ -687,6 +712,7 @@ export const COST_TAP_PERMANENTS = defineRule<IrCost>({
     'Tap two untapped Time Lords you control',
     'Tap two untapped Mice you control',
     'Tap two untapped nontoken creatures you control',
+    'Tap two untapped tokens you control',
   ],
   rejects: [
     'Tap',
@@ -1079,6 +1105,7 @@ export const COST_RULES = [
   COST_REVEAL_HAND_CARD,
   COST_TAP,
   COST_UNTAP,
+  COST_FORAGE,
   COST_TAP_PERMANENTS,
   // Before the plain mana cost, which would take the plain prefix of "{1}{R/W}" and stop there.
   COST_MANA_HYBRID,

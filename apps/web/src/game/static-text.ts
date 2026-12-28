@@ -775,6 +775,7 @@ function polymorphSentence(
   const ptEffect = pt?.static.kind === 'setPt' ? pt.static : undefined;
   const base =
     ptEffect !== undefined &&
+    ptEffect.equalTo === undefined &&
     typeof ptEffect.power === 'number' &&
     typeof ptEffect.toughness === 'number'
       ? `base power and toughness ${ptEffect.power}/${ptEffect.toughness}`

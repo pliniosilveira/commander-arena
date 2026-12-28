@@ -578,10 +578,11 @@ export const EFFECT_RETURN_EXILED_CARD = defineRule<Clauses>({
   examples: [
     "return the exiled card to its owner's graveyard",
     "return the exiled card to the battlefield under its owner's control",
+    // Ugin's Labyrinth (CR 607.2a): the card of the linked ability, or every one if there is more than one.
+    "return the exiled card to its owner's hand",
   ],
   rejects: [
     "return the exiled cards to their owners' graveyards",
-    "return the exiled card to its owner's hand",
     'return the exiled card to the battlefield under your control',
     'return the exiled card to the battlefield',
     "return the exiled card to its owner's graveyard and draw a card",
@@ -591,7 +592,7 @@ export const EFFECT_RETURN_EXILED_CARD = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const r = spanned(
       pattern(
-        /return the exiled card to (its owner['’]s graveyard|the battlefield under its owner['’]s control)(?![\p{L}\p{N}])(?!\s+and)/iu,
+        /return the exiled card to (its owner['’]s graveyard|its owner['’]s hand|the battlefield under its owner['’]s control)(?![\p{L}\p{N}])(?!\s+and)/iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -610,7 +611,11 @@ export const EFFECT_RETURN_EXILED_CARD = defineRule<Clauses>({
     };
     const to: IrArg = {
       kind: 'zoneSpec',
-      zone: toBattlefield ? 'battlefield' : 'graveyard',
+      zone: toBattlefield
+        ? 'battlefield'
+        : /hand/i.test(r.value.value[1] ?? '')
+          ? 'hand'
+          : 'graveyard',
       whose: 'owner',
       span,
       rule: id,

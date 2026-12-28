@@ -350,10 +350,10 @@ export function ChooserPopover({
       <div className="dec-popover-row">
         {outcome.choices.map((c) => (
           <button
-            key={`${c.action.abilityIndex}-${c.combination?.join('') ?? c.color ?? 'x'}-${c.extraColors?.join('') ?? ''}-${c.sacrifice ?? ''}-${c.tapped ?? ''}-${c.removed ?? ''}-${c.action.sacrificedMany?.length ?? ''}`}
+            key={`${c.action.abilityIndex}-${c.combination?.join('') ?? c.color ?? 'x'}-${c.extraColors?.join('') ?? ''}-${c.sacrifice ?? ''}-${c.discard ?? ''}-${c.tapped ?? ''}-${c.removed ?? ''}-${c.action.sacrificedMany?.length ?? ''}`}
             type="button"
             className="dec-chip dec-chip-mana"
-            aria-label={`${c.sacrificeName !== undefined ? `${c.label}, sacrificing ${c.sacrificeName}` : c.tappedName !== undefined ? `${c.label}, tapping ${c.tappedName}` : c.label}${c.life > 0 ? ` (${lifeNote(c.life).toLowerCase()})` : ''}${c.discardsHand === true ? ' (discard your hand)' : ''}`}
+            aria-label={`${c.discardName !== undefined ? `${c.label}, discarding ${c.discardName}` : c.sacrificeName !== undefined ? `${c.label}, sacrificing ${c.sacrificeName}` : c.tappedName !== undefined ? `${c.label}, tapping ${c.tappedName}` : c.label}${c.life > 0 ? ` (${lifeNote(c.life).toLowerCase()})` : ''}${c.discardsHand === true ? ' (discard your hand)' : ''}`}
             title={c.life > 0 ? lifeNote(c.life) : undefined}
             onClick={() =>
               c.exileCandidates === undefined
@@ -373,6 +373,11 @@ export function ChooserPopover({
             ) : c.sacrificeName !== undefined ? (
               <>
                 Sacrifice {c.sacrificeName}
+                {c.color === null ? null : <ManaSymbol symbol={c.color} />}
+              </>
+            ) : c.discardName !== undefined ? (
+              <>
+                Discard {c.discardName}
                 {c.color === null ? null : <ManaSymbol symbol={c.color} />}
               </>
             ) : c.tappedName !== undefined ? (

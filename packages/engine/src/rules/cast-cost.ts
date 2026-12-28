@@ -241,8 +241,11 @@ export function isNamedAlternative(
     alternative === 'payMana' ||
     alternative === 'impending' ||
     alternative === 'awaken' ||
+    alternative === 'cleave' ||
     alternative === 'blitz' ||
-    alternative === 'sneak'
+    alternative === 'sneak' ||
+    alternative === 'returnPermanents' ||
+    alternative === 'webSlinging'
   );
 }
 
@@ -1689,6 +1692,7 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
       ...(blitzDiscard > 0 ? { discard: blitzDiscard } : {}),
       ...(exileFromHandRequired === true && exileFromHand !== null ? { exileFromHand } : {}),
       ...(exileFromHandCount === undefined ? {} : { exileFromHandCount }),
+      ...(alt.kind === 'returnPermanents' ? { returnToHand: alt.filter } : {}),
       ...((alt.kind === 'sacrificeFromGraveyard' || alt.kind === 'sacrificePermanents') &&
       sacrifice !== null
         ? { sacrifice: { filter: sacrifice, count: sacrificeCount ?? 1 } }

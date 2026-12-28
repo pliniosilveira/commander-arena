@@ -600,7 +600,7 @@ function handlers(
             button(
               'confirm',
               isEntersCopy(d)
-                ? entersCopyConfirm(ui.permanents)
+                ? entersCopyConfirm(ui.permanents, d)
                 : isSoulbond(d)
                   ? soulbondConfirm(ui.permanents)
                   : 'Confirm',

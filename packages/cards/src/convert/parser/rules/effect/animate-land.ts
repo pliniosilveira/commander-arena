@@ -16,7 +16,7 @@ import type {
 } from '../../ir/types';
 import { KEYWORD_WORDS } from '../keyword/list';
 import { defineRule, family, spanned } from '../registry';
-import { COLOR, CREATURE_TYPE_LIST } from './becomes';
+import { COLOR, CREATURE_TYPE_LIST, changeDuration } from './becomes';
 import { type Clauses, makeClause } from './operands';
 
 /**
@@ -42,12 +42,14 @@ export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS = defineRule<Clauses>({
     "target artifact you control becomes a 2/2 Construct creature with flying until end of turn. It's still an artifact",
     // Obuun, Mul Daya Ancestor: the target is optional.
     "up to one target land you control becomes a 3/3 Elemental creature with haste until end of turn. It's still a land",
+    // Wrenn and Realmbreaker (CR 611.2a): the change lasts until your next turn.
+    "up to one target land you control becomes a 3/3 Elemental creature with vigilance, hexproof, and haste until your next turn. It's still a land",
   ],
   rejects: [
     "target land you control becomes a 3/3 Elemental creature with haste until end of turn. It's still a land.",
     'target land you control becomes a 3/3 Elemental creature with haste until end of turn',
     "target land you control becomes a 3/3 Elemental creature with haste until end of turn. It's still an artifact",
-    "target land you control becomes a 3/3 Elemental creature with haste until your next turn. It's still a land",
+    "target land you control becomes a 3/3 Elemental creature with haste until your next upkeep. It's still a land",
     "target land you control becomes a 3/3 Elemental creature until end of turn. It's still a land",
     "target land you control becomes a 3/3 green Elemental creature with haste until end of turn. It's still a land",
     "target land you control becomes a 3/3 creature with haste until end of turn. It's still a land",
@@ -65,7 +67,7 @@ export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS = defineRule<Clauses>({
       literal(' creature with '),
       spanned(KEYWORD_WORDS),
       literal(' '),
-      family<IrDuration>('duration'),
+      changeDuration(id),
       pattern(/\. It['’]s still an? (artifact|enchantment|land)(?![\p{L}\p{N}'’])/iu),
     )(ctx, pos);
     if (!r.ok) return r;

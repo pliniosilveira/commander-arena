@@ -64,6 +64,7 @@ import { derive } from './derive';
 import { findDungeonTriggers } from './dungeon';
 import { emblemsOf } from './emblem';
 import { entryDoesNotTrigger } from './enter-silence';
+import { compares } from './filter-match';
 import { findInitiativeTriggers } from './initiative';
 import { findLaterTriggers } from './later-triggers';
 import { isLoyaltyAbility } from './loyalty';
@@ -72,7 +73,7 @@ import { findMonarchTriggers } from './monarch';
 import { findRadTriggers } from './rad';
 import { findRingTriggers } from './ring';
 import { chaptersReached, loreChange, readAheadBlocks } from './saga';
-import { countMatching, matchesFilter, type SelectContext } from './select';
+import { countMatching, losesHexproofAndWard, matchesFilter, type SelectContext } from './select';
 import { objectOrLki } from './source-info';
 import { findSpeedTriggers } from './speed';
 import { findStateTriggers } from './state-triggers';
@@ -2078,6 +2079,9 @@ function matches(
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       // CR 603.2: "during each of their turns" is a loss in a turn of the player who lost the life.
       if (trigger.duringTheirTurn === true && state.turn.activeSeat !== occ.seat) return false;
+      // CR 603.2 (Kefka, Ruler of Ruin): "during your turn" is the turn of the controller of this ability.
+      if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller)
+        return false;
       return trigger.firstEachTurn !== true || occ.firstLoss === true;
     case 'countersAdded':
       if (trigger.counter !== undefined && occ.counter !== trigger.counter) return false;
@@ -2308,9 +2312,12 @@ function matches(
         // CR 601.2a, 404.1 (Sevinne, the Chronoclasm): "your first instant or sorcery spell from your graveyard each turn": only the spells cast from the caster's own graveyard count,
         // whether or not this permanent was on the battlefield then (the turn's log is the game's).
         const ownGraveyardOnly = trigger.filter.castFromOwnGraveyard === true;
+        // CR 105.2, 601.2i (Zenith Chronicler): "their first multicolored spell each turn": the number of colors the spell had as it was cast.
+        const colorCount = trigger.filter.colorCount;
         const same = state.turnLog.castSpells.filter(
           (s) =>
             s.seat === occ.seat &&
+            (colorCount === undefined || compares(colorCount, s.colorCount ?? 0)) &&
             (!outlawOnly || s.outlaw === true) &&
             (!ownGraveyardOnly || s.fromOwnGraveyard === true) &&
             (wanted.length + wantedSubtypes.length === 0 ||
@@ -2331,6 +2338,8 @@ function matches(
       return matchesFilter(state, subject, trigger.filter, ctx);
     }
     case 'step':
+      // Paradox Haze: "first upkeep each turn": an added upkeep step is a later one.
+      if (trigger.firstEachTurn === true && state.turn.upkeepsBegun !== 1) return false;
       // CR 503 to 514: whose turn it is, relative to the controller of the ability.
       if (trigger.whose === 'you') return occ.seat === candidate.controller;
       // CR 725.2, 603.2b: the active player is the monarch as the step begins.
@@ -2498,6 +2507,10 @@ function matches(
       if (occ.playerTarget !== undefined) return occ.playerTarget === candidate.controller;
       const target = occ.target === undefined ? null : objectOrLki(state, occ.target);
       if (!matchesWhat(state, trigger.what, target, candidate)) return false;
+      // Nowhere to Run: "Ward abilities of those creatures don't trigger."
+      if (trigger.ward === true && target !== null && losesHexproofAndWard(state, target)) {
+        return false;
+      }
       // CR 603.2c: "one or more": only the first permanent the same spell or ability targets that `what` names makes it trigger.
       return !(occ.earlierTargets ?? []).some((earlier) =>
         matchesWhat(state, trigger.what, objectOrLki(state, earlier), candidate),
@@ -3068,6 +3081,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           }
           if (
             (ability.trigger.kind === 'discarded' && ability.trigger.batch === true) ||
+            (ability.trigger.kind === 'permanentSacrificed' && ability.trigger.batch === true) ||
             ability.trigger.kind === 'diesBatch' ||
             ability.trigger.kind === 'leavesBatch' ||
             ability.trigger.kind === 'entersBatch' ||
@@ -3239,8 +3253,10 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             ...(discardedBatch === null ? {} : { cards: discardedBatch }),
             // CR 603.2c (Hero of Bretagard): "that many" is the cards and permanents exiled in these events, however the trigger was noticed.
             // So is the "that much" of the permanents that entered together (Ingenious Artillerist), read only where the ability names it.
+            // CR 603.2c: and of "you discard one or more cards" is how many were discarded, read only where the ability names it.
             ...((ability.trigger.kind === 'exiledBatch' ||
-              (ability.trigger.kind === 'entersBatch' && readsTriggerDamage(ability))) &&
+              ((ability.trigger.kind === 'entersBatch' || ability.trigger.kind === 'discarded') &&
+                readsTriggerDamage(ability))) &&
             discardedBatch !== null
               ? { damage: discardedBatch.length }
               : {}),

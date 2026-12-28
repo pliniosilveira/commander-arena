@@ -3,8 +3,9 @@
  * in this turn by one; the engine runs `additionalLandDropThisTurn` (`rules/effects.ts`, `turn.extraLandDrops`). The permanent's ability of the same words with "on each of your
  * turns" is the static rule `static.additional-land`.
  */
-import { literal, pattern, sequence } from '../../combinators';
+import { pattern, sequence } from '../../combinators';
 import type { IrAmount } from '../../ir/types';
+import { NUMBER_OR_X } from '../amount';
 import { defineRule, family, quietly } from '../registry';
 import { type Clauses, single } from './operands';
 
@@ -44,8 +45,8 @@ const ID_X = 'effect.additional-lands-x-this-turn';
 
 /**
  * `effect.additional-lands-x-this-turn`: "you may play X additional lands this turn" (Nahiri's Lithoforming; CR 305.2, 107.3a: the number of lands a player can play in a turn is
- * raised by the X of the spell, read as the effect runs). The engine's `additionalLandDropThisTurn` with an amount. Not read: a number ("two additional lands"), "an additional
- * land" (`effect.additional-land-this-turn`), another player, a condition, "this turn" missing, "on each of your turns".
+ * raised by the X of the spell, read as the effect runs), and "you may play up to three additional lands this turn" (Summer Bloom; "up to" adds nothing to "may"). The engine's
+ * `additionalLandDropThisTurn` with an amount. Not read: "an additional land" (`effect.additional-land-this-turn`), another player, a condition, "this turn" missing, "on each of your turns".
  */
 export const EFFECT_ADDITIONAL_LANDS_X_THIS_TURN = defineRule<Clauses>({
   id: ID_X,
@@ -60,9 +61,10 @@ export const EFFECT_ADDITIONAL_LANDS_X_THIS_TURN = defineRule<Clauses>({
   examples: [
     'You may play X additional lands this turn',
     'you may play X additional lands this turn',
+    'You may play up to three additional lands this turn',
+    'you may play two additional lands this turn',
   ],
   rejects: [
-    'You may play two additional lands this turn',
     'You may play X additional land this turn',
     'You may play X additional lands',
     'You may play X additional lands on each of your turns',
@@ -74,8 +76,8 @@ export const EFFECT_ADDITIONAL_LANDS_X_THIS_TURN = defineRule<Clauses>({
   parse: single(
     ID_X,
     sequence(
-      literal('you may play '),
-      family<IrAmount>('amount', { only: ['amount.x'] }),
+      pattern(/you may play (?:up to )?/iu),
+      family<IrAmount>('amount', { only: NUMBER_OR_X }),
       pattern(/ additional lands this turn(?![\p{L}\p{N}])/iu),
     ),
     ([, count]) => ({ verb: 'additionalLandDrop', args: { count } }),

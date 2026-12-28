@@ -88,6 +88,11 @@ function inOrderWanted(cards: readonly Looked[], board: Board): ObjectId[] {
 }
 
 /** CR 701.22a, 701.25a: keep what is wanted on top, the rest to the bottom or the graveyard; CR 401.4: the cards a look put on the bottom, in an order. */
+export function chooseMayGraveyard(view: GameView, d: ChooseCardsDecision): Action {
+  const keep = keepers(lookedAt(view, d.legal), boardOf(view));
+  return { kind: 'chooseCards', objects: d.legal.filter((id) => !keep.has(id)) };
+}
+
 export function chooseArrangement(view: GameView, d: ArrangeCardsDecision): Action {
   const cards = lookedAt(view, d.cards);
   const board = boardOf(view);

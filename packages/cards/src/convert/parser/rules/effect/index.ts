@@ -150,6 +150,7 @@ import { COUNTER_KIND_CHOICE_EFFECT_RULES } from './counter-kind-choice';
 import { COUNTER_KINDS_EFFECT_RULES } from './counter-kinds';
 import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
 import { COUNTER_YOUR_CHOICE_EFFECT_RULES } from './counter-your-choice';
+import { EFFECT_COUNTERED_SOURCE_LOSES_ABILITIES } from './countered-source';
 import { COUNTER_RULES } from './counters';
 import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
 import { EFFECT_ADD_COUNTERS_GROUPS_OTHER_AND_SELF } from './counters-two-groups';
@@ -264,10 +265,12 @@ import { FLAMESHAPE_EFFECT_RULES } from './flameshape';
 import { FLASH_PERMISSION_EFFECT_RULES } from './flash-permission';
 import { FLEET_E_EFFECT_RULES } from './fleet-e';
 import { FLICKER_RULES } from './flicker';
+import { EFFECT_FLICKER_END_STEP_CREATURE_COUNTER } from './flicker-counter';
 import { FLICKERFORM_EFFECT_RULES } from './flickerform';
 import { FLINT_RIDER_EFFECT_RULES } from './flint-riders';
 import { FLORIAN_EFFECT_RULES } from './florian';
 import { FOOD_D_EFFECT_RULES } from './food-d';
+import { FOR_EACH_CANT_EFFECT_RULES } from './for-each-cant';
 import { FORETELL_EXILE_EFFECT_RULES } from './foretell-exile';
 import { FRIEND_OR_FOE_EFFECT_RULES } from './friend-or-foe';
 import { EFFECT_CHOOSE_COLOR_GAIN_PROTECTION, GAIN_RULES } from './gain';
@@ -513,6 +516,7 @@ import { REMOVE_ALL_OF_THEM_EFFECT_RULES } from './remove-all-of-them';
 import { EFFECT_DRAWS_REPEATED_BY_OPPONENT } from './repeat-by-opponent';
 import { REPEAT_UNLESS_EFFECT_RULES } from './repeat-unless';
 import { RESTRICT_RULES } from './restrict';
+import { RETARGET_ROLL_EFFECT_RULES } from './retarget-roll';
 import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-ability';
 import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
 import { RETURN_AS_CREATURES_EFFECT_RULES } from './return-as-creatures-if-x';
@@ -522,6 +526,8 @@ import { RETURN_FEWER_COUNTERS_EFFECT_RULES } from './return-fewer-counters';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
 import { RETURN_ONE_OF_THEM_EFFECT_RULES } from './return-one-of-them';
+import { EFFECT_RETURN_SHARING_PERMANENT_TYPE } from './return-sharing-type';
+import { EFFECT_RETURN_THAT_MANY_SACRIFICED } from './return-that-many';
 import { RETURN_THEN_CHOSEN_PUT_EFFECT_RULES } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_EFFECT_RULES } from './return-total-mana-value';
 import { EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
@@ -595,6 +601,7 @@ import { SUSPEND_GRANT_EFFECT_RULES } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
 import { TEN_MASTERS_EFFECT_RULES } from './ten-masters';
 import { TEN_MOM_EFFECT_RULES } from './ten-mom';
+import { EFFECT_THAT_LAND_GAINS_BASIC_TYPE } from './that-land-gains-type';
 import { THAT_MUCH_MANA_EFFECT_RULES } from './that-much-mana';
 import { THAT_SPELL_EFFECT_RULES } from './that-spell';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
@@ -986,7 +993,7 @@ export const EFFECT_DAMAGE_IT = defineRule<Clauses>({
 export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
   id: 'effect.damage-by-it',
   family: 'effect',
-  leading: ['it', 'he', 'she', 'that', 'this', 'the'],
+  leading: ['it', 'he', 'she', 'that', 'this', 'the', 'enchanted', 'equipped'],
   cites: ['CR 120.2 (Damage)', 'CR 113.7a (Abilities)', 'CR 115.4 (Targets)'],
   examples: [
     'it deals 1 damage to you',
@@ -1028,7 +1035,15 @@ export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
     satisfy(
       sequence(
         family<IrNoun>('noun', {
-          only: ['noun.it', 'noun.he', 'noun.that-object', 'noun.this-card', 'noun.amassed-army'],
+          only: [
+            'noun.it',
+            'noun.he',
+            'noun.that-object',
+            'noun.this-card',
+            'noun.amassed-army',
+            // Pain for All (CR 303.4b): the creature an Aura or Equipment is attached to deals the damage.
+            'noun.attached-permanent',
+          ],
         }),
         literal(' deals '),
         DAMAGE_AMOUNT,
@@ -2309,6 +2324,7 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
     'counter target spell or ability that targets you or a creature you control',
     'counter target spell, activated ability, or triggered ability',
     'counter target instant spell, sorcery spell, activated ability, or triggered ability',
+    'counter target instant spell, sorcery spell, or triggered ability',
     // Summary Dismissal (CR 701.6a): every activated and triggered ability on the stack.
     'counter all abilities',
     // Reverse the Polarity (CR 701.6a): every other spell.
@@ -2497,6 +2513,7 @@ export const EFFECT_RULES = [
   ...CAST_FREE_BOUNDED_EFFECT_RULES,
   ...EXILE_TOP_X_CAST_EFFECT_RULES,
   ...GRAND_LARCENY_B_EFFECT_RULES,
+  ...RETARGET_ROLL_EFFECT_RULES,
   // Vault 21: House Gambit: "reveal up to five nonland cards from your hand".
   ...REVEAL_FROM_HAND_EFFECT_RULES,
   ...PAY_OR_TOP_EFFECT_RULES,
@@ -2716,6 +2733,7 @@ export const EFFECT_RULES = [
   ...DRAW_GAP_TO_MOST_EFFECT_RULES,
   ...REMOVE_ALL_OF_THEM_EFFECT_RULES,
   ...DISCARD_UNLESS_SACRIFICE_EFFECT_RULES,
+  ...FOR_EACH_CANT_EFFECT_RULES,
   ...DAMAGE_IT_COUNT_EFFECT_RULES,
   // Mercurial Chemister (CR 602.2b): "~ deals damage to target creature equal to the discarded card's mana value", before the plain damage rules it starts like.
   ...DAMAGE_DISCARDED_VALUE_EFFECT_RULES,
@@ -2879,6 +2897,10 @@ export const EFFECT_RULES = [
   ...CHOOSE_LAND_SEARCH_SAME_NAME_EFFECT_RULES,
   // Planeswalker Party deck (Chandra, Awakened Inferno): the damage and the exile of what dies, before the plain damage, which would read the first sentence and leave the rest.
   ...PLANESWALKER_PARTY_EFFECT_RULES,
+  EFFECT_FLICKER_END_STEP_CREATURE_COUNTER,
+  EFFECT_RETURN_THAT_MANY_SACRIFICED,
+  EFFECT_COUNTERED_SOURCE_LOSES_ABILITIES,
+  EFFECT_THAT_LAND_GAINS_BASIC_TYPE,
   ...THEN_MAY_RETURN_EFFECT_RULES,
   ...PARTY_TIME_LIBRARY_EFFECT_RULES,
   ...DURNAN_EFFECT_RULES,
@@ -3165,6 +3187,7 @@ export const EFFECT_RULES = [
   // Before the plain return, whose words are a prefix of these.
   EFFECT_RETURN_OR_TOP_IF_WON,
   EFFECT_RETURN,
+  EFFECT_RETURN_SHARING_PERMANENT_TYPE,
   // Before the plain counter: its phrase is a prefix of this one.
   EFFECT_COUNTER_UNLESS,
   EFFECT_COUNTER,

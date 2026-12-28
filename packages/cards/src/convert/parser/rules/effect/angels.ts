@@ -506,6 +506,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast a creature spell of the chosen type',
     // Issue 151 (Secluded Courtyard): and the abilities of the creatures of that type.
     'spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type',
+    'spend this mana only to cast a spell of the chosen type or activate an ability of a source of the chosen type',
     // D-329: the spells of two card types, joined by "and".
     'spend this mana only to cast instant and sorcery spells',
     // Cormela, Glamour Thief: the same two types joined by "and/or".
@@ -637,7 +638,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
       filter.types === undefined &&
       filter.subtypes === undefined &&
       filter.anyOf === undefined &&
-      filter.outlaw !== true
+      filter.outlaw !== true &&
+      filter.chosen !== 'type'
     ) {
       return fail(ctx, pos);
     }
@@ -647,7 +649,10 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     const chosenAbilities =
       filter.chosen === 'type'
         ? pattern(
-            / or activate an ability of a creature source of the chosen type(?![\p{L}\p{N}])/iu,
+            // Eclipsed Realms (CR 106.6, 607.2d): "a spell of the chosen type or activate an ability of a source of the chosen type": any source, a card in another zone too.
+            filter.types === undefined
+              ? / or activate an ability of a source of the chosen type(?![\p{L}\p{N}])/iu
+              : / or activate an ability of a creature source of the chosen type(?![\p{L}\p{N}])/iu,
           )(ctx, phraseEnd)
         : null;
     if (chosenAbilities?.ok === true) {

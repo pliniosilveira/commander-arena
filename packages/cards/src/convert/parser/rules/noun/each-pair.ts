@@ -8,10 +8,20 @@ import { defineRule, node } from '../registry';
 import { comparisonSuffix, NO_PARTS, toFilter, withComparison } from './phrases';
 import { SUBTYPE_WORD_NUMBERED } from './subtypes';
 
+/** "artifact creature" (Iron Spider, Stark Upgrade; CR 205.2b): a permanent with both card types. */
+const ARTIFACT_CREATURE = /artifact creature(?![\p{L}\p{N}-])/u;
 const CARD_TYPE = /(artifact|creature|enchantment|land|planeswalker|battle)(?![\p{L}\p{N}-])/u;
 
 /** One kind of the pair: a subtype in the singular ("Fungus"), or a card type, which may leave a subtype out ("non-Equipment artifact"). */
 const KIND: Parser<IrFilter> = (ctx, pos) => {
+  const both = pattern(ARTIFACT_CREATURE)(ctx, pos);
+  if (both.ok) {
+    return {
+      ok: true,
+      value: { types: ['artifact', 'creature'], raw: ctx.text.slice(pos, both.pos) },
+      pos: both.pos,
+    };
+  }
   const typed = sequence(
     optional(
       map(sequence(literal('non-'), SUBTYPE_WORD_NUMBERED, literal(' ')), ([, word]) => word),
@@ -48,7 +58,7 @@ const KIND: Parser<IrFilter> = (ctx, pos) => {
 };
 
 /**
- * `noun.each-pair`: "each Fungus and Saproling you control", "each non-Equipment artifact and non-Aura enchantment you control with mana value 4 or greater" (CR 205.3,
+ * `noun.each-pair`: "each artifact creature and/or Vehicle you control" (Iron Spider), "each Fungus and Saproling you control", "each non-Equipment artifact and non-Aura enchantment you control with mana value 4 or greater" (CR 205.3,
  * 205.2a, 202.3, 611.3a): every permanent the controller has that is of one kind or of the other. "You control" and the mana value are said once, after both, and hold for
  * both (the engine's `anyOf` of the two kinds with the controller and the mana value on the group). Not read: a controller other than "you" or none, one kind, a third kind,
  * "or", a kind in the plural, the same kind twice, "other", a power or toughness (what the group is must not depend on what the statement changes), a subtype with a card
@@ -70,6 +80,8 @@ export const NOUN_EACH_PAIR = defineRule<IrNoun>({
     'each non-Equipment artifact and non-Aura enchantment you control with mana value 4 or greater',
     'each non-Equipment artifact and non-Aura enchantment you control',
     'each Treasure and land you control',
+    // Iron Spider, Stark Upgrade (CR 205.2b): each permanent that is one or the other or both, once.
+    'each artifact creature and/or Vehicle you control',
   ],
   rejects: [
     'each Fungus and Saproling',
@@ -94,7 +106,7 @@ export const NOUN_EACH_PAIR = defineRule<IrNoun>({
       const r = sequence(
         pattern(/each /iu),
         KIND,
-        literal(' and '),
+        pattern(/ and(?:\/or)? /u),
         KIND,
         pattern(/ you control(?![\p{L}\p{N}'’])/u),
         optional(comparisonSuffix(['manaValue']), undefined),

@@ -584,9 +584,23 @@ export function checkDragonsEffect(
           issue(out, `${path}.castAtMost`, 'castAtMost must be a non-negative whole number');
         }
       }
-      if (e.notCast !== undefined && (e.notCast !== 'bottom' || e.rest !== 'bottomRandom')) {
-        issue(out, `${path}.notCast`, 'notCast is "bottom" and goes with rest "bottomRandom"');
+      if (
+        e.notCast !== undefined &&
+        ((e.notCast !== 'bottom' && e.notCast !== 'exile') || e.rest !== 'bottomRandom')
+      ) {
+        issue(
+          out,
+          `${path}.notCast`,
+          'notCast is "bottom" or "exile" and goes with rest "bottomRandom"',
+        );
       }
+      if (e.foundBelow !== undefined) {
+        if (e.foundAtMost !== undefined) {
+          issue(out, `${path}.foundBelow`, 'foundBelow and foundAtMost say the same limit twice');
+        }
+        checkAmount(e.foundBelow, `${path}.foundBelow`, scope, out);
+      }
+      if (e.filter !== undefined) checkFilter(e.filter, `${path}.filter`, out);
       if (!isOneOf(e.rest, ['bottomRandom', 'stayExiled'])) {
         issue(out, `${path}.rest`, `unknown place for the rest ${JSON.stringify(e.rest)}`);
       }
@@ -596,12 +610,13 @@ export function checkDragonsEffect(
       if (
         e.manaValueBelow === undefined &&
         e.manaValueAtMost === undefined &&
+        e.manaValueEquals === undefined &&
         e.ifMatches === undefined
       ) {
         issue(
           out,
           path,
-          'a revealTopCast needs manaValueBelow, manaValueAtMost or ifMatches to say which card may be cast',
+          'a revealTopCast needs manaValueBelow, manaValueAtMost, manaValueEquals or ifMatches to say which card may be cast',
         );
       }
       if (e.manaValueBelow !== undefined && e.manaValueAtMost !== undefined) {
@@ -617,12 +632,18 @@ export function checkDragonsEffect(
       if (e.manaValueAtMost !== undefined) {
         checkAmount(e.manaValueAtMost, `${path}.manaValueAtMost`, scope, out);
       }
+      if (e.manaValueEquals !== undefined) {
+        if (e.manaValueBelow !== undefined || e.manaValueAtMost !== undefined) {
+          issue(out, path, 'manaValueEquals is the only limit of its revealTopCast');
+        }
+        checkAmount(e.manaValueEquals, `${path}.manaValueEquals`, scope, out);
+      }
       if (e.ifMatches !== undefined) checkFilter(e.ifMatches, `${path}.ifMatches`, out);
-      if (e.otherwiseTo !== undefined && e.otherwiseTo !== 'bottom' && e.otherwiseTo !== 'draw') {
+      if (e.otherwiseTo !== undefined && !isOneOf(e.otherwiseTo, ['bottom', 'draw', 'stay'])) {
         issue(
           out,
           `${path}.otherwiseTo`,
-          'a card that is not cast goes on the bottom of the library, is drawn when it is still on top, or, by default, goes into the hand',
+          'a card that is not cast goes on the bottom of the library, is drawn when it is still on top, stays on top, or, by default, goes into the hand',
         );
       }
       if (e.landEntersTapped !== undefined && e.landEntersTapped !== true) {
@@ -999,6 +1020,16 @@ export function checkDragonsEffect(
       if (e.afterStep !== undefined && (e.afterStep !== true || e.upkeepOnly !== true)) {
         issue(out, `${path}.afterStep`, 'afterStep must be true, on an added upkeep step');
       }
+      if (
+        e.forPlayer !== undefined &&
+        (e.forPlayer.kind !== 'triggerPlayer' || e.afterStep !== true)
+      ) {
+        issue(
+          out,
+          `${path}.forPlayer`,
+          'forPlayer is the player of the event, on an added upkeep step',
+        );
+      }
       if (e.afterStep === true) return true;
       if (
         e.upkeepOnly === true
@@ -1025,6 +1056,7 @@ export function checkDragonsEffect(
         // Akki Battle Squad (CR 508.1, 603.2, 500.8): "Whenever one or more modified creatures you control attack, ... After this phase, there is an additional combat phase."
         scope.attackBatchTrigger !== true &&
         scope.exertTrigger !== true &&
+        scope.blockedTrigger !== true &&
         scope.combatDamageTrigger !== true &&
         scope.mainPhaseTrigger !== true &&
         scope.combatPhaseCondition !== true &&
@@ -1037,7 +1069,7 @@ export function checkDragonsEffect(
         issue(
           out,
           path,
-          'an additional combat phase is added by a triggered ability of an attack, of a batch of attackers or of combat damage, one that checks that it is your main phase, an effect that checks that it is your combat phase, or a spell cast only during a step of combat',
+          'an additional combat phase is added by a triggered ability of an attack, of a block, of a batch of attackers or of combat damage, one that checks that it is your main phase, an effect that checks that it is your combat phase, or a spell cast only during a step of combat',
         );
       }
       if (e.afterSecondMain !== undefined && e.afterSecondMain !== true) {
@@ -1882,7 +1914,9 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
         f.attacking !== undefined ||
         f.attackingYou !== undefined ||
         // CR 708.11 (Vesuvan Shapeshifter): "another creature", read as the permanent is turned face up: only with `orTurnedFaceUp`.
-        (f.other !== undefined && !(f.other === true && r.orTurnedFaceUp === true)),
+        // Deadpool, Trading Card: "another creature's" text box, as he enters.
+        (f.other !== undefined &&
+          !(f.other === true && (r.orTurnedFaceUp === true || r.exchangeTextBox === true))),
     )
   ) {
     issue(
@@ -2118,7 +2152,9 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
         (t) =>
           typeof t !== 'string' ||
           (isNonCreatureSubtype(t) &&
-            !(Array.isArray(r.setTypes) && subtypeFitsTypes(t, r.setTypes))),
+            !(Array.isArray(r.setTypes) && subtypeFitsTypes(t, r.setTypes)) &&
+            // Echoing Deeps (CR 205.3i): a land card is copied "except it's a Cave in addition to its other types".
+            !(r.what?.types?.join() === 'land' && subtypeFitsTypes(t, ['land']))),
       ))
   ) {
     issue(

@@ -89,6 +89,8 @@ export type PriorityOption =
       readonly abilityIndex: number;
       /** A mana ability whose cost discards the player's whole hand (CR 118.3): the web client says so and an agent leaves it alone. */
       readonly discardsHand?: true;
+      /** The card a mana ability's "Discard a card" cost discards in this play (CR 601.2b, 701.9). */
+      readonly discard?: ObjectId;
       /** For mana abilities with a choice of color (any color, commander identity, "could produce"). */
       readonly color: ManaColor | null;
       /**
@@ -601,6 +603,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
   readonly subjectPlayer?: SeatId;
   /** The spell or ability on the stack that is resolving. */
   readonly source: ObjectId;
+  /** With purpose `'entersCopy'`: the permanent does not copy the one chosen, the two exchange their text boxes (`entersAsCopy.exchangeTextBox`, CR 612.5). */
+  readonly exchangeText?: true;
   /**
    * `'sacrifice'`: an effect or cost makes the controller sacrifice (CR 608.2d). `'legendRule'`:
    * the legend rule (CR 704.5j): `seat` controls the permanents in `legal`, which are legendary and
@@ -824,6 +828,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * each power. Left out for every other choice.
    */
   readonly distinctPowers?: Readonly<Record<ObjectId, number>>;
+  /** For purpose `'effect'` (Expropriate, CR 613.1b): the chooser gains control of what it chooses. */
+  readonly gainsControl?: true;
   /** For purpose `'entersCopy'` on a land played from the hand (Vesuva, CR 614.12, 707.9): the face being played, not 0 for the back of a modal double-faced card (CR 712.12). */
   readonly face?: number;
   /** For purpose `'entersCopy'` on a land played from the hand: what it was asked before, so playing it again with the answer does not ask it twice. */
@@ -1004,6 +1010,10 @@ export interface ChooseCardsDecision extends DecisionBase {
    */
   readonly looked?: readonly ObjectId[];
   /**
+   * For `'move'` (Urza's Bauble, CR 402.3, "look at a card at random in target player's hand"): the question only shows `looked` to `seat`; `legal` is empty and the answer chooses nothing.
+   */
+  readonly lookOnly?: true;
+  /**
    * For `'opponentChoice'` in the library (Manifold Insights, CR 101.4, 608.2d, "each opponent chooses a different nonland card from among them"): the player whose hand the card chosen goes
    * into, who is not `seat`. Absent when the card chosen is only set aside.
    */
@@ -1021,6 +1031,8 @@ export interface ChooseCardsDecision extends DecisionBase {
    * for each card chosen. `max` already holds only as many cards as the life total pays for. Absent otherwise.
    */
   readonly lifePerCard?: number;
+  /** For `'lookTake'` that offers the card looked at to the graveyard ("you may put it into your graveyard"): the cards chosen go there, not into the hand. */
+  readonly toGraveyard?: true;
   /**
    * For `'lookSplit'` (D-216, "Put one of them into your hand, put one of them on the bottom of your library, and exile one of them"): every card looked
    * at is in `looked` (only `seat` sees them), `legal` are those still to place and exactly `min` = `max` of them are chosen for this pile, `to` says which:

@@ -158,6 +158,7 @@ import { COUNTER_INTELLIGENCE_G3_LOWERINGS } from './counter-intelligence-g3';
 import { COUNTER_KIND_CHOICE_LOWERINGS } from './counter-kind-choice';
 import { COUNTER_KINDS_LOWERINGS } from './counter-kinds';
 import { counterYourChoiceLowerings } from './counter-your-choice';
+import { COUNTERED_SOURCE_LOWERINGS } from './countered-source';
 import { CREATURES_SHARE_KEYWORDS } from './creatures-share-keywords';
 import { CYBERMAN_LOWERINGS } from './cyberman';
 import { DACK_LOWERINGS } from './dack';
@@ -390,10 +391,13 @@ import { RANDOM_TAKEOVER_LOWERINGS } from './random-takeover';
 import { RECRUIT_LOWERINGS } from './recruit';
 import { REMOVE_ALL_OF_THEM_LOWERINGS } from './remove-all-of-them';
 import { REPEAT_UNLESS_LOWERINGS } from './repeat-unless';
+import { RETARGET_ROLL_LOWERINGS } from './retarget-roll';
 import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
 import { lowerReturnAsCreature } from './return-as-creature';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
 import { RETURN_ONE_OF_THEM_LOWERINGS } from './return-one-of-them';
+import { RETURN_SHARING_TYPE_LOWERING } from './return-sharing-type';
+import { RETURN_THAT_MANY_LOWERINGS } from './return-that-many';
 import { MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_LOWERINGS } from './return-total-mana-value';
 import { RETURN_TARGETS_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
@@ -683,6 +687,32 @@ const GOAD_COUNTERED: Lowering<IrClause, Effects> = {
             kind: 'putCountersOn',
             ...(counter === undefined ? {} : { counter: counter.name }),
           },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "... then double the number of +1/+1 counters on each creature that had a +1/+1 counter put on it this way." (Fangs of Kalonia, CR 701.10, 608.2c): the engine's `doubleCounters` of
+ * `putCountersOn`. The kind doubled is the kind put: only a +1/+1 counter is read, and only right after an `addCounters` of that kind.
+ */
+const DOUBLE_COUNTERS_PUT: Lowering<IrClause, Effects> = {
+  head: 'doubleCountersPut',
+  id: 'lower.double-counters-put',
+  needs: ['effect:doubleCounters', 'selector:putCountersOn'],
+  lower(clause, ctx) {
+    const counter = arg(clause, 'counter');
+    if (ctx.lastEffectKind !== 'addCounters') return failure(clause);
+    if (counter?.kind !== 'counterSpec' || counter.name !== '+1/+1') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'doubleCounters',
+          objects: { kind: 'putCountersOn', counter: counter.name },
+          counter: counter.name,
         },
       ],
       rule: clause.rule,
@@ -1081,6 +1111,21 @@ const DAMAGE: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "any other target" of damage that the attached creature deals: an any-target slot that leaves out the permanent the source is attached to (CR 115.4, 303.4b). */
+function anyTargetButHost(noun: IrNoun, ctx: LowerContext): ReturnType<typeof recipientOf> {
+  const { otherTarget: _apart, ...plain } = noun;
+  const declared = recipientOf(plain, ctx);
+  if (!declared.ok) return declared;
+  const spec = ctx.targets[ctx.targets.length - 1];
+  if (spec === undefined || spec.what.kind !== 'anyTarget')
+    return { ok: false, needs: [], at: noun.span, rule: noun.rule };
+  ctx.targets[ctx.targets.length - 1] = {
+    ...spec,
+    what: { ...spec.what, excluding: { hostOfSource: true } },
+  };
+  return declared;
+}
+
 function lowerDamage(clause: IrClause, ctx: LowerContext): LowerResult<Effects> {
   // "It deals 1 damage to you": the damage comes from the ability's own source when "it" is `~` (the binding pass
   // says so with the reference `self`). Since stage P28 (D-131) the creature that deals the damage may be another
@@ -1112,6 +1157,8 @@ function lowerDamage(clause: IrClause, ctx: LowerContext): LowerResult<Effects> 
       } else if (
         ref.value.kind !== 'target' &&
         ref.value.kind !== 'triggerSubject' &&
+        // Pain for All (CR 303.4b, 120.3): "enchanted creature deals damage equal to its power" of an ability of the Aura itself: the creature it is attached to.
+        ref.value.kind !== 'attached' &&
         ref.value.kind !== 'moved'
       ) {
         return failure(clause);
@@ -1174,8 +1221,12 @@ function lowerDamage(clause: IrClause, ctx: LowerContext): LowerResult<Effects> 
     }
     // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature attacks.
     // Storm, Queen of Wakanda (CR 120.3, 603.2): "~ deals damage equal to her power to that creature" in a trigger about another creature: the object whose event started it.
-    const recipient =
-      item.det === 'attackedBy'
+    // Pain for All (CR 115.4, 109.1): "enchanted creature deals damage ... to any other target": any target but that creature. There is no earlier target slot to differ from.
+    const notHost =
+      from?.kind === 'attached' && item.otherTarget === true && item.filter.anyTarget === true;
+    const recipient = notHost
+      ? anyTargetButHost(item, ctx)
+      : item.det === 'attackedBy'
         ? attackedByOf(item, ctx)
         : item.det === 'triggerDamagedRecipient'
           ? triggerDamagedRecipientOf(item, ctx)
@@ -2695,6 +2746,19 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
   // Issue 345 (Soulbright Flamekin, CR 608.2c): "If this is the third time this ability has resolved this turn, you may add {R}{R}...": the offer is the engine's `may` of the mana.
   acceptsOptional: true,
   lower(clause, ctx) {
+    // Karn, Legacy Reforged: "This mana can't be spent to cast nonartifact spells." (CR 106.6), the restriction of a Powerstone on the mana the instruction adds.
+    if (arg(clause, 'noNonartifact') !== undefined) {
+      const { noNonartifact: _flag, ...args } = clause.args;
+      void _flag;
+      const added = ADD_MANA.lower({ ...clause, args }, ctx);
+      if (!added.ok) return added;
+      const [only, ...more] = added.value;
+      if (more.length > 0 || only?.kind !== 'addMana' || only.mana.kind !== 'fixed') {
+        return failure(clause);
+      }
+      const mana = { ...only.mana, spendOnly: { noSpellsWithout: ['artifact' as const] } };
+      return { ...added, value: [{ ...only, mana }] };
+    }
     if (clause.optional) {
       const blocked = missingFeatures(['effect:may']);
       if (blocked.length > 0) return failure(clause, blocked);
@@ -2976,6 +3040,12 @@ function ownDiscardCount(amount: Amount): Amount | null {
     : null;
 }
 
+function readsHandOf(amount: Amount, who: PlayerSelector): boolean {
+  if (typeof amount !== 'object' || amount.kind !== 'countOf') return false;
+  const { zone, owner, ...rest } = amount.filter;
+  return zone === 'hand' && owner === who && Object.keys(rest).length === 0;
+}
+
 function playerVerb(
   verb:
     | 'draw'
@@ -3043,9 +3113,27 @@ function playerVerb(
       const oneBy = ['target', 'defendingPlayer', 'triggerPlayer'].includes(player.value.kind);
       // Dreamborn Muse (CR 701.17a, 108.3): "that player mills X cards, where X is the number of cards in their hand": the same for a mill.
       ctx.theirPlayer = (verb === 'loseLife' || verb === 'mill') && oneBy ? player.value : null;
+      // Folio of Fancies (CR 402.1, 701.17a): "each opponent mills cards equal to the number of cards in their hand": each player's own hand. "Their" is read as a marker the
+      // count below must carry whole.
+      const perOwnHand =
+        verb === 'mill' && ['eachPlayer', 'eachOpponent'].includes(player.value.kind);
+      const each: PlayerSelector = { kind: 'triggerPlayer' };
+      if (perOwnHand) ctx.theirPlayer = each;
       const amount = amountArg(clause, 'amount', ctx);
       ctx.theirPlayer = null;
       if (!amount.ok) return amount;
+      if (perOwnHand && readsHandOf(amount.value, each)) {
+        const blocked = missingFeatures(['amount:cardsInHandOfAffected']);
+        if (blocked.length > 0) return failure(clause, blocked);
+        return {
+          ok: true,
+          value: [{ kind: 'mill', player: player.value, count: { kind: 'cardsInHandOfAffected' } }],
+          rule: clause.rule,
+        };
+      }
+      if (perOwnHand && JSON.stringify(amount.value).includes('"triggerPlayer"')) {
+        return failure(clause);
+      }
       // Dark Deal: "Each player discards all the cards in their hand, then draws that many cards minus one": each player's own discard, not the total.
       if (verb === 'draw' && ctx.eachDiscarded === JSON.stringify(player.value)) {
         const own = ownDiscardCount(amount.value);
@@ -3669,11 +3757,13 @@ const LOOK_TAKE: Lowering<IrClause, Effects> = {
       // (stage P34, D-152): the card looked at stays on top of the library unless it is taken.
       rest: toGraveyard.value
         ? 'graveyard'
-        : onTop
-          ? 'top'
-          : chosenOrder
-            ? 'bottomChosen'
-            : 'bottomRandom',
+        : arg(clause, 'mayGraveyard') !== undefined
+          ? 'mayGraveyard'
+          : onTop
+            ? 'top'
+            : chosenOrder
+              ? 'bottomChosen'
+              : 'bottomRandom',
     };
     // D-658 (Armored Skyhunter, CR 301.5, 701.3): "If an Equipment is put onto the battlefield this way, you may attach it to a creature you control": the creature is chosen as
     // the effect resolves (none: the Equipment stays unattached), and only for an Equipment.
@@ -5208,7 +5298,15 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     value: [
       {
         kind: 'createToken',
-        token: { kind: 'custom', definition, ...(ptAmount === undefined ? {} : { ptAmount }) },
+        token: {
+          kind: 'custom',
+          definition,
+          ...(ptAmount === undefined ? {} : { ptAmount }),
+          // "X/1": the toughness is printed.
+          ...(token.ptAmount === true && token.toughness !== undefined
+            ? { ptAmountIsPower: true as const }
+            : {}),
+        },
         count: count.value,
         ...entersTapped,
         ...by,
@@ -5448,6 +5546,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GOAD,
   END_GOAD,
   GOAD_COUNTERED,
+  DOUBLE_COUNTERS_PUT,
   PLAYERS_WHO_DID_CANT_ATTACK_YOU,
   THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS,
   GUESS_ARTIFACTS_CAST,
@@ -5809,6 +5908,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Quandrix Unlimited deck, group D2: reveal X cards or until X cards of a kind, the cards of the kind onto the battlefield tapped.
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
+  RETURN_SHARING_TYPE_LOWERING,
+  ...RETARGET_ROLL_LOWERINGS,
   ...RANDOM_NUMBER_MILL_CAST_LOWERINGS,
   CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
   // Whispersteel Dagger: "you may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color".
@@ -5887,6 +5988,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DEFENDING_EXILES_LOWERINGS,
   ...OPPONENT_REVEALS_PUT_LOWERINGS,
   ...LANDING_PARTY_LOWERINGS,
+  ...RETURN_THAT_MANY_LOWERINGS,
+  ...COUNTERED_SOURCE_LOWERINGS,
   ...EXILE_OWNER_CAST_LOWERINGS,
   ...SHELL_GAME_LOWERINGS,
   ...REVEAL_UNTIL_SHUFFLE_LOWERINGS,

@@ -162,6 +162,11 @@ const capital = (text: string): string => `${text.charAt(0).toUpperCase()}${text
  */
 export function exileUntilCastText(effect: Extract<Effect, { kind: 'exileUntilCast' }>): string {
   if (effect.foundAtMost !== undefined) return `Discover ${effect.foundAtMost}`;
+  // Jodah, the Unifier: a lesser mana value than the spell cast, and the rest to the bottom.
+  if (effect.foundBelow !== undefined) {
+    const kind = effect.filter?.supertypes?.includes('legendary') === true ? 'legendary ' : '';
+    return `Exile cards from the top of your library until you exile a ${kind}nonland card with lesser mana value. You may cast it without paying its mana cost. Put the rest on the bottom of your library in a random order`;
+  }
   const limit =
     effect.castAtMost === undefined
       ? ''
@@ -170,7 +175,10 @@ export function exileUntilCastText(effect: Extract<Effect, { kind: 'exileUntilCa
 }
 
 /** "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand" (CR 701.20a, 608.2g). */
-export function revealTopCastText(): string {
+export function revealTopCastText(effect?: Extract<Effect, { kind: 'revealTopCast' }>): string {
+  if (effect?.otherwiseTo === 'stay') {
+    return 'Reveal the top card of your library. You may cast it without paying its mana cost if the two spells have the same mana value';
+  }
   return "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand";
 }
 
@@ -275,6 +283,10 @@ export function entersAsCopyText(
   replacement: Extract<Replacement, { kind: 'entersAsCopy' }>,
   noun: string,
 ): string | null {
+  // CR 612.5 (Deadpool, Trading Card).
+  if (replacement.exchangeTextBox === true) {
+    return `As this ${noun} enters, you may exchange its text box and another creature's`;
+  }
   const what = thingsPhrase(replacement.what, false)?.replace(' on the battlefield', '') ?? null;
   if (what === null) return null;
   const except =

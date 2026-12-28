@@ -66,6 +66,8 @@ export interface FilterSubject {
   readonly noAbilities?: boolean;
   /** Whether the object has no mana ability (`noManaAbilities`, CR 605.1); left out where the caller does not know, which fails the test closed, as `noAbilities`. */
   readonly noManaAbilities?: boolean;
+  /** Whether an activated ability of the object has {T} in its cost (`hasTapAbility`, CR 602.1a); left out where the caller does not know, which fails the test. */
+  readonly tapAbility?: boolean;
   /**
    * Whether the object is a commander card (`commander`, D-145). Left out where the caller does not know it: the test then reads it from the object (CR 903.3: a card its owner
    * designated, which no layer changes, D-443), so a static ability's subject ("commander creatures you control") finds it without the view a caller built for the layers.
@@ -95,7 +97,10 @@ const COLOR_OF_WORD: Readonly<Record<string, Color>> = {
   green: 'G',
 };
 
-function compares(cmp: NumberComparison | undefined, value: number | null | undefined): boolean {
+export function compares(
+  cmp: NumberComparison | undefined,
+  value: number | null | undefined,
+): boolean {
   if (cmp === undefined) return true;
   if (value === null || value === undefined) return false;
   if (cmp.cmp === 'atLeast') return value >= cmp.value;
@@ -775,6 +780,7 @@ export function matchesFilterWith(
   if (filter.noManaAbilities === true && d.noManaAbilities !== true) return false;
   // CR 605.1 (Moonsilver Key): "with a mana ability", the opposite; unknown (left out) fails closed too.
   if (filter.hasManaAbility === true && d.noManaAbilities !== false) return false;
+  if (filter.hasTapAbility === true && d.tapAbility !== true) return false;
   if (filter.colors && !filter.colors.every((c) => d.colors.includes(c))) return false;
   if (!compares(filter.power, d.power)) return false;
   // "Each creature with power of the chosen quality" (Zimone's Hypothesis): the power now is odd or even; 0 is even and so is any multiple of 2, negative or not.
@@ -885,6 +891,11 @@ export function matchesFilterWith(
       ctx.castFrom ??
       (obj.zone === 'stack' && obj.stack?.kind === 'spell' ? obj.stack.castFrom : undefined);
     if (from === undefined || from === 'hand') return false;
+  }
+  // CR 601.2a, 707.10 (Wash Away): "a spell that wasn't cast from its owner's hand": a copy was never cast.
+  if (filter.notCastFromOwnersHand === true) {
+    if (obj.zone !== 'stack' || obj.stack?.kind !== 'spell') return false;
+    if (obj.stack.castFrom === 'hand' && (obj.copyOf ?? null) === null) return false;
   }
   // CR 601.2a (D-638): "Spells you cast from your hand": a spell on the stack that was cast from the hand.
   if (filter.castFromHand === true) {
@@ -1346,6 +1357,12 @@ export function matchesFilterWith(
   if (filter.sharesCardTypeWith !== undefined) {
     const theirs = ctx.subjectTypes;
     if (theirs === undefined || !d.types.some((t) => theirs.includes(t))) return false;
+  }
+  // CR 110.4, 205.2a (Cloudstone Curio): "another permanent that shares a permanent type with it": not that one, and a permanent type both have.
+  if (filter.sharesPermanentTypeWith !== undefined) {
+    const theirs = ctx.subjectTypes;
+    if (theirs === undefined || (ctx.excludedCards ?? []).includes(obj.id)) return false;
+    if (!d.types.some((t) => t !== 'kindred' && theirs.includes(t))) return false;
   }
   // CR 105.1, 105.2c (Ringsight): "shares a color with a legendary creature you control": a color that both have; a colorless object has none to share.
   if (filter.sharesColorWith !== undefined) {

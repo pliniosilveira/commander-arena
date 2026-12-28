@@ -273,7 +273,8 @@ export function runSearch(
   const shuffle: Instruction[] = search.shuffle ? [{ kind: 'shuffle', seat: libraryOf }] : [];
   // CR 701.23, 101.2 (`cantSearchLibraries`, Leonin Arbiter): a player who can't search looks in the other zones of the search, if any; with none, finds nothing.
   const zones = search.zones ?? ['library'];
-  const locked = zones.includes('library') && cantSearchLibraries(state, seat);
+  const cause = { controller: res.controller, libraryOf };
+  const locked = zones.includes('library') && cantSearchLibraries(state, seat, cause);
   if (locked && zones.length > 1) {
     const open = zones.filter((z) => z !== 'library');
     return runSearch(state, res, { ...instruction, search: { ...search, zones: open } });
@@ -854,6 +855,14 @@ export function runDiscard(
     }),
   );
   let discardedLands = 0;
+  // CR 608.2c, 701.9 (Discard): "if an artifact card was discarded this way", read in the hand as above.
+  const wasArtifact = new Set(
+    chosen.filter((id) => {
+      const card = state.objects[id];
+      return card?.zone === 'hand' && derive(state, card).types.includes('artifact');
+    }),
+  );
+  let discardedArtifacts = 0;
   // CR 701.50a (D-209): "if a nonland card is discarded this way", read before the card leaves the hand.
   const nonland = chosen.some((id) => {
     const card = state.objects[id];
@@ -871,6 +880,7 @@ export function runDiscard(
     if (wasCreature.has(id)) discardedCreatures += 1;
     if (wasNonland.has(id)) discardedNonlands += 1;
     if (wasLand.has(id)) discardedLands += 1;
+    if (wasArtifact.has(id)) discardedArtifacts += 1;
     if (wasSpell.has(id)) discardedSpells += 1;
   }
   // CR 701.50a (D-209): the creature that connives gets a +1/+1 counter for a nonland card discarded, if it is still there.
@@ -927,6 +937,7 @@ export function runDiscard(
       discardedNoncreature: discardedCards - discardedCreatures,
       ...(discardedNonlands > 0 ? { discardedNonland: discardedNonlands } : {}),
       ...(discardedLands > 0 ? { discardedLand: discardedLands } : {}),
+      ...(discardedArtifacts > 0 ? { discardedArtifact: discardedArtifacts } : {}),
       ...(landsToGraveyard > 0 ? { landCardsToGraveyard: landsToGraveyard } : {}),
       discardedInstantOrSorcery: discardedSpells,
       ...(discardedCards > 0 ? { discardedValue } : {}),

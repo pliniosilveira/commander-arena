@@ -36,6 +36,16 @@ export function hasNoManaAbilities(abilities: readonly Ability[]): boolean {
 }
 
 /**
+ * Whether an activated ability among `abilities`, a mana ability included, has the tap symbol in its cost (`ObjectFilter.hasTapAbility`; CR 602.1a, 605.1a). A cost that taps other
+ * permanents is of another kind and does not count.
+ */
+export function hasTapAbility(abilities: readonly Ability[]): boolean {
+  return abilities.some(
+    (a) => (a.kind === 'activated' || a.kind === 'mana') && a.cost.some((c) => c.kind === 'tap'),
+  );
+}
+
+/**
  * Whether `obj` has no abilities, given the abilities `derive` computes for it (`abilities`: after layer 6 for a permanent, as printed for a card elsewhere). A face-down permanent and a
  * token with no text have none; neither does a permanent whose abilities were taken away.
  */

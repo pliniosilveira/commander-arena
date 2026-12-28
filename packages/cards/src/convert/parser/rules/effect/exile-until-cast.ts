@@ -2,7 +2,7 @@
  * Effect rules of Strago and Relm (deck support issue 97): "Target opponent exiles cards from the top of their library until they exile an instant, sorcery, or creature card. You may
  * cast that card without paying its mana cost. If you cast a creature spell this way, it gains haste and "At the beginning of the end step, sacrifice this creature."".
  */
-import { literal, optional, pattern, satisfy, sequence } from '../../combinators';
+import { literal, map, optional, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrNoun } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
@@ -17,11 +17,7 @@ export const EFFECT_EXILE_UNTIL_CAST_FREE = defineRule<Clauses>({
   id: 'effect.exile-until-cast-free',
   family: 'effect',
   leading: ['exile'],
-  cites: [
-    'CR 701.13 (Exile)',
-    'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
-  ],
+  cites: ['CR 701.13 (Exile)', 'CR 608.2g (Resolving Spells and Abilities)', 'CR 118.9 (Costs)'],
   examples: [
     'exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost',
     'exile cards from the top of your library until you exile an instant or sorcery card. You may cast that card without paying its mana cost',
@@ -61,6 +57,92 @@ export const EFFECT_EXILE_UNTIL_CAST_FREE = defineRule<Clauses>({
 });
 
 /**
+ * `effect.exile-until-lesser-cast-free`: "exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. You may cast that card without paying
+ * its mana cost. Put the rest on the bottom of your library in a random order." (Jodah, the Unifier; CR 701.13, 608.2g, 118.9, 401.4, 202.3): "lesser mana value" is than that of the
+ * spell that caused the cast trigger. The card found that is not cast stays in exile. Not read: another library, no "you may", another place for the rest, "equal or lesser".
+ */
+export const EFFECT_EXILE_UNTIL_LESSER_CAST_FREE = defineRule<Clauses>({
+  id: 'effect.exile-until-lesser-cast-free',
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 701.13 (Exile)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Costs)',
+    'CR 401.4 (Library)',
+    'CR 202.3 (Mana Cost and Color)',
+  ],
+  examples: [
+    'exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+    'exile cards from the top of your library until you exile a nonland card with lesser mana value. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+  ],
+  rejects: [
+    'exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. You may cast that card without paying its mana cost',
+    'exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. Cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+    'exile cards from the top of your library until you exile a legendary nonland card with equal or lesser mana value. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+    'exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. You may cast that card without paying its mana cost. Put the rest into your graveyard',
+    'target opponent exiles cards from the top of their library until they exile a nonland card with lesser mana value. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+  ],
+  parse: single(
+    'effect.exile-until-lesser-cast-free',
+    map(
+      pattern(
+        /exile cards from the top of your library until you exile a (legendary )?nonland card with lesser mana value\. you may cast that card without paying its mana cost\. put the rest on the bottom of your library in a random order(?![\p{L}\p{N}])/iu,
+      ),
+      (m) => m[1] !== undefined,
+    ),
+    (legendary) => ({
+      verb: 'exileUntilLesserCastFree',
+      args: {
+        legendary: {
+          kind: 'flag' as const,
+          value: legendary,
+          span: { start: 0, end: 0 },
+          rule: 'effect.exile-until-lesser-cast-free',
+        },
+      },
+    }),
+  ),
+});
+
+/**
+ * `effect.reveal-top-may-cast-same-value`: "you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have the same
+ * mana value." (Powerbalance; CR 701.20a, 608.2g, 118.9, 202.3): "the two spells" are the triggering spell and the one the card would become. The card not cast stays on top. Not read:
+ * no "you may", another limit, another place for the card.
+ */
+export const EFFECT_REVEAL_TOP_MAY_CAST_SAME_VALUE = defineRule<Clauses>({
+  id: 'effect.reveal-top-may-cast-same-value',
+  family: 'effect',
+  leading: ['you', 'reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Costs)',
+    'CR 202.3 (Mana Cost and Color)',
+  ],
+  examples: [
+    'you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have the same mana value',
+  ],
+  rejects: [
+    'you may reveal the top card of your library',
+    'you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost',
+    'you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have different mana values',
+    'reveal the top card of your library. You may cast that card without paying its mana cost if the two spells have the same mana value',
+    'exile the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have the same mana value',
+  ],
+  parse: single(
+    'effect.reveal-top-may-cast-same-value',
+    map(
+      pattern(
+        /(?:you may )?reveal the top card of your library\. if you do, you may cast that card without paying its mana cost if the two spells have the same mana value(?![\p{L}\p{N}])/iu,
+      ),
+      () => null,
+    ),
+    () => ({ verb: 'revealTopMayCastSameValue', args: {} }),
+  ),
+});
+
+/**
  * `effect.player-exiles-until-cast`: "target opponent exiles cards from the top of their library until they exile an instant, sorcery, or creature card. You may cast that card without
  * paying its mana cost." with, optionally, "If you cast a creature spell this way, it gains haste and "<an ability>"" (CR 701.13, 608.2g, 118.9, 613.1f): the three sentences are one
  * instruction that `splitSentences` keeps together. The engine's `exileUntilFound` of the library of that player, then the `castFree` of the card found by the controller, with the
@@ -74,7 +156,7 @@ export const EFFECT_PLAYER_EXILES_UNTIL_CAST = defineRule<Clauses>({
   cites: [
     'CR 701.13 (Exile)',
     'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
+    'CR 118.9 (Costs)',
     'CR 613.1f (Interaction of Continuous Effects)',
   ],
   examples: [
@@ -138,7 +220,7 @@ export const EFFECT_THAT_PLAYER_EXILES_UNTIL_CAST = defineRule<Clauses>({
   cites: [
     'CR 701.13 (Exile)',
     'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
+    'CR 118.9 (Costs)',
     'CR 401.4 (Library)',
   ],
   examples: [
@@ -184,7 +266,7 @@ export const EFFECT_TARGET_PLAYER_EXILES_UNTIL_CAST_BOTTOM = defineRule<Clauses>
   cites: [
     'CR 701.13 (Exile)',
     'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
+    'CR 118.9 (Costs)',
     'CR 401.4 (Library)',
   ],
   examples: [
@@ -232,9 +314,9 @@ export const EFFECT_THAT_PLAYER_EXILES_UNTIL_CAST_FOR_LIFE = defineRule<Clauses>
   cites: [
     'CR 701.13 (Exile)',
     'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
+    'CR 118.9 (Costs)',
     'CR 119.4 (Life)',
-    'CR 202.3 (Mana Value)',
+    'CR 202.3 (Mana Cost and Color)',
   ],
   examples: [
     "that player exiles cards from the top of their library until they exile a nonland card. You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost",
@@ -290,7 +372,7 @@ export const EFFECT_TARGET_PLAYER_EXILES_TOP_X_CAST_BOTTOM = defineRule<Clauses>
   cites: [
     'CR 701.13 (Exile)',
     'CR 608.2g (Resolving Spells and Abilities)',
-    'CR 118.9 (Alternative Costs)',
+    'CR 118.9 (Costs)',
     'CR 401.4 (Library)',
     'CR 201.2 (Name)',
   ],
@@ -348,4 +430,6 @@ export const EXILE_UNTIL_CAST_EFFECT_RULES = [
   EFFECT_PLAYER_EXILES_UNTIL_CAST,
   EFFECT_EXILE_UNTIL_CAST_FREE,
   EFFECT_THAT_PLAYER_EXILES_UNTIL_CAST,
+  EFFECT_EXILE_UNTIL_LESSER_CAST_FREE,
+  EFFECT_REVEAL_TOP_MAY_CAST_SAME_VALUE,
 ];

@@ -615,6 +615,17 @@ export function amountOf(
   if (amount.kind === 'damageDealtToThisTurn') {
     // CR 120.3: the damage every source has dealt to the player this turn (damage prevented was never dealt).
     // CR 102.2, 101.4 (Notorious Throng: "the damage dealt to your opponents this turn"): the total over every player the selector names.
+    if (amount.noncombat === true) {
+      // The card's ruling: damage dealt to an opponent who has since lost the game still counts.
+      const seats =
+        amount.player.kind === 'eachOpponent'
+          ? state.seats.map((_, seat) => seat).filter((seat) => seat !== ctx.controller)
+          : resolvePlayers(state, amount.player, ctx, targets);
+      return seats.reduce(
+        (total, seat) => total + (state.turnLog.noncombatDamageTaken?.[seat] ?? 0),
+        0,
+      );
+    }
     return resolvePlayers(state, amount.player, ctx, targets).reduce(
       (total, seat) => total + (state.turnLog.damageTaken[seat] ?? 0),
       0,
@@ -733,6 +744,7 @@ export function amountOf(
   // CR 402.1: "the number of cards in that player's hand" is read for each player the `dealDamage` effect hurts (`runDealDamage`), never here: `validateCard` allows it only
   // as the whole amount of that effect.
   if (amount.kind === 'cardsInHandOfAffected') return 0;
+  if (amount.kind === 'permanentsOfAffected') return 0;
   // D-194: "the number of profit votes": the players who voted for that option in the vote of this resolution (CR 701.38a).
   if (amount.kind === 'votesFor') return ctx.votes?.[amount.option] ?? 0;
   // Wheel of Misfortune: the highest number every player revealed.

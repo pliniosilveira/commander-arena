@@ -47,6 +47,56 @@ export const EFFECT_DAMAGE_COUNT_OF_EACH_OPPONENT = defineRule<Clauses>({
   ),
 });
 
+const PER_PLAYER_ID = 'effect.damage-count-of-each-player';
+
+/**
+ * `effect.damage-count-of-each-player`: "~ deals damage to each player equal to twice the number of nonbasic lands that player controls" (Price of Progress; CR 120.3, 109.4, 608.2h): each
+ * player, or each opponent, is dealt at the same time the number (times two with "twice") of permanents of the kind they control. The lowering is `lower/damage-count-of-player.ts`.
+ * The plain "each opponent ... the number of lands" is `effect.damage-count-of-each-opponent`.
+ */
+export const EFFECT_DAMAGE_COUNT_OF_EACH_PLAYER = defineRule<Clauses>({
+  id: PER_PLAYER_ID,
+  family: 'effect',
+  leading: ['~'],
+  cites: [
+    'CR 120.3 (Damage)',
+    'CR 109.4 (Controllers and Owners)',
+    'CR 608.2h (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    '~ deals damage to each player equal to twice the number of nonbasic lands that player controls',
+    '~ deals damage to each player equal to the number of creatures that player controls',
+    '~ deals damage to each opponent equal to twice the number of artifacts that player controls',
+    '~ deals damage to each opponent equal to the number of nonbasic lands that player controls',
+  ],
+  rejects: [
+    '~ deals damage to each opponent equal to the number of lands that player controls',
+    '~ deals damage to each player equal to twice the number of nonbasic lands you control',
+    '~ deals damage to each player equal to thrice the number of lands that player controls',
+    '~ deals damage to target player equal to twice the number of nonbasic lands that player controls',
+    '~ deals damage to each player equal to twice the number of nonbasic creatures that player controls',
+    '~ deals damage to each player equal to the number of lands that player controls and you gain 1 life',
+  ],
+  parse: single(
+    PER_PLAYER_ID,
+    spanned(
+      pattern(
+        /~ deals damage to each (player|opponent(?= equal to (?:twice |the number of nonbasic )))(?: equal to )(twice )?the number of (nonbasic lands|artifacts|creatures|enchantments|lands) that player controls(?![\p{L}\p{N}])(?!\s+and\b|,)/iu,
+      ),
+    ),
+    ({ value, span }) => ({
+      verb: 'damageEachPlayerCount',
+      args: {
+        players: { kind: 'name', name: (value[1] ?? '').toLowerCase(), span, rule: PER_PLAYER_ID },
+        type: { kind: 'name', name: (value[3] ?? '').toLowerCase(), span, rule: PER_PLAYER_ID },
+        ...(value[2] === undefined
+          ? {}
+          : { twice: { kind: 'flag' as const, value: true, span, rule: PER_PLAYER_ID } }),
+      },
+    }),
+  ),
+});
+
 const EACH_PLAYER_ID = 'effect.for-each-player-damage-player-and-creatures-count';
 
 /**
@@ -86,6 +136,7 @@ export const EFFECT_FOR_EACH_PLAYER_DAMAGE_PLAYER_AND_CREATURES_COUNT = defineRu
 
 export const DAMAGE_COUNT_OF_PLAYER_EFFECT_RULES = [
   EFFECT_DAMAGE_COUNT_OF_EACH_OPPONENT,
+  EFFECT_DAMAGE_COUNT_OF_EACH_PLAYER,
   // Incite Rebellion (issue 211).
   EFFECT_FOR_EACH_PLAYER_DAMAGE_PLAYER_AND_CREATURES_COUNT,
 ];

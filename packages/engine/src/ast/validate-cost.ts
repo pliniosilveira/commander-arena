@@ -391,7 +391,10 @@ const ALTERNATIVE_KINDS: readonly AlternativeCost['kind'][] = [
   'payMana',
   'blitz',
   'awaken',
+  'cleave',
   'sneak',
+  'returnPermanents',
+  'webSlinging',
 ];
 
 /**
@@ -501,6 +504,9 @@ export function checkAlternativeCosts(
           'reduceByManaValue (emerge) is true, on a sacrificePermanents cost of one permanent',
         );
       }
+    } else if (alt.kind === 'returnPermanents') {
+      // Daze: the permanent returned as part of the cost, a filter of the caster's permanents (one is returned).
+      checkFilter(alt.filter, `${p}.filter`, out);
     } else if (
       (alt as { readonly filter?: unknown }).filter !== undefined ||
       (alt as { readonly count?: unknown }).count !== undefined
@@ -508,7 +514,7 @@ export function checkAlternativeCosts(
       issue(
         out,
         p,
-        `only tapPermanents, sacrificeFromGraveyard and sacrificePermanents name permanents (${alt.kind} has no filter or count)`,
+        `only tapPermanents, sacrificeFromGraveyard, sacrificePermanents and returnPermanents name permanents (${alt.kind} has no filter or count)`,
       );
     }
     // CR 702.74a, 118.9 ("Evoke—Exile a red card from your hand"): an evoke cost may exile a card of the hand that matches a filter; no other kind has the field.
@@ -975,7 +981,8 @@ export function checkAbilityCostReduction(
     s.abilities === 'firstTargetingYourCreature' ||
     s.abilities === 'boast' ||
     s.abilities === 'cycling' ||
-    s.abilities === 'ninjutsu'
+    s.abilities === 'ninjutsu' ||
+    s.abilities === 'unlock'
   ) {
     // CR 602.2b (Professor Hojo, Dragonkin Berserker's Boast): the amount alone, read as a cost reduction's is.
     if (typeof s.amount === 'number') {
