@@ -78,6 +78,11 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     // Gitrog Monster (CR 701.21a, 118.12a): a permanent sacrificed to stop the instruction.
     'unless you sacrifice a land',
     'unless you sacrifice a creature',
+    // Apocalypse Demon, Cosmic Larva, Hecatomb (CR 701.21a, 118.3, 118.12a): another creature, or two or more permanents of a kind, never the permanent itself.
+    'unless you sacrifice another creature',
+    'unless you sacrifice two lands',
+    'unless you sacrifice four creatures',
+    'unless you sacrifice two Mountains',
     // Mogis, God of Slaughter (CR 701.21a, 118.12a): the player the trigger is about sacrifices a permanent of their choice.
     'unless they sacrifice a creature of their choice',
     'unless they sacrifice a creature',
@@ -132,8 +137,6 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     'unless they sacrifices a creature',
     'unless they sacrifice a creature of your choice',
     'unless you sacrifice ~',
-    'unless you sacrifice another creature',
-    'unless you sacrifice two lands',
     'unless you sacrifice a land and a creature',
     'unless you sacrifice',
     'unless that player pays {X}',
@@ -358,9 +361,12 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
         ({ value }) =>
           value.kind === 'sacrifice' &&
           value.what.det === 'a' &&
-          value.what.count === undefined &&
-          !value.what.other &&
+          // "unless you sacrifice two lands" (Cosmic Larva, CR 701.21a, 118.3): a fixed number of 2 or more; "another creature" (Apocalypse Demon): never the permanent itself.
+          (value.what.count === undefined ||
+            (value.what.count.kind === 'number' && value.what.count.value >= 2)) &&
           value.also === undefined &&
+          value.differentNames !== true &&
+          value.thatMany !== true &&
           value.what.anyNumber !== true,
       ),
     )(ctx, pos);
