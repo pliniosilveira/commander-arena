@@ -446,6 +446,24 @@ export function withChosenTargets(line: string): string {
 }
 
 /**
+ * "Creatures of the creature type of your choice get +2/+2 until end of turn." (Tribal Unity, Defensive Maneuvers, Witch's Vengeance, Karona, False God, Tribal Forcemage, Extinction;
+ * CR 608.2d, 205.3m): a group that names no target has its creature type chosen as the effect resolves, which "Choose a creature type. Creatures of that type get +2/+2 until end of turn."
+ * says, and the grammar reads. The choice is written as a sentence of its own before the clause that has the group (after the start of the line, a colon, a period or the comma of a
+ * trigger). "Target creatures of the creature type of your choice" is not a group: its type is chosen with the targets (CR 601.2c), so it keeps its words.
+ */
+const CHOSEN_TYPE_GROUP =
+  /(^|: |\. |, )((?:[Dd]estroy |[Uu]ntap )?(?:all )?)([Cc]reatures) of the creature type of your choice\b/u;
+
+export function withChosenTypeGroup(line: string): string {
+  return line.replace(CHOSEN_TYPE_GROUP, (_match, lead: string, verb: string, noun: string) => {
+    const clause = `${verb}${noun}`;
+    const sentence = `${clause.charAt(0).toUpperCase()}${clause.slice(1)}`;
+    const choose = lead === ', ' ? 'choose' : 'Choose';
+    return `${lead}${choose} a creature type. ${sentence} of that type`;
+  });
+}
+
+/**
  * The Motherlode, Excavator (CR 508.5, 608.2c): "destroy target nonbasic land defending player controls, and creatures that player controls without flying can't block this turn": after
  * a sentence names the defending player, "that player controls" in the same sentence is the same player, so it is read as "defending player controls". Only within one sentence (no period between).
  */
@@ -511,7 +529,9 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
         withDefendingThatPlayer(
           withHalfRounding(
             withChosenTargets(
-              withLevelBarPeriod(stripAbilityWord(line.replace(/[ \t]+/g, ' ').trim())),
+              withChosenTypeGroup(
+                withLevelBarPeriod(stripAbilityWord(line.replace(/[ \t]+/g, ' ').trim())),
+              ),
             ),
           ),
         ),
