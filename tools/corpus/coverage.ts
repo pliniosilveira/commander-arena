@@ -21,7 +21,7 @@ export function topByRank(cards: readonly CardRecord[], n: number): CardRecord[]
 }
 
 /** How far down the ranking the report names the cards that are still unsupported. */
-export const MISSING_IN_TOP = 3000;
+export const MISSING_IN_TOP = 4000;
 
 export interface MissingCard {
   /** 1 for the most popular card. */
@@ -40,8 +40,8 @@ export function coverageStats(cards: readonly CardRecord[]): CoverageStats {
   const ranked = cards.filter((card) => card.rank !== null).length;
   return {
     all: shareOf(cards),
-    top2500: shareOf(topByRank(cards, 2500)),
     top3000: shareOf(topByRank(cards, 3000)),
+    top4000: shareOf(topByRank(cards, 4000)),
     ranked,
     unranked: cards.length - ranked,
   };

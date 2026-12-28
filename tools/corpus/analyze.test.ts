@@ -54,32 +54,32 @@ describe('analyzeFile over the synthetic corpus', () => {
     // Two cards (the unranked vanilla and the unranked glorper) have no rank.
     expect(stats.unranked).toBe(2);
     expect(stats.ranked).toBe(21);
-    expect(stats.top2500).toEqual({ supported: 10, total: 21 });
     expect(stats.top3000).toEqual({ supported: 10, total: 21 });
+    expect(stats.top4000).toEqual({ supported: 10, total: 21 });
   });
 
-  test('the top lists cut at 2,500 and 3,000 by rank, lowest rank first', async () => {
-    // 3,200 ranked filler cards from rank 2000 on: the first 2,700 supported, the rest not. They are
+  test('the top lists cut at 3,000 and 4,000 by rank, lowest rank first', async () => {
+    // 4,200 ranked filler cards from rank 2000 on: the first 3,500 supported, the rest not. They are
     // results, not cards to parse: the cut reads only name, rank and supported.
     const forms = await writeForms(syntheticCards());
-    const filler = Array.from({ length: 3200 }, (_, i) => ({
+    const filler = Array.from({ length: 4200 }, (_, i) => ({
       name: `SYNTHETIC Filler ${String(i).padStart(4, '0')}`,
       rank: 2000 + i,
-      supported: i < 2700,
+      supported: i < 3500,
     }));
     const cards = [...(await analyzeFile(forms.jsonl)).cards, ...filler];
-    const top = topByRank(cards, 2500);
-    expect(top).toHaveLength(2500);
+    const top = topByRank(cards, 3000);
+    expect(top).toHaveLength(3000);
     expect(top.map((c) => c.rank)).toEqual(
       [...top.map((c) => c.rank)].sort((a, b) => (a ?? 0) - (b ?? 0)),
     );
     const stats = coverageStats(cards);
     // The 21 ranked synthetic cards come first (ranks 2 to 1500), then filler from rank 2000.
-    expect(stats.top2500.total).toBe(2500);
-    expect(stats.top2500.supported).toBe(10 + (2500 - 21));
     expect(stats.top3000.total).toBe(3000);
-    // Filler cards 0..2978 are in the top 3,000; those below 2,200 are supported.
-    expect(stats.top3000.supported).toBe(10 + 2700);
+    expect(stats.top3000.supported).toBe(10 + (3000 - 21));
+    expect(stats.top4000.total).toBe(4000);
+    // Filler cards 0..3978 are in the top 4,000; those below 3,500 are supported.
+    expect(stats.top4000.supported).toBe(10 + 3500);
   });
 
   test('breaks unsupported cards down by reason', async () => {
@@ -207,7 +207,7 @@ describe('reports', () => {
     const forms = await writeForms(syntheticCards());
     const { coverage } = await render(forms.jsonl);
     expect(coverage).toContain('| All | 11 | 23 | 47.83% |');
-    expect(coverage).toContain('| Top 2,500 by EDHREC rank | 10 | 21 | 47.62% |');
+    expect(coverage).toContain('| Top 3,000 by EDHREC rank | 10 | 21 | 47.62% |');
     expect(coverage).toContain('2 of 23 cards have no rank and are excluded');
     expect(coverage).toContain('| unparsed abilities | 12 | 10 |');
   });
