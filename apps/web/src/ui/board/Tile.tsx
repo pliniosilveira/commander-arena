@@ -28,7 +28,7 @@ import { Art, artOf } from './art';
 import { useDeparting } from './departing';
 import { FaceDownArt } from './face-down-art';
 import { useHoverPreview } from './hover';
-import { chipsOf, restrictionName } from './keywords';
+import { chipsOf, restrictionName, unblockableByChip } from './keywords';
 import { usePairFocus } from './pair-focus';
 import { markerLabel, pairClass, pairNumbers } from './pairing';
 import { type PtAgainstPrinted, printedWords, ptAgainstPrinted } from './printed-pt';
@@ -97,6 +97,8 @@ function ariaLabel(
   if (hasEveryCreatureType(o)) parts.push(EVERY_CREATURE_TYPE.toLowerCase());
   if (typeChange !== null) parts.push(typeChangeWords(typeChange).toLowerCase());
   for (const r of o.restrictions ?? []) parts.push(restrictionName(r).toLowerCase());
+  const banned = o.unblockableBy?.length ?? 0;
+  if (banned > 0) parts.push(unblockableByChip(banned).full.toLowerCase());
   const lore = loreBadge(o);
   if (lore !== null) parts.push(lore);
   const chosen = chosenLabel(o);

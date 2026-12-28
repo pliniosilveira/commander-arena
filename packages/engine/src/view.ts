@@ -214,6 +214,11 @@ export interface ObjectView {
    */
   readonly restrictions?: readonly Restriction[];
   /**
+   * For a permanent on the battlefield that an effect of this turn bars some players' creatures from blocking (CR 509.1b, `cantBeBlockedByPlayer`: Rikku, The Black
+   * Gate): those players, in seat order. Not a restriction of the object's characteristics, so it is not in `restrictions`. Public. Absent when there are none.
+   */
+  readonly unblockableBy?: readonly SeatId[];
+  /**
    * The land types of the object's landwalk abilities (CR 702.14): "Island" for islandwalk, or
    * "nonbasic" for nonbasic landwalk. Absent when it has none; `keywords` lists `landwalk` once.
    */
@@ -874,6 +879,15 @@ function restrictionsOf(
   return all.length === 0 ? {} : { restrictions: all };
 }
 
+/** `ObjectView.unblockableBy`, as a field to spread. */
+function unblockableByOf(state: GameState, obj: GameObject): { unblockableBy?: readonly SeatId[] } {
+  if (obj.zone !== 'battlefield') return {};
+  const seats = state.continuousEffects.flatMap((e) =>
+    e.change.kind === 'cantBeBlockedByPlayer' && e.objects.includes(obj.id) ? [e.change.seat] : [],
+  );
+  return seats.length === 0 ? {} : { unblockableBy: [...new Set(seats)].sort((a, b) => a - b) };
+}
+
 function controlEndsOf(state: GameState, obj: GameObject): { controlEnds?: ControlEnd } {
   const ends = controlEndOf(state, obj);
   return ends === undefined ? {} : { controlEnds: ends };
@@ -1121,6 +1135,7 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       : {}),
     keywords: keywordsOf(state, obj),
     ...restrictionsOf(state, obj, d.restrictions),
+    ...unblockableByOf(state, obj),
     ...(landwalks.length === 0 ? {} : { landwalks }),
     protector: obj.protector,
     // D-277: a melded permanent is unsupported when either of its two cards is.

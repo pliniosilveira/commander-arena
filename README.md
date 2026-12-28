@@ -265,7 +265,7 @@ If the opponent makes a move you think is a mistake, press **That was a dumb mov
 
 Every finished game is kept on your device only, in this browser (the last 200 games, up to 10 MB). **Help us improve the AI**, at the foot of the start screen's **Settings**, can delete them or share them all: it downloads one file and opens a GitHub issue to drag it into. The file holds every move and every decklist of those games, and it becomes public once the issue is submitted; GitHub needs an account.
 
-The game passes for you when there is nothing to decide, and it always stops to show you an opponent's spell before it happens. **Settings** has the theme, text size, animation speed, the turn sound (a short chime when a turn starts, on by default), where the game stops, and Concede.
+The game passes for you when there is nothing to decide, and it always stops to show you an opponent's spell before it happens. **Settings** has the theme, text size, animation speed, the turn sound (a short chime when a turn starts, on by default), the end-game music (a fanfare for a win, a slow tune for a loss, on by default), where the game stops, and Concede.
 
 ## Playing against Claude (bring your own key)
 

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEffectsBusy } from '../board/effects-busy';
 import { useTableRole } from '../multiplayer-context';
+import { playEndMusic, stopEndMusic } from '../panels/game-end-music';
 import { useActions, useApp } from '../store-context';
 import { useBattleExit } from './battle-exit';
 import {
@@ -44,6 +45,20 @@ export function GameOver() {
   useEffect(() => {
     if (open) primary.current?.focus();
   }, [open]);
+  // The music of the result starts with the pop-up, once: not again after "Show" or the AI players finishing.
+  const outcomeNow = result === null ? null : outcomeFor(ownResult(result, viewer, playOn), viewer);
+  const played = useRef(false);
+  useEffect(() => {
+    if (outcomeNow === null) {
+      played.current = false;
+      stopEndMusic();
+    } else if (open && !played.current) {
+      played.current = true;
+      playEndMusic(outcomeNow);
+    }
+  }, [open, outcomeNow]);
+  // Leaving the table cuts it off.
+  useEffect(() => stopEndMusic, []);
   // The button that started it is gone: the keyboard goes to the one that stops it.
   useEffect(() => {
     if (watched) stop.current?.focus();

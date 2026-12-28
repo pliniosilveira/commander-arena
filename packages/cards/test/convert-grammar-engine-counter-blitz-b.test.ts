@@ -4,7 +4,12 @@
 // ability goes through the grammar as a SYNTHETIC card ("SYNTHETIC Parsed ...") whose only text it is. Pins: CR 118.3, 122.1 and 602.2b (a counter taken off for a cost), CR 122.5 (moving
 // a counter), CR 608.2d (the controller chooses), CR 701.34a (proliferate), CR 701.37a (monstrosity), CR 106.7 (mana a land could produce), CR 508.1b (an attack at a player) and CR 400.7.
 import { readFileSync } from 'node:fs';
-import { type CardDefinition, type PendingDecision, validateCard } from '@commander-arena/engine';
+import {
+  type CardDefinition,
+  getView,
+  type PendingDecision,
+  validateCard,
+} from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
@@ -442,6 +447,41 @@ describe('Rikku, Resourceful Guardian, Steal: "{1}, {T}: Move a counter from tar
     g.expect.legal(0, { activate: RIKKU });
     g.advanceTo('declareAttackers', { attack: false });
     g.expect.illegal(0, { activate: RIKKU });
+  });
+});
+
+describe('Rikku, Resourceful Guardian: the evasion her counters give is in the view', () => {
+  const rikku = parsed(
+    'SYNTHETIC Parsed Rikku Evasion',
+    'Legendary Creature — Human Artificer',
+    "Whenever you put one or more counters on a creature, until end of turn, that creature can't be blocked by creatures your opponents control.\n{1}, {T}: Move a counter from target creature an opponent controls onto target creature you control. Activate only as a sorcery.",
+    { manaCost: '{2}{U}', power: '2', toughness: '3', colors: ['U'] },
+  );
+
+  test('both players see which creature the opponent cannot block, until the turn ends (CR 509.1b)', () => {
+    const g = scenario()
+      .define(rikku)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(rikku.name)
+      .battlefield('Forest')
+      .battlefield(BEARS, { label: 'mine' })
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield(SPIDER, { label: 'theirs', counters: { '+1/+1': 1 } })
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    const banned = (seat: 0 | 1) =>
+      getView(g.state, seat)
+        .battlefield.filter((o) => o.unblockableBy !== undefined)
+        .map((o) => [o.name, o.unblockableBy]);
+    expect(banned(0)).toEqual([]);
+    g.act(0).activate(rikku.name, { targets: ['theirs', 'mine'], pay: true });
+    g.passAll();
+    expect(banned(0)).toEqual([[BEARS, [1]]]);
+    expect(banned(1)).toEqual([[BEARS, [1]]]);
+    g.advanceTo('upkeep');
+    expect(banned(0)).toEqual([]);
   });
 });
 

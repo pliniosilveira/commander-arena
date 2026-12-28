@@ -46,6 +46,9 @@ export function blockRefusals(
     );
   }
   if (attacker.restrictions?.includes('cantBeBlocked') === true) reasons.push("can't be blocked");
+  if (attacker.unblockableBy?.includes(blocker.controller) === true) {
+    reasons.push("can't be blocked by your creatures this turn");
+  }
   for (const type of attacker.landwalks ?? []) {
     if (controlsWalked(defending, type)) {
       reasons.push(`${landwalkName(type).toLowerCase()}: you control ${landPhrase(type)}`);
