@@ -1,11 +1,12 @@
-// Which tests a pull request needs. When every changed file is under `apps/web/` or is Markdown, the change cannot affect the
+// Which tests a pull request needs. When every changed file is Markdown outside `apps/`, only `tools/docs` reads it, so CI
+// runs just that. When every changed file is under `apps/web/` or is Markdown, the change cannot affect the
 // packages' tests (the packages import and read nothing of the app), so CI runs only the web tests and the tool tests, which
 // do read web files and documents. Anything else runs the whole PR tier. The `Coverage` workflow skips its run for the same
 // changes.
 //
 //   node tools/test/scope.ts --base HEAD^1 --head HEAD
 //
-// prints the arguments to add to `pnpm test:pr`: the `--project` filters, or an empty line for the whole tier.
+// prints the arguments to add to `pnpm test:pr`: the path or `--project` filters, or an empty line for the whole tier.
 
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -14,8 +15,14 @@ import { parseArgs } from 'node:util';
 
 export const WEB_PROJECTS: readonly string[] = ['@commander-arena/web', '@commander-arena/tools'];
 
+export const DOC_TESTS = 'tools/docs';
+
 /** The `pnpm test:pr` arguments for a change of these files; none means the whole tier. */
 export function scopeArgs(changed: readonly string[]): string[] {
+  const docsOnly =
+    changed.length > 0 &&
+    changed.every((file) => file.endsWith('.md') && !file.startsWith('apps/'));
+  if (docsOnly) return [DOC_TESTS];
   const webOnly =
     changed.length > 0 &&
     changed.every((file) => file.startsWith('apps/web/') || file.endsWith('.md'));

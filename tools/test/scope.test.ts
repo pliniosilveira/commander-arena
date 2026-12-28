@@ -1,8 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import { tempRepo } from '../versions/temp-repo.ts';
-import { changedFiles, scopeArgs, WEB_PROJECTS } from './scope.ts';
+import { changedFiles, DOC_TESTS, scopeArgs, WEB_PROJECTS } from './scope.ts';
 
 const ROOT = new URL('../../', import.meta.url);
 const WEB = WEB_PROJECTS.map((name) => `--project=${name}`);
@@ -10,7 +10,13 @@ const WEB = WEB_PROJECTS.map((name) => `--project=${name}`);
 test('a change of the web app and Markdown only runs the web and tool tests', () => {
   expect(scopeArgs(['apps/web/src/App.tsx'])).toEqual(WEB);
   expect(scopeArgs(['apps/web/worker/index.ts', 'README.md', 'docs/ROADMAP.md'])).toEqual(WEB);
-  expect(scopeArgs(['docs/ARCHITECTURE.md'])).toEqual(WEB);
+  expect(scopeArgs(['apps/web/src/jokes/README.md'])).toEqual(WEB);
+});
+
+test('a change of Markdown outside the apps runs only the document tests', () => {
+  expect(scopeArgs(['docs/ARCHITECTURE.md'])).toEqual([DOC_TESTS]);
+  expect(scopeArgs(['.claude/skills/ai-coach/SKILL.md', 'AGENTS.md'])).toEqual([DOC_TESTS]);
+  expect(existsSync(new URL(`${DOC_TESTS}/docs.test.ts`, ROOT))).toBe(true);
 });
 
 test.each([
