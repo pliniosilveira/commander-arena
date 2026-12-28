@@ -449,7 +449,7 @@ export interface Chip {
  * given by an effect shows like one printed on the card.
  */
 export function chipsOf(
-  o: Pick<ObjectView, 'keywords' | 'restrictions' | 'landwalks'> & {
+  o: Pick<ObjectView, 'keywords' | 'restrictions' | 'landwalks' | 'unblockableBy'> & {
     readonly oracleText?: string;
     readonly regenerationShields?: number;
   },
@@ -486,7 +486,24 @@ export function chipsOf(
       restriction: true,
     });
   }
+  const banned = o.unblockableBy?.length ?? 0;
+  if (banned > 0) chips.push(unblockableByChip(banned));
   return chips;
+}
+
+/**
+ * The chip of an effect that bars some players' creatures from blocking this one until end of turn
+ * (`ObjectView.unblockableBy`, CR 509.1b): the other creatures can still block it, so it is not
+ * worded "Can't be blocked".
+ */
+export function unblockableByChip(players: number): Chip {
+  const whose = players === 1 ? "an opponent's" : `${players} opponents'`;
+  return {
+    key: 'unblockable-by',
+    short: 'Unbl',
+    full: `Can't be blocked by ${whose} creatures this turn`,
+    restriction: true,
+  };
 }
 
 /**

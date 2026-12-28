@@ -13,6 +13,7 @@ import {
   useCombatAnimations,
 } from './animations';
 import { ClaudeUsage } from './ClaudeUsage';
+import { setEndMusic, useEndMusic } from './game-end-music';
 import { Segmented } from './Segmented';
 import { setStepBarVisible, useStepBarVisible } from './step-bar-visibility';
 import { ThemeToggle } from './ThemeToggle';
@@ -78,6 +79,7 @@ export function SettingsPanel({ startOpen = false }: { startOpen?: boolean }) {
   const textSize = useTextSize();
   const combatAnimations = useCombatAnimations();
   const turnSound = useTurnSound();
+  const endMusic = useEndMusic();
   const stepBarVisible = useStepBarVisible();
   const animationSpeed = useAnimationSpeed();
   const turn = useApp((s) => s.snapshot?.view.turn ?? 0);
@@ -250,6 +252,14 @@ export function SettingsPanel({ startOpen = false }: { startOpen?: boolean }) {
               onChange={(e) => setTurnSound(e.target.checked)}
             />
             Turn sound
+          </label>
+          <label className="pnl-check" title="A fanfare when you win, a slow tune when you lose.">
+            <input
+              type="checkbox"
+              checked={endMusic}
+              onChange={(e) => setEndMusic(e.target.checked)}
+            />
+            End-game music
           </label>
           <label
             className="pnl-check"
