@@ -1440,6 +1440,7 @@ describe('unmatched abilities', () => {
       'effect.shuffle-reveal-until-exile',
       'effect.exile-top-as-many-times',
       'effect.each-player-exiles-until-nonland',
+      'effect.die-row-x',
       'effect.opponent-chooses-nonland-exiled',
       'effect.delayed-combat-damage-copy-exiled',
       'effect.each-player-exiles-until-total-mana-value',

@@ -8077,6 +8077,15 @@ function withoutRow(sentence: IrSentence): IrSentence {
   return rest;
 }
 
+/** The number a row of a results table says X is ("20 | X is three."), or null when the row says anything else. */
+function rowX(sentence: IrSentence): number | null {
+  const [clause, ...more] = sentence.clauses;
+  if (clause?.verb !== 'dieRowX' || more.length > 0 || sentence.condition !== undefined)
+    return null;
+  const value = clause.args.value;
+  return value?.kind === 'number' ? value.value : null;
+}
+
 /**
  * The text of a die roll with its results table (D-525, CR 706.3, 706.3a, 706.3b): "Roll a d20. 1—9 | Tap all creatures your opponents control. 10—19 | ..." The sentences before
  * the first row are the roll, whose effect is the last of them (`rollDie`: the die this table reads); each row is the sentences from its range up to the next one, lowered as the
@@ -8089,13 +8098,22 @@ function lowerDieTable(
   first: number,
   ctx: LowerContext,
 ): LowerResult<Effects> {
-  const preface = sentences.slice(0, first);
+  let preface = sentences.slice(0, first);
   const lead = preface[0];
   if (lead === undefined) return refuse(sentences[first] as IrSentence);
+  // Wand of Wonder (CR 706.3a, 107.3c): rows that only say what X is ("1—9 | X is one.") belong to the last sentence before the table, which reads X: that sentence is lowered once
+  // for each row, and the sentences before it once.
+  const defined = sentences.slice(first).map(rowX);
+  const tableOfX = defined.every((x) => x !== null);
+  const xSentence = tableOfX ? preface[preface.length - 1] : undefined;
+  if (tableOfX) preface = preface.slice(0, -1);
   const roll = lowerSentences(preface, ctx);
   if (!roll.ok) return roll;
   const sides = ctx.dieSides;
-  if (sides === null || roll.value[roll.value.length - 1]?.kind !== 'rollDie') return refuse(lead);
+  const rolled = tableOfX
+    ? roll.value.filter((e) => e.kind === 'rollDie').length === 1
+    : roll.value[roll.value.length - 1]?.kind === 'rollDie';
+  if (sides === null || !rolled) return refuse(lead);
   const blocked = missingFeatures(['effect:conditional', 'condition:dieResult', 'condition:and']);
   if (blocked.length > 0) return { ...refuse(lead), needs: blocked };
   const effects: Effect[] = [...roll.value];
@@ -8119,7 +8137,18 @@ function lowerDieTable(
     const sacrificedBefore = ctx.sacrificedEarlier;
     // Only one row runs, so what one row moved away is still there for the next row to name (Song of Inspiration: "Return those cards to your hand" in two rows).
     const removedBefore = new Set(ctx.removed);
-    const row = lowerSentences(sentences.slice(i, end).map(withoutRow), ctx);
+    let row: LowerResult<Effects>;
+    if (xSentence === undefined) row = lowerSentences(sentences.slice(i, end).map(withoutRow), ctx);
+    else {
+      const x = { value: defined[i - first] as number, used: false };
+      const before = ctx.lastEffectKind;
+      ctx.dieTableX = x;
+      row = lowerSentences([xSentence], ctx);
+      ctx.dieTableX = null;
+      ctx.lastEffectKind = before;
+      // A table of an X that nothing reads is not read.
+      if (row.ok && !x.used) return refuse(head);
+    }
     ctx.sacrificedEarlier = sacrificedBefore;
     ctx.removed.clear();
     for (const id of removedBefore) ctx.removed.add(id);

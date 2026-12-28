@@ -1626,6 +1626,8 @@ export const ACTIVATED_SENTENCE: Parser<IrSentence> = sentenceParser({
   conditional: true,
   // Tergrid's Lantern (CR 118.12a): "Target player loses 3 life unless they sacrifice ... or discard a card", with the repeat of Crooked Scales.
   unless: 'repeatOrPays',
+  // D-525 (CR 706.3): the rows of a results table after a roll in the body of an activated ability (Wand of Wonder).
+  dieRows: true,
   // Federation Fleet deck, group D (Seven of Nine, Tertiary Adjunct): "When you discard a nonland card this way, put two charge counters on up to one target artifact."
   afterDiscard: true,
   // Conduit of Worlds: "If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn." (CR 608.2c): the lowering
