@@ -801,7 +801,12 @@ export function runDiscard(
       return done(drawn, [], [{ ...instruction, chosen }]);
     }
     if (instruction.toTop === undefined) {
-      return { state, events: [], front: [], needs: discardToTopDecision(res.object, seat, chosen) };
+      return {
+        state,
+        events: [],
+        front: [],
+        needs: discardToTopDecision(res.object, seat, chosen),
+      };
     }
     toTop = instruction.toTop.filter((id) => chosen.includes(id));
     const commander = commanderToAsk(state, toTop, instruction.commanderChoices);

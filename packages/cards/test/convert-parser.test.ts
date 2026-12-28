@@ -3494,6 +3494,7 @@ describe('unmatched abilities', () => {
       'static.opponents-cant-cast-outside-hand',
       'static.keeps-damage',
       'static.keeps-counters',
+      'static.discard-to-library-top',
       'static.opposing-creatures-lose-hexproof-and-ward',
       'static.graveyard-cards-cant-be-targeted',
       'static.attached-cant-be-targeted-by-opponents',

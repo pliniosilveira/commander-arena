@@ -33,7 +33,6 @@ import {
 } from '../rules/keyword/vocabulary';
 import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { lowerGrantedMana } from './activated';
-import { isDiscardToLibraryTop, lowerDiscardToLibraryTop } from './discard-to-library-top';
 import {
   isKeepsCounters,
   isKeepsDamage,
@@ -59,6 +58,7 @@ import {
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { bindAttachedIt, lowerAbilityCostReduction } from './danitha-g3';
+import { isDiscardToLibraryTop, lowerDiscardToLibraryTop } from './discard-to-library-top';
 import { isDragonStatic, lowerDragonStatic } from './dragons';
 import { isEquipmentKitStatic, lowerEquipmentKitStatic } from './equipment-kit';
 import { isHandCyclingStatic, lowerHandCyclingStatic } from './eternal-might';

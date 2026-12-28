@@ -384,6 +384,8 @@ describe('the dimensions', () => {
       'noMaximumHandSize',
       // Price of Knowledge (CR 402.2): every player has none.
       'noMaximumHandSizeEveryPlayer',
+      // Library of Leng: "you may put it on top of your library instead of into your graveyard" (CR 614.1a, 701.9).
+      'discardToLibraryTop',
       // Altar of the Pantheon: "Your devotion to each color and each combination of colors is increased by one." (CR 700.5).
       'devotionBonus',
       // Twenty-Toed Toad: "Your maximum hand size is twenty." (CR 402.2, 613.11).

@@ -1782,7 +1782,7 @@ function matches(
         (subject !== null &&
           matchesFilter(state, subject, { ...trigger.filter, zone: subject.zone }, ctx))
       );
-    case 'discarded':
+    case 'discarded': {
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       // D-374: "another card" is any card but the one with this ability (the Oracle word excludes the object itself).
@@ -1797,13 +1797,9 @@ function matches(
       return (
         trigger.filter === undefined ||
         (discardedCard !== null &&
-          matchesFilter(
-            state,
-            discardedCard,
-            { ...trigger.filter, zone: discardedCard.zone },
-            ctx,
-          ))
+          matchesFilter(state, discardedCard, { ...trigger.filter, zone: discardedCard.zone }, ctx))
       );
+    }
     case 'cyclesCard':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
@@ -2829,16 +2825,14 @@ function firstDiscardOfTurn(
   const log = state.turnLog.discards ?? [];
   const types = trigger.filter?.types;
   const notTypes = trigger.filter?.notTypes;
-  return !log
-    .slice(0, Math.max(0, log.length - inEvents))
-    .some(
-      (entry) =>
-        entry.seat === seat &&
-        // CR 701.9c: a card of no defined characteristics is no card of a kind.
-        !(entry.unknown === true && (types !== undefined || notTypes !== undefined)) &&
-        (types === undefined || types.every((t) => entry.types?.includes(t) === true)) &&
-        (notTypes === undefined || !notTypes.some((t) => entry.types?.includes(t) === true)),
-    );
+  return !log.slice(0, Math.max(0, log.length - inEvents)).some(
+    (entry) =>
+      entry.seat === seat &&
+      // CR 701.9c: a card of no defined characteristics is no card of a kind.
+      !(entry.unknown === true && (types !== undefined || notTypes !== undefined)) &&
+      (types === undefined || types.every((t) => entry.types?.includes(t) === true)) &&
+      (notTypes === undefined || !notTypes.some((t) => entry.types?.includes(t) === true)),
+  );
 }
 
 /** The cards (as the objects they became) that left the graveyard of `seat` for another zone in these events (CR 400.7, 603.2c; D-232). */

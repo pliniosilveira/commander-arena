@@ -41,6 +41,7 @@ import {
   FLASH_SACRIFICE_ABILITY,
   WARP_EXILE_ABILITY,
 } from './derive-alt';
+import { mayDiscardToTop } from './discard-redirect';
 import { dungeonChosen, roomChosen } from './dungeon';
 import { shuffleLibrary } from './effect-support';
 import { runInstruction } from './effects';
@@ -49,7 +50,6 @@ import { exiledAsItResolves, returnExiledSpell } from './exile-on-resolve';
 import { faceDownBy, isFaceDown } from './face-down';
 import { isAdventureSpell, isOmenSpell } from './layouts';
 import { faceOf, targetSpecsOf } from './legality';
-import { mayDiscardToTop } from './discard-redirect';
 import { discardOne } from './madness';
 import { millOfferImpossible } from './mill-offer';
 import { chosenEffect, modalOfObject } from './modes';
@@ -1616,7 +1616,11 @@ export function answerResolutionCards(
     if (state.pending.purpose === 'discardToTop') {
       const updated: Instruction = { ...head, toTop: chosen };
       return continueResolution(
-        { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
+        {
+          ...state,
+          pending: null,
+          resolution: { ...res, queue: [updated, ...res.queue.slice(1)] },
+        },
         [],
       );
     }
