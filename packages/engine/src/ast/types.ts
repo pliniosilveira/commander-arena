@@ -8740,6 +8740,12 @@ export type Effect =
        */
       readonly chosenBasicLandType?: true;
       /**
+       * "This creature becomes the creature type of your choice until end of turn" (Mistform Stalker, CR 205.3m, 205.3d, 608.2d, 611.2c): the creature type is the one a `chooseCreatureType`
+       * chose earlier in this resolution, fixed into the effect as `subtypes` when it runs (it replaces the creature types, as "becomes a Frog" does; with none chosen nothing changes). Alone:
+       * no types, subtypes or additive.
+       */
+      readonly chosenCreatureType?: true;
+      /**
        * "Put four +1/+1 counters on each artifact that became a creature this way" (Rise and Shine, CR 608.2c): the objects the selector names as this runs are what `moved` names
        * afterwards, so a later instruction reads them even when the change made them no longer match (a noncreature artifact that is now a creature).
        */

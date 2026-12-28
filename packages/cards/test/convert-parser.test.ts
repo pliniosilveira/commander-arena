@@ -2718,6 +2718,7 @@ describe('unmatched abilities', () => {
       'effect.lead-loses-abilities',
       'effect.becomes',
       'effect.becomes-chosen-basic-land-type',
+      'effect.becomes-chosen-creature-type',
       'effect.each-becomes',
       'effect.group-become-creatures',
       'effect.base-pt',

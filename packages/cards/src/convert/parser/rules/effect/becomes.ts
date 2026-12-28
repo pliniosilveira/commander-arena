@@ -42,7 +42,7 @@ import { BOUNDARY } from '../noun/phrases';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
-import { SINGLE_SUBJECTS } from './pump';
+import { GAIN_SUBJECTS, SINGLE_SUBJECTS } from './pump';
 
 /**
  * A duration as these rules read it: the duration family ("until end of turn") and "until your next turn" (CR 500.1, 611.2a), which the family does not hold. A change with no
@@ -701,6 +701,64 @@ export const EFFECT_BECOMES_CHOSEN_BASIC_LAND_TYPE = defineRule<Clauses>({
     const clause = makeClause(
       rule,
       'becomesChosenBasicLandType',
+      { objects: subject },
+      becomes.span,
+    );
+    return { ok: true, value: [{ ...clause, duration }], pos: r.pos };
+  },
+});
+
+/**
+ * `effect.becomes-chosen-creature-type`: "~ becomes the creature type of your choice until end of turn." (Mistform Stalker, Mistform Mask, Trickery Charm; CR 205.3m, 205.3d, 608.2d,
+ * 611.2a): the controller chooses a creature type as the effect resolves, and the creature is that type in place of its creature types. One creature: `~`, "it", the creature an Aura
+ * is attached to or a target creature; the duration is the turn's end. Not read: another subject, "a creature type" with an article, "in addition to its other types", another duration
+ * or none, a choice that is not the controller's.
+ */
+export const EFFECT_BECOMES_CHOSEN_CREATURE_TYPE = defineRule<Clauses>({
+  id: 'effect.becomes-chosen-creature-type',
+  family: 'effect',
+  leading: ['~', 'target', 'it', 'enchanted'],
+  cites: [
+    'CR 205.3m (Subtypes)',
+    'CR 205.3d (Subtypes)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 611.2a (Continuous Effects)',
+  ],
+  examples: [
+    '~ becomes the creature type of your choice until end of turn',
+    'it becomes the creature type of your choice until end of turn',
+    'enchanted creature becomes the creature type of your choice until end of turn',
+    'target creature becomes the creature type of your choice until end of turn',
+  ],
+  rejects: [
+    '~ becomes the creature type of your choice',
+    '~ becomes the creature type of your choice until your next turn',
+    '~ becomes a creature type of your choice until end of turn',
+    '~ becomes the creature type of an opponent\u2019s choice until end of turn',
+    '~ becomes the creature type of your choice in addition to its other types until end of turn',
+    'target land becomes the creature type of your choice until end of turn',
+    'target creatures become the creature type of your choice until end of turn',
+    '~ becomes the basic land type of your choice until end of turn',
+    '~ becomes the color of your choice until end of turn',
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'effect.becomes-chosen-creature-type';
+    const r = sequence(
+      family<IrNoun>('noun', { only: GAIN_SUBJECTS }),
+      spanned(literal(' becomes the creature type of your choice')),
+      literal(' '),
+      family<IrDuration>('duration'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [subject, becomes, , duration] = r.value;
+    // A target must be a creature (CR 205.3m: only a creature has creature types to replace).
+    if (subject.det === 'target') {
+      const types = subject.filter.types;
+      if (subject.plural || types?.length !== 1 || types[0] !== 'creature') return fail(ctx, pos);
+    }
+    const clause = makeClause(
+      rule,
+      'becomesChosenCreatureType',
       { objects: subject },
       becomes.span,
     );
@@ -1385,6 +1443,7 @@ export const BECOMES_RULES = [
   EFFECT_LEAD_LOSES_ABILITIES,
   EFFECT_BECOMES,
   EFFECT_BECOMES_CHOSEN_BASIC_LAND_TYPE,
+  EFFECT_BECOMES_CHOSEN_CREATURE_TYPE,
   EFFECT_EACH_BECOMES,
   EFFECT_GROUP_BECOME_CREATURES,
   EFFECT_BASE_PT,

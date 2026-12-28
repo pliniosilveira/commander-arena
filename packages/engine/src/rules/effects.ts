@@ -9438,6 +9438,13 @@ function runEffect(
         const { chosenBasicLandType: _chosen, ...fixed } = effect;
         return runContinuous(state, { ...fixed, subtypes: [type] }, ctx, targets);
       }
+      // CR 205.3m, 608.2d (Mistform Stalker): "becomes the creature type of your choice": the type `chooseCreatureType` chose earlier in this resolution is fixed into the effect (CR 611.2c).
+      if (effect.kind === 'setTypes' && effect.chosenCreatureType === true) {
+        const type = ctx.sourceChosen?.creatureType;
+        if (type === undefined) return done(state);
+        const { chosenCreatureType: _chosen, ...fixed } = effect;
+        return runContinuous(state, { ...fixed, subtypes: [type] }, ctx, targets);
+      }
       // CR 105.1, 608.2d: "becomes the color of your choice": the color `chooseColor` chose earlier in this resolution is fixed into the effect (CR 611.2c).
       if (effect.kind === 'setColors' && effect.chosenColor === true) {
         const color = ctx.sourceChosen?.color;
