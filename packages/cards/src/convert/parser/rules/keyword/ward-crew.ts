@@ -193,4 +193,36 @@ export const KEYWORD_CREW = defineRule<readonly IrKeyword[]>({
   ),
 });
 
-export const WARD_CREW_RULES = [KEYWORD_WARD, KEYWORD_CREW];
+/**
+ * `keyword.saddle`: "Saddle 3" (CR 702.171a: "Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn.
+ * Activate only as a sorcery."). N is a positive whole number in digits; "Saddle X" and "Saddle 0" are not read.
+ */
+export const KEYWORD_SADDLE = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.saddle',
+  family: 'keyword',
+  leading: ['saddle'],
+  cites: ['CR 702.171a (Saddle)', 'CR 702.171b (Saddle)'],
+  examples: ['Saddle 1', 'Saddle 3', 'Saddle 10', 'saddle 2'],
+  rejects: [
+    'Saddle',
+    'Saddle 0',
+    'Saddle X',
+    'Saddle two',
+    'Saddle 1.',
+    'Saddle 1, flying',
+    'Saddle 01',
+    'Saddle 1 2',
+    'Saddle 2, saddle 3',
+    'Saddled 1',
+  ],
+  parse: map(
+    node<IrAmount, IrKeyword>(
+      'keyword.saddle',
+      map(sequence(literal('saddle '), CREW_POWER), ([, power]) => power),
+      (power) => ({ kind: 'keyword', name: 'saddle', params: [power] }),
+    ),
+    (keyword): readonly IrKeyword[] => [keyword],
+  ),
+});
+
+export const WARD_CREW_RULES = [KEYWORD_WARD, KEYWORD_CREW, KEYWORD_SADDLE];

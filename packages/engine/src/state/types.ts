@@ -264,6 +264,11 @@ export interface GameObject {
    */
   readonly renowned?: true;
   /**
+   * The saddled designation (CR 702.171b): the number of the turn (`TurnState.number`) in which a Saddle ability made the permanent saddled. It is saddled while that is the turn in progress, so it ends
+   * with the turn (CR 514.2) and needs no cleanup. A marker only, not copiable; a new object after any zone change (CR 400.7) is not saddled.
+   */
+  readonly saddledTurn?: number;
+  /**
    * The solved designation (CR 719.3b): set when a Case becomes solved, kept until the permanent leaves the battlefield. It has no rules meaning but to be a marker that the
    * "Solved" abilities (CR 702.169, 719.3c) read, is not an ability and is not a copiable value; a new object after any zone change (CR 400.7) is not solved.
    */

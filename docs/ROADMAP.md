@@ -647,7 +647,6 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A token with power and toughness defined by its own ability is read with a legendary name and one defining ability only: not with keywords, no name, an artifact creature or another static ability.
 - "From your hand or graveyard" onto the battlefield: a third place ("or library"), "graveyard or hand", more than one card, and an Aura card put onto the battlefield attached to a creature are not read.
 - "From your hand or graveyard": the agents take the first cards of the legal list, so a land of the hand is taken before one of the graveyard.
-- Saddle (CR 702.171) is not built: "saddles Mounts" in the text of the Pilot is accepted but does nothing.
 - "Its activated abilities can't be activated" is read after a tap in the same sequence, until end of turn; a static form and other durations are not read, and the validator does not forbid the static form.
 - "Highest natural result" counts a die whose result equals its sides.
 - Exchange control: only two permanents, or a spell and a permanent (CR 701.12b), and for as long as the game lasts; an exchange of other things (life totals, hands) is not read.

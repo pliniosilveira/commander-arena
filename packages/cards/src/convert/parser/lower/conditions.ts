@@ -1096,6 +1096,12 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:thisMonstrous']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisMonstrous' });
     }
+    case 'thisSaddled': {
+      // "Whenever ~ attacks while saddled" (CR 702.171b): the designation of the creature itself, so only said of the creature whose ability it is.
+      if (!itIsSelf) return failure(c, []);
+      const blocked = missingFeatures(['condition:thisSaddled']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisSaddled' });
+    }
     case 'thisRenowned': {
       // "As long as ~ is renowned" (CR 702.112b): the designation of the creature itself.
       const blocked = missingFeatures(['condition:thisRenowned']);
@@ -2367,6 +2373,8 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisMonstrous',
   // CR 702.112b: "as long as ~ is renowned".
   'condition:thisRenowned',
+  // CR 702.171b: "attacks while saddled".
+  'condition:thisSaddled',
   // D-475 (Gisa deck group 1): "a player was dealt combat damage by a Zombie this turn".
   'condition:combatDamagedBy',
   // Galadriel deck group 1: "this is the second time this ability has resolved this turn", "you chose a creature other than ~ as your Ring-bearer".

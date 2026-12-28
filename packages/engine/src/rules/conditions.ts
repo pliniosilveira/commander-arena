@@ -1059,6 +1059,9 @@ export function evaluateCondition(
     case 'thisMonstrous':
       // CR 701.37b: the source is a permanent with the monstrous designation.
       return ctx.source !== null && state.objects[ctx.source]?.monstrous === true;
+    case 'thisSaddled':
+      // CR 702.171b: the source is a permanent that became saddled this turn.
+      return ctx.source !== null && state.objects[ctx.source]?.saddledTurn === state.turn.number;
     case 'thisRenowned':
       // CR 702.112b: the source is a permanent with the renowned designation.
       return ctx.source !== null && state.objects[ctx.source]?.renowned === true;

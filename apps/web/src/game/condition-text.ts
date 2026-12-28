@@ -365,6 +365,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'thisMonstrous':
       // CR 701.37b: "as long as this permanent is monstrous".
       return negate ? "this permanent isn't monstrous" : 'this permanent is monstrous';
+    case 'thisSaddled':
+      // CR 702.171b: "while saddled".
+      return negate ? "this creature isn't saddled" : 'this creature is saddled';
     case 'thisRenowned':
       // CR 702.112b: "as long as this creature is renowned".
       return negate ? "this creature isn't renowned" : 'this creature is renowned';

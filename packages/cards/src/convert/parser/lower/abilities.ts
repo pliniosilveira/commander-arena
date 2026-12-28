@@ -801,6 +801,22 @@ function lowerStartYourEngines(ability: IrKeyword): LowerResult<readonly Ability
   };
 }
 
+/** "Saddle 3" (CR 702.171a): the keyword with its number; the engine expands it into the activated ability. */
+function lowerSaddle(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  const [power, ...more] = ability.params;
+  if (power?.kind !== 'number' || more.length > 0 || !Number.isSafeInteger(power.value)) {
+    return failure(ability);
+  }
+  if (power.value < 1) return failure(ability);
+  const blocked = gate(ability, ['ability:keyword', 'keyword:saddle']);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [{ kind: 'keyword', keyword: { kind: 'saddle', power: power.value } }],
+    rule: 'keyword.saddle',
+  };
+}
+
 /**
  * "Crew 3" (CR 702.122a): the keyword with its number; the engine expands it into the activated
  * ability. Only a Vehicle has it (CR 301.7), so another face is read and refused with no gap named.
@@ -1180,6 +1196,7 @@ export function lowerKeyword(
   if (ability.name === 'canBeCommander') return lowerCanBeCommander(ability);
   if (ability.name === 'startYourEngines') return lowerStartYourEngines(ability);
   if (ability.name === 'crew') return lowerCrew(ability, ctx);
+  if (ability.name === 'saddle') return lowerSaddle(ability);
   if (ability.name === 'station') return lowerStation(ability, ctx);
   if (ability.name === 'enchant') return lowerEnchant(ability);
   if (ability.name === 'enchantPlayer' || ability.name === 'enchantOpponent') {
@@ -3195,6 +3212,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:cumulativeUpkeep',
   'keyword:ward',
   'keyword:crew',
+  'keyword:saddle',
   'keyword:station',
   'keyword:enchant',
   'keyword:landwalk',

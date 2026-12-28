@@ -285,6 +285,8 @@ describe('the dimensions', () => {
       // CR 702.186b: "∞ — [ability]" is the ability while the permanent is harnessed.
       'thisHarnessed',
       'thisRenowned',
+      // CR 702.171b: "while saddled".
+      'thisSaddled',
       'playerDealtDamage',
       'combatDamagedBy',
       // D-252: "if you gained 3 or more life this turn".
