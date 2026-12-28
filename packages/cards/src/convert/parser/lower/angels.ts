@@ -76,6 +76,9 @@ export type AngelStaticEffect = Extract<
       | 'radiationGainsLife'
       | 'cantGainLife'
       | 'damageCantBePrevented'
+      | 'everythingIsColorless'
+      | 'noCreatureEntryFromGraveyardOrLibrary'
+      | 'noCastFromGraveyardOrLibrary'
       | 'damageAsThoughWither'
       | 'creaturesEnteringDontTrigger'
       | 'permanentsEnteringDontTriggerOpponents'
@@ -116,6 +119,9 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'radiationGainsLife' ||
     effect.kind === 'cantGainLife' ||
     effect.kind === 'damageCantBePrevented' ||
+    effect.kind === 'everythingIsColorless' ||
+    effect.kind === 'noCreatureEntryFromGraveyardOrLibrary' ||
+    effect.kind === 'noCastFromGraveyardOrLibrary' ||
     effect.kind === 'damageAsThoughWither' ||
     effect.kind === 'creaturesEnteringDontTrigger' ||
     effect.kind === 'permanentsEnteringDontTriggerOpponents' ||
@@ -453,6 +459,9 @@ export function lowerAngelStatic(
         break;
       }
       case 'damageCantBePrevented':
+      case 'everythingIsColorless':
+      case 'noCreatureEntryFromGraveyardOrLibrary':
+      case 'noCastFromGraveyardOrLibrary':
       case 'damageAsThoughWither':
       case 'controlOpponentsSearching':
       case 'opponentSearchExiles':
@@ -463,7 +472,14 @@ export function lowerAngelStatic(
         if (effects.length !== 1) return failure(ability);
         const blocked = missingFeatures(['ability:static', `static:${effect.kind}`]);
         if (blocked.length > 0) return failure(ability, blocked);
-        abilities.push({ kind: 'static', static: { kind: effect.kind } });
+        const combatOnly = effect.kind === 'damageCantBePrevented' && effect.combatOnly === true;
+        abilities.push({
+          kind: 'static',
+          static:
+            effect.kind === 'damageCantBePrevented' && combatOnly
+              ? { kind: effect.kind, combatOnly: true }
+              : { kind: effect.kind },
+        });
         break;
       }
       case 'creaturesEnteringDontTrigger': {
@@ -550,7 +566,11 @@ export function lowerAngelStatic(
         if (blocked.length > 0) return failure(ability, blocked);
         abilities.push({
           kind: 'static',
-          static: { kind: 'firstEquipCostReplacement', cost: ['0'] },
+          static: {
+            kind: 'firstEquipCostReplacement',
+            cost: ['0'],
+            ...(effect.everyTurn === true ? { everyTurn: true as const } : {}),
+          },
         });
         break;
       }
@@ -718,6 +738,7 @@ export function lowerAngelStatic(
             events: effect.events,
             ...(recipients === undefined ? {} : { recipients }),
             ...(effect.shuffleRecipient === true ? { shuffleRecipient: true as const } : {}),
+            ...(effect.millOpponents === true ? { millOpponents: true as const } : {}),
             ...(effect.keep === undefined ? {} : { keep: effect.keep }),
             ...(effect.prevent === undefined ? {} : { prevent: effect.prevent }),
             ...(sources === undefined ? {} : { sources }),
@@ -863,6 +884,9 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:radiationGainsLife',
   'static:cantGainLife',
   'static:damageCantBePrevented',
+  'static:everythingIsColorless',
+  'static:noCreatureEntryFromGraveyardOrLibrary',
+  'static:noCastFromGraveyardOrLibrary',
   'static:damageAsThoughWither',
   'static:entersDontTrigger',
   'static:damageNoLifeLoss',

@@ -56,7 +56,10 @@ export function chooseTapForMana(
 ): Action | null {
   if (view.activeSeat !== view.viewer || view.stack.length > 0) return null;
   if (view.step !== 'precombatMain' && view.step !== 'postcombatMain') return null;
-  const option = d.options.find((o) => o.kind === 'activateAbility' && o.tappedMany !== undefined);
+  const option = d.options.find(
+    (o) =>
+      o.kind === 'activateAbility' && o.tappedMany !== undefined && o.combination !== undefined,
+  );
   if (option?.kind !== 'activateAbility' || option.tappedMany === undefined) return null;
   const source = findObject(view, option.source);
   if (source === undefined) return null;

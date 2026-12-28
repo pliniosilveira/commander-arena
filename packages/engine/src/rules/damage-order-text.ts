@@ -69,6 +69,9 @@ export function modifierText(
     if (prevention.around === 'dealtByYourSpellsToOpponents') {
       return `Prevent all ${SCOPE_WORDS[prevention.scope]} that a spell its controller controls would deal to an opponent, and create a token for each 1 damage prevented (${nameOf(state, prevention.object)})`;
     }
+    if (prevention.around === 'dealtByYourSourcesToOpponents') {
+      return `Prevent all ${SCOPE_WORDS[prevention.scope]} that a source its controller controls would deal to an opponent, and each opponent mills that many cards (${nameOf(state, prevention.object)})`;
+    }
     if (prevention.around === 'dealtByThis') {
       return `Prevent all ${SCOPE_WORDS[prevention.scope]} that would be dealt by ${nameOf(state, prevention.object)}`;
     }

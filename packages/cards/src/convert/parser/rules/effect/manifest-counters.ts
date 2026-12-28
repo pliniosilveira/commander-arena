@@ -440,7 +440,30 @@ export const EFFECT_TURN_FACE_DOWN = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.draw-per-manifested`: "for each card manifested this way, you draw a card" (Kozilek, the Broken Reality; CR 608.2c, 701.40a, 121.1): the controller draws as many cards as
+ * the manifest before it put onto the battlefield. Not read: another player, another number of cards per card.
+ */
+export const EFFECT_DRAW_PER_MANIFESTED = defineRule<Clauses>({
+  id: 'effect.draw-per-manifested',
+  family: 'effect',
+  leading: ['for'],
+  cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 121.1 (Drawing a Card)'],
+  examples: ['for each card manifested this way, you draw a card'],
+  rejects: [
+    'for each card manifested this way, you draw two cards',
+    'for each card manifested this way, each opponent draws a card',
+    'for each card cloaked this way, you draw a card',
+  ],
+  parse: single(
+    'effect.draw-per-manifested',
+    pattern(/for each card manifested this way, you draw a card(?![\p{L}\p{N}])/iu),
+    () => ({ verb: 'drawPerManifested', args: {} }),
+  ),
+});
+
 export const MANIFEST_COUNTERS_EFFECT_RULES = [
+  EFFECT_DRAW_PER_MANIFESTED,
   EFFECT_ADD_COUNTERS_COUNTED_KINDS,
   // Before the plain turning face up, of which it is the start.
   EFFECT_TURN_FACE_UP_OR_COUNTER,

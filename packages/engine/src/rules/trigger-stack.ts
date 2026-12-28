@@ -79,6 +79,13 @@ export interface PutResult {
   readonly decision: NewDecision | null;
 }
 
+/** Whether the ability of `source` triggered because `source` itself was declared an attacker (CR 508.1m): its own attack, or an attack batch it is one of. */
+function causedByOwnAttack(trigger: PendingTrigger, source: ObjectId): boolean {
+  const kind = trigger.ability.trigger.kind;
+  if (kind === 'attacks') return trigger.subject === source;
+  return kind === 'attackBatch' && (trigger.attackers ?? []).includes(source);
+}
+
 /** Waiting triggers of one seat grouped into identical ones, in order of first appearance. */
 export function groupIdentical(triggers: readonly PendingTrigger[]): PendingTrigger[][] {
   const groups = new Map<string, PendingTrigger[]>();
@@ -178,6 +185,11 @@ function pushTrigger(
     trigger.ability.trigger.what.kind === 'this'
       ? trigger.source
       : undefined;
+  // CR 508.1m, 603.2 (Firebender Ascension): likewise the ability of a creature that triggered as that creature was declared an attacker.
+  const attacking =
+    trigger.source !== null && causedByOwnAttack(trigger, trigger.source)
+      ? trigger.source
+      : undefined;
   const event: GameEvent = {
     kind: 'abilityTriggered',
     seat: trigger.controller,
@@ -187,9 +199,11 @@ function pushTrigger(
     stackObject: id,
     ...(trigger.chapter === undefined ? {} : { chapter: trigger.chapter }),
     ...(entered === undefined ? {} : { entered }),
+    ...(attacking === undefined ? {} : { attacking }),
   };
   // What that triggers waits for the next round, as what a target chosen triggers does (CR 603.3b).
-  const settled = entered === undefined ? logged : collectDeferred(logged, [event]);
+  const settled =
+    entered === undefined && attacking === undefined ? logged : collectDeferred(logged, [event]);
   return {
     // A new object on the stack: earlier passes in succession no longer count (CR 117.4).
     state: { ...settled, turn: { ...settled.turn, passedInSuccession: [] } },

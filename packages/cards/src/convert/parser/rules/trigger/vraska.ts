@@ -44,6 +44,8 @@ export const TRIGGER_DIES_BATCH = defineRule<IrTrigger>({
     'one or more other creatures die',
     'one or more creatures die',
     'one or more other creatures and/or artifacts die',
+    // Spiteful Banditry: the permanents of the opponents.
+    'one or more creatures your opponents control die',
   ],
   rejects: [
     'one or more creatures you control dies',
@@ -67,8 +69,11 @@ export const TRIGGER_DIES_BATCH = defineRule<IrTrigger>({
     )(ctx, pos);
     if (!r.ok) return r;
     const [, other, group] = r.value;
-    // D-466: a group of the controller's ('you') or of every player's (no controller); another controller is not a filter this event is read for.
-    if (group.value.controller !== undefined && group.value.controller !== 'you')
+    // D-466: a group of the controller's ('you'), of the opponents' ("your opponents control", Spiteful Banditry) or of every player's (no controller); another controller is not read.
+    const theirs = /your opponents control$/iu.test(
+      ctx.text.slice(group.span.start, group.span.end),
+    );
+    if (group.value.controller !== undefined && group.value.controller !== 'you' && !theirs)
       return fail(ctx, pos);
     const subject: IrNoun = {
       ...makeNoun('trigger.dies-batch', group.span, 'a', group.value),

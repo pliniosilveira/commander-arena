@@ -93,7 +93,6 @@ import { NOUN_LIBRARY_CARD_LIST } from './library-list';
 import { NOUN_LIBRARY_CARD_MANA_COST } from './library-mana-cost';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER } from './library-mv-below-power';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BOUND } from './library-mv-bound';
-import { NOUN_LIBRARY_CARD_MANA_VALUE_EQUAL } from './library-mv-equal';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_N } from './library-mv-n';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_RESULT } from './library-mv-result';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_X } from './library-mv-x';
@@ -148,6 +147,7 @@ import { SQUIRRELED_G4_NOUN_RULES } from './squirreled-g4';
 import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stack-ability';
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { EXCEPT_FOR_SUBTYPES, withSubtypeClause } from './subtype-clause';
+import { TARGET_ATTACHED_TO_CREATURE_NOUN_RULES } from './target-attached-to-creature';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
 import { NOUN_TARGET_NAMED } from './target-named';
 import { TEN_MASTERS_NOUN_RULES } from './ten-masters';
@@ -1662,6 +1662,8 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
     'all creatures except for Krakens, Leviathans, Octopuses, and Serpents',
     'all creatures except for Merfolk, Krakens, Leviathans, Octopuses, and Serpents',
     'all creatures except for Elves',
+    // Force of Despair (CR 400.7): the ones that entered the battlefield during this turn.
+    'all creatures that entered this turn',
   ],
   rejects: [
     'all creatures except for Elf',
@@ -1685,6 +1687,8 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
     'all other creature',
     'all other',
     'other creatures',
+    'all creatures that entered last turn',
+    'all creatures that entered this turn or last turn',
   ],
   parse: node<{ filter: IrFilter; other: boolean }, IrNoun>(
     ID.allPermanents,
@@ -1714,6 +1718,10 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
           ),
           // Whelming Wave (CR 205.3m): "all creatures except for Krakens, Leviathans, Octopuses, and Serpents", the creatures with none of those types.
           optional(EXCEPT_FOR_SUBTYPES, null),
+          optional(
+            map(pattern(new RegExp(` that entered this turn${BOUNDARY}`, 'iu')), () => true),
+            false,
+          ),
         ),
         ([, other, filter, otherThanSelf, except, exceptTypes]) =>
           !(other && otherThanSelf) &&
@@ -1732,17 +1740,20 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
               filter.token !== undefined)
           ),
       ),
-      ([, other, filter, otherThanSelf, except, exceptTypes]) => ({
-        filter:
+      ([, other, filter, otherThanSelf, except, exceptTypes, entered]) => {
+        const narrowed =
           exceptTypes !== null
             ? { ...filter, notSubtypes: [...exceptTypes] }
             : except === 'artifacts'
-              ? { ...filter, notTypes: ['artifact', 'land'] }
+              ? { ...filter, notTypes: ['artifact' as const, 'land' as const] }
               : except
-                ? { ...filter, notTypes: ['land'], token: false }
-                : filter,
-        other: other || otherThanSelf,
-      }),
+                ? { ...filter, notTypes: ['land' as const], token: false }
+                : filter;
+        return {
+          filter: entered ? { ...narrowed, enteredThisTurn: true as const } : narrowed,
+          other: other || otherThanSelf,
+        };
+      },
     ),
     ({ filter, other }) => bare('each', filter, { plural: true, other }),
   ),
@@ -2149,6 +2160,7 @@ export const NOUN_RULES = [
   ...ENCHANTED_BY_YOU_NOUN_RULES,
   // Long-Lost Lances: "creatures you control that are equipped", whose first words are those of `noun.plain-permanents`.
   ...CREATURES_THAT_ARE_EQUIPPED_NOUN_RULES,
+  ...TARGET_ATTACHED_TO_CREATURE_NOUN_RULES,
   // Issue 139 (Daybreak Coronet): "creature with another Aura attached to it", whose first word is that of `noun.bare-permanent`.
   ...VIRTUE_AURA_NOUN_RULES,
   // D-517 (Hylda deck, group 2): "all creatures target player controls", whose first words are those of `noun.all-permanents`.
@@ -2241,8 +2253,6 @@ export const NOUN_RULES = [
   ...LIBRARY_NOUN_RULES,
   // Finale of Devastation: "a creature card with mana value X or less" in a search.
   NOUN_LIBRARY_CARD_MANA_VALUE_X,
-  // Birthing Pod, Neoform: "a creature card with mana value equal to 1 plus the sacrificed creature's mana value" in a search.
-  NOUN_LIBRARY_CARD_MANA_VALUE_EQUAL,
   NOUN_LIBRARY_CARD_MANA_VALUE_N,
   // Trinket Mage, Ranger-Captain of Eos: "a creature card with mana value 2 or less" in a search.
   NOUN_LIBRARY_CARD_MANA_VALUE_BOUND,

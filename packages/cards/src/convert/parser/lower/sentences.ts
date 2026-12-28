@@ -2114,6 +2114,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'moveToZone',
   'draw',
   'mill',
+  // Generous Plunderer (CR 603.12): "you may create a Treasure token. When you do, ...".
+  'createToken',
   // D-151: "you may behold a Dragon. If you do, ..." (CR 701.4).
   'behold',
   // Merciful Mandate (CR 724.2): "If it's a combat phase, you may end the combat phase."
@@ -2704,6 +2706,54 @@ function lowerAndMay(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
  * offer returns nothing, so the amount is 0). The "you may" of the trigger covers both clauses as the text is read; the second is not a question of its own. Only as the first
  * instruction of the body, where nothing before it can have moved something the amount would read; null when the sentence is not such an offer, any other reading is refused.
  */
+function lowerMayShedAndTransform(
+  sentence: IrSentence,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [shed, turn, ...more] = sentence.clauses;
+  if (
+    shed?.verb !== 'removeThoseCounters' ||
+    turn?.verb !== 'transform' ||
+    more.length > 0 ||
+    !shed.optional
+  ) {
+    return null;
+  }
+  if (
+    sentence.condition === undefined ||
+    sentence.instead === true ||
+    sentence.otherwise === true ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined ||
+    [shed, turn].some((c) => c.condition !== undefined || c.duration !== undefined)
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:may', 'effect:transform']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const guard = lowerCondition(sentence.condition, false, ctx);
+  if (!guard.ok) return guard;
+  const lowered = lowerClauses(
+    [shed, turn].map((c) => ({ ...c, optional: false })),
+    ctx,
+  );
+  if (!lowered.ok) return lowered;
+  if (lowered.value.length !== 2) return refuse(sentence);
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'conditional',
+        condition: guard.value,
+        effect: { kind: 'may', effect: { kind: 'sequence', effects: lowered.value } },
+      },
+    ],
+    rule: shed.rule,
+  };
+}
+
 function lowerMayReturnThen(sentence: IrSentence, ctx: LowerContext): LowerResult<Effects> | null {
   const [offer, then, ...more] = sentence.clauses;
   if (
@@ -2844,6 +2894,40 @@ function lowerLoneMay(
     return {
       ok: true,
       value: [{ kind: 'conditional', condition: guard.value, effect: offer }],
+      rule: clause.rule,
+    };
+  }
+  // Karn, the Great Creator (CR 608.2d): "you may reveal ... or choose ... Put that card into your hand": the choice of no card is the declined offer, so no `may` of its own is asked.
+  if (clause?.verb === 'takeOwnedArtifactFromExile' && clause.optional && more.length === 0) {
+    if (sentence.condition !== undefined || sentence.instead === true) return refuse(sentence);
+    return lowerClauses([{ ...clause, optional: false }], ctx);
+  }
+  // Firebender Ascension (CR 608.2c, 608.2d): "Then if it has four or more quest counters on it, you may copy that ability.": the engine's `may` of the copy, under the test of the counters.
+  if (
+    clause?.verb === 'copySpell' &&
+    clause.optional &&
+    more.length === 0 &&
+    sentence.condition?.test.kind === 'objectMatches' &&
+    sentence.instead !== true &&
+    sentence.where === undefined &&
+    sentence.reflexive !== true &&
+    sentence.delayed === undefined &&
+    clause.condition === undefined &&
+    clause.duration === undefined
+  ) {
+    const blockedCopy = missingFeatures(['effect:may', 'effect:conditional']);
+    if (blockedCopy.length > 0) return { ...refuse(sentence), needs: blockedCopy };
+    const guard = lowerCondition(sentence.condition, false, ctx);
+    if (!guard.ok) return guard;
+    const copy = lowerClauses([{ ...clause, optional: false }], ctx);
+    if (!copy.ok) return copy;
+    const [copyOnly, ...copyRest] = copy.value;
+    if (copyOnly?.kind !== 'copySpell' || copyRest.length > 0) return refuse(sentence);
+    return {
+      ok: true,
+      value: [
+        { kind: 'conditional', condition: guard.value, effect: { kind: 'may', effect: copyOnly } },
+      ],
       rule: clause.rule,
     };
   }
@@ -7162,6 +7246,13 @@ function lowerStep(
       last: afterReflexive.length > 0 ? sentences.length - 1 : i + 1 + tail.length,
       ...(sentences[i + 1]?.where !== undefined ? { whereRead: true as const } : {}),
     };
+  }
+  // Primal Amulet: "Then if there are four or more charge counters on it, you may remove those counters and transform it."
+  const shed = lowerMayShedAndTransform(sentence, ctx);
+  if (shed !== null) {
+    if (!shed.ok) return stop(shed);
+    steps.push({ effects: shed.value, replaceable: false });
+    return { last: i };
   }
   // "You may discard a card. If you do, draw a card." and "You may exile it. When you do, ..." (stage P30, D-135, CR 608.2c, 603.12).
   const asked = lowerMay(sentence, sentences, i, ctx);

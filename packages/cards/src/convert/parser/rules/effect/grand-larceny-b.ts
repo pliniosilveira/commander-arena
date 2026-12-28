@@ -221,6 +221,44 @@ export const EFFECT_PUT_OWNED_LANDS_FROM_EXILE = defineRule<Clauses>({
   },
 });
 
+const KARN_ID = 'effect.take-owned-artifact-from-outside-or-exile';
+
+/**
+ * `effect.take-owned-artifact-from-outside-or-exile` (Karn, the Great Creator; CR 400.11, 406.3, 608.2d): "you may reveal an artifact card you own from outside the game or choose a face-up
+ * artifact card you own in exile. Put that card into your hand." A game of this engine has no cards outside the game (the one exception, a companion, is a creature and Karn asks for an
+ * artifact), so the first way never has a card to reveal and the action is the choice among the face-up artifact cards the player owns in exile, or none. Not read: another card kind, another
+ * place, another destination.
+ */
+export const EFFECT_TAKE_OWNED_ARTIFACT_FROM_OUTSIDE_OR_EXILE = defineRule<Clauses>({
+  id: KARN_ID,
+  family: 'effect',
+  leading: ['you', 'reveal'],
+  cites: ['CR 400.11 (General)', 'CR 406.3 (Exile)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: [
+    'you may reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile. Put that card into your hand',
+  ],
+  rejects: [
+    'you may reveal a creature card you own from outside the game or choose a face-up creature card you own in exile. Put that card into your hand',
+    'you may reveal an artifact card you own from outside the game. Put that card into your hand',
+    'you may choose an artifact card you own in exile. Put that card into your hand',
+    'you may reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile. Put that card onto the battlefield',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `(?:you may )?reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile\\. put that card into your hand${BOUNDARY}`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause(KARN_ID, 'takeOwnedArtifactFromExile', {}, { start: pos, end: r.pos })],
+      pos: r.pos,
+    };
+  },
+});
+
 const THEIR_GY_ID = 'effect.put-land-from-their-graveyard';
 
 /**
@@ -518,6 +556,7 @@ export const GRAND_LARCENY_B_EFFECT_RULES = [
   EFFECT_PLAYER_EXILES_TOP,
   EFFECT_PLAYER_EXILES_UNTIL_FOUND,
   EFFECT_PUT_OWNED_LANDS_FROM_EXILE,
+  EFFECT_TAKE_OWNED_ARTIFACT_FROM_OUTSIDE_OR_EXILE,
   EFFECT_PUT_LAND_FROM_THEIR_GRAVEYARD,
   EFFECT_PLAYER_CHOOSES_CARDS_FROM_HAND,
   EFFECT_LOOK_AT_THAT_PLAYERS_HAND,

@@ -5,7 +5,7 @@
 import { literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { defineRule, family, quietly } from '../registry';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 const RULE = 'effect.exchange-control-spell-retarget';
 
@@ -72,5 +72,65 @@ export const EFFECT_EXCHANGE_CONTROL_SPELL_RETARGET = defineRule<Clauses>({
   ),
 });
 
+const ENERGY_OF_EXCHANGE_RULE = 'effect.exchange-control-energy-or-sacrifice';
+/**
+ * `effect.exchange-control-energy-or-sacrifice`: "exchange control of ~ and target creature an opponent controls. If you do, you get {E}{E}{E}{E}, then sacrifice that creature unless
+ * you pay an amount of {E} equal to its mana value" (Volatile Stormdrake; CR 701.12a, 608.2c, 118.12a, 107.14). Not read: another number of {E}, another creature, other words.
+ */
+export const EFFECT_EXCHANGE_CONTROL_ENERGY_OR_SACRIFICE = defineRule<Clauses>({
+  id: ENERGY_OF_EXCHANGE_RULE,
+  family: 'effect',
+  leading: ['exchange'],
+  cites: ['CR 701.12a (Exchange)', 'CR 118.12a (Costs)', 'CR 107.14 (Numbers and Symbols)'],
+  examples: [
+    'exchange control of ~ and target creature an opponent controls. If you do, you get {E}{E}{E}{E}, then sacrifice that creature unless you pay an amount of {E} equal to its mana value',
+  ],
+  rejects: [
+    'exchange control of ~ and target creature an opponent controls',
+    'exchange control of ~ and target creature. If you do, you get {E}{E}{E}{E}, then sacrifice that creature unless you pay an amount of {E} equal to its mana value',
+    'exchange control of ~ and target creature an opponent controls. If you do, you get {E}{E}{E}{E}, then sacrifice ~ unless you pay an amount of {E} equal to its mana value',
+    'exchange control of ~ and target creature an opponent controls. If you do, you get {E}{E}{E}{E}, then sacrifice that creature unless you pay an amount of {E} equal to its power',
+    'exchange control of ~ and target creature an opponent controls. You get {E}{E}{E}{E}, then sacrifice that creature unless you pay an amount of {E} equal to its mana value',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('exchange control of ~ and '),
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+        (noun) =>
+          !noun.plural &&
+          !noun.upTo &&
+          noun.filter.controller === 'opponent' &&
+          noun.filter.types?.join() === 'creature',
+      ),
+      pattern(
+        /\. if you do, you get ((?:\{E\})+), then sacrifice that creature unless you pay an amount of \{E\} equal to its mana value(?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, creature, rest] = r.value;
+    const span = { start: pos, end: r.pos };
+    const count = (rest[1] ?? '').length / '{E}'.length;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          ENERGY_OF_EXCHANGE_RULE,
+          'exchangeControlEnergyOrSacrifice',
+          {
+            creature,
+            energy: { kind: 'number', value: count, span },
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 /** Quiet: "Exchange control of ..." lines this rule does not read keep the diagnostic they had. */
-export const EXCHANGE_SPELL_EFFECT_RULES = [EFFECT_EXCHANGE_CONTROL_SPELL_RETARGET].map(quietly);
+export const EXCHANGE_SPELL_EFFECT_RULES = [
+  EFFECT_EXCHANGE_CONTROL_SPELL_RETARGET,
+  EFFECT_EXCHANGE_CONTROL_ENERGY_OR_SACRIFICE,
+].map(quietly);

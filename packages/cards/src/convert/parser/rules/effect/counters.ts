@@ -297,6 +297,8 @@ const DOUBLE_COUNTER_OPERANDS = [
   'noun.any-number-targets',
   // Solidarity of Heroes: "Choose any number of target creatures. Double the number of +1/+1 counters on each of them." (read as "on each of any number of target creatures").
   'noun.each-of-any-number-targets',
+  // Hydra's Growth (CR 303.4b): "on enchanted creature".
+  'noun.attached-permanent',
 ] as const;
 
 /**
@@ -344,6 +346,7 @@ export const EFFECT_DOUBLE_COUNTERS = defineRule<Clauses>({
     'double the number of +1/+1 counters on each creature you control',
     'double the number of +1/+1 counters on any number of other target creatures',
     'double the number of +1/+1 counters on each of any number of target creatures',
+    'double the number of +1/+1 counters on enchanted creature',
     'double the number of each kind of counter on target creature',
     'double the number of each kind of counter on ~',
   ],

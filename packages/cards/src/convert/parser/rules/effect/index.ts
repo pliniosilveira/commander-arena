@@ -117,6 +117,7 @@ import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
 import { COMMAND_ZONE_EFFECT_RULES } from './command-zone';
 import { CHOOSE_ATTACKED_EFFECT_RULES, CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
+import { CONTROLLER_LOOK_EXILE_EFFECT_RULES } from './controller-look-exile';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
 import {
   EFFECT_CONVOKERS_COUNTER,
@@ -216,6 +217,7 @@ import { EMET_SELCH_EFFECT_RULES } from './emet-selch';
 import { ENCHANT_ONLY_RIDER_EFFECT_RULES } from './enchant-only-rider';
 import { ENCHANTED_PLAYER_EFFECT_RULES } from './enchanted-player';
 import { END_COMBAT_PHASE_EFFECT_RULES } from './end-combat-phase';
+import { ENDURE_EFFECT_RULES } from './endure';
 import { ENDURING_EFFECT_RULES } from './enduring';
 import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
@@ -247,6 +249,7 @@ import { EXILECAST1_EFFECT_RULES } from './exilecast1';
 import { EXILED_WITH_EFFECT_RULES } from './exiled-with';
 import { EXILEPLAY_EFFECT_RULES } from './exileplay';
 import { EXPAND_SPHERE_EFFECT_RULES } from './expand-sphere';
+import { EXTRA_END_STEP_EFFECT_RULES } from './extra-end-step';
 import { EXTRA_TURN_EFFECT_RULES } from './extra-turns';
 import { F144_EFFECT_RULES, F144_FIRST_EFFECT_RULES } from './f144';
 import { FAE_DOMINION_EFFECT_RULES } from './fae-dominion';
@@ -515,6 +518,7 @@ import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
 import { RETURN_AS_CREATURES_EFFECT_RULES } from './return-as-creatures-if-x';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_DIFFERENT_MANA_VALUES_EFFECT_RULES } from './return-different-mana-values';
+import { RETURN_FEWER_COUNTERS_EFFECT_RULES } from './return-fewer-counters';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
 import { RETURN_ONE_OF_THEM_EFFECT_RULES } from './return-one-of-them';
@@ -1166,6 +1170,7 @@ export const EFFECT_EXILE = defineRule<Clauses>({
     'exile target noncreature, nonland card from your graveyard',
     // Hour of Eternity (CR 107.3a, 601.2b-c): as many targets as the X announced for the spell.
     'exile X target creature cards from your graveyard',
+    'exile up to X target cards from graveyards',
     // Soul Snare (CR 508.1b, 506.3): an attacker of the controller or of a planeswalker the controller controls.
     "exile target creature that's attacking you or a planeswalker you control",
     // Legions to Ashes (CR 201.2, 608.2c): the target and the tokens with its name that its controller controls.
@@ -1212,6 +1217,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
             ...GRAVEYARD_OPERANDS,
             // Hour of Eternity (CR 107.3a, 601.2b-c): "exile X target creature cards from your graveyard", as many targets as the X announced.
             'noun.x-target-graveyard-cards',
+            // Kozilek's Command (CR 107.3a, 601.2b-c): "exile up to X target cards from graveyards".
+            'noun.up-to-x-target-graveyard-cards',
             // Lorehold group 2 (issue 86): "exile target noncreature, nonland card from your graveyard".
             'noun.target-nonmatching-graveyard-card',
             'noun.player-graveyard',
@@ -2561,6 +2568,8 @@ export const EFFECT_RULES = [
   ...VELOCI_B_EFFECT_RULES,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put ... tapped and attacking ..." and "Return that creature to its owner's hand at the beginning of the next end step." start like the plain exile, look and return rules, and are tried first.
   ...AHOY_G3_EFFECT_RULES,
+  // Nine-Lives Familiar: starts like the plain return rule, and is tried first.
+  ...RETURN_FEWER_COUNTERS_EFFECT_RULES,
   // Grime Gorger: "exile up to one card of each card type from defending player's graveyard" starts like the plain exile rules and is tried first.
   ...EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES,
   // Foe-Razer Regent (issue 157): "put two +1/+1 counters on it at the beginning of the next end step" starts like the plain counters rule, and is tried first.
@@ -2992,6 +3001,9 @@ export const EFFECT_RULES = [
   ...GRAVECAST_EFFECT_RULES,
   ...GRAVEYARD_CAST_EFFECT_RULES,
   ...AIRBEND_EFFECT_RULES,
+  ...ENDURE_EFFECT_RULES,
+  ...CONTROLLER_LOOK_EXILE_EFFECT_RULES,
+  ...EXTRA_END_STEP_EFFECT_RULES,
   ...CANT_GAIN_LIFE_EFFECT_RULES,
   ...PLOTTED_EFFECT_RULES,
   ...ANIMATE_FOR_GOOD_EFFECT_RULES,

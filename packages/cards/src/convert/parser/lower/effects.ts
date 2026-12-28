@@ -549,6 +549,45 @@ const ATTACK_RANDOM_OPPONENT: Lowering<IrClause, Effects> = {
   }),
 };
 
+/**
+ * "Return it to the battlefield with one fewer revival counter on it at the beginning of the next end step" (Nine-Lives Familiar, CR 603.7, 603.10a, 110.2a): in a dies trigger of the
+ * permanent, a delayed return of its card with one counter fewer than it had, under the control of the ability's controller.
+ */
+const RETURN_ONE_FEWER_COUNTER: Lowering<IrClause, Effects> = {
+  head: 'returnOneFewerCounter',
+  id: 'lower.return-one-fewer-counter',
+  needs: [
+    'effect:delayedTrigger',
+    'effect:moveToZone',
+    'selector:triggerCard',
+    'ability:moveWithCountersAmount',
+  ],
+  lower: (clause, ctx) => {
+    const kind = clause.args.counter;
+    if (!ctx.diesTrigger || ctx.auraDies || kind?.kind !== 'counterSpec') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'endStep', whose: 'each' },
+          effect: {
+            kind: 'moveToZone',
+            objects: { kind: 'triggerCard' },
+            to: 'battlefield',
+            controller: 'you',
+            withCountersAmount: {
+              counter: kind.name,
+              amount: { kind: 'countersOn', of: { kind: 'this' }, counter: kind.name, minus: 1 },
+            },
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "Choose an opponent at random. ~ attacks that player this combat if able." (CR 508.1d): the engine's `attackRandomOpponent` with `anyOpponent`. */
 const ATTACK_RANDOM_OPPONENT_ANY: Lowering<IrClause, Effects> = {
   head: 'attackRandomOpponentAny',
@@ -1686,6 +1725,32 @@ const RETURN: Lowering<IrClause, Effects> = {
             controller: to.whose ?? 'you',
             ...(to.tapped === true ? { tapped: true } : {}),
             ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
+    // "Whenever equipped creature dies, return it to its owner's hand" (Sword of the Realms, CR 400.7, 603.10a): the card the creature became in the graveyard, not the permanent the
+    // Equipment was attached to, which is gone (and the Equipment is attached to nothing by the time the ability resolves). A token is no card, so it is not returned.
+    if (
+      ctx.diesTrigger &&
+      zone === 'hand' &&
+      chosen?.kind === 'noun' &&
+      (chosen.det === 'enchanted' || chosen.det === 'equipped') &&
+      (chosen.rule === 'noun.that-card' || chosen.rule === 'noun.it')
+    ) {
+      const blocked = missingFeatures(['selector:triggerCard', 'selector:triggerSubject']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'moveToZone',
+            objects:
+              ctx.triggerCardZones === undefined
+                ? { kind: 'triggerCard' }
+                : { kind: 'triggerCard', zones: [...ctx.triggerCardZones] },
+            to: 'hand',
           },
         ],
         rule: clause.rule,
@@ -3177,6 +3242,48 @@ const MANIFEST: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Up to two target players each manifest two cards from their hands." (CR 701.40a, 608.2d): each player chooses among their own cards, which enter face down. */
+const MANIFEST_FROM_HANDS: Lowering<IrClause, Effects> = {
+  head: 'manifestFromHands',
+  id: 'lower.manifest-from-hands',
+  needs: ['effect:moveToZone'],
+  lower(clause, ctx) {
+    const who = arg(clause, 'player');
+    if (who?.kind !== 'noun') return failure(clause);
+    const player = playerSelectorOf(who, ctx);
+    if (!player.ok) return player;
+    ctx.manifestedFromHand = true;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: { kind: 'choose', filter: { zone: 'hand', controller: 'you' }, count: 2 },
+          to: 'battlefield',
+          faceDownAs: 'manifest',
+          player: player.value,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "For each card manifested this way, you draw a card." (CR 608.2c): as many cards as the manifest before it put onto the battlefield. */
+const DRAW_PER_MANIFESTED: Lowering<IrClause, Effects> = {
+  head: 'drawPerManifested',
+  id: 'lower.draw-per-manifested',
+  needs: ['effect:draw', 'amount:movedCount'],
+  lower(clause, ctx) {
+    if (ctx.manifestedFromHand !== true) return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'draw', player: { kind: 'you' }, count: { kind: 'movedCount' } }],
+      rule: clause.rule,
+    };
+  },
+};
+
 /**
  * "You draw a card at the beginning of the next turn's upkeep." (CR 603.7, stage P26, D-128): the engine's
  * `delayedTrigger` at the upkeep of each turn (`whose: 'each'`, the next one to begin, whoever's it is), whose effect
@@ -3387,12 +3494,23 @@ function libraryVerb(
     id: `lower.${verb}`,
     needs: [`effect:${verb}`],
     lower(clause, ctx) {
+      // Kozilek's Command (CR 701.22a, 115.1): "target player scries X": the player the clause names, else the controller. Read before the count, so its target is the first slot.
+      const who = arg(clause, 'player');
+      let player: PlayerSelector | undefined;
+      if (who !== undefined) {
+        if (who.kind !== 'noun' || verb !== 'scry') return failure(clause);
+        const selector = playerSelectorOf(who, ctx);
+        if (!selector.ok) return selector;
+        // Only a targeted player: the engine refuses any other player's scry (`validate-parts.ts`).
+        if (selector.value.kind !== 'target') return failure(clause);
+        player = selector.value;
+      }
       const count = amountArg(clause, 'count', ctx);
       if (!count.ok) return count;
       // One literal for each kind (see the player-count lowering): a union of kinds with an amount is too wide for TypeScript to check against `Effect`.
       const effect: Effect =
         verb === 'scry'
-          ? { kind: 'scry', count: count.value }
+          ? { kind: 'scry', ...(player === undefined ? {} : { player }), count: count.value }
           : verb === 'surveil'
             ? { kind: 'surveil', count: count.value }
             : verb === 'lookAndReorder'
@@ -3516,6 +3634,16 @@ const LOOK_TAKE: Lowering<IrClause, Effects> = {
     if (anyNumber && (typeof count.value !== 'number' || toBattlefield || castFree)) {
       return failure(clause);
     }
+    // Turntimber Symbiosis (CR 202.3, 614.1c): counters only on a card with a small mana value, put onto the battlefield.
+    let counters: { atMost: number; count: number } | undefined;
+    const atMostCounters = arg(clause, 'countersAtMost');
+    if (atMostCounters !== undefined) {
+      const counterCount = arg(clause, 'counterCount');
+      if (!toBattlefield || atMostCounters.kind !== 'number' || counterCount?.kind !== 'number') {
+        return failure(clause);
+      }
+      counters = { atMost: atMostCounters.value, count: counterCount.value };
+    }
     const look: Effect = {
       kind: 'lookAtTop',
       count: count.value,
@@ -3530,6 +3658,12 @@ const LOOK_TAKE: Lowering<IrClause, Effects> = {
           : {}),
         ...(castFree ? { to: 'castFree' as const } : {}),
         ...(atMost === undefined ? {} : { manaValueAtMost: atMost }),
+        ...(counters === undefined
+          ? {}
+          : {
+              withCounters: { counter: '+1/+1', count: counters.count },
+              countersIfManaValueAtMost: counters.atMost,
+            }),
       },
       // "Look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand."
       // (stage P34, D-152): the card looked at stays on top of the library unless it is taken.
@@ -4025,6 +4159,50 @@ const UNATTACH: Lowering<IrClause, Effects> = {
     return {
       ok: true,
       value: [{ kind: 'unattach', object: { kind: 'this' } }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "You may unattach an Equipment from a creature you control. If you do, tap that creature and it gains indestructible until end of turn" (Akiri, Fearless Voyager; CR 701.3d, 608.2c, 608.2d): the
+ * controller chooses up to one Equipment attached to a creature they control as the ability resolves (none declines), the engine's `unattach` takes it off, and "that creature" is what it
+ * was taken off (`unattachedFrom`), which is empty when nothing was.
+ */
+const UNATTACH_THEN_PROTECT: Lowering<IrClause, Effects> = {
+  head: 'unattachThenProtect',
+  id: 'lower.unattach-then-protect',
+  needs: [
+    'effect:chooseObjects',
+    'effect:unattach',
+    'effect:tap',
+    'effect:grantKeyword',
+    'selector:unattachedFrom',
+  ],
+  lower(clause) {
+    const id = 'unattached';
+    const them = { kind: 'unattachedFrom' } as const;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseObjects',
+          id,
+          filter: {
+            subtypes: ['Equipment'],
+            attachedTo: { kind: 'matching', filter: { types: ['creature'], controller: 'you' } },
+          },
+          count: 1,
+        },
+        { kind: 'unattach', object: { kind: 'chosen', id } },
+        { kind: 'tap', objects: them },
+        {
+          kind: 'grantKeyword',
+          objects: them,
+          keyword: { kind: 'indestructible' },
+          duration: 'untilEndOfTurn',
+        },
+      ],
       rule: clause.rule,
     };
   },
@@ -4904,6 +5082,17 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
       });
       continue;
     }
+    const firebending = /^firebending ([1-9]\d*)$/.exec(word);
+    if (firebending !== null) {
+      const unsupported = missingFeatures(['ability:keyword', 'keyword:firebending']);
+      if (unsupported.length > 0) return { ok: false, needs: unsupported, ...at };
+      // CR 702.189a (Firebender Ascension): an instance of its own, the trigger the engine derives.
+      abilities.push({
+        kind: 'keyword',
+        keyword: { kind: 'firebending', count: Number(firebending[1]) },
+      });
+      continue;
+    }
     const toxic = /^toxic ([1-9]\d*)$/.exec(word);
     if (toxic !== null) {
       const unsupportedToxic = missingFeatures(['ability:keyword', 'keyword:toxic']);
@@ -5266,6 +5455,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REMOVE_FROM_COMBAT,
   ATTACK_RANDOM_OPPONENT,
   ATTACK_RANDOM_OPPONENT_ANY,
+  RETURN_ONE_FEWER_COUNTER,
   simple('transform'),
   simple('flip'),
   // CR 701.44a (Francisco): "~ explores", "it explores".
@@ -5293,9 +5483,12 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXTRA_TURN,
   SKIP_TURNS,
   SKIP_UNTAP_STEP,
+  MANIFEST_FROM_HANDS,
+  DRAW_PER_MANIFESTED,
   DELAYED_DRAW,
   DELAYED_TRANSFORM,
   UNATTACH,
+  UNATTACH_THEN_PROTECT,
   COPY_SPELL,
   COUNTER_THAT_SPELL,
   SACRIFICE_LAND_TO_COPY,

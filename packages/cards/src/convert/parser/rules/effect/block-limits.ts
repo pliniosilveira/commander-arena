@@ -72,4 +72,42 @@ export const EFFECT_HAVE_TARGET_BLOCK_IT = defineRule<Clauses>({
   ),
 });
 
-export const BLOCK_LIMIT_EFFECT_RULES = [EFFECT_LIMIT_BLOCKERS, EFFECT_HAVE_TARGET_BLOCK_IT];
+const BLOCKS_IT_ID = 'effect.target-blocks-it';
+
+/**
+ * "Up to one target creature blocks it this combat if able." (Fighter Class): the target creature is required to block the attacking creature the trigger is about. Not read: "this turn",
+ * "~", a subject that is not a target creature.
+ */
+export const EFFECT_TARGET_BLOCKS_IT = defineRule<Clauses>({
+  id: BLOCKS_IT_ID,
+  family: 'effect',
+  leading: ['up', 'target'],
+  cites: ['CR 509.1c (Declare Blockers Step)', 'CR 115.1 (Targets)'],
+  examples: [
+    'up to one target creature blocks it this combat if able',
+    'target creature blocks it this combat if able',
+  ],
+  rejects: [
+    'up to one target creature blocks it this turn if able',
+    'up to one target creature blocks ~ this combat if able',
+    'up to one target creature blocks this combat if able',
+    'up to one target creature attacks it this combat if able',
+  ],
+  parse: single(
+    BLOCKS_IT_ID,
+    sequence(
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+        (n) => n.rule === 'noun.target-permanent',
+      ),
+      pattern(/ blocks it this combat if able(?![\p{L}\p{N}])/iu),
+    ),
+    ([objects]) => ({ verb: 'blocksTheAttacker', args: { objects } }),
+  ),
+});
+
+export const BLOCK_LIMIT_EFFECT_RULES = [
+  EFFECT_LIMIT_BLOCKERS,
+  EFFECT_HAVE_TARGET_BLOCK_IT,
+  EFFECT_TARGET_BLOCKS_IT,
+];

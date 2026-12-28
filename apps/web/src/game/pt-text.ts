@@ -152,6 +152,15 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
     // CR 105.2 (Knight of New Alara): "+1/+1 for each of its colors".
     return { sign: '+', mag: '1', each: 'for each of its colors' };
   }
+  // Bruenor Battlehammer: "+2/+0 for each Equipment attached to it".
+  if (amount.kind === 'attachedToAffected') {
+    const factor = amount.factor ?? 1;
+    return {
+      sign: signOf(factor),
+      mag: String(Math.abs(factor)),
+      each: `${amount.subtype} attached to it`,
+    };
+  }
   if (amount.kind === 'sameNameAsAffected') {
     // CR 201.2 (Mirror Box): "+1/+1 for each other creature you control with the same name".
     return { sign: '+', mag: '1', each: 'for each other creature you control with the same name' };
@@ -306,7 +315,9 @@ export function ptEffectText(
 ): string {
   return effect.kind === 'modifyPt'
     ? `gets ${ptChangeText(effect.power, effect.toughness, ctx)}`
-    : setPtText(effect.power, effect.toughness);
+    : effect.toughness === null
+      ? `has base power equal to ${typeof effect.power === 'number' ? effect.power : amountWords(effect.power)}`
+      : setPtText(effect.power, effect.toughness);
 }
 
 const sameAmount = (a: PtAmount | DefinedPtAmount, b: PtAmount | DefinedPtAmount): boolean =>

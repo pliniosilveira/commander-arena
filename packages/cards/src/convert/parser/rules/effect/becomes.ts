@@ -620,6 +620,8 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
       ),
     )(ctx, pos);
     if (!r.ok) return r;
+    // Hidden Gibbons (CR 205.1a, 611.2a): "it becomes a 4/4 Ape creature" with no duration is `effect.becomes-creature-permanently`'s, with the base power and toughness before the creature type.
+    if (/^it becomes an? \d+\/\d+ /iu.test(ctx.text.slice(pos))) return fail(ctx, pos);
     const [subject, , said, gains, duration] = r.value;
     // CR 611.2a: no duration, so for good; only where the sentence ends and no keywords go with it.
     const forGood = duration === null && gains === null && endsSentence(ctx, r.pos);

@@ -23,19 +23,22 @@ const has = (state: GameState, holder: GameObject, abilities: readonly Ability[]
 
 /**
  * "You may pay {0} rather than pay the equip cost of the first equip ability you activate during each of your turns." (`firstEquipCostReplacement`; CR 702.6a, 118.9): the
- * cost `seat` may pay in place of the equip cost of the equip ability they are activating now; null outside their turn, after their first equip ability of it, or without
- * such a permanent.
+ * cost `seat` may pay in place of the equip cost of the equip ability they are activating now; null after their first equip ability of the turn, outside their turn unless a
+ * permanent says "each turn", or without such a permanent.
  */
 export function firstEquipReplacement(state: GameState, seat: SeatId): readonly string[] | null {
-  if (state.turn.activeSeat !== seat || state.turnLog.activated.some((a) => a.equip === seat)) {
-    return null;
-  }
+  if (state.turnLog.activated.some((a) => a.equip === seat)) return null;
   for (const id of state.battlefield) {
     const holder = state.objects[id];
     if (holder === undefined || controllerOf(state, holder) !== seat) continue;
     if (!mayHaveStatic(state, holder, 'firstEquipCostReplacement')) continue;
     for (const a of derive(state, holder).abilities) {
-      if (a.kind === 'static' && a.static.kind === 'firstEquipCostReplacement') {
+      if (
+        a.kind === 'static' &&
+        a.static.kind === 'firstEquipCostReplacement' &&
+        // Forge Anew: "during each of your turns"; Bruenor Battlehammer: "each turn".
+        (a.static.everyTurn === true || state.turn.activeSeat === seat)
+      ) {
         return a.static.cost;
       }
     }

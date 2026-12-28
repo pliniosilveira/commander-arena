@@ -1134,6 +1134,8 @@ export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP = defineRule<IrStatic>({
   ],
   examples: [
     'You may play lands and cast spells from the top of your library.',
+    // Crystal Skull, Isu Spyglass (CR 700.6): historic lands and historic spells.
+    'You may play historic lands and cast historic spells from the top of your library.',
     // Glarb, Calamity's Augur (CR 202.3, 601.3): the spells are those of a mana value; the lands are any land.
     'You may play lands and cast spells with mana value 4 or greater from the top of your library.',
     'You may play lands and cast spells with mana value 3 or less from the top of your library.',
@@ -1157,6 +1159,8 @@ export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP = defineRule<IrStatic>({
     'You may play lands and cast spells from the top of your library this turn.',
     'You may play lands and cast spells from the top of your library. Draw a card.',
     'You may cast spells and play lands from the top of your library.',
+    'You may play historic lands and cast spells from the top of your library.',
+    'You may play historic lands and cast historic spells from your graveyard.',
   ],
   parse: (ctx, pos) => {
     const id = 'static.play-lands-and-cast-from-top';
@@ -1185,6 +1189,27 @@ export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP = defineRule<IrStatic>({
           { start: pos, end: typed.pos },
         ),
         pos: typed.pos,
+      };
+    }
+    // Crystal Skull, Isu Spyglass (CR 700.6): historic lands and historic spells alone.
+    const historic = pattern(
+      /you may play historic lands and cast historic spells from the top of your library\.(?!\s*\S)/iu,
+    )(ctx, pos);
+    if (historic.ok) {
+      return {
+        ok: true,
+        value: statement(
+          id,
+          subject('you', 'you', { start: pos, end: pos + 3 }, id),
+          {
+            kind: 'playLandsFromTopOfLibrary',
+            alsoCast: true,
+            castSpells: { historic: true, raw: 'historic spells' },
+            lands: { types: ['land'], historic: true, raw: 'historic lands' },
+          },
+          { start: pos, end: historic.pos },
+        ),
+        pos: historic.pos,
       };
     }
     const oneType = sequence(
@@ -1475,7 +1500,52 @@ export const STATIC_BOAST_ACTIVATION_LIMIT = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.spells-have-ripple`: "Spells you cast have ripple 4." (Thrumming Stone; CR 702.60a). Lowered to the trigger ripple is: "whenever you cast a spell, you may reveal the top four cards of
+ * your library; you may cast any of them with the same name as that spell without paying their mana costs; the rest go to the bottom in any order". Not read: another subject, a number that is
+ * not a digit, a second sentence.
+ */
+export const STATIC_SPELLS_HAVE_RIPPLE = defineRule<IrStatic>({
+  id: 'static.spells-have-ripple',
+  family: 'static',
+  leading: ['spells'],
+  cites: ['CR 702.60a (Ripple)', 'CR 608.2g (Resolving Spells and Abilities)'],
+  examples: ['Spells you cast have ripple 4.'],
+  rejects: [
+    'Spells you cast have ripple 4',
+    'Spells your opponents cast have ripple 4.',
+    'Spells you cast have ripple X.',
+    'Creature spells you cast have ripple 4.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/spells you cast have ripple ([1-9])\./iu)(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: pos + 'spells'.length };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: {
+          kind: 'noun',
+          det: 'self',
+          filter: { raw: '~' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span,
+          rule: 'static.spells-have-ripple',
+        },
+        effects: [{ kind: 'spellsHaveRipple', count: Number(r.value[1]) }],
+        span: { start: pos, end: r.pos },
+        rule: 'static.spells-have-ripple',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const PLAY_RULE_STATIC_RULES = [
+  STATIC_SPELLS_HAVE_RIPPLE,
   STATIC_BOAST_ACTIVATION_LIMIT,
   STATIC_ADDITIONAL_LAND,
   STATIC_LOOK_AT_TOP,

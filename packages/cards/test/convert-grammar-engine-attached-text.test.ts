@@ -284,10 +284,10 @@ describe('the new words are refused where the engine would not know what to read
     expect(imported.support.status).toBe('unsupported');
   });
 
-  test('a static ability cannot name "enchanted or equipped" in its group', () => {
+  test('a static ability may name "enchanted or equipped" in its group (Halvar)', () => {
     const base = DOGMEAT.faces[0];
     if (base === undefined) throw new Error('no face');
-    const bad: CardDefinition = {
+    const grouped: CardDefinition = {
       ...DOGMEAT,
       faces: [
         {
@@ -309,6 +309,6 @@ describe('the new words are refused where the engine would not know what to read
         },
       ],
     };
-    expect(JSON.stringify(validateCard(bad))).toMatch(/cannot be named by the kind of permanent/);
+    expect(validateCard(grouped)).toEqual([]);
   });
 });

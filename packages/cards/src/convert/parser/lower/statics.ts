@@ -673,6 +673,9 @@ function effectOf(
             ...(effect.using === undefined ? {} : { using: effect.using }),
             ...(effect.discard === undefined ? {} : { discard: effect.discard }),
             ...(effect.exileCreatureCard === true ? { exileCreatureCard: true as const } : {}),
+            ...(effect.removeCounters === undefined
+              ? {}
+              : { removeCounters: effect.removeCounters }),
             ...(effect.orExile === true ? { orExile: true as const } : {}),
             ...(effect.onlyFromGraveyard === true ? { onlyFromGraveyard: true as const } : {}),
           })
@@ -824,6 +827,27 @@ function effectOf(
         toughness: effect.toughness ? counters : 0,
       });
     }
+    case 'ptAttachedToAffected': {
+      // CR 301.5, 613.4c (Bruenor Battlehammer): only a group has "it" for each member.
+      if (subject.kind !== 'filter') return failure(at);
+      const per = (factor: number) =>
+        factor === 0 ? 0 : { kind: 'attachedToAffected' as const, subtype: effect.subtype, factor };
+      return ok({
+        kind: 'modifyPt',
+        subject,
+        power: per(effect.power),
+        toughness: per(effect.toughness),
+      });
+    }
+    case 'spellsHaveRipple':
+      // Lowered as a triggered ability before this switch; next to other effects it is not read.
+      return failure(at);
+    case 'grantHexproofFromMonocolored':
+      return ok({
+        kind: 'grantKeyword',
+        subject,
+        keyword: { kind: 'hexproofFrom', colors: [], monocolored: true },
+      });
     case 'ptTimesAttacked':
       // CR 508.1, 613.4c (stage P41, D-188): +1 for each time the creature affected has attacked this turn, read from the turn log as it is looked at.
       return ok({
@@ -1222,6 +1246,12 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:modifyPt', 'amount:countersOnSource'];
     case 'ptCountersOnAffected':
       return ['static:modifyPt', 'amount:countersOnAffected'];
+    case 'ptAttachedToAffected':
+      return ['static:modifyPt', 'amount:attachedToAffected'];
+    case 'grantHexproofFromMonocolored':
+      return ['static:grantKeyword', 'keyword:hexproofFrom'];
+    case 'spellsHaveRipple':
+      return ['ability:triggered', 'effect:lookAtTop'];
     case 'loseAllAbilities':
       return ['static:loseAllAbilities'];
     case 'loseCreatureTypes':
@@ -1333,6 +1363,12 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:radiationGainsLife'];
     case 'cantGainLife':
       return ['static:cantGainLife'];
+    case 'noCreatureEntryFromGraveyardOrLibrary':
+      return ['static:noCreatureEntryFromGraveyardOrLibrary'];
+    case 'noCastFromGraveyardOrLibrary':
+      return ['static:noCastFromGraveyardOrLibrary'];
+    case 'everythingIsColorless':
+      return ['static:everythingIsColorless'];
     case 'damageCantBePrevented':
       return ['static:damageCantBePrevented'];
     case 'roomAbilitiesTriggerAgain':
@@ -2649,7 +2685,10 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
           kind: 'static',
           static: {
             kind: 'castOnceEachTurn',
-            spells: first.types === undefined ? {} : { types: [...first.types] as never },
+            spells: {
+              ...(first.types === undefined ? {} : { types: [...first.types] as never }),
+              ...(first.subtypes === undefined ? {} : { subtypes: [...first.subtypes] }),
+            },
             ...(first.from === undefined ? {} : { from: [...first.from] }),
             alternative: first.alternative,
             ...(first.unlimited === true ? { unlimited: true as const } : {}),
@@ -3174,6 +3213,39 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     );
   }
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (Danitha group 3, D-428, CR 601.2f, 602.2b, 702.6a).
+  // "Spells you cast have ripple 4." (Thrumming Stone, CR 702.60a): ripple is a trigger of casting a spell, so the permanent has that trigger.
+  if (first.kind === 'spellsHaveRipple') {
+    const { statement } = ability;
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures(['ability:triggered', 'effect:lookAtTop']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'triggered',
+          trigger: { kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you' },
+          optional: true,
+          effect: {
+            kind: 'lookAtTop',
+            count: first.count,
+            revealAll: true,
+            take: {
+              filter: {},
+              max: 1,
+              to: 'castFree',
+              castAny: true,
+              sameNameAsSubject: true,
+            },
+            rest: 'bottomChosen',
+          },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
   if (first.kind === 'abilityCostReduction')
     return lowerAbilityCostReduction(ability, first, more.length, ctx);
   // "Boast abilities you activate cost {1} less to activate for each Dragon you control." (Draconic Destruction group 4, Dragonkin Berserker, CR 702.142a, 601.2f, 602.2b).

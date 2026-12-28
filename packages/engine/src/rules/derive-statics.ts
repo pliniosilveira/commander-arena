@@ -206,6 +206,8 @@ export interface AbilityReductionSource {
   readonly firstOfArtifactEachTurn?: true;
   /** "The first activated ability you activate during your turn that targets a creature you control costs {2} less" (Professor Hojo): see `abilityCostReduction`. */
   readonly firstTargetingYourCreature?: true;
+  /** "Equip abilities you activate cost {2} less to activate" (Fighter Class): every Equip ability, no target named. */
+  readonly equip?: true;
   /** "Boast abilities you activate cost {1} less to activate for each Dragon you control" (Dragonkin Berserker, CR 702.142a): see `abilityCostReduction`. */
   readonly boast?: true;
   /** "Cycling abilities you activate cost {1} less to activate" (Fluctuator, CR 702.29a): see `abilityCostReduction`. */
@@ -424,6 +426,7 @@ interface SpellGrantSource {
             | 'convoke'
             | 'improvise'
             | 'cascade'
+            | 'storm'
             | 'offspring'
             | 'replicate'
             | 'casualty'
@@ -792,7 +795,9 @@ function abilityReductionsOf(
                 ? { object, cycling: true, amount: a.static.amount }
                 : a.static.abilities === 'ninjutsu'
                   ? { object, ninjutsu: true, amount: a.static.amount }
-                  : { object, targeting: a.static.targeting, amount: a.static.amount },
+                  : a.static.targeting === undefined
+                    ? { object, equip: true, amount: a.static.amount }
+                    : { object, targeting: a.static.targeting, amount: a.static.amount },
       );
     }
   }
@@ -1294,6 +1299,8 @@ function buildIndex(state: GameState): BoardIndex {
     }
     reductions.push(...costReductionsOf(object, printed));
     flashes.push(...flashesOf(object, printed));
+    // Ral, Crackling Wit (CR 114.4): "Instant and sorcery spells you cast have storm." works from the command zone.
+    spellGrants.push(...spellGrantsOf(object, printed));
     // Tibalt, Cosmic Impostor (CR 114.4, 607.2a): "You may play cards exiled with ~": the cards the emblem remembers (`GameObject.linkedExile`).
     for (const a of printed) {
       if (a.kind === 'static' && a.static.kind === 'playFromLinkedExile') {

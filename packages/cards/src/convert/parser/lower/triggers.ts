@@ -1074,6 +1074,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (!what.ok) return what;
       return ok({ kind: 'entersCausesTrigger', who, what: what.value });
     }
+    case 'attacksCausesTrigger': {
+      // "Whenever a creature you control attacking causes a triggered ability of that creature to trigger" (Firebender Ascension, CR 603.2, 508.1m).
+      const who = whoOf(t.actor);
+      if (who === null) return failure(t);
+      const blocked = missingFeatures(['trigger:attacksCausesTrigger']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'attacksCausesTrigger', who });
+    }
     case 'ringTempted': {
       // "Whenever the Ring tempts you" (stage P45, D-197, CR 701.54d): the controller of the ability is the player tempted.
       const blocked = missingFeatures(['trigger:ringTempted']);
@@ -1786,6 +1793,10 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
   }
   if (more.length > 0) return null;
+  // Horn of Greed, Manabarbs (CR 305.1, 106.12, 603.2): "that player" of "a player plays a land" or "a player taps a land for mana" is the player who did it.
+  if ((only.event === 'playsCard' && only.landsOnly === true) || only.event === 'tapsForMana') {
+    return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
+  }
   // Widespread Panic: the player who shuffled.
   if (only.event === 'ownShuffle') {
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
@@ -2787,6 +2798,7 @@ function lowerTriggeredAbility(
   // ability. "It" is the source only when every event is about the source itself.
   const itIsSelf = events.every((e) => e.subject?.det === 'self');
   ctx.itIsSelf = itIsSelf;
+  ctx.itIsConditionSubject = false;
   let interveningIf: Condition | undefined;
   let foldedCounters = false;
   const ifWritten = ability.interveningIf ?? lift.condition;
@@ -2938,6 +2950,8 @@ function lowerTriggeredAbility(
     ctx.interveningCondition = false;
     if (!lowered.ok) return lowered;
     interveningIf = lowered.value;
+    // Hidden Gibbons (CR 603.4): "When an opponent casts an instant spell, if ~ is an enchantment, it becomes a 4/4 Ape creature.": the "it" after the permanent's own condition is that permanent.
+    ctx.itIsConditionSubject = ifWritten.rule === 'condition.this-is-type';
     // Kodama of the East Tree (CR 400.7): "if it wasn't put onto the battlefield with this ability": the card this ability puts onto the battlefield remembers this ability's source.
     ctx.putWithThis = ifWritten.test.kind === 'notPutWithThisAbility' && ctx.entersPermanentTrigger;
     if (ifWritten.test.kind === 'notPutWithThisAbility' && !ctx.entersPermanentTrigger) {
@@ -3229,7 +3243,9 @@ function lowerTriggeredAbility(
   }
   // "It" in the body of "you cast a spell" is the spell on the stack: a counter or a continuous effect on it is not
   // something the engine runs (`triggerSubject` there is a permanent, D-133). Copying it is another verb.
+  // Hidden Gibbons (CR 603.4): after "if ~ is an enchantment," the "it" is that permanent, which is on the battlefield.
   if (
+    !ctx.itIsConditionSubject &&
     triggers.some((t) => t.kind === 'castSpell') &&
     clauses.some(
       (c) =>
@@ -3438,8 +3454,24 @@ function lowerTriggeredAbility(
   // Mistbreath Elder (CR 608.2c, 608.2d): "Otherwise, you may return ~ to its owner's hand.": the "you may" is the engine's `may` of the `else` (`lowerSentences` reads it), not a
   // question of the whole ability.
   const otherwiseMay = (s: Sentence) => s.otherwise === true && s.clauses.length === 1;
+  // Firebender Ascension (CR 608.2c, 608.2d): "Then if it has four or more quest counters on it, you may copy that ability.": the "you may" is of the copy alone, under the test
+  // (`lowerSentences` reads it), not of the whole ability, which puts the counter whatever the answer.
+  const testedCopy = (s: Sentence) =>
+    s.condition?.test.kind === 'objectMatches' &&
+    s.clauses.length === 1 &&
+    s.clauses[0]?.verb === 'copySpell' &&
+    s.clauses[0].optional;
+  // Primal Amulet (CR 608.2d): "Then if ..., you may remove those counters and transform it": the sentence's own `may` of both, behind its test (`lowerSentences` reads it).
+  const shedAndTransform = (s: Sentence) =>
+    s.condition !== undefined &&
+    s.clauses.length === 2 &&
+    s.clauses[0]?.verb === 'removeThoseCounters' &&
+    s.clauses[0].optional &&
+    s.clauses[1]?.verb === 'transform';
   const ownMay = (s: Sentence, i: number) =>
+    !shedAndTransform(s) &&
     !otherwiseMay(s) &&
+    !testedCopy(s) &&
     !permission(s) &&
     !andMay(s) &&
     !thenMayReveal(s, i) &&
@@ -3456,7 +3488,9 @@ function lowerTriggeredAbility(
       s.clauses.some((c) => c.optional && !PERMISSION_AND_ITS_EXILE.has(c.verb)),
   );
   // The engine's `optional` covers the whole effect, so it cannot sit beside a condition.
-  const conditional = sentences.some((s) => s.condition !== undefined && !boughtSentence(s));
+  const conditional = sentences.some(
+    (s) => s.condition !== undefined && !boughtSentence(s) && !testedCopy(s),
+  );
   // Deathbringer Liege (CR 603.5, 608.2c): "you may destroy target creature if it's tapped" is one instruction with a test of its target, read as the ability resolves; the ability's
   // own `optional` asks the one question and the `conditional` inside it does nothing for an untapped creature, so the two sit together when that is the whole body.
   const optionalTest =
@@ -3937,6 +3971,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:triggerCondition',
   'trigger:entersBattlefield',
   'trigger:entersCausesTrigger',
+  'trigger:attacksCausesTrigger',
   'trigger:dies',
   'trigger:attacks',
   'trigger:alone',

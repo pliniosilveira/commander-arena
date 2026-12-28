@@ -53,8 +53,8 @@ describe('pnpm coverage:cards', () => {
     expect(baseline).toMatchObject({
       scope: 'commander-legal',
       all: { supported: 11, total: 23 },
-      top2000: { supported: 10, total: 21 },
       top2500: { supported: 10, total: 21 },
+      top3000: { supported: 10, total: 21 },
     });
     expect(result.out).toContain('47.83% of all.');
   });
@@ -104,14 +104,14 @@ describe('pnpm coverage:cards', () => {
     ]);
     expect(dropped.code).toBe(1);
     expect(dropped.out).toContain('DROPPED all cards: 10/23');
-    expect(dropped.out).toContain('DROPPED top 2,000: 9/21');
+    expect(dropped.out).toContain('DROPPED top 2,500: 9/21');
     expect(dropped.out).toContain('Coverage dropped below the baseline.');
   });
 
-  const stats = (all: number, top2000: number, top2500: number) => ({
+  const stats = (all: number, top2500: number, top3000: number) => ({
     all: { supported: all, total: 100 },
-    top2000: { supported: top2000, total: 50 },
-    top2500: { supported: top2500, total: 60 },
+    top2500: { supported: top2500, total: 50 },
+    top3000: { supported: top3000, total: 60 },
     ranked: 90,
     unranked: 10,
   });
@@ -137,7 +137,7 @@ describe('pnpm coverage:cards', () => {
   test('--check on the same bulk file fails on a drop in a top list', () => {
     const verdict = checkAgainstBaseline(stats(50, 24, 29), 'commander-legal', base, 'x');
     expect(verdict.ok).toBe(false);
-    expect(verdict.lines.join('\n')).toContain('DROPPED top 2,000');
+    expect(verdict.lines.join('\n')).toContain('DROPPED top 2,500');
     expect(verdict.lines.join('\n')).not.toContain('Warning');
   });
 
@@ -145,8 +145,8 @@ describe('pnpm coverage:cards', () => {
     const warned = checkAgainstBaseline(stats(50, 20, 25), 'commander-legal', base, 'y');
     expect(warned.ok).toBe(true);
     const text = warned.lines.join('\n');
-    expect(text).toContain('WARNING top 2,000');
     expect(text).toContain('WARNING top 2,500');
+    expect(text).toContain('WARNING top 3,000');
     expect(text).toContain('read "y"');
     expect(text).toContain('made from "x"');
     expect(text).toContain('--update-baseline');
@@ -158,16 +158,16 @@ describe('pnpm coverage:cards', () => {
     expect(quiet.lines.join('\n')).not.toContain('Warning');
   });
 
-  test('a baseline from before the top 2,500 was counted is still read, and that group is not checked', async () => {
+  test('a baseline from before the top 3,000 was counted is still read, and that group is not checked', async () => {
     const dir = await tempDir();
     const file = path.join(dir, 'coverage-baseline.json');
-    const { top2500: _, ...old } = base;
+    const { top3000: _, ...old } = base;
     await writeFile(file, JSON.stringify(old));
     const read = await readBaseline(file);
     if (read instanceof Error) throw read;
     const verdict = checkAgainstBaseline(stats(50, 25, 30), 'commander-legal', read, 'x');
     expect(verdict.ok).toBe(true);
-    expect(verdict.lines.join('\n')).not.toContain('top 2,500');
+    expect(verdict.lines.join('\n')).not.toContain('top 3,000');
   });
 
   test('--check writes nothing and needs a baseline', async () => {
@@ -216,16 +216,16 @@ describe('pnpm coverage:cards', () => {
     expect(all.out).toContain('covers "commander-legal"');
   });
 
-  test('top 2,000 and 2,500 are computed from the rank, in the written report', async () => {
-    const forms = await writeForms([...syntheticCards(), ...rankedFiller(2700, 2200)]);
+  test('top 2,500 and 3,000 are computed from the rank, in the written report', async () => {
+    const forms = await writeForms([...syntheticCards(), ...rankedFiller(3200, 2700)]);
     const reports = await tempDir();
     await invoke(['coverage', '--file', forms.gz, '--out', reports]);
     const text = await readFile(path.join(reports, 'coverage.md'), 'utf8');
-    // 21 ranked synthetic cards (10 supported) and filler from rank 2000 on, 2,200 of it supported.
-    expect(text).toContain('| Top 2,000 by EDHREC rank | 1,989 | 2,000 | 99.45% |');
-    expect(text).toContain('| Top 2,500 by EDHREC rank | 2,210 | 2,500 | 88.40% |');
-    expect(text.split('## Unsupported in the top 2,500')[1]?.split('## Input')[0]).toMatch(
-      /\| 2,500 \| SYNTHETIC/,
+    // 21 ranked synthetic cards (10 supported) and filler from rank 2000 on, 2,700 of it supported.
+    expect(text).toContain('| Top 2,500 by EDHREC rank | 2,489 | 2,500 | 99.56% |');
+    expect(text).toContain('| Top 3,000 by EDHREC rank | 2,710 | 3,000 | 90.33% |');
+    expect(text.split('## Unsupported in the top 3,000')[1]?.split('## Input')[0]).toMatch(
+      /\| 3,000 \| SYNTHETIC/,
     );
   });
 });

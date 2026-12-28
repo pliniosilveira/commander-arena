@@ -30,7 +30,11 @@ import { BLITZ_GRANT_STATIC_RULES } from './blitz-grant';
 import { BLOCK_POWER_STATIC_RULES } from './block-power';
 import { BOAST_COST_REDUCTION_STATIC_RULES } from './boast-cost-reduction';
 import { CANT_BE_SACRIFICED_STATIC_RULES } from './cant-be-sacrificed';
-import { STATIC_CAST_FROM_HAND_FREE, STATIC_CAST_ONCE_EACH_TURN } from './cast-once';
+import {
+  STATIC_CAST_FROM_HAND_FREE,
+  STATIC_CAST_ONCE_EACH_TURN,
+  STATIC_CAST_SUBTYPE_FREE,
+} from './cast-once';
 import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
 import { CHOSEN_COLOR_COST_STATIC_RULES } from './chosen-color-cost';
@@ -113,7 +117,10 @@ import { PREVENT_N_STATIC_RULES } from './prevent-n';
 import { PREVENT_TOKENS_STATIC_RULES } from './prevent-tokens';
 import { PRISMARI_G1_STATIC_RULES } from './prismari-g1';
 import { PT_COUNT_STATIC_RULES } from './pt-count';
-import { PT_COUNTERS_ON_AFFECTED_STATIC_RULES } from './pt-counters-on-affected';
+import {
+  PT_COUNTERS_ON_AFFECTED_STATIC_RULES,
+  STATIC_PT_ATTACHED_TO_AFFECTED,
+} from './pt-counters-on-affected';
 import { PT_COUNTERS_ON_IT_STATIC_RULES } from './pt-counters-on-it';
 import { PT_COUNTERS_ON_SOURCE_STATIC_RULES } from './pt-counters-on-source';
 import { RADIATION_STATIC_RULES } from './radiation';
@@ -222,6 +229,8 @@ export const STATIC_RULES = [
   ...GRANT_STATIC_RULES,
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,
+  // Bruenor Battlehammer: "for each Equipment attached to it" of each creature, which `static.pt-count` reads as the source's own count.
+  STATIC_PT_ATTACHED_TO_AFFECTED,
   ...PT_COUNT_STATIC_RULES,
   // Phyrexian Ingester and Infinite Reflection (issue 235).
   ...EXILED_CARD_PT_STATIC_RULES,
@@ -303,6 +312,7 @@ export const STATIC_RULES = [
   // Miracle Worker deck (issue 109): "Once during each of your turns, you may cast a spell from your hand by paying life equal to its mana value rather than paying its mana cost."
   STATIC_CAST_ONCE_EACH_TURN,
   STATIC_CAST_FROM_HAND_FREE,
+  STATIC_CAST_SUBTYPE_FREE,
   // Stage P70 (D-232): "Once during each of your turns, you may play a land from your graveyard or cast ... from your graveyard."
   ...HOFRI_STATIC_RULES,
   // Hashaton deck, group 2 (D-363): "Your opponents can't gain life."

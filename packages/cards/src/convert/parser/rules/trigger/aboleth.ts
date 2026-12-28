@@ -73,4 +73,49 @@ export const TRIGGER_ENTERS_CAUSES_TRIGGER = quietly(
   }),
 );
 
-export const ABOLETH_TRIGGER_RULES = [TRIGGER_ENTERS_CAUSES_TRIGGER];
+/**
+ * `trigger.attacks-causes-trigger`: "a creature you control attacking causes a triggered ability of that creature to trigger" (Firebender Ascension; CR 603.2, 508.1m). Not read:
+ * another player's or kind of creature.
+ */
+export const TRIGGER_ATTACKS_CAUSES_TRIGGER = defineRule<IrTrigger>({
+  id: 'trigger.attacks-causes-trigger',
+  family: 'trigger',
+  leading: ['a'],
+  cites: ['CR 508.1m (Declare Attackers Step)', 'CR 603.2 (Handling Triggered Abilities)'],
+  examples: [
+    'a creature you control attacking causes a triggered ability of that creature to trigger',
+  ],
+  rejects: [
+    'a creature attacking causes a triggered ability of that creature to trigger',
+    'a creature you control attacking causes a triggered ability of a permanent to trigger',
+    'a creature you control blocking causes a triggered ability of that creature to trigger',
+    'a creature you control attacking causes a triggered ability of that creature to trigger and',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `a creature you control attacking causes a triggered ability of that creature to trigger${NOT_IN_WORD}(?!\\s+(?:and|or)${NOT_IN_WORD})`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span: Span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'attacksCausesTrigger',
+        actor: makeNoun('trigger.attacks-causes-trigger', span, 'you', { raw: 'your' }),
+        args: {},
+        span,
+        rule: 'trigger.attacks-causes-trigger',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const ABOLETH_TRIGGER_RULES = [
+  TRIGGER_ENTERS_CAUSES_TRIGGER,
+  TRIGGER_ATTACKS_CAUSES_TRIGGER,
+];

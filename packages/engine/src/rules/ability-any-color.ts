@@ -23,11 +23,11 @@ function spendPermission(
     return (
       holder !== undefined &&
       mayHaveStatic(state, holder, 'spendManaAsAnyColor') &&
-      controllerOf(state, holder) === seat &&
       derive(state, holder).abilities.some(
         (a) =>
           a.kind === 'static' &&
           a.static.kind === 'spendManaAsAnyColor' &&
+          (a.static.players === true || controllerOf(state, holder) === seat) &&
           holds(holder, a.static.abilitiesOf),
       )
     );

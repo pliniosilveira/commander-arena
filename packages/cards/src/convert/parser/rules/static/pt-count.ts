@@ -99,6 +99,13 @@ function countStatement(id: string): Parser<IrStatic> {
     const r = head(ctx, s.pos);
     if (!r.ok) return r;
     const [step, , count] = r.value;
+    // For a group, "attached to it" is each permanent's own (static.pt-attached-to-affected), never the source's: not a count of the board.
+    if (
+      (s.value[0].plural || s.value[0].det === 'each') &&
+      / attached to (?:it|them)(?![\p{L}])/iu.test(ctx.text.slice(s.pos, r.pos))
+    ) {
+      return fail(ctx, pos);
+    }
     const has = andHas(s.value[0].plural)(ctx, r.pos);
     if (!has.ok) return has;
     const end = PERIOD(ctx, has.pos);

@@ -135,7 +135,7 @@ export const EFFECT_REVEAL_ANY_NUMBER_OF_CARDS_IN_HAND = defineRule<Clauses>({
       ),
     )(ctx, head.pos);
     if (!kind.ok) return kind;
-    const tail = pattern(/(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu)(ctx, kind.pos);
+    const tail = pattern(/(?![\p{L}\p{N}])(?!,| and\b| then\b| or\b)/iu)(ctx, kind.pos);
     if (!tail.ok) return tail;
     const span = { start: pos, end: kind.pos };
     const filter: IrFilter | undefined =

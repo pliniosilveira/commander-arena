@@ -67,6 +67,7 @@ import {
   runCounterUnlessPays,
   sacrificeUnless,
   type UnlessAnswer,
+  waterbendUnless,
 } from './pay-unless';
 import { cardTypeOfAnswer, colorOfAnswer } from './protection-choice';
 import { rebounds, reboundTrigger } from './rebound';
@@ -583,6 +584,18 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                         ]),
                       ],
                     }),
+                // Akiri, Fearless Voyager (CR 608.2c): what attachments were taken off; left out until there are some.
+                ...(res.thisWay?.unattachedFrom === undefined &&
+                out.thisWay.unattachedFrom === undefined
+                  ? {}
+                  : {
+                      unattachedFrom: [
+                        ...new Set([
+                          ...(res.thisWay?.unattachedFrom ?? []),
+                          ...(out.thisWay.unattachedFrom ?? []),
+                        ]),
+                      ],
+                    }),
                 // Illusionist's Gambit (CR 608.2c): the creatures removed from combat; left out until there are some.
                 ...(res.thisWay?.removedFromCombat === undefined &&
                 out.thisWay.removedFromCombat === undefined
@@ -650,6 +663,7 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   res.thisWay?.discardedCountBy,
                   out.thisWay.discardedCountBy,
                 ),
+                ...mergeHandPut(res.thisWay?.handPutBy, out.thisWay.handPutBy),
                 // Issue 279: the greatest number one player discarded, not a sum.
                 discardedMost: Math.max(
                   res.thisWay?.discardedMost ?? 0,
@@ -988,6 +1002,19 @@ function mergeGreatest(
     by[Number(seat)] = Math.max(by[Number(seat)] ?? 0, value);
   }
   return { discardedGreatest: Math.max(a ?? 0, b ?? 0), discardedGreatestBy: by };
+}
+
+/** The cards of their hand each player put into their library, of two `thisWay` tallies, added by seat (Winds of Change); nothing when neither has any. */
+function mergeHandPut(
+  a: Readonly<Record<number, number>> | undefined,
+  b: Readonly<Record<number, number>> | undefined,
+): { readonly handPutBy?: Readonly<Record<number, number>> } {
+  if (a === undefined && b === undefined) return {};
+  const total: Record<number, number> = { ...a };
+  for (const [seat, n] of Object.entries(b ?? {})) {
+    total[Number(seat)] = (total[Number(seat)] ?? 0) + n;
+  }
+  return { handPutBy: total };
 }
 
 /** The cards each player discarded, of two `thisWay` tallies, added by seat (Dark Deal); nothing when neither has any. */
@@ -1424,6 +1451,16 @@ export function answerResolutionChoice(
     const d = state.pending;
     if (d?.kind !== 'choosePermanent') return null;
     const answer = sacrificeUnless(state, res, head, d.seat, chosen);
+    return answer === null ? null : continueUnless(answer, res);
+  }
+  // CR 701.67a (Ward—Waterbend): the permanents tapped for the cost the payer accepted (rules/pay-unless.ts).
+  if (
+    (head.kind === 'counterUnlessPays' || head.kind === 'unlessPays') &&
+    head.stage === 'waterbend'
+  ) {
+    const d = state.pending;
+    if (d?.kind !== 'choosePermanent') return null;
+    const answer = waterbendUnless(state, res, head, d.seat, chosen);
     return answer === null ? null : continueUnless(answer, res);
   }
   // D-668 (CR 303.4f): the permanent a token that is an Aura enters enchanting.

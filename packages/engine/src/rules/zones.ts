@@ -135,6 +135,7 @@ import { withoutRun } from './enters-run';
 import { entersTurnFaceDownOf, turnDownCandidates } from './enters-turn-face-down';
 import { noteExiledCard } from './exile-notes';
 import { faceDownEntry } from './face-down';
+import { creatureCardsBarredFromEntering } from './global-statics';
 import { applyGraveyardRider } from './graveyard-play';
 import {
   exilesInsteadOfOwnGraveyard,
@@ -656,6 +657,16 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     to = 'library';
     toSeat = old.owner;
     position = 'bottom';
+  }
+  // CR 101.2 (Grafdigger's Cage): a creature card of a graveyard or a library can't enter the battlefield: it stays where it is. Nor can any card of those zones enter face down
+  // (manifest, cloak): it would enter as a creature (CR 701.40f, 708.3).
+  if (
+    to === 'battlefield' &&
+    (old.zone === 'graveyard' || old.zone === 'library') &&
+    creatureCardsBarredFromEntering(state) &&
+    (request.entersFaceDown !== undefined || derive(state, old).types.includes('creature'))
+  ) {
+    return { kind: 'done', state, events: [], newObject: null };
   }
   // CR 702.84a (Unearth, D-124): "If it would leave the battlefield, exile it instead of putting it anywhere
   // else." It belongs to the unearthed object, not to its abilities, so it holds when it lost them (CR 614.6).

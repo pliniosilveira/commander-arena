@@ -18,7 +18,7 @@ import { defineRule, family, node, spanned } from '../registry';
 
 const WARD_COST = family<IrCost>('cost', { only: ['cost.mana'] });
 const WARD_DASH_COST = family<IrCost>('cost', {
-  only: ['cost.pay-life', 'cost.sacrifice', 'cost.discard', 'cost.blight'],
+  only: ['cost.pay-life', 'cost.sacrifice', 'cost.discard', 'cost.blight', 'cost.waterbend'],
 });
 
 /** The ward keyword node: `cost` is the one cost of the keyword. */
@@ -104,6 +104,8 @@ export const KEYWORD_WARD = defineRule<readonly IrKeyword[]>({
     // Lorwyn Eclipsed (CR 702.21a, 701.68a): a blight as the cost of Ward.
     'Ward—Blight 2.',
     'Ward—Blight 1',
+    // The Unagi of Kyoshi Island (CR 702.21a, 118.8): a waterbend cost.
+    'Ward—Waterbend {4}.',
     'ward {1}',
     // D-467 (CR 702.21a, 118.1): the two costs the engine pays for a ward ability, together.
     'Ward—{2}, Pay 2 life.',

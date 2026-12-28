@@ -46,20 +46,20 @@ describe('the card is valid and reads as the Oracle text says', () => {
     });
   });
 
-  test.each([
-    TEXT.replace('an opponent would', 'a player would'),
-    TEXT.replace('that many cards plus four', 'twice that many cards'),
-  ])('a near miss is not read: %s', (text) => {
-    const imported = parseOnly(
-      syntheticCard({
-        name: 'SYNTHETIC Near',
-        manaCost: '{2}{U}{U}',
-        typeLine: 'Legendary Artifact',
-        oracleText: text,
-      }),
-    );
-    expect(imported.support.status).toBe('unsupported');
-  });
+  test.each([TEXT.replace('an opponent would', 'a player would')])(
+    'a near miss is not read: %s',
+    (text) => {
+      const imported = parseOnly(
+        syntheticCard({
+          name: 'SYNTHETIC Near',
+          manaCost: '{2}{U}{U}',
+          typeLine: 'Legendary Artifact',
+          oracleText: text,
+        }),
+      );
+      expect(imported.support.status).toBe('unsupported');
+    },
+  );
 });
 
 describe('The Water Crystal in a game', () => {

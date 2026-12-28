@@ -6,13 +6,23 @@
 import type { Action, ChooseOptionDecision, GameView } from '@commander-arena/engine';
 import { findObject, isCreature, toughnessOf } from './casual-view';
 
-const CHANGE = /^([+-]\d+)\/([+-]\d+)$/;
+const CHANGE = /^([+-])(\d+|X)\/([+-])(\d+|X)$/;
+
+/** A change of X is worked out only as it runs, so it counts as a large one: its sign decides. */
+const term = (sign: string, amount: string) =>
+  (sign === '-' ? -1 : 1) * (amount === 'X' ? 99 : Number(amount));
 
 /** The answer to a choice between changes of power and toughness, or null when the question is another one. */
 export function choosePumpChange(view: GameView, d: ChooseOptionDecision): Action | null {
   const changes = d.options.map((option) => {
     const read = CHANGE.exec(option);
-    return read === null ? null : { option, power: Number(read[1]), toughness: Number(read[2]) };
+    return read === null
+      ? null
+      : {
+          option,
+          power: term(read[1] ?? '', read[2] ?? ''),
+          toughness: term(read[3] ?? '', read[4] ?? ''),
+        };
   });
   if (changes.length === 0 || changes.some((c) => c === null)) return null;
   const target = findObject(view, d.source)?.targets.find((t) => t.kind === 'object');

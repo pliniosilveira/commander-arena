@@ -319,6 +319,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P25: Echo and Cumulative upkeep are lines of their own.
   'keyword.echo': asIs,
   'keyword.cumulative-upkeep': asIs,
+  'keyword.cumulative-upkeep-pay-life': asIs,
   'keyword.cumulative-upkeep-flip-coin': asIs,
   'keyword.cumulative-upkeep-graveyard-pairs': asIs,
   // Stage P26: Suspend, Madness and Foretell are lines of their own.
@@ -370,6 +371,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-token-has-and-not-legendary': spell((e) => `Create ${e}.`),
   // Kiki-Jiki, Adagia (CR 707.9b): a token copy with haste, or that is legendary.
   'token.copy-except-has-haste': spell((e) => `Create ${e}.`),
+  'token.copy-except-has-haste-and-quoted': spell((e) => `Create ${e}.`),
   'token.copy-except-legendary': spell((e) => `Create ${e}.`),
   // Littjara Mirrorlake (CR 707.9b, 614.1c): a token copy that enters with an additional +1/+1 counter.
   'token.copy-enters-counter': spell((e) => `Create ${e}.`),
@@ -472,6 +474,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spells-have-affinity': asIs,
   // Long-Lost Lances (CR 301.5): the creatures of a group that have an Equipment attached.
   'noun.creatures-that-are-equipped': permanent((e) => `${cap(e)} have first strike.`),
+  'noun.target-attached-to-creature': spell((e) => `Attach ${e} to target creature you control.`),
   'noun.each-creature-enchanted-by-you': permanent(
     (e) => `${cap(e)} can't attack you or planeswalkers you control.`,
   ),
@@ -785,10 +788,6 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `Put target permanent you own on the bottom of your library. Reveal cards from the top of your library until you reveal ${e}. Put that card onto the battlefield and the rest on the bottom of your library in a random order.`,
   ),
   'noun.library-card-mana-value-x': spell(
-    (e) => `Search your library for ${e} and put it onto the battlefield.`,
-  ),
-  // Birthing Pod (CR 202.3, 113.7a): the amount after "equal to" is the exact mana value.
-  'noun.library-card-mana-value-equal': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
   ),
   'noun.library-card-mana-value-below-power': spell(
@@ -1186,6 +1185,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.life-totals-both': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.life-below-half-starting': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.this-tapped': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
+  // Hidden Gibbons (CR 603.4): the intervening "if" of a trigger of the permanent itself.
+  'condition.this-is-type': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.your-permanent-is-attacking': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Azula deck (issue 597): "~ is attacking", the "while" of a cast trigger; Thousand-Faced Shadow: "it's attacking", the intervening "if" of the creature's own enters trigger.
   'condition.this-attacking': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
@@ -1481,6 +1482,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Everlasting Torment: each line stands alone.
   'static.players-cant-gain-life': asIs,
   'static.damage-cant-be-prevented': asIs,
+  'static.no-creature-entry-from-graveyard-or-library': asIs,
+  'static.no-casting-from-graveyards-or-libraries': asIs,
+  'static.everything-is-colorless': asIs,
+  'static.prevent-your-source-damage-mill': asIs,
   'static.all-damage-as-though-wither': asIs,
   'static.creatures-entering-dont-trigger': asIs,
   'static.permanents-entering-dont-trigger-opponents': asIs,
@@ -2175,6 +2180,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Desert Warfare: a sacrifice and a card put into a graveyard in one ability.
   'trigger.sacrifice-and-graveyard': whenever,
   'trigger.enters-causes-trigger': permanent((e) => `Whenever ${e}, you gain 1 life.`),
+  'trigger.attacks-causes-trigger': permanent((e) => `Whenever ${e}, you gain 1 life.`),
   'noun.each-of-them': spell((e) => `Tap up to two target creatures. Put a stun counter on ${e}.`),
   'noun.them': spell(
     (e) =>
@@ -2230,6 +2236,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.you-or-permanent-becomes-target': whenever,
   'condition.this-power': permanent((e) => `Whenever ~ attacks, draw a card if ${e}.`),
   'condition.first-combat-phase': spell((e) => `If ${e}, draw a card.`),
+  'condition.first-end-step': spell((e) => `If ${e}, draw a card.`),
   'noun.all-permanents-of-that-player': permanent(
     (e) => `Whenever ~ deals combat damage to a player, gain control of ${e}.`,
   ),
@@ -2395,6 +2402,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pt-counters-on-source': asIs,
   'static.self-pt-counters-on-it': asIs,
   'static.pt-counters-on-affected': asIs,
+  'static.pt-attached-to-affected': asIs,
   'static.pt-same-name': asIs,
   'condition.not-declared-attacker': permanent(
     (e) => `Whenever a creature becomes tapped, if ${e}, you gain 1 life.`,
@@ -2568,6 +2576,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.equip-cost-reduced': asIs,
   // Belt of Giant Strength (issue 182): the equip line whose cost the power of its target reduces.
   'keyword.equip-cost-reduced-by-target-power': asIs,
+  'keyword.equip-cost-reduced-by-target-colors': asIs,
+  'keyword.madness-pay-colorless': asIs,
   'condition.you-have-few-cards-in-hand': permanent(
     (e) => `Equip {2}. This ability costs {2} less to activate if ${e}.`,
   ),
@@ -2860,6 +2870,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-enchanted': spell((e) => `Destroy ${e}.`),
   'noun.all-not-legendary': spell((e) => `Destroy ${e}.`),
   'static.equip-cost-reduction': asIs,
+  'static.equip-cost-reduction-all': asIs,
+  'static.cast-subtype-free': asIs,
+  'static.spells-have-ripple': asIs,
   'static.boast-ability-cost-reduction': asIs,
   'static.cycling-ability-cost-reduction': asIs,
   'static.ninjutsu-ability-cost-reduction': asIs,
@@ -3514,6 +3527,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.aura-swaps-enchant': permanent((e) => `When ~ enters, ${e}`),
   'effect.it-becomes-aura-with-enchant': permanent((e) => `When ~ enters, ${e}`),
   'effect.return-enchanted-card-attach': permanent((e) => `When ~ enters, ${cap(e)}.`),
+  'effect.self-base-power-count': permanent((e) => `{T}: ${cap(e)}.`),
+  'effect.damage-multiplier-to-player': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
+  ),
   'effect.controller-sacrifices-linked': permanent((e) => `When ~ leaves the battlefield, ${e}.`),
   'condition.and': permanent((e) => `At the beginning of your end step, if ${e}, draw a card.`),
   'condition.and-list': permanent(
@@ -3585,6 +3602,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.where-x-destroyed-creatures': spell(
     (e) =>
       `Destroy all creatures, then create an X/X colorless Phyrexian Horror artifact creature token, ${e}.`,
+  ),
+  'amount.where-x-cards-revealed-this-way': spell(
+    (e) =>
+      `Reveal any number of black cards in your hand. Target creature gets -X/-X until end of turn, ${e}.`,
   ),
   'amount.where-x-destroyed-nonartifact-creatures': spell(
     (e) => `Destroy all creatures. Create X 1/1 colorless Borg artifact creature tokens, ${e}.`,

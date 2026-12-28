@@ -136,10 +136,21 @@ export function targetedReductionWording(effect: StaticEffect, host: string | nu
       ? null
       : `The first activated ability you activate during your turn that targets a creature you control costs ${generic} less to activate`;
   }
+  // Fighter Class (CR 602.2b): a reduction of every Equip ability names no host.
+  if (
+    effect.kind === 'abilityCostReduction' &&
+    effect.abilities === 'equip' &&
+    effect.targeting === undefined
+  ) {
+    const generic = mana(effect.amount);
+    return generic === null
+      ? null
+      : `Equip abilities you activate cost ${generic} less to activate`;
+  }
   if (host === null) return null;
   if (effect.kind === 'abilityCostReduction' && effect.abilities === 'equip') {
     const generic = mana(effect.amount);
-    const { hostOfSource, ...rest } = effect.targeting;
+    const { hostOfSource, ...rest } = effect.targeting ?? {};
     if (generic === null || hostOfSource !== true || Object.keys(rest).length > 0) return null;
     return `Equip abilities you activate that target ${host} cost ${generic} less to activate`;
   }

@@ -108,11 +108,16 @@ export function bonusesFor(
   // each resolved effect applies once to an event, for the damage a source of its controller matching the filter deals to that controller's opponents and their permanents.
   for (const e of state.continuousEffects) {
     if (e.change.kind !== 'damageMultiplier') continue;
-    const { controller, sources } = e.change;
+    const { controller, sources, toPlayer } = e.change;
     const bonus = { object: event.source, index: -1, effect: e.id };
     if (used.includes(bonusKey(bonus))) continue;
-    if (!isOpponentSide(state, controller, event.to)) continue;
-    if (!damageSourceMatches(state, event.source, sources, controller)) continue;
+    // Lightning, Army of One (CR 120.1): "to that player or a permanent that player controls".
+    if (toPlayer !== undefined) {
+      if (!isChosenSide(state, toPlayer, event.to)) continue;
+    } else if (!isOpponentSide(state, controller, event.to)) continue;
+    if (sources !== undefined && !damageSourceMatches(state, event.source, sources, controller)) {
+      continue;
+    }
     found.push({ bonus, timestamp: e.timestamp });
   }
   for (const id of state.battlefield) {

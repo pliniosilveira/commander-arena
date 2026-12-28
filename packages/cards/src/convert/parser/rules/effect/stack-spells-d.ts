@@ -97,6 +97,48 @@ export const EFFECT_EACH_PLAYER_SHUFFLES_HAND_GRAVEYARD_DRAWS = defineRule<Claus
   ),
 });
 
+const THAT_MANY_ID = 'effect.each-player-shuffles-hand-draws-that-many';
+
+/**
+ * `effect.each-player-shuffles-hand-draws-that-many`: "each player shuffles the cards from their hand into their library, then draws that many cards" (Winds of Change; CR 701.24,
+ * 402.1, 121.1, 608.2c): every player puts the cards of their hand into their library and shuffles it; then each draws as many cards as they shuffled away. Not read: another group
+ * of players, the graveyard, a fixed number of cards, "minus one", a second instruction after it.
+ */
+export const EFFECT_EACH_PLAYER_SHUFFLES_HAND_DRAWS_THAT_MANY = defineRule<Clauses>({
+  id: THAT_MANY_ID,
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 701.24 (Shuffle)',
+    'CR 402.1 (Hand)',
+    'CR 121.1 (Drawing a Card)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'each player shuffles the cards from their hand into their library, then draws that many cards',
+    'each player shuffles their hand into their library, then draws that many cards',
+  ],
+  rejects: [
+    'each player shuffles their hand and graveyard into their library, then draws that many cards',
+    'each opponent shuffles the cards from their hand into their library, then draws that many cards',
+    'each player shuffles the cards from their hand into their library, then draws that many cards minus one',
+    'each player shuffles the cards from their hand into their library',
+    'each player shuffles the cards from their graveyard into their library, then draws that many cards',
+    'each player shuffles the cards from their hand into their library, then draws seven cards',
+    'each player shuffles the cards from their hand into their library, then draws that many cards and loses 1 life',
+  ],
+  parse: single(
+    THAT_MANY_ID,
+    pattern(
+      new RegExp(
+        `each player shuffles (?:the cards from )?their hand into their library, then draws that many cards${BOUNDARY}(?!,| and\\b| minus\\b| plus\\b)(?=\\.|$)`,
+        'iu',
+      ),
+    ),
+    () => ({ verb: 'eachPlayerShufflesHandDrawsThatMany', args: {} }),
+  ),
+});
+
 const MAY_SHUFFLE_ID = 'effect.each-player-may-shuffle-hand-graveyard-draws';
 
 /**
@@ -180,5 +222,6 @@ export const STACK_SPELLS_D_EFFECT_RULES = [
   quietly(EFFECT_COPY_THIS_SPELL_TWICE),
   quietly(EFFECT_EACH_PLAYER_SHUFFLES_HAND_GRAVEYARD_DRAWS),
   quietly(EFFECT_EACH_PLAYER_MAY_SHUFFLE_HAND_GRAVEYARD_DRAWS),
+  quietly(EFFECT_EACH_PLAYER_SHUFFLES_HAND_DRAWS_THAT_MANY),
   quietly(EFFECT_EACH_PLAYER_SHUFFLES_GRAVEYARD_INTO_LIBRARY),
 ];

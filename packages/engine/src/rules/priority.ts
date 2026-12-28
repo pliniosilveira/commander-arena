@@ -29,11 +29,14 @@ import {
   discardsHand,
   exileCostOf,
   manaExileCandidates,
+  manaExiledPermanentCandidates,
   manaSacrificeCandidates,
   manaSacrificeXCandidates,
   manaTapCandidates,
   removableCounters,
   sacrificeXFilterOf,
+  tapChoiceSets,
+  tapCountOf,
   tapXFilterOf,
 } from './mana-abilities';
 import { canActivateManaAbility, manaAbilitiesOf } from './mana-engine';
@@ -225,6 +228,21 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
         }
         continue;
       }
+      // Food Chain (CR 605.3b, 406.1): one play for each permanent that may be exiled and each color.
+      if (ability.production.kind === 'perExiledManaValue') {
+        for (const given of manaExiledPermanentCandidates(state, seat, id, ability)) {
+          for (const color of ['W', 'U', 'B', 'R', 'G'] as const) {
+            options.push({
+              kind: 'activateAbility',
+              source: id,
+              abilityIndex,
+              color,
+              exiled: [given],
+            });
+          }
+        }
+        continue;
+      }
       // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): the mana is the mana value of the permanent given up, so one play for each permanent that may be: the activation names it
       // when there is more than one (`activateManaAbility`).
       if (ability.production.kind === 'perSacrificedManaValue') {
@@ -262,7 +280,19 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
               ...exileInfo,
             });
           }
-        } else if (taps.length >= 2) {
+        } else if (tapCountOf(ability) > 1 && taps.length > tapCountOf(ability)) {
+          // CR 601.2b: "Tap two untapped Foods you control": one option for each way to choose them that differs.
+          for (const tappedMany of tapChoiceSets(state, taps, tapCountOf(ability))) {
+            options.push({
+              kind: 'activateAbility',
+              source: id,
+              abilityIndex,
+              ...choice,
+              tappedMany: [...tappedMany],
+              ...exileInfo,
+            });
+          }
+        } else if (tapCountOf(ability) === 1 && taps.length >= 2) {
           for (const tapped of taps) {
             options.push({
               kind: 'activateAbility',

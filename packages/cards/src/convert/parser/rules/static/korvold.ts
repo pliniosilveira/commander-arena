@@ -138,11 +138,13 @@ export const STATIC_OPPONENTS_CAST_AT_SORCERY_SPEED = defineRule<IrStatic>({
 export const STATIC_SPEND_MANA_AS_ANY_COLOR = defineRule<IrStatic>({
   id: 'static.spend-mana-as-any-color',
   family: 'static',
-  leading: ['you'],
+  leading: ['you', 'players'],
   cites: ['CR 609.4b (Effects)', 'CR 604.1 (Handling Static Abilities)'],
   examples: [
     'You may spend mana as though it were mana of any color.',
     'You may spend mana as though it were mana of any color to activate abilities of creatures you control.',
+    // Mycosynth Lattice (CR 609.4b): every player.
+    'Players may spend mana as though it were mana of any color.',
   ],
   rejects: [
     'You may spend mana as though it were mana of any color',
@@ -150,10 +152,20 @@ export const STATIC_SPEND_MANA_AS_ANY_COLOR = defineRule<IrStatic>({
     'You may spend mana as though it were mana of any color to cast creature spells.',
     'You may spend mana as though it were mana of any color to activate abilities of creatures.',
     'You may spend mana as though it were mana of any color to activate abilities of lands you control.',
-    'Players may spend mana as though it were mana of any color.',
+    'Players may spend mana as though it were mana of any color to activate abilities of creatures you control.',
+    'Opponents may spend mana as though it were mana of any color.',
   ],
   parse: (ctx, pos) => {
     const id = 'static.spend-mana-as-any-color';
+    const all = pattern(/players may spend mana as though it were mana of any color\./iu)(ctx, pos);
+    if (all.ok) {
+      const subject: IrNoun = { ...youNoun(id, pos, all.pos), det: 'eachPlayer', plural: true };
+      return {
+        ok: true,
+        value: staticOf(id, subject, [{ kind: 'spendAnyColor', players: true }], pos, all.pos),
+        pos: all.pos,
+      };
+    }
     const r = pattern(
       /you may spend mana as though it were mana of any color( to activate abilities of creatures you control)?\./iu,
     )(ctx, pos);

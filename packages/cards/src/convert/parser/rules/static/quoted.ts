@@ -112,7 +112,11 @@ export function readQuotedAbility(
 }
 
 export const QUOTED_ABILITY: Parser<readonly IrStaticEffect[]> = (ctx, pos) => {
-  const read = readQuotedAbility(ctx, pos, { mana: false });
+  const plain = readQuotedAbility(ctx, pos, { mana: false });
+  // Ichormoon Gauntlet: the first of two quoted abilities joined with "and" has no period of its own (`"[0]: Proliferate" and "[−12]: ..."`).
+  const first = plain.ok ? plain : readQuotedAbility(ctx, pos, { mana: false, unpunctuated: true });
+  const read =
+    !plain.ok && first.ok && !/^ and ["“]/u.test(ctx.text.slice(first.pos)) ? plain : first;
   if (!read.ok) return read;
   return { ok: true, value: [{ kind: 'grantAbility', ability: read.value }], pos: read.pos };
 };

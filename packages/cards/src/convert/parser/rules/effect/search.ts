@@ -28,8 +28,6 @@ const NOUN = 'noun.library-card';
 const COUNTED = 'noun.library-cards-counted';
 /** Finale of Devastation: "a creature card with mana value X or less", tried first: the plain noun would read "a creature card" and leave the rest. */
 const MV_X = 'noun.library-card-mana-value-x';
-/** Birthing Pod: "a creature card with mana value equal to 1 plus the sacrificed creature's mana value", an exact value the words after "equal to" make. */
-const MV_EQUAL = 'noun.library-card-mana-value-equal';
 /** Sisay, Weatherlight Captain: "a legendary permanent card with mana value less than ~'s power". */
 const MV_BELOW_POWER = 'noun.library-card-mana-value-below-power';
 /** Tribute Mage: "an artifact card with mana value 2", tried before the plain noun for the same reason. */
@@ -41,10 +39,29 @@ const PT_BOUND = 'noun.library-card-pt-bound';
 /** Urza's Saga: "an artifact card with mana cost {0} or {1}", the cost itself and not the mana value. */
 const MANA_COST = 'noun.library-card-mana-cost';
 
-type Place = Pick<IrZoneSpec, 'zone' | 'whose' | 'tapped' | 'orGraveyard' | 'faceDown'>;
+type Place = Pick<
+  IrZoneSpec,
+  'zone' | 'whose' | 'tapped' | 'orGraveyard' | 'faceDown' | 'counters'
+>;
 
 /** Where a found card goes: the battlefield, your hand or your graveyard (CR 701.23; the top of the library is read in `tailFor`). */
 const PLACE: Parser<Place> = choice<Place>(
+  // CR 122.6, 614.1c (Neoform): "onto the battlefield with an additional +1/+1 counter on it".
+  map(
+    pattern(
+      /onto the battlefield with (an additional|a|two additional|two|three additional|three) (\+1\/\+1|-1\/-1|[a-z]+) counters? on it/iu,
+    ),
+    (m) => {
+      const word = (m[1] ?? '').split(' ')[0]?.toLowerCase() ?? '';
+      return {
+        zone: 'battlefield' as const,
+        counters: {
+          counter: (m[2] ?? '').toLowerCase(),
+          count: word === 'two' ? 2 : word === 'three' ? 3 : 1,
+        },
+      };
+    },
+  ),
   map(literal('onto the battlefield tapped'), () => ({ zone: 'battlefield', tapped: true })),
   map(literal('onto the battlefield'), () => ({ zone: 'battlefield' })),
   // Dina's Guidance (CR 701.23, 608.2d): the searching player chooses between the hand and the graveyard once the card is found.
@@ -378,6 +395,9 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
   cites: ['CR 701.23 (Search)', 'CR 701.23b (Search)', 'CR 701.20 (Reveal)', 'CR 701.24 (Shuffle)'],
   examples: [
     'search your library for a basic land card, put it onto the battlefield tapped, then shuffle',
+    // Birthing Pod, Neoform (CR 202.3, 122.6): an exact mana value and an entering counter.
+    "search your library for a creature card with mana value equal to 1 plus the sacrificed creature's mana value, put that card onto the battlefield, then shuffle",
+    "search your library for a creature card with mana value equal to 1 plus the sacrificed creature's mana value, put that card onto the battlefield with an additional +1/+1 counter on it, then shuffle",
     'search your library for a basic land card, put that card onto the battlefield tapped, then shuffle',
     'search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle',
     'search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle',
@@ -510,25 +530,13 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       const noun = choice(
         quiet(
           family<IrNoun>('noun', {
-            only: [MV_X, MV_EQUAL, MV_BELOW_POWER, MV_N, MV_BOUND, PT_BOUND, MANA_COST],
+            only: [MV_X, MV_BELOW_POWER, MV_N, MV_BOUND, PT_BOUND, MANA_COST],
           }),
         ),
         family<IrNoun>('noun', { only: [NOUN, COUNTED] }),
       )(ctx, where.pos);
       if (!noun.ok) return noun;
-      // Birthing Pod (CR 202.3, 113.7a): "a creature card with mana value equal to 1 plus the sacrificed creature's mana value": the amount is the limit of the search, exactly, as for
-      // "mana value X or less, where X is ..." below; the filter keeps the flags and not the amount.
-      const exactAmount =
-        noun.value.filter.manaValueExact === true
-          ? (noun.value.filter.manaValueAtMostAmount ?? null)
-          : null;
-      const cards =
-        exactAmount === null
-          ? noun.value
-          : (() => {
-              const { manaValueAtMostAmount: _amount, ...rest } = noun.value.filter;
-              return { ...noun.value, filter: { ...rest, manaValueAtMostX: true as const } };
-            })();
+      const cards = noun.value;
       // Issue 160 (D-626, CR 107.3c): "up to X ... cards, where X is the number of tapped creatures you control": the definition comes right after the noun.
       let after = noun.pos;
       let amount: IrAmount | null = null;
@@ -602,12 +610,8 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       }
       // Eldritch Evolution (CR 107.3c, 701.23): "a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Put that card onto the battlefield, then
       // shuffle.": the definition of the X of the noun comes right after it, and the put is a sentence of its own after it.
-      let limit: IrAmount | null = exactAmount;
-      if (
-        exactAmount === null &&
-        cards.filter.manaValueAtMostX === true &&
-        cards.count === undefined
-      ) {
+      let limit: IrAmount | null = null;
+      if (cards.filter.manaValueAtMostX === true && cards.count === undefined) {
         const whereX = sequence(
           literal(', '),
           family<IrAmount>('amount', { only: ['amount.where-x'] }),
@@ -615,6 +619,19 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
         if (whereX.ok) {
           limit = whereX.value[1];
           after = whereX.pos;
+        }
+      }
+      // Birthing Pod, Neoform (CR 202.3, 107.3c): "a creature card with mana value equal to 1 plus the sacrificed creature's mana value": the exact mana value, read as the search begins.
+      let exact = false;
+      if (limit === null && cards.count === undefined && cards.filter.manaValueAtMostX !== true) {
+        const equalTo = sequence(
+          literal(' with mana value '),
+          family<IrAmount>('amount', { only: ['amount.equal-to'] }),
+        )(ctx, after);
+        if (equalTo.ok) {
+          limit = equalTo.value[1];
+          exact = true;
+          after = equalTo.pos;
         }
       }
       // Final Parting (CR 701.23d): after a counted noun the put may be a sentence of its own ("... for two cards. Put one into your hand and the other into your graveyard.").
@@ -640,11 +657,19 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       }
       return {
         ok: true,
-        value: { cards, amount, limit, zones, may: may.ok ? may.value.span : null, ...tail.value },
+        value: {
+          cards,
+          amount,
+          limit,
+          exact: exact ? { start: noun.pos, end: after } : null,
+          zones,
+          may: may.ok ? may.value.span : null,
+          ...tail.value,
+        },
         pos: tail.pos,
       };
     },
-    ({ cards, amount, limit, zones, may, reveal, destinations, shuffle }) => ({
+    ({ cards, amount, limit, exact, zones, may, reveal, destinations, shuffle }) => ({
       verb: 'search',
       args: {
         ...(may === null ? {} : { may: flag(true, may) }),
@@ -654,6 +679,7 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
         shuffle,
         ...(amount === null ? {} : { maxAmount: amount }),
         ...(limit === null ? {} : { limitAmount: limit }),
+        ...(exact === null ? {} : { limitExact: flag(true, exact) }),
         ...(zones === null ? {} : { zones }),
       },
     }),

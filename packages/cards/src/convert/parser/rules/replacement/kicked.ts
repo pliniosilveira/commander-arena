@@ -72,6 +72,8 @@ const TRAILING_CONDITIONS = [
   'condition.spells-cast-this-turn',
   'condition.control-a',
   'condition.control-at-least',
+  // Nine-Lives Familiar (CR 601.2a, 603.4): "enters with eight revival counters on it if you cast it".
+  'condition.was-cast',
 ] as const;
 
 /**
@@ -97,6 +99,8 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_IF = defineRule<IrAbility>({
     // Effortless Master (CR 614.12, 601.2i): the condition after the counters, read as the permanent enters (its own spell already counted).
     "~ enters with two +1/+1 counters on it if you've cast two or more spells this turn.",
     '~ enters with a +1/+1 counter on it if you control a Dragon.',
+    // Nine-Lives Familiar (CR 614.1c): only a permanent spell that was cast.
+    '~ enters with eight revival counters on it if you cast it.',
   ],
   rejects: [
     'If ~ was kicked, ~ enters with a +1/+1 counter on it.',

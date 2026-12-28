@@ -652,6 +652,10 @@ export function matchesFilter(
                   : ctx.triggerSubject,
           )
         : {}),
+    // CR 205.2a, 607.2a (Semblance Anvil): "shares a card type with the exiled card", read from the cards the source exiled that are still in exile.
+    ...(filter.sharesCardTypeWith === 'linkedExile'
+      ? { subjectTypes: linkedExileTypes(state, ctx.source) }
+      : {}),
   };
   return matchesFilterWith(state, obj, () => describeObject(state, obj), filter, reading);
 }
@@ -808,6 +812,15 @@ function colorsOfMatching(
     }
   }
   return [...colors];
+}
+
+/** The card types of the cards in exile that `source` exiled with its linked ability (CR 205.2a, 607.2a). */
+function linkedExileTypes(state: GameState, source: ObjectId | null): readonly CardType[] {
+  const ids = source === null ? [] : (state.objects[source]?.linkedExile ?? []);
+  return ids.flatMap((id) => {
+    const card = state.objects[id];
+    return card?.zone === 'exile' ? describeObject(state, card).types : [];
+  });
 }
 
 /** The subtypes of the object a trigger is about, as it is or as it last was; none known when there is no such object. */
@@ -1151,11 +1164,39 @@ export function canBeTargetedBy(
   if (sourceStopped(state, obj, abilities, controller, source)) return false;
   if (controllerOf(state, obj) === controller) return true;
   if (abilitiesHaveKeyword(abilities, 'hexproof')) return false;
+  // CR 702.11d, 113.7 (Volatile Stormdrake): hexproof from activated and triggered abilities: a spell may still target it.
+  if (
+    !isSpellSource(state, source) &&
+    abilities.some(
+      (a) =>
+        a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' && a.keyword.abilities === true,
+    )
+  ) {
+    return false;
+  }
   // CR 702.11d (Veil of Summer): hexproof from a color stops a spell of that color, or an ability of a source of that color, an opponent controls.
   const from = abilities.flatMap((a) =>
     a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' ? a.keyword.colors : [],
   );
-  return from.length === 0 || !sourceColors(state, source).some((c) => from.includes(c));
+  const colors = sourceColors(state, source);
+  // Dragonfire Blade (CR 702.11d, 105.2a): a monocolored source has exactly one color.
+  const monocolored = abilities.some(
+    (a) => a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' && a.keyword.monocolored,
+  );
+  if (monocolored && colors.length === 1) return false;
+  return !colors.some((c) => from.includes(c));
+}
+
+/**
+ * Whether the source of a targeting is a spell: a spell on the stack, or a card being offered as one from another zone (an instant, a sorcery or an Aura card; a card of another type
+ * that targets from outside the battlefield does so with an ability).
+ */
+function isSpellSource(state: GameState, source: ObjectId | null): boolean {
+  const obj = source === null ? undefined : state.objects[source];
+  if (obj === undefined || obj.zone === 'battlefield') return false;
+  if (obj.zone === 'stack') return obj.stack?.kind === 'spell';
+  const d = derive(state, obj);
+  return d.types.includes('instant') || d.types.includes('sorcery') || d.subtypes.includes('Aura');
 }
 
 /**
@@ -1629,6 +1670,11 @@ export function resolveObjects(
       }
       return [...partners].filter((id) => state.objects[id]?.zone === 'battlefield');
     }
+    case 'unattachedFrom':
+      // CR 701.3d, 608.2c, 400.7: the permanents the `unattach` effects of this resolution took attachments off, still on the battlefield.
+      return (ctx.thisWay?.unattachedFrom ?? []).filter(
+        (id) => state.objects[id]?.zone === 'battlefield',
+      );
     case 'removedFromCombat':
       // CR 608.2c, 400.7 (Illusionist's Gambit): the creatures the `removeFromCombat` effects of this resolution took out of combat, still the same objects on the battlefield.
       return (ctx.thisWay?.removedFromCombat ?? []).filter(

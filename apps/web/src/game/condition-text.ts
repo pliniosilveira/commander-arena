@@ -579,6 +579,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'yourTurn':
       // D-206 (CR 611.3a): "during your turn".
       return negate ? "it's not your turn" : "it's your turn";
+    case 'firstEndStep':
+      // CR 513.1.
+      return `it's ${negate ? 'not ' : ''}the first end step of the turn`;
     case 'yourCombatPhase':
       // Issue 144 (CR 506.1): "if it's your combat phase".
       return `it's ${negate ? 'not ' : ''}${condition.first === true ? 'the first' : 'your'} combat phase${condition.first === true ? ' of your turn' : ''}`;

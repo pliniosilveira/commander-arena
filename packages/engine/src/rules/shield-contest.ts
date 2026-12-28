@@ -106,7 +106,7 @@ export function orderForShields<T extends SimultaneousDamage>(
   flow: OrderFlow,
 ): { readonly kind: 'ordered'; readonly batch: readonly T[] } | Asked {
   if (
-    damageCantBePrevented(state) ||
+    damageCantBePrevented(state, combat) ||
     !state.continuousEffects.some((e) => e.change.kind === 'preventDamage')
   ) {
     return { kind: 'ordered', batch };

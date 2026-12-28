@@ -75,7 +75,7 @@ export function damageModifiers(
 ): readonly DamageModifier[] {
   const found = modifiersFor(state, event, used);
   // CR 615.12a: with "damage can't be prevented" in play, each prevention effect is applied to the event just once.
-  return damageCantBePrevented(state)
+  return damageCantBePrevented(state, event.combat)
     ? found.filter((m) => m.kind !== 'prevent' || !used.includes(m.key))
     : found;
 }
@@ -245,6 +245,8 @@ export interface MillRider {
   /** The permanent with the replacement and the source of the damage, for the log. */
   readonly source: ObjectId;
   readonly combat: boolean;
+  /** The mill is the additional effect of a prevention (CR 615.5), not the damage itself replaced: no `damageMilled` event. */
+  readonly quiet?: true;
   /** "... put that many +1/+1 counters on ~" (Szadek): the permanent with the replacement gets as many counters as cards are milled. */
   readonly counters?: { readonly object: ObjectId; readonly kind: '+1/+1' };
 }
@@ -511,7 +513,7 @@ export function applyModifier(
     const receiver =
       player === undefined ? current.state.objects[origin.redirect.object] : undefined;
     const shielded =
-      !damageCantBePrevented(current.state) &&
+      !damageCantBePrevented(current.state, current.event.combat) &&
       (player === undefined
         ? receiver !== undefined && hasProtectionFrom(current.state, receiver, current.event.source)
         : playerHasProtectionFrom(current.state, player, current.event.source));
@@ -541,7 +543,7 @@ export function applyModifier(
       ],
     };
   }
-  if (damageCantBePrevented(current.state)) {
+  if (damageCantBePrevented(current.state, current.event.combat)) {
     // CR 615.12: the prevention effect is applied, prevents nothing and leaves a shield as it was, but its additional effects take place (the counter a static
     // prevention removes). CR 615.12a: it is applied to this event just once.
     const removal = origin.kind === 'static' ? counterRemoval(current, origin.prevention) : null;
@@ -558,6 +560,9 @@ export function applyModifier(
       // CR 615.12a, 615.5: the prevention does not prevent, but its additional effect still happens.
       ...(origin.kind === 'static' && origin.prevention.shuffleRecipient === true
         ? { riders: [...current.riders, ...shuffleRider(current, origin.prevention, commandZone)] }
+        : {}),
+      ...(origin.kind === 'static' && origin.prevention.millOpponents !== undefined
+        ? { riders: [...current.riders, ...millRiders(current, origin.prevention, current.amount)] }
         : {}),
       ...(origin.kind === 'static' && origin.prevention.giveControl !== undefined
         ? {
@@ -626,6 +631,7 @@ export function applyModifier(
               ...(removal?.riders ?? []),
               ...giveRider(current, origin.prevention, giveTo),
               ...shuffleRider(current, origin.prevention, commandZone),
+              ...millRiders(current, origin.prevention, current.amount - kept),
             ]
           : origin.kind === 'shield'
             ? withRider(
@@ -656,6 +662,20 @@ export function applyModifier(
     lane: lane(take),
     riders: withRider(current.riders, shield, take, current.to, current.event.source),
   };
+}
+
+/** CR 615.5 (The Mindskinner): each opponent of the controller mills one card for each point of damage the prevention took. */
+function millRiders(current: Settling, p: StaticPrevention, amount: number): readonly Rider[] {
+  const mill = p.millOpponents;
+  if (mill === undefined || amount <= 0) return [];
+  return opponentsOf(current.state, mill.controller).map((seat) => ({
+    mill: true as const,
+    quiet: true as const,
+    seat,
+    count: amount,
+    source: p.object,
+    combat: current.event.combat === true,
+  }));
 }
 
 /** CR 615.5, 122.6 (Vigor): the counters a static prevention puts on the permanent the damage would have been dealt to, one for each point of damage it prevented. */

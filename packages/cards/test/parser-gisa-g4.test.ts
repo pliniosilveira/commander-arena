@@ -164,7 +164,7 @@ describe('Whip of Erebos: the sentences about "it" after the return (D-459, CR 6
     `${RETURN} They gain haste.`,
     `${RETURN} Exile it at the beginning of your next end step.`,
     `${RETURN} Exile it at the beginning of the next end step and draw a card.`,
-    `${RETURN} Sacrifice it at the beginning of the next end step.`,
+    // "Sacrifice it at the beginning of the next end step" after the return is read now (CR 603.7c): `convert-grammar-sacrifice-it-end-step.test.ts`.
     `${RETURN} If it would die, exile it instead of putting it anywhere else.`,
     `${RETURN} If it would leave the battlefield, exile it instead.`,
     `${RETURN} If it would leave the battlefield this turn, exile it instead of putting it anywhere else.`,

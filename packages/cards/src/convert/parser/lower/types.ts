@@ -77,6 +77,8 @@ export interface LowerContext {
    * source's kicks). A spell sets nothing: in spell text "it" may be a target.
    */
   itIsSelf: boolean;
+  /** "if ~ is an enchantment, it becomes ..." (CR 603.4): the "it" of the effects after the intervening "if" of the permanent's own type is that permanent. */
+  itIsConditionSubject: boolean;
   /**
    * Set only while the trailing condition of a sentence whose instructions name no object (players aside) is lowered (Tribute to the World Tree: "draw a card if its power is 3 or
    * greater"): "its" there can only be the permanent the trigger is about.
@@ -558,6 +560,8 @@ export interface LowerContext {
   didSearch: boolean;
   /** True once a `search` of the text exiled its card face down (CR 406.3): "the exiled card" names it. */
   searchedFaceDown: boolean;
+  /** True once players manifested cards from their hands (Kozilek, the Broken Reality): "for each card manifested this way" counts them. */
+  manifestedFromHand?: true;
   /** Who the `draw` instructions lowered so far make draw (Mr. Foxglove: "If you didn't draw cards this way" needs the controller alone): null before any, 'other' once one is another player's. */
   drewBefore: 'you' | 'other' | null;
   /** The counters the `addCounters` instructions lowered so far put, by kind and whether every object they go on is a creature (Federation Fleet group D: "If you put two or more +1/+1 counters on creatures this way"). */
@@ -852,6 +856,7 @@ export function newContext(
     staticSubjectIsSelf: false,
     staticSubjectIsAttached: false,
     itIsSelf: false,
+    itIsConditionSubject: false,
     sentenceNamesNoObject: false,
     selfCast: false,
     castTrigger: false,

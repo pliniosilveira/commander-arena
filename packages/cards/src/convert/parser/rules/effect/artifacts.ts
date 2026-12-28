@@ -19,7 +19,7 @@ import { quantity } from '../amount/index';
 import { permanentPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
 import { DAMAGE_AMOUNT } from './bite';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 /**
  * `effect.tap-chosen`: "tap X untapped Myr you control", "tap two untapped creatures you control", "tap an untapped artifact you control"
@@ -40,6 +40,8 @@ export const EFFECT_TAP_CHOSEN = defineRule<Clauses>({
     'tap X untapped Myr you control',
     'tap X untapped creatures you control',
     'tap two untapped artifacts you control',
+    'tap five untapped artifacts and/or creatures you control',
+    'tap an untapped artifact or creature you control',
     'tap an untapped creature you control',
     'tap any number of untapped creatures you control',
     'tap any number of untapped artifacts you control',
@@ -89,7 +91,7 @@ export const EFFECT_TAP_CHOSEN = defineRule<Clauses>({
       const phrase = spanned(
         satisfy(
           map(permanentPhrase(plural, 'all'), withoutZone),
-          (filter) => filter.controller === 'you' && filter.anyOf === undefined,
+          (filter) => filter.controller === 'you',
         ),
       )(ctx, head.pos);
       if (!phrase.ok) return phrase;
@@ -109,6 +111,41 @@ export const EFFECT_TAP_CHOSEN = defineRule<Clauses>({
     },
     (objects) => ({ verb: 'tapChosen', args: { objects } }),
   ),
+});
+
+const UNATTACH_ID = 'effect.unattach-then-protect';
+
+/**
+ * `effect.unattach-then-protect`: "you may unattach an Equipment from a creature you control. If you do, tap that creature and it gains indestructible until end of turn" (Akiri, Fearless
+ * Voyager; CR 701.3d, 608.2c, 608.2d): the Equipment is chosen as the ability resolves (or none), it stays on the battlefield, and the creature it was on is tapped and given the keyword.
+ * The two sentences are kept together by the segmenter. Not read: another kind of attachment or host, a different reward.
+ */
+export const EFFECT_UNATTACH_THEN_PROTECT = defineRule<Clauses>({
+  id: UNATTACH_ID,
+  family: 'effect',
+  leading: ['you'],
+  cites: ['CR 701.3d (Attach)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'you may unattach an Equipment from a creature you control. If you do, tap that creature and it gains indestructible until end of turn',
+  ],
+  rejects: [
+    'you may unattach an Equipment from a creature you control',
+    'unattach an Equipment from a creature you control. If you do, tap that creature and it gains indestructible until end of turn',
+    'you may unattach an Aura from a creature you control. If you do, tap that creature and it gains indestructible until end of turn',
+    'you may unattach an Equipment from a creature you control. If you do, tap that creature and it gains hexproof until end of turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you may unattach an equipment from a creature you control\. if you do, tap that creature and it gains indestructible until end of turn(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(UNATTACH_ID, 'unattachThenProtect', {}, span)],
+      pos: r.pos,
+    };
+  },
 });
 
 /**
@@ -343,6 +380,7 @@ export const EFFECT_RESELECT_ATTACK_PLAYER = defineRule<Clauses>({
 });
 
 export const ARTIFACT_EFFECT_RULES = [
+  EFFECT_UNATTACH_THEN_PROTECT,
   EFFECT_TAP_CHOSEN,
   EFFECT_UNTAP_CHOSEN,
   EFFECT_UNTAP_THOSE,

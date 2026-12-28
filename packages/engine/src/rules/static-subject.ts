@@ -43,12 +43,13 @@ function readsSourceName(filter: ObjectFilter): boolean {
 
 /**
  * Whether a filter, or a member of its `anyOf`, says "enchanted" (an Aura is attached to the permanent, CR 303.4) or "equipped" (an Equipment is attached to it, CR 301.5: Long-Lost
- * Lances, "creatures you control that are equipped"): both are read from what is attached, described before the layers are settled.
+ * Lances, "creatures you control that are equipped") or both ("enchanted or equipped", Halvar, God of Battle): all are read from what is attached, described before the layers are settled.
  */
 function readsEnchanted(filter: ObjectFilter): boolean {
   return (
     filter.enchanted !== undefined ||
     filter.equipped !== undefined ||
+    filter.enchantedOrEquipped === true ||
     filter.anyOf?.some(readsEnchanted) === true
   );
 }

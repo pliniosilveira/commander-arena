@@ -119,6 +119,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costReducedIfTargets',
     // Belt of Giant Strength (CR 601.2c, 602.2b): "costs {X} less to activate, where X is the power of the creature it targets".
     'costReducedByTargetPower',
+    'costReducedByTargetColors',
     // D-139: "Activate only once each turn."
     'oncePerTurn',
     // CR 605.3a: "Activate only as an instant." of a mana ability (`ManaAbility.asInstant`).
@@ -748,6 +749,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'addMana',
     'addCounters',
     'doubleCounters',
+    // CR 701.63 (Warden of the Grove).
+    'endure',
     'modifyPt',
     'setPt',
     // CR 613.4d: "Switch this creature's power and toughness until end of turn" (`switchPt`).
@@ -932,6 +935,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'redirectDamageTo',
     // CR 614.1a, 614.5 (Isengard Unleashed): "if a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead" (`multiplyDamageThisTurn`).
     'multiplyDamageThisTurn',
+    // CR 614.1a, 611.2a (Lightning, Army of One): double damage to one player and their permanents until your next turn.
+    'multiplyDamageToPlayer',
     // D-120: regenerate (CR 701.19), "you may pay [cost]. If you do" (Extort) and Cascade (CR 702.85a).
     'regenerate',
     'mayPay',
@@ -1218,6 +1223,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'extraCombat',
     // D-356: "there is an additional beginning phase after this phase" (CR 500.8).
     'extraBeginningPhase',
+    // CR 500.9 (Y'shtola Rhul).
+    'extraEndStep',
     'enterAttacking',
     // CR 506.3, 509.1g (Brimaz): "create a token that's blocking that creature".
     'enterBlocking',
@@ -1421,6 +1428,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbility',
     // Aboleth Spawn: "Whenever a creature entering under an opponent's control causes a triggered ability of that creature to trigger" (CR 603.2, 603.6a).
     'entersCausesTrigger',
+    // Firebender Ascension.
+    'attacksCausesTrigger',
     // D-513: "Whenever you scry" (CR 701.22).
     'scries',
     // Widespread Panic (CR 701.24): a spell or ability making its controller shuffle.
@@ -1960,6 +1969,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileFromGraveyard',
     // "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network, CR 118.3, 122.1, 605.3b): the number is chosen by the player.
     'removeCountersAnyNumber',
+    // Food Chain (CR 605.3b, 406.1): "Exile a creature you control: Add X mana ..." (with `perExiledManaValue`).
+    'exilePermanent',
     // "Exile this card from your hand: Add {R}." (Simian Spirit Guide, CR 113.6b, 118.3, 605.3): only a mana ability that works from the hand (`ManaAbility.functionsIn`).
     'exileThis',
   ],
@@ -1994,6 +2005,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'perCounterRemoved',
     // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): the mana once for each point of mana value of the permanent the cost sacrificed (`perSacrificedManaValue`).
     'perSacrificedManaValue',
+    // CR 605.3b, 202.3, 406.1 (Food Chain): one color, `plus` more than the mana value of the permanent the cost exiled (`perExiledManaValue`).
+    'perExiledManaValue',
     // "For each color among permanents you control, add one mana of that color." (`eachColorAmong`)
     'eachColorAmong',
     // "Add one mana of any type that land produced." (`producedType`, a triggered mana ability)
@@ -2336,6 +2349,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enchantedByOther',
     // Don Andres: "each creature you control but don't own", "a noncreature spell you don't own" (`ObjectFilter.notOwnedByYou`).
     'notOwnedByYou',
+    // Gonti, Night Minister: "a spell they don't own".
+    'notOwnedByController',
     // Staff of Compleation: "target permanent you own" (`ObjectFilter.ownedByYou`).
     'ownedByYou',
     'hostOfSource',
@@ -2453,6 +2468,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putCountersOn',
     // CR 608.2c (Illusionist's Gambit): "remove all attacking creatures from combat and untap them" (`ObjectRef` `removedFromCombat`).
     'removedFromCombat',
+    // CR 701.3d, 608.2c (Akiri, Fearless Voyager): "tap that creature" after unattaching (`ObjectRef` `unattachedFrom`).
+    'unattachedFrom',
     // "All creatures blocking or blocked by target creature" (`ObjectRef` `combatPartners`).
     'combatPartners',
     // CR 608.2c, 701.26a (Urge to Feed): "put a +1/+1 counter on each of those Vampires" after a tap of a chosen set (`ObjectRef` `tappedThisWay`).
@@ -2950,6 +2967,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'yourMainPhase',
     // Issue 144: "If it's your combat phase" (`yourCombatPhase`).
     'yourCombatPhase',
+    // Y'shtola Rhul: "if it's the first end step of the turn".
+    'firstEndStep',
     // D-206: "during your turn" (`yourTurn`), "if a card left your graveyard this turn", "if at least four mana was spent to cast it", "if this spell was cast from a graveyard".
     'yourTurn',
     // CR 513.1: "during each opponent's end step" (`opponentsEndStep`), the condition of a permission to cast as though with flash.
@@ -3307,6 +3326,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 615.12, 702.80a, 120.3d: "Damage can't be prevented.", "All damage is dealt as though its source had wither."
     'damageCantBePrevented',
     'damageAsThoughWither',
+    // Grafdigger's Cage (CR 101.2, 614.1d): creature cards of graveyards and libraries can't enter, and no spell is cast from there.
+    'noCreatureEntryFromGraveyardOrLibrary',
+    'noCastFromGraveyardOrLibrary',
     'entersDontTrigger',
     // CR 701.23, 614.1a: "If an opponent would search a library, that player searches the top four cards of that library instead."
     'opponentSearchTopOnly',
@@ -3415,6 +3437,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'giveChosenCreatureType',
     // "Land cards you own that aren't on the battlefield are Deserts in addition to their other types." (CR 613.1d, 205.1b).
     'giveTypesToCardsOffBattlefield',
+    // Mycosynth Lattice (CR 105.2, 613.1e): everything, in every zone, is colorless.
+    'everythingIsColorless',
     // "Permanent spells you control are enchantments in addition to their other types." (CR 613.1d, 205.1b).
     'giveTypesToPermanentSpells',
     // "... its name and creature type are the last chosen name and creature type." (Psychic Paper, CR 612.8, 613.1d).
@@ -3580,6 +3604,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countersOnSource',
     // CR 122.1 (Clamavus): "for each +1/+1 counter on it" of each creature a group static ability affects (a static ability's +N/+N).
     'countersOnAffected',
+    'attachedToAffected',
     // CR 119.1, 903.7 (Anya, Merciless Angel): "for each opponent whose life total is less than half their starting life total" (a static ability's +N/+N).
     'opponentsBelowHalfStartingLife',
     // CR 104.3, 800.4a (Rampant Frogantua): "for each player who has lost the game" (a static ability's +N/+N).
@@ -3726,6 +3751,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'graveyard',
     'library',
     'libraryNth',
+    'withCounters',
     'exile',
     'cast',
   ],
@@ -4016,6 +4042,8 @@ export const ABILITY_FEATURES = [
   'costReducedIfTargets',
   /** Belt of Giant Strength (CR 601.2c, 602.2b): `ActivatedAbility.costReducedByTargetPower`, a reduction by the power of the target. */
   'costReducedByTargetPower',
+  /** Dragonfire Blade: `ActivatedAbility.costReducedByTargetColors`, a reduction by the colors of the target. */
+  'costReducedByTargetColors',
   'oncePerTurn',
   /** CR 605.3a: `ManaAbility.asInstant`, a mana ability activated only with priority. */
   'manaAsInstant',
@@ -4720,6 +4748,8 @@ export const SELECTOR_KINDS = [
   'putCountersOn',
   /** "Remove all attacking creatures from combat and untap them" (CR 608.2c): the engine's `removedFromCombat`. */
   'removedFromCombat',
+  /** "Unattach an Equipment from a creature you control. If you do, tap that creature": the engine's `unattachedFrom`. */
+  'unattachedFrom',
   /** "All creatures blocking or blocked by target creature" (CR 509.1g): the engine's `combatPartners`. */
   'combatPartners',
   /** "Put a +1/+1 counter on each of those Vampires" after tapping a chosen set (CR 608.2c): the engine's `tappedThisWay`. */
@@ -4814,6 +4844,8 @@ export const SELECTOR_KINDS = [
   'enchantedByOther',
   /** "You don't own" (`ObjectFilter.notOwnedByYou`): the object's owner is not the controller of the ability reading the filter. */
   'notOwnedByYou',
+  /** "They don't own": the object's owner is not its own controller. */
+  'notOwnedByController',
   /** "You own" (`ObjectFilter.ownedByYou`): the object's owner is the controller of the ability reading the filter. */
   'ownedByYou',
   /** "Enchanted creature" as the object another filter describes (CR 303.4b, D-422): the engine's `ObjectFilter.hostOfSource`. */
@@ -5484,6 +5516,8 @@ export const CONDITION_KINDS = [
   'yourMainPhase',
   /** "If it's your combat phase" (CR 506.1, issue 144): the engine's `yourCombatPhase`. */
   'yourCombatPhase',
+  /** "If it's the first end step of the turn" (CR 513.1): the engine's `firstEndStep`. */
+  'firstEndStep',
   /** "During your turn" (CR 611.3a, D-206): the engine's `yourTurn`. */
   'yourTurn',
   /** "During each opponent's end step" (CR 513.1): the engine's `opponentsEndStep`. */
@@ -5899,6 +5933,9 @@ export const STATIC_KINDS = [
   /** "Damage can't be prevented" (CR 615.12) and "All damage is dealt as though its source had wither" (CR 702.80a): `damageCantBePrevented` and `damageAsThoughWither`. */
   'damageCantBePrevented',
   'damageAsThoughWither',
+  /** "Creature cards in graveyards and libraries can't enter the battlefield" and "Players can't cast spells from graveyards or libraries" (CR 101.2). */
+  'noCreatureEntryFromGraveyardOrLibrary',
+  'noCastFromGraveyardOrLibrary',
   /** "Creatures entering don't cause abilities to trigger" (Hushwing Gryff, CR 603.6a): the engine's `entersDontTrigger`. */
   'entersDontTrigger',
   /** "If an opponent would search a library, that player searches the top four cards of that library instead" (Aven Mindcensor, CR 701.23): the engine's `opponentSearchTopOnly`. */
@@ -6013,6 +6050,8 @@ export const STATIC_KINDS = [
   'giveChosenCreatureType',
   /** "Land cards you own that aren't on the battlefield are Deserts in addition to their other types" (CR 613.1d, 205.1b, Dune Chanter): the engine's `giveTypesToCardsOffBattlefield`. */
   'giveTypesToCardsOffBattlefield',
+  /** "All cards that aren't on the battlefield, spells, and permanents are colorless" (CR 105.2, 613.1e). */
+  'everythingIsColorless',
   /** "Nonland permanents you control and permanent spells you control are enchantments in addition to their other types" (CR 613.1d, 205.1b, Secret Arcade): the engine's `giveTypesToPermanentSpells`. */
   'giveTypesToPermanentSpells',
   /** "Its name and creature type are the last chosen name and creature type" (CR 612.8, 613.1d, 607.2d, Psychic Paper): the engine's `nameAndTypeAsChosen`. */
@@ -6209,6 +6248,8 @@ export const AMOUNT_KINDS = [
   'countersOnSource',
   /** "For each +1/+1 counter on it" of each creature a static ability affects (CR 122.1, 613.4c, Clamavus): the engine's `countersOnAffected`, a static ability's +N/+N. */
   'countersOnAffected',
+  /** "For each Equipment attached to it" of each creature a static ability affects (CR 301.5, 613.4c, Bruenor Battlehammer): the engine's `attachedToAffected`, a static ability's +N/+N. */
+  'attachedToAffected',
   /** "For each opponent whose life total is less than half their starting life total" (CR 119.1, 903.7): the engine's `opponentsBelowHalfStartingLife`, a static ability's +N/+N. */
   'opponentsBelowHalfStartingLife',
   /** "For each player who has lost the game" (CR 104.3, 800.4a): the engine's `playersLost`, a static ability's +N/+N. */
@@ -6376,6 +6417,8 @@ export const SEARCH_DESTINATION_KINDS = [
   // CR 701.24b, 401.7: the card found stays in the library and is put Nth from the top once the rest is shuffled (`SearchDestination.position`).
   'libraryNth',
   'exile',
+  // CR 122.6, 614.1c: the card put onto the battlefield enters with counters on it (`SearchDestination.withCounters`, Neoform).
+  'withCounters',
   // CR 608.2g, 118.9, 701.23: "cast that card without paying its mana cost" (`SearchDestination` `cast`): the card found is cast as the search resolves.
   'cast',
 ] as const;
@@ -6473,6 +6516,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   costIncreasedBy: true,
   costReducedIfTargets: true,
   costReducedByTargetPower: true,
+  costReducedByTargetColors: true,
   oncePerTurn: true,
   manaAsInstant: true,
   manaDiscardHand: true,
@@ -6831,6 +6875,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   addMana: true,
   addCounters: true,
   doubleCounters: true,
+  endure: true,
   modifyPt: true,
   setPt: true,
   switchPt: true,
@@ -6922,6 +6967,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   preventDamage: true,
   redirectDamageTo: true,
   multiplyDamageThisTurn: true,
+  multiplyDamageToPlayer: true,
   regenerate: true,
   mayPay: true,
   cascade: true,
@@ -7078,6 +7124,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   becomePlotted: true,
   extraCombat: true,
   extraBeginningPhase: true,
+  extraEndStep: true,
   enterAttacking: true,
   enterBlocking: true,
   exileUntilCast: true,
@@ -7193,6 +7240,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   playsCard: true,
   activatesAbility: true,
   entersCausesTrigger: true,
+  attacksCausesTrigger: true,
   scries: true,
   ownShuffle: true,
   surveils: true,
@@ -7512,6 +7560,7 @@ const MANA_PRODUCTION_TABLE: KindTable<ManaProduction['kind']> = {
   anyOneColorSacrificed: true,
   perCounterRemoved: true,
   perSacrificedManaValue: true,
+  perExiledManaValue: true,
   eachColorAmong: true,
   producedType: true,
 };

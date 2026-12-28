@@ -46,6 +46,57 @@ export const LOOK_EXILE_FACE_DOWN_ONE: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Its controller looks at the top card of that opponent's library and exiles it face down. They may play that card for as long as it remains exiled. Mana of any type can be spent to
+ * cast a spell this way." (Gonti, Night Minister; CR 401.2, 406.3, 609.4b): of a trigger about a creature that damaged a player, that creature's controller does it all as themselves.
+ */
+export const CONTROLLER_LOOK_EXILE_PLAY: Lowering<IrClause, Effects> = {
+  head: 'controllerLookExilePlay',
+  id: 'lower.controller-look-exile-play',
+  needs: [
+    'effect:forEachPlayer',
+    'effect:lookAtTop',
+    'effect:mayPlay',
+    'ability:lookTakeFromPlayer',
+    'selector:controllerOf',
+    'selector:triggerSubject',
+    'selector:triggerPlayer',
+  ],
+  lower(clause, ctx) {
+    if (ctx.thatPlayer?.selector.kind !== 'triggerPlayer') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'forEachPlayer',
+          players: { kind: 'controllerOf', of: { kind: 'triggerSubject' } },
+          runsAs: 'each',
+          effect: {
+            kind: 'sequence',
+            effects: [
+              {
+                kind: 'lookAtTop',
+                count: 1,
+                from: { kind: 'triggerPlayer' },
+                take: { filter: {}, max: 1, min: 1, to: 'exileFaceDownUnlinked' },
+                rest: 'bottomRandom',
+              },
+              {
+                kind: 'mayPlay',
+                objects: { kind: 'moved' },
+                lasts: 'whileExiled',
+                lookAt: true,
+                anyManaType: true,
+              },
+            ],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Look at the top nine cards of target opponent's library, exile two of them face down, then put the rest on the bottom of their library in a random order" (Black Cat, Cunning Thief) and
  * "look at the top two cards of target opponent's library and exile those cards face down" (Petty Larceny; CR 401.2, 406.3, 701.20): the engine's `lookAtTop` of the library of the player
  * the noun names with a fixed number of cards taken (`min` and `max` alike) into exile face down, remembered by nobody, the rest on the bottom of the library in a random order. The
@@ -163,5 +214,6 @@ export const IMPULSE_EXILE_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_HAND_CHOOSE_EXILE,
   LOOK_ONLY,
   LOOK_EXILE_FACE_DOWN_ONE,
+  CONTROLLER_LOOK_EXILE_PLAY,
   LOOK_EXILE_FACE_DOWN_MANY,
 ];

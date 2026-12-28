@@ -123,6 +123,8 @@ export type PriorityOption =
        * hold, for each X from 1 up, the ones given up first, one per color; the engine accepts any other list that `Action.sacrificedMany` names (none included).
        */
       readonly sacrificedMany?: readonly ObjectId[];
+      /** For a mana ability whose cost exiles a permanent ("Exile a creature you control: Add X mana ...", Food Chain, CR 605.3b): the one this option exiles (`Action.exiled`). */
+      readonly exiled?: readonly ObjectId[];
       /**
        * For a mana ability that gives its mana to a player of the controller's choice ("{T}: A player of your choice adds {C}.", "{T}: Choose a player. That player adds one mana of any color
        * they choose.", CR 605.1a, 106.4, 608.2d): one option for each other player still in the game (`Action.forPlayer`). Absent when the mana is the activator's own.
@@ -925,6 +927,8 @@ export interface ChooseCardsDecision extends DecisionBase {
   readonly shareLandType?: Readonly<Record<ObjectId, readonly string[]>>;
   /** For the opponent who picks among the cards another player's search found (Gifts Ungiven): the cards chosen are kept from the searcher's hand, so an agent takes the best. */
   readonly searchPick?: true;
+  /** With `searchPick`: the cards chosen go to the searcher's hand, not away from it (Intuition), so an agent takes the worst. */
+  readonly searchPickToHand?: true;
   /**
    * For `'splice'` (CR 702.47a, 601.2f): every non-empty set of the cards of `legal` whose splice costs, with the rest of the spell's cost, the caster can pay. A non-empty answer has
    * exactly the cards of one of them, in any order.

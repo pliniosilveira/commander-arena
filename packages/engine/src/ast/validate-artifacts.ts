@@ -169,6 +169,9 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
           // Strata Scythe (CR 607.2a, 201.2): "the same name as the exiled card".
           (a.static?.kind === 'modifyPt' &&
             JSON.stringify(a.static).includes('"linkedExileNameCount"')) ||
+          // Semblance Anvil (CR 607.2a, 205.2a): the cost reduction of the spells that share a card type with the exiled card.
+          (a.static?.kind === 'costReduction' &&
+            JSON.stringify(a.static).includes('"sharesCardTypeWith":"linkedExile"')) ||
           // Living Lore (CR 607.2a, 604.3): "equal to the exiled card's mana value".
           (a.static?.kind === 'characteristicPt' &&
             JSON.stringify(a.static).includes('"linkedExileManaValue"')) ||
@@ -479,6 +482,9 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
       // CR 609.4b: every cost (Chromatic Orrery), or the abilities of the permanents a filter names (Agatha's Soul Cauldron).
       if (s.abilitiesOf !== undefined) {
         checkDescribing(s.abilitiesOf, `${path}.abilitiesOf`, out);
+      }
+      if (s.players !== undefined && s.players !== true) {
+        issue(out, `${path}.players`, 'players is true or absent');
       }
       return true;
     case 'abilitiesPayAsAnyColor':

@@ -389,7 +389,8 @@ export function runExchangeControl(
   }
   next = { ...next, continuousEffects: [...next.continuousEffects, ...effects] };
   const changed = controlChanges(next, before);
-  return done(changed.state, [...events, ...changed.events]);
+  // CR 608.2c: the exchange happened, which "if you do" reads (Volatile Stormdrake).
+  return { ...done(changed.state, [...events, ...changed.events]), performed: 1 };
 }
 
 /**

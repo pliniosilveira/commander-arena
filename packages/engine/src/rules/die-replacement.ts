@@ -54,9 +54,9 @@ export function replacementSources(state: GameState): ObjectId[] {
 
 /**
  * The controller of `id` when it has "If a card or token would be put into your graveyard from anywhere, exile it instead." (`exileInsteadOfYourGraveyard`, CR 614.1a), or null. A permanent
- * that has left the battlefield in the same event is read from its last-known information (CR 614.12), as `wouldDieOf` reads it.
+ * that has left the battlefield in the same event is read from its last-known information (CR 614.12), as `wouldDieOf` reads it. `'every'` for "a graveyard" (Rest in Peace).
  */
-export function exilesOwnGraveyardOf(state: GameState, id: ObjectId): SeatId | null {
+export function exilesOwnGraveyardOf(state: GameState, id: ObjectId): SeatId | 'every' | null {
   const live = state.objects[id];
   // A cheap look at the printed or copied abilities first: nearly every permanent has no such replacement, and `derive` is the cost.
   if (
@@ -70,11 +70,13 @@ export function exilesOwnGraveyardOf(state: GameState, id: ObjectId): SeatId | n
   const abilities = live === undefined ? state.lki[id]?.abilities : derive(state, live).abilities;
   const object = live ?? state.lki[id]?.object;
   if (abilities === undefined || object === undefined) return null;
-  return abilities.some(
-    (a) => a.kind === 'replacement' && a.replacement.kind === 'exileInsteadOfYourGraveyard',
-  )
-    ? controllerOf(state, object)
-    : null;
+  const found = abilities.flatMap((a) =>
+    a.kind === 'replacement' && a.replacement.kind === 'exileInsteadOfYourGraveyard'
+      ? [a.replacement]
+      : [],
+  );
+  if (found.length === 0) return null;
+  return found.some((r) => r.everyGraveyard === true) ? 'every' : controllerOf(state, object);
 }
 
 /**

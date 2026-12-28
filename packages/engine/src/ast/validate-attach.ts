@@ -129,7 +129,7 @@ export function checkStaticSubject(
         );
       }
       // D-422: `derive` reads the group before layers 6 and 7 with the view of each permanent alone: one attached to a permanent of a kind, or a permanent with another Aura attached, needs the view
-      // of another object, which only a count or a condition is given. "Enchanted creatures you control" (Syr Armont) and "creatures you control that are equipped" (Long-Lost Lances) are
+      // of another object, which only a count or a condition is given. "Enchanted creatures you control" (Syr Armont) and "creatures you control that are equipped" (Long-Lost Lances) and "enchanted or equipped" (Halvar) are
       // read from the attachments' copiable subtypes (`subjectAffects`), the way "modified" is.
       if (
         filterSome(
@@ -138,7 +138,6 @@ export function checkStaticSubject(
             f.enchantedByOther !== undefined ||
             f.hasAttached !== undefined ||
             f.enchantedByYou === true ||
-            f.enchantedOrEquipped === true ||
             // Umbra Mystic: a host named only by who controls it needs no view of it (`readsOnlyController`).
             (f.attachedTo?.kind === 'matching' && !readsOnlyController(f.attachedTo.filter)),
         )
@@ -332,6 +331,7 @@ export function checkGrantedKeyword(
       k.from !== 'chosenPlayer' &&
       k.from !== 'ringBearer' &&
       k.from !== 'multicolored' &&
+      k.from !== 'spellsAndCastThisTurn' &&
       k.from !== 'everything' &&
       k.from !== 'manaValue'
     ) {
@@ -373,6 +373,13 @@ export function checkGrantedKeyword(
     // CR 702.122a, 613.1f (Kotori, Swift Reconfiguration): "Vehicles you control have crew 2": a Crew ability given to a permanent, with the power it asks for.
     if (!Number.isSafeInteger(k.power) || k.power < 1) {
       issue(out, `${path}.power`, 'a granted crew power must be a positive integer');
+    }
+    return;
+  }
+  if (k?.kind === 'hexproofFrom' && k.monocolored === true) {
+    // CR 702.11d, 105.2a (Dragonfire Blade): "has hexproof from monocolored", given by a static ability.
+    if (!Array.isArray(k.colors) || k.colors.length !== 0) {
+      issue(out, `${path}.colors`, 'hexproof from monocolored names no color');
     }
     return;
   }

@@ -392,6 +392,43 @@ export const EFFECT_EXTRA_COMBAT_THEN_MAIN = defineRule<Clauses>({
 });
 
 /**
+ * `effect.extra-combat-followed-by-main`: "there is an additional combat phase after this phase, followed by an additional main phase" (Overpowering Attack, after "If it's your main phase,"
+ * which the condition of the sentence reads; CR 500.8, 505.1a). Said in the text of a sorcery (`validateCard`).
+ */
+export const EFFECT_EXTRA_COMBAT_FOLLOWED_BY_MAIN = defineRule<Clauses>({
+  id: 'effect.extra-combat-followed-by-main',
+  family: 'effect',
+  leading: ['there'],
+  cites: ['CR 500.8 (General)', 'CR 505.1a (Main Phase)'],
+  examples: [
+    'there is an additional combat phase after this phase, followed by an additional main phase',
+  ],
+  rejects: [
+    'there is an additional combat phase after this phase',
+    'there is an additional combat phase after this phase, followed by an additional upkeep step',
+    'there are two additional combat phases after this phase, followed by an additional main phase',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `there is an additional combat phase after this phase, followed by an additional main phase${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause('effect.extra-combat-followed-by-main', 'extraCombatThenMain', {}, r.value.span),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.extra-combat-after-second-main`: "After the second main phase this turn, there's an additional combat phase followed by an additional main phase." (World at War; CR 500.8,
  * 505.1a: the added phases follow the turn's own postcombat main phase, whichever phase of the turn the sorcery resolves in). Said in the text of a sorcery (`validateCard`). Not read:
  * "this main phase", another phase ("the first main phase"), "there is" for "there's", no added main phase, or more than one.
@@ -796,6 +833,7 @@ export const DRAGON_EFFECT_RULES = [
   EFFECT_MAY_PLAY,
   EFFECT_EXTRA_COMBAT,
   EFFECT_EXTRA_COMBAT_THEN_MAIN,
+  EFFECT_EXTRA_COMBAT_FOLLOWED_BY_MAIN,
   EFFECT_EXTRA_COMBAT_AFTER_SECOND_MAIN,
   EFFECT_EXTRA_COMBATS_AFTER_MAIN,
   EFFECT_ONLY_LAND_CREATURES_ATTACK,

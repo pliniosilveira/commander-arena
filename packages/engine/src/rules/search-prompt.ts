@@ -81,10 +81,18 @@ export function describeFilter(f: ObjectFilter): string {
   return [own, orList(alternatives)].filter((w) => w !== '').join(' ');
 }
 
+/** " with a +1/+1 counter" for a card that enters with counters (CR 122.6). */
+function counterWords(d: SearchEffect['destinations'][number]): string {
+  const w = d.withCounters;
+  if (w === undefined) return '';
+  const kinds = [w, ...(w.also ?? [])];
+  return ` with ${kinds.map((k) => (k.count === 1 ? `a ${k.counter} counter` : `${numberWord(k.count)} ${k.counter} counters`)).join(' and ')}`;
+}
+
 function whereWords(d: SearchEffect['destinations'][number]): string {
   switch (d.zone) {
     case 'battlefield':
-      return d.tapped === true ? 'onto the battlefield tapped' : 'onto the battlefield';
+      return `${d.tapped === true ? 'onto the battlefield tapped' : 'onto the battlefield'}${counterWords(d)}`;
     case 'hand':
       return 'into your hand';
     case 'graveyard':
