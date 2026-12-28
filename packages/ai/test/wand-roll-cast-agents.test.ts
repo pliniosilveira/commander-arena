@@ -74,7 +74,7 @@ const AGENTS = [
   ['casual', (seed: number) => new CasualAgent({ seed })],
   ['heuristic', (seed: number) => new HeuristicAgent({ seed })],
 ] as const;
-const CTX = { now: () => 0 };
+const CTX = { budgetMs: 1000, now: () => 0 };
 
 const table = (seats: 3 | 4, seed: number): ScenarioGame => {
   let b = scenario({ seats })
