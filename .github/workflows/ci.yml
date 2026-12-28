@@ -5,8 +5,8 @@ name: CI
 # (`tools/test/shard-sequencer.ts` reads the recorded times of `tools/test/shard-weights.json`; regenerate
 # them from the uploaded `vitest.log` files with `node tools/test/shard-weights.ts`). It leaves out the listed AI game suites and
 # browser tests. A pull request that
-# changes only `apps/web` and Markdown runs only the web and tool tests (`tools/test/scope.ts`); pushes to
-# `main` run the whole tier. `Full` runs the
+# changes only `apps/web` and Markdown runs only the web and tool tests, and one that changes only Markdown
+# outside `apps/` only `tools/docs` (`tools/test/scope.ts`); pushes to `main` run the whole tier. `Full` runs the
 # exhaustive unit suite and browser tests every night when `main`
 # has a new commit (D-250), and by hand. The final job keeps the name `check`, so a branch
 # protection rule that requires it keeps working.
