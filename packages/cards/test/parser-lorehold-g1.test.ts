@@ -436,7 +436,7 @@ describe('"each creature deals damage to itself equal to its power" (D-615, CR 1
     'Each creature deals damage to each opponent equal to its power.',
     'Each creature deals damage to itself equal to its power and gains flying.',
     'Each creature deals damage to itself equal to its power, then draw a card.',
-    'Target creature deals damage to itself equal to its power, then draw a card.',
+    'Target creature deals damage to itself equal to its power and gains flying.',
   ])('not read: %s', (text) => {
     NOT_READ(text, 'sorcery');
   });
