@@ -8,9 +8,12 @@ export const handCard = (page: Page, name: string | RegExp): Locator =>
 export const handLand = (page: Page): Locator =>
   page.locator('.board-hand .is-clickable', { hasText: 'Land' });
 
-/** The human's permanents on the battlefield whose text holds `name`. */
+/**
+ * The human's permanents on the battlefield whose text holds `name`. A permanent that just died or was
+ * exiled keeps a hidden tile while its animation plays (`data-departed`): it is left out.
+ */
 export const mine = (page: Page, name: string | RegExp): Locator =>
-  page.locator('[data-field-seat="0"] .board-tile', { hasText: name });
+  page.locator('[data-field-seat="0"] .board-tile:not([data-departed])', { hasText: name });
 
 /**
  * The life total button of a seat. While a question asks for targets it is the player's target on the
