@@ -20,6 +20,7 @@ import { ARCANE_ADAPTATION_STATIC_RULES } from './arcane-adaptation';
 import { ARTIFACT_STATIC_RULES } from './artifacts';
 import { ARWEN_STATIC_RULES } from './arwen';
 import { ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES } from './attached-assign-as-unblocked';
+import { STATIC_ATTACHED_BASIC_LAND_TYPE } from './attached-basic-land-type';
 import { STATIC_ATTACHED_BECOMES_WITH_ABILITY } from './attached-becomes-ability';
 import { STATIC_ATTACHED_BECOMES_LAND } from './attached-becomes-land';
 import { STATIC_ATTACHED_BECOMES_VEHICLE } from './attached-becomes-vehicle';
@@ -280,6 +281,8 @@ export const STATIC_RULES = [
   STATIC_ATTACHED_BECOMES_LAND,
   // Vastwood Zendikon: "Enchanted land is a 6/4 green Elemental creature. It's still a land."
   STATIC_ATTACHED_LAND_CREATURE,
+  // Evil Presence: "Enchanted land is a Swamp."
+  STATIC_ATTACHED_BASIC_LAND_TYPE,
   // Issue 160 (D-628): "Creatures with power less than ~'s power can't block creatures you control."
   ...BLOCK_POWER_STATIC_RULES,
   // Abzan Armor deck: "Creatures your opponents control without flying or reach can't block creatures with power 2 or less."

@@ -767,7 +767,7 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           );
         }
       }
-      // CR 305.7: a static that replaces the land types with basic ones is run only for the permanent an Aura is attached to, made a land and nothing else.
+      // CR 305.7: a static that replaces the land types with basic ones is run only for the permanent an Aura is attached to, made a land or left as it is.
       if (
         s.additive !== true &&
         Array.isArray(s.subtypes) &&
@@ -775,8 +775,8 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         !(
           (s.subject as { kind?: unknown } | undefined)?.kind === 'attached' &&
           s.subtypes.every((t) => Object.hasOwn(BASIC_LAND_TYPES, t)) &&
-          s.types?.length === 1 &&
-          s.types[0] === 'land'
+          // "Enchanted land is a Swamp." (Evil Presence) sets the land types alone: the card types the land has stay (CR 305.7).
+          (s.types === undefined || (s.types.length === 1 && s.types[0] === 'land'))
         )
       ) {
         issue(
