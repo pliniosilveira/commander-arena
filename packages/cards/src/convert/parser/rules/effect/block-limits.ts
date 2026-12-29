@@ -106,8 +106,54 @@ export const EFFECT_TARGET_BLOCKS_IT = defineRule<Clauses>({
   ),
 });
 
+const BLOCKS_SELF_ID = 'effect.target-blocks-self';
+
+/**
+ * "Target creature blocks ~ this turn if able." (Sisters of Stone Death, Torchling, Tangle Angler, Maraleaf Rider; CR 509.1c, 611.2a, 115.1): the target creature is required to block the
+ * permanent with the ability at each declare blockers step this turn. The engine's `requireBlockOf` with the source as the attacker. Not read: "it" or "this combat", "up to" or several
+ * targets, a subject that is not a target creature.
+ */
+export const EFFECT_TARGET_BLOCKS_SELF = defineRule<Clauses>({
+  id: BLOCKS_SELF_ID,
+  family: 'effect',
+  leading: ['target'],
+  cites: [
+    'CR 509.1c (Declare Blockers Step)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 115.1 (Targets)',
+  ],
+  examples: ['target creature blocks ~ this turn if able'],
+  rejects: [
+    'target creature blocks ~ this combat if able',
+    'target creature blocks it this turn if able',
+    'target creature blocks this turn if able',
+    'target creature blocks ~ if able',
+    'target creature attacks ~ this turn if able',
+    'target creatures block ~ this turn if able',
+    'target creature blocks ~ this turn if able and draw a card',
+  ],
+  parse: single(
+    BLOCKS_SELF_ID,
+    sequence(
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+        (n) =>
+          n.rule === 'noun.target-permanent' &&
+          !n.plural &&
+          !n.upTo &&
+          n.count === undefined &&
+          n.filter.types?.length === 1 &&
+          n.filter.types[0] === 'creature',
+      ),
+      pattern(/ blocks ~ this turn if able(?![\p{L}\p{N}])/iu),
+    ),
+    ([objects]) => ({ verb: 'blocksSelfThisTurn', args: { objects } }),
+  ),
+});
+
 export const BLOCK_LIMIT_EFFECT_RULES = [
   EFFECT_LIMIT_BLOCKERS,
   EFFECT_HAVE_TARGET_BLOCK_IT,
   EFFECT_TARGET_BLOCKS_IT,
+  EFFECT_TARGET_BLOCKS_SELF,
 ];
