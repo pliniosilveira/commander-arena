@@ -45,7 +45,7 @@ const cssEscape = (value: string): string =>
     ? CSS.escape(value)
     : value.replace(/["\\]/g, '\\$&');
 
-function boxOf(id: string): Box | null {
+export function boxOf(id: string): Box | null {
   // A commander on the battlefield shares its id with the command-zone chip: the card wins.
   const base = `:is(.board, .table-board) [data-object-id="${cssEscape(id)}"]`;
   const el = document.querySelector(`${base}:not(.cmdr-chip-main)`) ?? document.querySelector(base);

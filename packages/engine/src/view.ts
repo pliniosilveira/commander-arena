@@ -23,7 +23,7 @@ import { flashbackCostOf } from './rules/alt-costs';
 import { alternativeCostsOf, castCostOf } from './rules/cast-cost';
 import { chosenCommanderColorOf } from './rules/commander-chosen-color';
 import { type ControlEnd, controlEndOf, controllerOf } from './rules/control';
-import { copiableValues, isCopying } from './rules/copiable';
+import { copiableValues, copyOriginOf, isCopying } from './rules/copiable';
 import { derive, oracleTextOf } from './rules/derive';
 import { DUNGEONS, roomData } from './rules/dungeon-data';
 import { faceDownBy, faceDownLabel, withoutFaceDown } from './rules/face-down';
@@ -205,6 +205,10 @@ export interface ObjectView {
    * `isToken` too.
    */
   readonly permanentCopy?: true;
+  /** For a copy that kept its own name ("except its name is ~", CR 707.9b): the name of what it copied. Absent otherwise. */
+  readonly copiedName?: string;
+  /** The permanent a copy effect copied, while that permanent is still on the battlefield. Absent otherwise (a token copy has none). */
+  readonly copiedFrom?: ObjectId;
   /** Keyword abilities the object currently has (CR 702). */
   readonly keywords: readonly string[];
   /**
@@ -1004,6 +1008,19 @@ function commanderTaxOf(
   return casts > 0 ? { commanderTax: 2 * casts } : {};
 }
 
+function copyFacts(
+  state: GameState,
+  obj: GameObject,
+): Pick<ObjectView, 'copiedName' | 'copiedFrom'> {
+  const origin = copyOriginOf(state, obj);
+  // CR 400.7: an original that left the battlefield is a new object, so there is nothing left to point at.
+  const from = origin?.from;
+  return {
+    ...(origin?.name === undefined ? {} : { copiedName: origin.name }),
+    ...(from === undefined || !state.battlefield.includes(from) ? {} : { copiedFrom: from }),
+  };
+}
+
 function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView {
   const obj = getObject(state, id);
   // CR 723.4: the controller of another player sees what that player sees, so a card hidden from `viewer` but not from them is shown.
@@ -1133,6 +1150,7 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
     ...(obj.zone === 'battlefield' && (obj.token?.copy === true || isCopying(state, obj))
       ? { permanentCopy: true as const }
       : {}),
+    ...(obj.zone === 'battlefield' && down === null ? copyFacts(state, obj) : {}),
     keywords: keywordsOf(state, obj),
     ...restrictionsOf(state, obj, d.restrictions),
     ...unblockableByOf(state, obj),

@@ -14,6 +14,7 @@
  */
 import type { Ability } from '../ast/types';
 import type { CardDefinition, CardFace } from '../cards/definition';
+import type { ObjectId } from '../ids';
 import { definitionOf, printedCard } from '../state/ops';
 import type {
   CopiableValues,
@@ -390,4 +391,24 @@ export function isCopying(state: GameState, obj: GameObject): boolean {
   return effectsOn(state, obj.id).some(
     (effect) => effect.change.kind === 'copy' && effect.change.asEntersBecomes !== true,
   );
+}
+
+/**
+ * What a player is told of the latest copy effect on `obj` (CR 613.7): the object it copied, and that object's name when `obj` kept its
+ * own (CR 707.9b). Null without a copy effect.
+ */
+export function copyOriginOf(
+  state: GameState,
+  obj: GameObject,
+): { readonly from?: ObjectId; readonly name?: string } | null {
+  let origin: { from?: ObjectId; name?: string } | null = null;
+  for (const effect of effectsOn(state, obj.id)) {
+    if (effect.change.kind !== 'copy') continue;
+    const { copiedFrom, copiedName } = effect.change;
+    origin = {
+      ...(copiedFrom === undefined ? {} : { from: copiedFrom }),
+      ...(copiedName === undefined ? {} : { name: copiedName }),
+    };
+  }
+  return origin;
 }

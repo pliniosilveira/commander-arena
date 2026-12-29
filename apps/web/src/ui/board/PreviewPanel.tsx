@@ -280,6 +280,23 @@ function PreviewDetails({ object }: { object: ObjectView }) {
           </dd>
         </>
       )}
+      {object.permanentCopy === true && object.faceDown !== true && (
+        // The card drawn is the one with this name: what a copy effect made of it is written here (CR 707.2).
+        <>
+          <dt>Copy</dt>
+          <dd data-copy-of>A copy of {object.copiedName ?? object.name}</dd>
+          <dt>Type now</dt>
+          <dd data-copy-type>{typeLine(object)}</dd>
+          {object.oracleText === '' ? null : (
+            <>
+              <dt>Text now</dt>
+              <dd className="board-preview-face-text" data-copy-text>
+                {object.oracleText}
+              </dd>
+            </>
+          )}
+        </>
+      )}
       {object.power !== null && object.toughness !== null && (
         <>
           <dt>Now</dt>
