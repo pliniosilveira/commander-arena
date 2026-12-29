@@ -4767,6 +4767,8 @@ export type ContinuousChange =
        * copy of another object, so the permanent is not "a copy" for what asks (`isCopying`).
        */
       readonly asEntersBecomes?: true;
+      /** The name of the object copied, kept only when "except its name is ~" hides it (CR 707.9b): what a player is told, never read by a rule. */
+      readonly copiedName?: string;
     }
   /**
    * A prevention shield (CR 615): no layer, it is read where damage is dealt (`rules/prevention.ts`).

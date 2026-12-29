@@ -250,6 +250,9 @@ export function becomeCopyAsItEnters(
               : 'permanent',
         change: {
           kind: 'copy',
+          ...(own === undefined || excepted.characteristics.name === ''
+            ? {}
+            : { copiedName: excepted.characteristics.name }),
           values,
         },
       },

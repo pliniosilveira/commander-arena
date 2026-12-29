@@ -1,6 +1,7 @@
 // Counter Blitz deck, group D: Kimahri, Valiant Guardian, read from its real Oracle text and run by the engine.
 // "At the beginning of combat on your turn, put a +1/+1 counter on Kimahri and tap target creature an opponent controls. Then you may have Kimahri become a copy of that creature, except its name
 // is Kimahri, Valiant Guardian and it has vigilance and this ability." (CR 707.2 and 707.9 (a copy and its exceptions), CR 613.2a (layer 1), CR 122.6 (counters stay), CR 701.21/ tapping.)
+import { getView } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { real } from './agatha-helpers';
@@ -80,5 +81,13 @@ describe('Kimahri, Valiant Guardian', () => {
     g.passAll();
     expect(g.find({ name: KIMAHRI.name, zone: 'battlefield' }).length).toBe(1);
     g.expect.counters(KIMAHRI.name, { '+1/+1': 2 });
+  });
+
+  test('the view says whose copy it is, since Kimahri keeps its own name', () => {
+    const g = combat();
+    g.passAll();
+    g.act(0).accept();
+    const view = getView(g.state, 1).battlefield.find((o) => o.name === KIMAHRI.name);
+    expect(view).toMatchObject({ permanentCopy: true, copiedName: 'Giant Spider' });
   });
 });

@@ -391,3 +391,12 @@ export function isCopying(state: GameState, obj: GameObject): boolean {
     (effect) => effect.change.kind === 'copy' && effect.change.asEntersBecomes !== true,
   );
 }
+
+/** The name of what `obj` copies when it kept its own name (CR 707.9b); null otherwise. The latest copy effect counts (CR 613.7). */
+export function copiedNameOf(state: GameState, obj: GameObject): string | null {
+  let name: string | null = null;
+  for (const effect of effectsOn(state, obj.id)) {
+    if (effect.change.kind === 'copy') name = effect.change.copiedName ?? null;
+  }
+  return name;
+}

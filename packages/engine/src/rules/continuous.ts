@@ -536,6 +536,10 @@ export function copyEffect(
       until,
       change: {
         kind: 'copy',
+        // A face-down original has no name to tell (CR 708.2a).
+        ...(own === undefined || copied.characteristics.name === ''
+          ? {}
+          : { copiedName: copied.characteristics.name }),
         values:
           own === undefined
             ? copied
