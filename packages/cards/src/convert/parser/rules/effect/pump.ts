@@ -555,8 +555,56 @@ export const EFFECT_PUMP_EITHER = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.pump-while-tapped`: "target creature gets +0/+3 for as long as ~ remains tapped" (Endoskeleton, Ashnod's Battle Gear, Zelyon Sword; CR 611.2b, 613.4c): one object gets the
+ * change while the permanent with the ability stays tapped; the engine's `modifyPt` with `forAsLongAsThisRemainsTapped`. Not read: another duration or span, a plural subject, a count.
+ */
+export const EFFECT_PUMP_WHILE_TAPPED = defineRule<Clauses>({
+  id: 'effect.pump-while-tapped',
+  family: 'effect',
+  leading: ['target', 'another', 'up'],
+  cites: [
+    'CR 611.2b (Continuous Effects)',
+    'CR 613.4c (Interaction of Continuous Effects)',
+    'CR 115.1 (Targets)',
+  ],
+  examples: [
+    'target creature gets +0/+3 for as long as ~ remains tapped',
+    'target creature you control gets +2/-2 for as long as ~ remains tapped',
+  ],
+  rejects: [
+    'target creature gets +0/+3 for as long as ~ remains untapped',
+    'target creature gets +0/+3 for as long as ~ remains on the battlefield',
+    'target creature gets +0/+3 until end of turn',
+    'target creatures get +0/+3 for as long as ~ remains tapped',
+    'target creature gets +0/+3',
+    'target creature gets +0/+3 for as long as ~ remains tapped and draw a card',
+    'target creature gets +0/+3 for as long as it remains tapped',
+  ],
+  parse: single(
+    'effect.pump-while-tapped',
+    sequence(
+      satisfy(family<IrNoun>('noun', { only: ['noun.target-permanent'] }), (n) => !n.plural),
+      pattern(/ gets /),
+      PT_CHANGE,
+      spanned(pattern(/ for as long as ~ remains tapped(?![\p{L}\p{N}])/u)),
+    ),
+    ([objects, , pt, tail]) => ({
+      verb: 'modifyPt',
+      args: pumpArgs(objects, pt, null),
+      duration: {
+        kind: 'duration',
+        scope: 'whileSelfTapped',
+        span: tail.span,
+        rule: 'effect.pump-while-tapped',
+      } as IrDuration,
+    }),
+  ),
+});
+
 export const PUMP_RULES = [
   EFFECT_PUMP,
+  EFFECT_PUMP_WHILE_TAPPED,
   EFFECT_PUMP_BECOME_COLOR,
   EFFECT_PUMP_EITHER,
   EFFECT_PUMP_ALL,

@@ -24,8 +24,19 @@ export const PUMP: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const pt = arg(clause, 'pt');
     const scope = clause.duration?.scope;
-    if (pt?.kind !== 'ptChange' || (scope !== 'untilEndOfTurn' && scope !== 'untilYourNextTurn')) {
+    if (
+      pt?.kind !== 'ptChange' ||
+      (scope !== 'untilEndOfTurn' && scope !== 'untilYourNextTurn' && scope !== 'whileSelfTapped')
+    ) {
       return failure(clause);
+    }
+    // CR 611.2b (Endoskeleton): "for as long as ~ remains tapped", in the ability of a permanent.
+    const whileTapped = scope === 'whileSelfTapped';
+    if (whileTapped) {
+      const blocked = missingFeatures(['duration:forAsLongAsThisRemainsTapped']);
+      if (blocked.length > 0) {
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+      }
     }
     // CR 500.1, 611.2a (Jace, Telepath Unbound): "until your next turn" ends as the next turn of the controller begins.
     const nextTurn = scope === 'untilYourNextTurn';
@@ -59,7 +70,11 @@ export const PUMP: Lowering<IrClause, Effects> = {
         objects,
         power: power.value,
         toughness: toughness.value,
-        duration: nextTurn ? 'untilYourNextTurn' : 'untilEndOfTurn',
+        duration: whileTapped
+          ? 'forAsLongAsThisRemainsTapped'
+          : nextTurn
+            ? 'untilYourNextTurn'
+            : 'untilEndOfTurn',
       }),
       'objects',
       { triggerSubject: true },
