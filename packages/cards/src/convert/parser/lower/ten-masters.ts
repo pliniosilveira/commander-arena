@@ -39,6 +39,23 @@ const OWNER_SHUFFLES_TARGET: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "~'s owner shuffles it into their library." (Cerulean Sphinx, Lightning Shrieker; CR 108.3, 701.24): the engine's `moveToZone` of the source to the library, then `shuffle` of its owner.
+ */
+const OWNER_SHUFFLES_SELF: Lowering<IrClause, Effects> = {
+  head: 'ownerShufflesSelf',
+  id: 'lower.owner-shuffles-self',
+  needs: ['effect:moveToZone', 'effect:shuffle', 'selector:this', 'selector:ownerOf'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      { kind: 'moveToZone', objects: { kind: 'this' }, to: 'library' },
+      { kind: 'shuffle', player: { kind: 'ownerOf', of: { kind: 'this' } } },
+    ],
+    rule: clause.rule,
+  }),
+};
+
 /** "~ isn't a creature until end of turn" (Weeping Angel; CR 205.1a, 613.1d): the engine's `setTypes` removing the creature type from the permanent itself. */
 const SELF_ISNT_CREATURE: Lowering<IrClause, Effects> = {
   head: 'selfIsntCreature',
@@ -252,6 +269,7 @@ const EXILE_OWN_NONTOKEN: Lowering<IrClause, Effects> = {
 
 export const TEN_MASTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   OWNER_SHUFFLES_TARGET,
+  OWNER_SHUFFLES_SELF,
   SELF_ISNT_CREATURE,
   OFFER_CONTROL_AND_GOAD,
   CHOOSE_NAME_THEN_GOAD,

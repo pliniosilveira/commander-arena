@@ -1688,6 +1688,7 @@ describe('unmatched abilities', () => {
       'effect.for-each-owner-puts-on-library',
       'effect.owner-shuffles-draws',
       'effect.owner-shuffles-target',
+      'effect.owner-shuffles-self',
       'effect.self-isnt-creature',
       'effect.offer-opponent-control-and-goad',
       'effect.choose-name-then-goad',
