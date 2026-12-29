@@ -7392,6 +7392,16 @@ function runEffect(
       };
     }
 
+    case 'saddle': {
+      // CR 702.171a, 702.171b: "This permanent becomes saddled until end of turn": the permanent the ability belongs to, if it is still on the battlefield.
+      const source = res.source === null ? undefined : state.objects[res.source];
+      if (source?.zone !== 'battlefield') return done(state);
+      return {
+        ...done(patchObject(state, source.id, { saddledTurn: state.turn.number })),
+        performed: 1,
+      };
+    }
+
     case 'exileRandomFromGraveyard': {
       // CR 701.13 (D-235): one card of the controller's graveyard, chosen by the game's random number generator.
       const yard = getSeat(state, res.controller).graveyard;

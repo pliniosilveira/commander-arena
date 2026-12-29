@@ -66,6 +66,7 @@ const PLAIN_CONDITIONS: readonly Condition['kind'][] = [
   'thisMonstrous', // CR 701.37b: the designation, which no layer changes
   'thisHarnessed', // CR 701.64b: the designation, which no layer changes
   'thisRenowned', // CR 702.112b: the designation, which no layer changes
+  'thisSaddled', // CR 702.171b: the designation, which no layer changes
   'playerDealtDamage',
   'lifeGainedThisTurn',
   'lifeGainedAndLostThisTurn',
@@ -373,6 +374,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'thisMonstrous': // CR 701.37b: the designation, which no layer changes
     case 'thisHarnessed': // CR 701.64b: the designation, which no layer changes
     case 'thisRenowned': // CR 702.112b: the designation, which no layer changes
+    case 'thisSaddled': // CR 702.171b: the designation, which no layer changes
     case 'controlCommander':
     case 'lifeTotal':
     case 'lifeBelowHalfStarting': // CR 119.1: the seats' life totals, which no layer changes

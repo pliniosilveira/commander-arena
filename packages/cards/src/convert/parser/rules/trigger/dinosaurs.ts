@@ -17,6 +17,8 @@ export const WHILE_CONDITIONS = [
   'condition.control-commander',
   'condition.control-your-commander',
   'condition.life-total',
+  // CR 702.171b (Saddle): "~ attacks while saddled".
+  'condition.this-saddled',
 ] as const;
 
 /**
@@ -34,6 +36,7 @@ export const TRIGGER_ATTACKS_WHILE = defineRule<IrTrigger>({
     '~ attacks while you control a commander',
     'a creature you control attacks while you control a Dragon',
     '~ attacks while you have 30 or more life',
+    '~ attacks while saddled',
   ],
   rejects: [
     '~ attacks',
@@ -43,6 +46,7 @@ export const TRIGGER_ATTACKS_WHILE = defineRule<IrTrigger>({
     '~ attacks while you control a Dragon or dies',
     "~ attacks you while you don't control another Dinosaur",
     '~ blocks while you control a Dragon',
+    '~ attacks while not saddled',
   ],
   parse: (ctx, pos) => {
     const head = sequence(

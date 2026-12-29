@@ -2,7 +2,7 @@
  * SYNTHETIC KEYWORD BATCH CARDS. NOT REAL MAGIC CARDS.
  *
  * Invented for the tests of Soulshift (CR 702.46a), Modular (CR 702.43a), Fading (CR 702.32a),
- * Rampage (CR 702.23a), Ingest (CR 702.115a) and Renown (CR 702.112a): creatures that carry them and the Spirit cards a
+ * Rampage (CR 702.23a), Ingest (CR 702.115a), Renown (CR 702.112a) and Saddle (CR 702.171a): creatures that carry them and the Spirit cards a
  * soulshift trigger looks for. Names start with "SYNTHETIC "; oracleId
  * is null. The text describes what the AST does; it is not Oracle text.
  */
@@ -174,6 +174,26 @@ export const SYNTHETIC_KEYWORD_BATCH_LIST: readonly CardDefinition[] = [
     abilities: [
       { kind: 'keyword', keyword: { kind: 'renown', count: 1 } },
       { kind: 'keyword', keyword: { kind: 'renown', count: 2 } },
+    ],
+  }),
+  singleFace({
+    name: 'SYNTHETIC Saddle Horse',
+    manaCost: ['2', 'G'],
+    types: ['creature'],
+    subtypes: ['Horse', 'Mount'],
+    colors: ['G'],
+    colorIdentity: ['G'],
+    power: 3,
+    toughness: 3,
+    oracleText: 'Whenever this creature attacks while saddled, draw a card.\nSaddle 2',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'attacks', what: { kind: 'this' } },
+        triggerCondition: { kind: 'thisSaddled' },
+        effect: { kind: 'draw', player: { kind: 'you' }, count: 1 },
+      },
+      { kind: 'keyword', keyword: { kind: 'saddle', power: 2 } },
     ],
   }),
 ];

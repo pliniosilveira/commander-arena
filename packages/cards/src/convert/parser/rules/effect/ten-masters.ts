@@ -23,25 +23,30 @@ export const EFFECT_OWNER_SHUFFLES_TARGET = defineRule<Clauses>({
     "target creature's owner shuffles it into their library",
     'target creature’s owner shuffles it into their library',
     'choose target creature. its owner shuffles it into their library, then investigates',
+    // Deglamer, Unravel the Aether, Living Library: the owner only shuffles it.
+    'choose target artifact or enchantment. its owner shuffles it into their library',
+    'choose target creature or planeswalker an opponent controls. its owner shuffles it into their library',
   ],
   rejects: [
     "target creature's controller shuffles it into their library",
     "target creature's owner shuffles it into their library, then investigates",
-    'choose target creature. its owner shuffles it into their library',
+    'choose target creature. its controller shuffles it into their library',
     'choose target creature. its owner shuffles it into their library, then draws a card',
     "target creature's owner puts it into their library",
   ],
   parse: (ctx, pos) => {
     const chosen = literal('choose ')(ctx, pos);
-    const investigates = chosen.ok;
+    const chosenForm = chosen.ok;
     const objects = satisfy(
       family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
       (noun) => noun.det === 'target' && !noun.plural && !noun.upTo && noun.count === undefined,
     )(ctx, chosen.ok ? chosen.pos : pos);
     if (!objects.ok) return objects;
-    const rest = investigates
+    const rest = chosenForm
       ? sequence(
-          pattern(/\. its owner shuffles it into their library, then investigates/iu),
+          pattern(
+            /\. its owner shuffles it into their library(?:(, then investigates)|(?!, then))/iu,
+          ),
           pattern(new RegExp(BOUNDARY, 'u')),
         )(ctx, objects.pos)
       : sequence(
@@ -49,6 +54,9 @@ export const EFFECT_OWNER_SHUFFLES_TARGET = defineRule<Clauses>({
           pattern(new RegExp(`${BOUNDARY}(?!, then)`, 'u')),
         )(ctx, objects.pos);
     if (!rest.ok) return rest;
+    // ", then investigates" is said only after the "choose target ..." form, and ends the clause with the Clue.
+    const investigates =
+      chosenForm && Array.isArray(rest.value) && rest.value[0]?.[1] !== undefined;
     const flag: IrFlag = {
       kind: 'flag',
       value: true,
@@ -330,8 +338,49 @@ export const EFFECT_SELF_ISNT_CREATURE = defineRule<Clauses>({
   },
 });
 
+const SELF_SHUFFLE_ID = 'effect.owner-shuffles-self';
+
+/**
+ * `effect.owner-shuffles-self`: "~'s owner shuffles it into their library" (Cerulean Sphinx, Lightning Shrieker, Blitz Hellion, Lembas; CR 108.3, 701.24, 111.7: the owner of the permanent, not
+ * its controller, shuffles it into their own library, which is shuffled even when a token went nowhere). The engine's `moveToZone` of the source and `shuffle` of its owner. Not read: another
+ * subject, the controller, another place, text after it that the clause does not own ("then ...", Mirror-Mad Phantasm's "If that player does ...").
+ */
+export const EFFECT_OWNER_SHUFFLES_SELF = defineRule<Clauses>({
+  id: SELF_SHUFFLE_ID,
+  family: 'effect',
+  leading: ["~'s", '~’s'],
+  cites: ['CR 108.3 (Cards)', 'CR 701.24 (Shuffle)', 'CR 111.7 (Tokens)'],
+  examples: [
+    "~'s owner shuffles it into their library",
+    '~’s owner shuffles it into their library',
+  ],
+  rejects: [
+    "~'s controller shuffles it into their library",
+    "~'s owner shuffles it into their graveyard",
+    "~'s owner shuffles another creature into their library",
+    "target creature's owner shuffles it into their library",
+    "~'s owner shuffles it into their library, then draws a card",
+    "~'s owner shuffles it into their library. If that player does, they reveal cards from the top of that library until a card named ~ is revealed",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `~['’]s owner shuffles it into their library(?!, then)(?!\\. if that player does)${BOUNDARY}`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause(SELF_SHUFFLE_ID, 'ownerShufflesSelf', {}, { start: pos, end: r.pos })],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TEN_MASTERS_EFFECT_RULES = [
   EFFECT_OWNER_SHUFFLES_TARGET,
+  EFFECT_OWNER_SHUFFLES_SELF,
   EFFECT_SELF_ISNT_CREATURE,
   EFFECT_OFFER_CONTROL_AND_GOAD,
   EFFECT_CHOOSE_NAME_THEN_GOAD,

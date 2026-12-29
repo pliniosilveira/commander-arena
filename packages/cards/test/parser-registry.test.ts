@@ -358,6 +358,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.replicate-tap': asIs,
   'keyword.ward': asIs,
   'keyword.crew': asIs,
+  'keyword.saddle': asIs,
   'keyword.station': asIs,
   // Fumiko the Lowblood (CR 702.45a): the card's own bushido line.
   'keyword.self-has-bushido-x': asIs,
@@ -2885,6 +2886,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.its-modified': permanent((e) => `Whenever ~ attacks, if ${e}, draw a card.`),
   'condition.this-monstrous': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-renowned': permanent((e) => `As long as ${e}, it has flying.`),
+  'condition.this-saddled': permanent((e) => `Whenever ~ attacks while ${e}, you gain 1 life.`),
   'condition.this-enchanted-equipped-counter': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-entered-this-turn': permanent(
     (e) => `As long as ${e}, enchanted creature has hexproof.`,

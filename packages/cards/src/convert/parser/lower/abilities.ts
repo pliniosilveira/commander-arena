@@ -801,6 +801,22 @@ function lowerStartYourEngines(ability: IrKeyword): LowerResult<readonly Ability
   };
 }
 
+/** "Saddle 3" (CR 702.171a): the keyword with its number; the engine expands it into the activated ability. */
+function lowerSaddle(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  const [power, ...more] = ability.params;
+  if (power?.kind !== 'number' || more.length > 0 || !Number.isSafeInteger(power.value)) {
+    return failure(ability);
+  }
+  if (power.value < 1) return failure(ability);
+  const blocked = gate(ability, ['ability:keyword', 'keyword:saddle']);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [{ kind: 'keyword', keyword: { kind: 'saddle', power: power.value } }],
+    rule: 'keyword.saddle',
+  };
+}
+
 /**
  * "Crew 3" (CR 702.122a): the keyword with its number; the engine expands it into the activated
  * ability. Only a Vehicle has it (CR 301.7), so another face is read and refused with no gap named.
@@ -1164,6 +1180,29 @@ export function lowerKeyword(
     const keyword = { kind: 'hexproofFrom' as const, colors: [], abilities: true as const };
     return { ok: true, value: [{ kind: 'keyword', keyword }], rule: ability.rule };
   }
+  // CR 702.11d, 105.2a, 105.2b: the engine's `hexproofFrom` of a quality of the source: monocolored, multicolored, or the colors named.
+  if (
+    ability.name === 'hexproofFromMonocolored' ||
+    ability.name === 'hexproofFromMulticolored' ||
+    ability.name === 'hexproofFromColors'
+  ) {
+    const blocked = gate(ability, ['ability:keyword', 'keyword:hexproofFrom']);
+    if (blocked !== null) return blocked;
+    const named = (ability.colors ?? []).map((w) => colorLetter(w));
+    if (
+      ability.name === 'hexproofFromColors' &&
+      (named.length === 0 || named.some((c) => c === undefined))
+    ) {
+      return failure(ability);
+    }
+    const keyword: Keyword =
+      ability.name === 'hexproofFromMonocolored'
+        ? { kind: 'hexproofFrom', colors: [], monocolored: true }
+        : ability.name === 'hexproofFromMulticolored'
+          ? { kind: 'hexproofFrom', colors: [], multicolored: true }
+          : { kind: 'hexproofFrom', colors: named as Color[] };
+    return { ok: true, value: [{ kind: 'keyword', keyword }], rule: ability.rule };
+  }
   if (ability.name === 'suspend') return lowerSuspend(ability);
   if (ability.name === 'reinforce') return lowerReinforce(ability);
   if (ability.name === 'storm' || ability.name === 'gravestorm') return lowerStorm(ability);
@@ -1180,6 +1219,7 @@ export function lowerKeyword(
   if (ability.name === 'canBeCommander') return lowerCanBeCommander(ability);
   if (ability.name === 'startYourEngines') return lowerStartYourEngines(ability);
   if (ability.name === 'crew') return lowerCrew(ability, ctx);
+  if (ability.name === 'saddle') return lowerSaddle(ability);
   if (ability.name === 'station') return lowerStation(ability, ctx);
   if (ability.name === 'enchant') return lowerEnchant(ability);
   if (ability.name === 'enchantPlayer' || ability.name === 'enchantOpponent') {
@@ -3195,6 +3235,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:cumulativeUpkeep',
   'keyword:ward',
   'keyword:crew',
+  'keyword:saddle',
   'keyword:station',
   'keyword:enchant',
   'keyword:landwalk',

@@ -26,6 +26,15 @@ export function holdSlot(id: string, ms: number): void {
   timers.add(timer);
 }
 
+/** Frees the slots of the cards in `present`: one that came back (a cancelled cost) must not stay hidden. */
+export function releaseSlots(present: readonly { readonly id: string }[]): void {
+  const back = present.filter((o) => current.has(o.id));
+  if (back.length === 0) return;
+  const next = new Set(current);
+  for (const o of back) next.delete(o.id);
+  set(next);
+}
+
 /** Frees every slot at once (a new game, the menu, the effects switched off). */
 export function clearSlots(): void {
   for (const timer of timers) clearTimeout(timer);

@@ -21,7 +21,7 @@ import { ESCALATE_KEYWORD_RULES } from './escalate';
 import { FORTIFY_KEYWORD_RULES } from './fortify';
 import { GALADRIEL_G3_KEYWORD_RULES } from './galadriel-g3';
 import { GIFT_KEYWORD_RULES } from './gift';
-import { hexproofFromAbilitiesKeyword } from './hexproof-abilities';
+import { hexproofFromAbilitiesKeyword, hexproofFromQualityKeyword } from './hexproof-abilities';
 import { LATER_KEYWORD_RULES } from './later';
 import { LEVEL_UP_KEYWORD_RULES } from './level-up';
 import { LIVING_WEAPON_KEYWORD_RULES } from './living-weapon';
@@ -53,6 +53,7 @@ import { plainWard, WARD_CREW_RULES } from './ward-crew';
 const KEYWORD = choice(
   protectionKeyword('keyword.line'),
   hexproofFromAbilitiesKeyword('keyword.line'),
+  hexproofFromQualityKeyword('keyword.line'),
   simpleKeyword('keyword.line'),
   numberedKeyword('keyword.line'),
   affinityKeyword('keyword.line'),

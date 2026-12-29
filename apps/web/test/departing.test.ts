@@ -1,6 +1,12 @@
 /** The slot of a card that just died or was exiled (`departing.ts`): it is kept, and nothing moves into it, while its effect plays. */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { clearSlots, departingNow, heldRow, holdSlot } from '../src/ui/board/departing';
+import {
+  clearSlots,
+  departingNow,
+  heldRow,
+  holdSlot,
+  releaseSlots,
+} from '../src/ui/board/departing';
 
 const row = (...ids: string[]) => ids.map((id) => ({ id }));
 const ids = (list: readonly { id: string }[]) => list.map((o) => o.id);
@@ -35,5 +41,12 @@ describe('holdSlot', () => {
     expect([...departingNow()]).toEqual(['b']);
     clearSlots();
     expect(departingNow().size).toBe(0);
+  });
+
+  test('a card back on the battlefield is drawn again at once (a cancelled sacrifice)', () => {
+    holdSlot('a', 1000);
+    holdSlot('b', 1000);
+    releaseSlots([{ id: 'a' }, { id: 'c' }]);
+    expect([...departingNow()]).toEqual(['b']);
   });
 });

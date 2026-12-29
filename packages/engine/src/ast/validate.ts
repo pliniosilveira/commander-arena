@@ -303,6 +303,12 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
         issue(out, `${path}.power`, 'crew power must be a positive integer');
       }
       break;
+    case 'saddle':
+      // CR 702.171a: "Saddle N": tap other untapped creatures with total power N or greater.
+      if (!Number.isSafeInteger(k.power) || k.power < 1) {
+        issue(out, `${path}.power`, 'saddle power must be a positive integer');
+      }
+      break;
     case 'station':
       // CR 702.184a: no parameters; the permanent is a station card (CR 702.184b).
       break;
@@ -444,6 +450,10 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
       } else if (k.monocolored === true) {
         if (!Array.isArray(k.colors) || k.colors.length !== 0) {
           issue(out, `${path}.colors`, 'hexproof from monocolored names no color');
+        }
+      } else if (k.multicolored === true) {
+        if (!Array.isArray(k.colors) || k.colors.length !== 0) {
+          issue(out, `${path}.colors`, 'hexproof from multicolored names no color');
         }
       } else if (!Array.isArray(k.colors) || k.colors.length === 0) {
         issue(out, `${path}.colors`, 'hexproof from needs at least one color');

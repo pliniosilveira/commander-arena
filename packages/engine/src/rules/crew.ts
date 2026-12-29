@@ -12,8 +12,7 @@
  * - Power is what `derive` gives now (CR 613.4), counters and effects included. The total is a sum,
  *   so a creature with negative power lowers it (CR 702.122a says "total power").
  * - "This creature saddles Mounts and crews Vehicles as though its power were 2 greater" (`crewSaddleBonus`, Galadriel group 3) adds that much to the power the creature counts
- *   for as it is tapped for the cost; its power as a creature is not changed. Saddle (CR 702.171) is not built, so this reads only the crew cost; a Saddle cost, when built,
- *   reads the same function.
+ *   for as it is tapped for the cost; its power as a creature is not changed. A Saddle cost (CR 702.171c) is the same `tapCreatures` cost, so it reads the same function.
  */
 import type { ObjectId, SeatId } from '../ids';
 import type { GameState } from '../state/types';

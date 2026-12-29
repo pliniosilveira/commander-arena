@@ -596,7 +596,14 @@ export function lowerAngelStatic(
         if (effect.giveControlToOpponent !== undefined && (attached || effects.length !== 1)) {
           return failure(ability);
         }
-        if (attached && (effects.length !== 1 || effect.removeCounter !== undefined)) {
+        // Sandskin, Gaseous Form (CR 615.1): "dealt to and dealt by enchanted creature" is this effect and the `dealtByAttached` one, and nothing else.
+        const withDealtBy =
+          effects.length === 2 &&
+          effects.some((e) => e.kind === 'preventDamageAround' && e.events === 'dealtByAttached');
+        if (
+          attached &&
+          ((effects.length !== 1 && !withDealtBy) || effect.removeCounter !== undefined)
+        ) {
           return failure(ability);
         }
         const blocked = missingFeatures(['ability:static', 'static:preventDamageToThis']);

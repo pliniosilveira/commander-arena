@@ -160,6 +160,7 @@ import { THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES } from './they-attac
 import { THIS_MODIFIED_CONDITION_RULES } from './this-modified';
 import { THIS_MONSTROUS_CONDITION_RULES } from './this-monstrous';
 import { THIS_RENOWNED_CONDITION_RULES } from './this-renowned';
+import { THIS_SADDLED_CONDITION_RULES } from './this-saddled';
 import { TURF_WAR_CONDITION_RULES } from './turf-war';
 import { UNBOUND_B_CONDITION_RULES } from './unbound-b';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
@@ -952,6 +953,8 @@ export const CONDITION_RULES = [
   ...THIS_MONSTROUS_CONDITION_RULES,
   // Renown (CR 702.112b): "~ is renowned".
   ...THIS_RENOWNED_CONDITION_RULES,
+  // Saddle (CR 702.171b): "attacks while saddled".
+  ...THIS_SADDLED_CONDITION_RULES,
   // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
   ...VIRTUE_AURA_CONDITION_RULES,
   // Orochi Merge-Keeper, Kosei, Penitent Warlord: "~ is modified", "~ is enchanted, equipped, and has a counter on it".
