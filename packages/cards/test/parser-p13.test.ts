@@ -237,8 +237,8 @@ describe('static.self-cost-reduction: "~ costs {1} less to cast for each ..." (C
     ['This spell costs {1} more to cast.', 'more to cast.'],
     // Stage P38 (D-182): "if you control ..." is read; a condition about another player's permanents is not.
     [
-      '~ costs {3} less to cast if an opponent controls a creature with power 4 or greater.',
-      'an opponent controls a creature with power 4 or greater.',
+      '~ costs {3} less to cast if each opponent controls a creature.',
+      'each opponent controls a creature.',
     ],
     // The engine counts one for each: a step of {2} is not a count.
     [

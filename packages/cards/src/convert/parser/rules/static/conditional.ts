@@ -44,6 +44,8 @@ const STATIC_CONDITIONS = [
   // Blame Game deck, counting group (Anya, Merciless Angel).
   'condition.life-below-half-starting',
   'condition.opponent-poison-at-least',
+  // Black Scarab, Wu Admiral (CR 109.4, 611.3a): "an opponent controls a black permanent", some opponent's permanent, counted on its own.
+  'condition.opponent-controls-a',
   // Soaring Thought-Thief (CR 404.1, 102.2, 611.3a): "an opponent has eight or more cards in their graveyard", some opponent's graveyard, counted on its own.
   'condition.opponent-cards-in-graveyard',
   // Guul Draz Specter (CR 402.1, 102.2, 611.3a): "an opponent has no cards in hand", some opponent's hand, counted on its own.

@@ -2206,6 +2206,8 @@ const MAY_HAVE_TARGET_LAND_BECOME =
 const BECOMES_LAND_CREATURE =
   /(?:^|: )until end of turn, ~ becomes an? (?:\d+|X)\/(?:\d+|X) [^.]*\.$/i;
 const ITS_STILL_A_LAND = /^it['’]s still a land\.$/i;
+/** "Enchanted land is a 6/4 green Elemental creature. It's still a land." (Vastwood Zendikon, CR 205.1b, 303.4b): the second sentence keeps the land type (`static.attached-land-creature`). */
+const ENCHANTED_LAND_IS_CREATURE = /^enchanted land is an? \d+\/\d+ [^.]*\.$/i;
 /**
  * "Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on him and gains indestructible. He's still a planeswalker."
  * (Gideon, Champion of Justice, CR 205.1b): the second sentence says the types are added to, so the two are read as one (`effect.lead-becomes-creature-counters`).
@@ -3844,6 +3846,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, ALL_LANDS_BECOME) && said(b, THEY_ARE_STILL)) ||
         (said(a, MAY_HAVE_TARGET_LAND_BECOME) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, BECOMES_LAND_CREATURE) && said(b, ITS_STILL_A_LAND)) ||
+        (said(a, ENCHANTED_LAND_IS_CREATURE) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, BECOMES_CREATURE_COUNTERS) && said(b, HES_STILL_A_PLANESWALKER)) ||
         (said(a, BECOMES_LEGENDARY_CREATURE) && said(b, ITS_STILL_AN_ARTIFACT_OR_ENCHANTMENT)) ||
         (said(a, IT_BECOMES_LAND_CREATURE) && said(b, ITS_STILL_A_LAND)) ||

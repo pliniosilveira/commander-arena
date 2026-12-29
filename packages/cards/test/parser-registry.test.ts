@@ -1311,6 +1311,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `{4}{B}{B}: Return this card from your graveyard to the battlefield. This ability costs {4} less to activate if ${e}.`,
   ),
+  // Oakhame Adversary: a permanent of an opponent, in the condition of a reduction of the spell's own cost.
+  'condition.opponent-controls-a': permanent((e) => `~ costs {2} less to cast if ${e}.`),
   // Hagra Mauling: an opponent without a basic land, in the condition of a reduction of the spell's own cost.
   'condition.opponent-controls-none': permanent((e) => `~ costs {1} less to cast if ${e}.`),
   'condition.life-at-most-half-starting': permanent((e) => `~ costs {2} less to cast if ${e}.`),
@@ -1406,6 +1408,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.attached-becomes-with-ability': asIs,
   'static.attached-becomes-vehicle': asIs,
   'static.attached-becomes-land': asIs,
+  'static.attached-land-creature': asIs,
   'static.attached-basic-land-type': asIs,
   'static.pt-amount': asIs,
   'trigger.attacks-while': whenever,

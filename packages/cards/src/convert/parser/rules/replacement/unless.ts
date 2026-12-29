@@ -32,7 +32,7 @@ export const REPLACEMENT_ENTERS_TAPPED_UNLESS = defineRule<IrAbility>({
   rejects: [
     '~ enters tapped.',
     '~ enters tapped unless you control two or more basic lands',
-    '~ enters tapped unless an opponent controls a land.',
+    '~ enters tapped unless an opponent controls two lands.',
     '~ enters tapped unless you control two or more basic lands and you have two or more opponents.',
     '~ enters untapped unless you control two or more basic lands.',
   ],

@@ -321,7 +321,7 @@ describe('"~ costs {N} less to cast if ..." (CR 601.2f)', () => {
   });
 
   test.each([
-    '~ costs {3} less to cast if an opponent controls a creature with power 4 or greater.',
+    '~ costs {3} less to cast if each opponent controls a creature.',
     '~ costs {3} less to cast if you control a creature with power 4 or greater',
     '~ costs {3} less to cast if it is your turn.',
     '~ costs {W} less to cast if you control a Dragon.',

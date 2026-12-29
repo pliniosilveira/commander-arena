@@ -25,6 +25,7 @@ import { STATIC_ATTACHED_BECOMES_WITH_ABILITY } from './attached-becomes-ability
 import { STATIC_ATTACHED_BECOMES_LAND } from './attached-becomes-land';
 import { STATIC_ATTACHED_BECOMES_VEHICLE } from './attached-becomes-vehicle';
 import { ATTACHED_CONDITION_STATIC_RULES } from './attached-conditions';
+import { STATIC_ATTACHED_LAND_CREATURE } from './attached-land-creature';
 import { ATTACHED_TAXES_STATIC_RULES } from './attached-taxes';
 import { BASE_PT_EQUAL_STATIC_RULES } from './base-pt-equal';
 import { BESTOW_PT_STATIC_RULES } from './bestow-pt';
@@ -278,6 +279,8 @@ export const STATIC_RULES = [
   STATIC_ATTACHED_BECOMES_VEHICLE,
   // Song of the Dryads: "Enchanted permanent is a colorless Forest land."
   STATIC_ATTACHED_BECOMES_LAND,
+  // Vastwood Zendikon: "Enchanted land is a 6/4 green Elemental creature. It's still a land."
+  STATIC_ATTACHED_LAND_CREATURE,
   // Evil Presence: "Enchanted land is a Swamp."
   STATIC_ATTACHED_BASIC_LAND_TYPE,
   // Issue 160 (D-628): "Creatures with power less than ~'s power can't block creatures you control."
