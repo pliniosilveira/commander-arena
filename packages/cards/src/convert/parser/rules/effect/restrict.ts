@@ -66,6 +66,8 @@ const tail = (plural: boolean) => {
   );
 };
 
+const THIS_TURN_DO_SO = pattern(/ this turn do so(?![\p{L}\p{N}])/iu);
+
 const TAIL = tail(false);
 const TAIL_ALL = tail(true);
 
@@ -1010,7 +1012,60 @@ export const EFFECT_RESTRICT_BLOCKED_BY = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.all-able-block-target`: "All creatures able to block target creature this turn do so." (Taunting Challenge, Alluring Scent, Bloodscent; CR 509.1c, 611.2a): until end of turn
+ * the target creature has the requirement that every creature able to block it does (the engine's `restrict` of `mustBeBlockedByAll`). One target creature; the duration is "this turn".
+ * Not read: another count of targets, no duration, "until end of turn", a creature that is not a target, a condition.
+ */
+export const EFFECT_ALL_ABLE_BLOCK_TARGET = defineRule<Clauses>({
+  id: 'effect.all-able-block-target',
+  family: 'effect',
+  leading: ['all'],
+  cites: [
+    'CR 509.1c (Declare Blockers Step)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 514.2 (Cleanup Step)',
+  ],
+  examples: [
+    'all creatures able to block target creature this turn do so',
+    'all creatures able to block target creature you control this turn do so',
+  ],
+  rejects: [
+    'all creatures able to block target creature do so',
+    'all creatures able to block target creature this turn do so and draw a card',
+    'all creatures able to block target creature until end of turn do so',
+    'all creatures able to block two target creatures this turn do so',
+    'all creatures able to block that creature this turn do so',
+    'all creatures able to block ~ this turn do so',
+    'creatures able to block target creature this turn do so',
+    'all creatures able to block target creatures this turn do so',
+  ],
+  parse: single(
+    'effect.all-able-block-target',
+    map(
+      sequence(literal('all creatures able to block '), targetCreatures, spanned(THIS_TURN_DO_SO)),
+      ([, objects, tail]) => [objects, tail.span] as const,
+    ),
+    ([objects, span]) => {
+      const kind: IrArg = {
+        kind: 'restrictionKind',
+        restriction: 'mustBeBlockedByAll',
+        span,
+        rule: 'effect.all-able-block-target',
+      };
+      const duration: IrDuration = {
+        kind: 'duration',
+        scope: 'thisTurn',
+        span,
+        rule: 'effect.all-able-block-target',
+      };
+      return { verb: 'restrict', args: { objects, restriction: kind }, duration };
+    },
+  ),
+});
+
 export const RESTRICT_RULES = [
+  EFFECT_ALL_ABLE_BLOCK_TARGET,
   EFFECT_RESTRICT_BLOCKED_BY,
   // Before `effect.restrict`, whose words are a prefix of these.
   EFFECT_RESTRICT_EXCEPT,

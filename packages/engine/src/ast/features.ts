@@ -4028,6 +4028,8 @@ export const RESTRICTABLE_BY_EFFECT: readonly Restriction[] = [
   'assignsNoCombatDamage',
   'attacksEachCombat',
   'mustBeBlocked',
+  // CR 509.1c (Taunting Challenge): "All creatures able to block target creature this turn do so."
+  'mustBeBlockedByAll',
   // Galadriel group 3: "Its activated abilities can't be activated this turn."
   'cantActivateAbilities',
   'mustBlock',
