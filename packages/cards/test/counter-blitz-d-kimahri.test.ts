@@ -88,6 +88,11 @@ describe('Kimahri, Valiant Guardian', () => {
     g.passAll();
     g.act(0).accept();
     const view = getView(g.state, 1).battlefield.find((o) => o.name === KIMAHRI.name);
-    expect(view).toMatchObject({ permanentCopy: true, copiedName: 'Giant Spider' });
+    const spider = g.find({ name: 'Giant Spider', zone: 'battlefield' })[0];
+    expect(view).toMatchObject({
+      permanentCopy: true,
+      copiedName: 'Giant Spider',
+      copiedFrom: spider?.id,
+    });
   });
 });

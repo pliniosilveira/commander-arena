@@ -307,6 +307,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   copy: 'public',
   permanentCopy: 'public',
   copiedName: 'public', // the name of a copied permanent, never a face-down one (it has none); absent on a face-down copier
+  copiedFrom: 'public', // which permanent was copied is seen by all
   keywords: 'public',
   restrictions: 'public',
   unblockableBy: 'public',

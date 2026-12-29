@@ -4774,6 +4774,8 @@ export type ContinuousChange =
       readonly asEntersBecomes?: true;
       /** The name of the object copied, kept only when "except its name is ~" hides it (CR 707.9b): what a player is told, never read by a rule. */
       readonly copiedName?: string;
+      /** The object copied, as it was then: what a player is shown (an arrow to it while it is on the battlefield), never read by a rule. */
+      readonly copiedFrom?: ObjectId;
     }
   /**
    * A prevention shield (CR 615): no layer, it is read where damage is dealt (`rules/prevention.ts`).
