@@ -8,6 +8,7 @@
  *   triggered ability the same way.
  */
 import { fail, pattern, sequence } from '../../combinators';
+import type { IrNoun, IrZoneSpec } from '../../ir/types';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
@@ -107,6 +108,64 @@ export const EFFECT_RETURN_AT_END_OF_COMBAT = defineRule<Clauses>({
   },
 });
 
+const RETURN_THAT_ID = 'effect.return-that-creature-at-end-of-combat';
+
+/**
+ * `effect.return-that-creature-at-end-of-combat`: "return that creature to its owner's hand at end of combat" (Wall of Tears, Aether Membrane, Kaijin of the Vanishing Touch, CR 603.7,
+ * 603.7c, 400.7, 511.1): the return of `effect.return-at-end-of-combat` said of "that creature", the other creature of the combat the trigger names; the lowering binds it as for the
+ * destroy of Gorgon Recluse and refuses any other object. Not read: another destination, another time, a group, more text.
+ */
+export const EFFECT_RETURN_THAT_CREATURE_AT_END_OF_COMBAT = defineRule<Clauses>({
+  id: RETURN_THAT_ID,
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 603.7 (Delayed Triggered Abilities)',
+    'CR 603.7c (Delayed Triggered Abilities)',
+    'CR 400.7 (Zone Changes)',
+    'CR 511.1 (End of Combat Step)',
+  ],
+  examples: [
+    "return that creature to its owner's hand at end of combat",
+    "return that creature to its owner's hand at the end of combat",
+  ],
+  rejects: [
+    "return that creature to its owner's hand",
+    "return that creature to its owner's hand at end of turn",
+    "return that creature to its owner's hand at end of combat and draw a card",
+    "return those creatures to their owners' hands at end of combat",
+    'return that creature to the battlefield at end of combat',
+    "return that card to its owner's hand at end of combat",
+    'at end of combat',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      sequence(
+        pattern(/return /iu),
+        family<IrNoun>('noun', { only: ['noun.that-object'] }),
+        pattern(/ to its owner['’]s hand at (?:the )?end of combat(?![\p{L}\p{N}])/iu),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (!/^(?:\.|$)/u.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    const objects = r.value.value[1];
+    if (objects.filter.raw !== 'that creature') return fail(ctx, pos);
+    const span = r.value.span;
+    const to: IrZoneSpec = {
+      kind: 'zoneSpec',
+      zone: 'hand',
+      whose: 'owner',
+      span,
+      rule: RETURN_THAT_ID,
+    };
+    return {
+      ok: true,
+      value: [makeClause(RETURN_THAT_ID, 'returnAtEndOfCombat', { objects, to }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 const SELF_ID = 'effect.self-at-end-of-combat';
 
 /**
@@ -182,5 +241,6 @@ export const EFFECT_SELF_AT_END_OF_COMBAT = defineRule<Clauses>({
 export const DESTROY_AT_END_OF_COMBAT_EFFECT_RULES = [
   EFFECT_DESTROY_AT_END_OF_COMBAT,
   EFFECT_RETURN_AT_END_OF_COMBAT,
+  EFFECT_RETURN_THAT_CREATURE_AT_END_OF_COMBAT,
   EFFECT_SELF_AT_END_OF_COMBAT,
 ].map(quietly);
