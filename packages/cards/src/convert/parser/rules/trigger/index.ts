@@ -1056,6 +1056,55 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
 });
 
 /**
+ * `trigger.cast-or-enters`: "you cast a blue spell or an Island you control enters" (Staff of the Mind Magus; CR 603.2, 601.2i, 603.6a): two events with one ability, a spell cast
+ * by a player and a permanent that enters, each with a subject of its own (CR 603.2c). The ability triggers once for each. Not read: a third event, "or" after the permanent
+ * with another event, a permanent that is not described by "you control", a spell cast by another player.
+ */
+export const TRIGGER_CAST_OR_ENTERS = defineRule<IrTrigger>({
+  id: 'trigger.cast-or-enters',
+  family: 'trigger',
+  leading: ['you'],
+  cites: [
+    'CR 603.2 (Handling Triggered Abilities)',
+    'CR 603.2c (Handling Triggered Abilities)',
+    'CR 601.2i (Casting Spells)',
+    'CR 603.6a (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'you cast a blue spell or an Island you control enters',
+    'you cast a green spell or a Forest you control enters',
+  ],
+  rejects: [
+    'you cast a blue spell or an Island you control',
+    'you cast a blue spell or an Island you control enters or dies',
+    'you cast a blue spell or an Island you control enters or',
+    'an opponent casts a blue spell or an Island you control enters',
+    'you cast a blue spell or you cast a green spell',
+    'you cast a blue spell, an Island you control enters',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<IrTrigger>('trigger', { only: ['trigger.cast'] }),
+      literal(' or '),
+      triggerSubject('trigger.cast-or-enters'),
+      EVENT_WORDS.enters,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [cast, , subject] = r.value;
+    if (cast.actor?.det !== 'you' || isPlainLandYouControl(subject) || subject.det !== 'a') {
+      return fail(ctx, pos);
+    }
+    const span = { start: pos, end: r.pos };
+    const enters = trigger('trigger.cast-or-enters', span, 'enters', { subject });
+    return {
+      ok: true,
+      value: { ...cast, rule: 'trigger.cast-or-enters', span, alternatives: [enters] },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `trigger.or-subjects`: "~ or another creature dies", "~ or another creature you control
  * enters": two subjects with one event. It is one ability that triggers for either (CR 603.2c),
  * so each subject is an engine ability of its own with the same body, as for `trigger.or`: the
@@ -2649,6 +2698,7 @@ export const TRIGGER_RULES = [
   // Gorgon Recluse: "~ blocks or becomes blocked by a nonblack creature" starts like `trigger.or`, which stops before the rest.
   ...BLOCKS_OR_BLOCKED_BY_TRIGGER_RULES,
   TRIGGER_OR,
+  TRIGGER_CAST_OR_ENTERS,
   // Psychomancer: "~ or another nontoken artifact you control is put into a graveyard from the battlefield or is put into exile from the battlefield", of which `trigger.or-subjects` reads a prefix.
   TRIGGER_SELF_OR_OTHER_LEAVES_TO,
   TRIGGER_OR_SUBJECTS,
