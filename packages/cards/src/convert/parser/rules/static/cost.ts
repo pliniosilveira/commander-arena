@@ -247,6 +247,8 @@ const REDUCTION_CONDITIONS = [
   'condition.opponent-controls-none',
   // Avatar of Fury: "If an opponent controls seven or more lands, ~ costs {6} less to cast".
   'condition.opponent-controls-at-least',
+  // Oakhame Adversary: "~ costs {2} less to cast if an opponent controls a green permanent".
+  'condition.opponent-controls-a',
   // Game Over: "~ costs {2} less to cast if a player's life total is less than or equal to half their starting life total".
   'condition.life-at-most-half-starting',
   // Avenge: "~ costs {2} less to cast if a player attacked you during their last turn". Heroic Return: "... if a creature is attacking you".
@@ -373,7 +375,7 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {1}{W} less to cast.',
     '~ costs {0} less to cast.',
     '~ costs {2} less to cast for each creature on the battlefield.',
-    '~ costs {3} less to cast if an opponent controls a creature with power 4 or greater.',
+    '~ costs {3} less to cast if an opponent controls two creatures with power 4 or greater.',
     '~ costs {3} less to cast if you control a creature with power 4 or greater',
     '~ costs {2} less to cast if a player attacked you during their last turn',
     '~ costs {2} less to cast if an opponent attacked you during their last turn.',

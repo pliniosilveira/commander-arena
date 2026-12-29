@@ -110,6 +110,16 @@ export function staticConditionHolds(
           source,
         ) >= condition.count
       );
+    case 'opponentControlsAtLeast':
+      // CR 109.4, 613.8 (Black Scarab): some opponent controls a permanent that matches (`validateCard` allows a count of one), read through layers 1, 4 and 5 like a count of "you control".
+      return (
+        condition.count === 1 &&
+        countForSource(
+          state,
+          { ...condition.filter, zone: 'battlefield', controller: 'opponent' },
+          source,
+        ) >= 1
+      );
     case 'yourTurn': // D-206 (CR 611.3a): the active player is the controller of the permanent, which no layer changes
       return state.turn.activeSeat === controllerOf(state, source);
     case 'controlCommander':

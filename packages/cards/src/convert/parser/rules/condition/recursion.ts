@@ -4,6 +4,7 @@
  * begin the sentence of a body or are the intervening "if" of a triggered ability; "an opponent controls four or more
  * nonbasic lands" is the test of a reduction of the cost of an ability (`restriction.cost-reduction`).
  */
+import { BASIC_LAND_TYPES } from '@commander-arena/engine';
 import {
   choice,
   fail,
@@ -32,6 +33,7 @@ import {
   toFilter,
   typeChoice,
   typeWords,
+  withColorPrefix,
   withoutZone,
 } from '../noun/phrases';
 import { SUBTYPE_WORD_NUMBERED, subtypeOf } from '../noun/subtypes';
@@ -823,6 +825,96 @@ export const CONDITION_OPPONENT_CONTROLS_AT_LEAST = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.opponent-controls-a`: "an opponent controls a black permanent" (Black Scarab), "an opponent controls an Island" (Wu Admiral), "an opponent controls a Human" (Night
+ * Revelers), "an opponent controls a planeswalker" (CR 109.4: the objects a player controls; CR 105.1 colors; CR 205.3 subtypes): some one opponent of the controller controls at
+ * least one permanent that matches, which with several opponents is true when any one of them does. The singular of `condition.opponent-controls-at-least` (the engine's
+ * `opponentControlsAtLeast` with a count of one). The phrase takes no controller of its own. Not read: a count ("two or more", the rule above), "another", "no", "you control" too
+ * ("an opponent controls a Forest and you control a Swamp", the Legates' alternative cost), "a creature with flying not named ~" (a name test), more after the phrase.
+ */
+export const CONDITION_OPPONENT_CONTROLS_A = defineRule<IrCondition>({
+  id: 'condition.opponent-controls-a',
+  family: 'condition',
+  leading: ['an'],
+  cites: [
+    'CR 109.4 (Objects)',
+    'CR 105.1 (Colors)',
+    'CR 205.3 (Subtypes)',
+    'CR 603.4 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'an opponent controls a black permanent',
+    'an opponent controls an Island',
+    'an opponent controls a Human',
+    'an opponent controls a planeswalker',
+    'an opponent controls a nonbasic land',
+    'an opponent controls a creature',
+    'an opponent controls a black or white permanent',
+    'an opponent controls a nontoken red permanent',
+  ],
+  rejects: [
+    'an opponent controls',
+    'an opponent controls a',
+    'an opponent controls another creature',
+    'an opponent controls no creatures',
+    'an opponent controls two creatures',
+    'an opponent controls two or more creatures',
+    'an opponent controls a creature you control',
+    "an opponent controls a creature they don't control",
+    'an opponent controls a black or black permanent',
+    'an opponent controls a Forest and you control a Swamp',
+    'you control a creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('an opponent controls '),
+      pattern(/an? /iu),
+      choice(
+        satisfy(
+          map(withColorPrefix(permanentPhrase(false, 'notBasicLand')), withoutZone),
+          (filter) => filter.controller === undefined,
+        ),
+        // Wu Admiral (CR 205.3i, 305.6): "an Island", one basic land type.
+        map(
+          pattern(new RegExp(`(?:${Object.keys(BASIC_LAND_TYPES).join('|')})${BOUNDARY}`, 'u')),
+          ([type]) => ({
+            subtypes: [type],
+            raw: type,
+          }),
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, , filter] = r.value;
+    const span = { start: pos, end: r.pos };
+    const id = 'condition.opponent-controls-a';
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter,
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'opponentControls',
+          noun,
+          atLeast: { kind: 'number', value: 1, span },
+        },
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.opponent-controls-none`: "an opponent controls no basic lands" (Hagra Mauling; CR 109.4: the objects a player controls; CR 205.4 supertypes): some one opponent of
  * the controller controls none that match, which with several opponents is true when any one of them has none. A plural phrase with no controller of its own. The engine's
  * `opponentControlsNone`.
@@ -1075,5 +1167,6 @@ export const RECURSION_CONDITION_RULES = [
   CONDITION_THAT_SPELLS_STAT,
   CONDITION_GIFT_PROMISED,
   CONDITION_OPPONENT_CONTROLS_AT_LEAST,
+  CONDITION_OPPONENT_CONTROLS_A,
   CONDITION_OPPONENT_CONTROLS_NONE,
 ];
