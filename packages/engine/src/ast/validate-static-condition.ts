@@ -247,6 +247,26 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
       }
       return;
     }
+    case 'opponentControlsAtLeast': {
+      // CR 109.4, 613.8 (Black Scarab, Wu Admiral): "an opponent controls a black permanent", counted over every opponent's permanents through layers 1, 4 and 5. One permanent only: with
+      // several opponents a larger count would be one opponent's, which the sum over opponents cannot tell.
+      if (c.count !== 1) {
+        issue(
+          out,
+          `${path}.count`,
+          "a static ability's condition asks whether an opponent controls one permanent that matches, not a larger count",
+        );
+      }
+      const problem = filterProblem(c.filter);
+      if (problem !== null) {
+        issue(
+          out,
+          `${path}.filter`,
+          `a static ability's condition cannot read ${problem}: it would depend on the layer it applies in (CR 613.8)`,
+        );
+      }
+      return;
+    }
     case 'objectMatches': {
       // D-179: "as long as this Equipment is attached to a creature": the permanent this one is attached to matches the filter.
       if (c.inZone !== undefined) {

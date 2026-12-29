@@ -993,6 +993,7 @@ describe('unmatched abilities', () => {
       'condition.that-spells-stat',
       'condition.gift-promised',
       'condition.opponent-controls-at-least',
+      'condition.opponent-controls-a',
       'condition.opponent-controls-none',
       'condition.dealt-damage-this-way',
       'condition.permanent-left-under-control',
