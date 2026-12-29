@@ -1406,6 +1406,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.attached-becomes-with-ability': asIs,
   'static.attached-becomes-vehicle': asIs,
   'static.attached-becomes-land': asIs,
+  'static.attached-basic-land-type': asIs,
   'static.pt-amount': asIs,
   'trigger.attacks-while': whenever,
   'trigger.cast-above-experience': whenever,

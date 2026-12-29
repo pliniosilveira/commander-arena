@@ -114,7 +114,7 @@ export function attachedLandTypeSetIds(state: GameState): ReadonlySet<ObjectId> 
         a.static.chosenType === undefined &&
         a.static.additive !== true &&
         a.static.subject.kind === 'attached' &&
-        a.static.types?.includes('land') === true &&
+        (a.static.types === undefined || a.static.types.includes('land')) &&
         areBasicLandTypes(a.static.subtypes),
     );
     if (sets) setters.push({ source: id, host: obj.attachedTo });
