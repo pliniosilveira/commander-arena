@@ -303,6 +303,12 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
         issue(out, `${path}.power`, 'crew power must be a positive integer');
       }
       break;
+    case 'saddle':
+      // CR 702.171a: "Saddle N": tap other untapped creatures with total power N or greater.
+      if (!Number.isSafeInteger(k.power) || k.power < 1) {
+        issue(out, `${path}.power`, 'saddle power must be a positive integer');
+      }
+      break;
     case 'station':
       // CR 702.184a: no parameters; the permanent is a station card (CR 702.184b).
       break;

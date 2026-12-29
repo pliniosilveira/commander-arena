@@ -43,6 +43,7 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   ward: ['Wrd', 'Ward'],
   protection: ['Pro', 'Protection'],
   crew: ['Crew', 'Crew'],
+  saddle: ['Saddle', 'Saddle'],
   station: ['Stn', 'Station'],
   fear: ['Fear', 'Fear'],
   intimidate: ['Int', 'Intimidate'],

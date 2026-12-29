@@ -588,6 +588,19 @@ function rampageAbility(count: number): Ability {
 }
 
 /**
+ * CR 702.171a (Saddle): "Saddle N" means "Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only
+ * as a sorcery." The cost is the one of Crew (`tapCreatures`), whose creatures the player chooses as the ability is activated.
+ */
+function saddleAbility(power: number): Ability {
+  return {
+    kind: 'activated',
+    cost: [{ kind: 'tapCreatures', totalPower: power }],
+    timing: 'sorcery',
+    effect: { kind: 'saddle' },
+  };
+}
+
+/**
  * CR 702.112a (Renown): "When this creature deals combat damage to a player, if it isn't renowned, put N +1/+1 counters on it and it becomes renowned." The "if" is an intervening "if"
  * (CR 603.4): it holds as the creature deals the damage and again as the ability resolves. Each instance triggers separately.
  */
@@ -1553,6 +1566,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [INGEST_ABILITY];
     case 'renown':
       return [renownAbility(ability.keyword.count)];
+    case 'saddle':
+      return [saddleAbility(ability.keyword.power)];
     case 'graft':
       return [GRAFT_ABILITY];
     // CR 702.54a (issue 115): a static ability applied as the permanent enters (`rules/enters-group.ts`), no ability of its own.

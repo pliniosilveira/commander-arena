@@ -676,6 +676,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 701.64: "Harness ~."
     'harness',
     'renown',
+    // CR 702.171a: "This permanent becomes saddled until end of turn".
+    'saddle',
     'exileRandomFromGraveyard',
     'chooseRandomFromGraveyard',
     'randomSplit',
@@ -1706,6 +1708,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'ingest',
     // CR 702.112 (Renown).
     'renown',
+    // CR 702.171 (Saddle).
+    'saddle',
     // CR 702.58 (Graft).
     'graft',
     // Issue 115 (CR 702.54): Bloodthirst N.
@@ -3047,6 +3051,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisHarnessed',
     // CR 702.112b: "as long as this creature is renowned".
     'thisRenowned',
+    // CR 702.171b: "while saddled".
+    'thisSaddled',
     'playerDealtDamage',
     // D-475: "if a player was dealt combat damage by a Zombie this turn".
     'combatDamagedBy',
@@ -5643,6 +5649,8 @@ export const CONDITION_KINDS = [
   'thisHarnessed',
   /** "As long as this creature is renowned" (CR 702.112b): the engine's `thisRenowned`. */
   'thisRenowned',
+  /** "While saddled" (CR 702.171b): the engine's `thisSaddled`. */
+  'thisSaddled',
   /** "An opponent was dealt 7 or more damage this turn" (D-151): the engine's `playerDealtDamage`. */
   'playerDealtDamage',
   /** "If a player was dealt combat damage by a Zombie this turn" (CR 120.2a, D-475): the engine's `combatDamagedBy`. */
@@ -6886,6 +6894,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   monstrosity: true,
   harness: true,
   renown: true,
+  saddle: true,
   exileRandomFromGraveyard: true,
   chooseRandomFromGraveyard: true,
   randomSplit: true,
@@ -7464,6 +7473,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   rampage: true,
   ingest: true,
   renown: true,
+  saddle: true,
   graft: true,
   bloodthirst: true,
   backup: true,

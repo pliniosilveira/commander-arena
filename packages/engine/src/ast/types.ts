@@ -6163,6 +6163,11 @@ export type Effect =
    */
   | { readonly kind: 'renown'; readonly count: Amount }
   /**
+   * "This permanent becomes saddled until end of turn" (CR 702.171a, 702.171b): what a Saddle ability does. The permanent is the one the ability belongs to; nothing happens when it has left the
+   * battlefield. Saddled is a designation (`GameObject.saddledTurn`, the turn it holds for) that stays until the end of the turn and is not copiable. Only in an ability of a permanent.
+   */
+  | { readonly kind: 'saddle' }
+  /**
    * "Exile a card from your graveyard at random" (CR 701.13, D-235): the controller exiles one card of their graveyard chosen at random by the game's generator (none when it is empty);
    * it is what `moved` names afterwards ("You may play the exiled card this turn", `mayPlay`).
    */
@@ -13422,6 +13427,11 @@ export type Keyword =
    */
   | { readonly kind: 'renown'; readonly count: number }
   /**
+   * CR 702.171a (Saddle): "Saddle N" means "Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as
+   * a sorcery." An activated ability written by `rules/derive-keywords.ts`, paid like Crew (`tapCreatures`). `power` is N, a positive integer. Printed only.
+   */
+  | { readonly kind: 'saddle'; readonly power: number }
+  /**
    * CR 702.123a (Fabricate, issue 101): "Fabricate N" means "When this permanent enters, you may put N +1/+1 counters on it. If you don't, create N 1/1 colorless Servo artifact creature
    * tokens." A triggered ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`), asked as `playersMay`; each instance triggers separately
    * (CR 702.123b). `count` is N, a positive integer. Printed only.
@@ -14886,6 +14896,11 @@ export type Condition =
    * still the same object, CR 400.7). Reads the designation only, which no layer changes, so a static ability may use it in any layer.
    */
   | { readonly kind: 'thisRenowned' }
+  /**
+   * "While saddled", "if this creature isn't saddled" (CR 702.171b): the permanent the condition belongs to is saddled this turn (`GameObject.saddledTurn` is the number of the turn in progress). Reads the
+   * designation only, which no layer changes, so a static ability may use it in any layer.
+   */
+  | { readonly kind: 'thisSaddled' }
   /**
    * "If an opponent was dealt 7 or more damage this turn" (D-151, CR 120.3): the damage the players the selector names were dealt this turn, by
    * any source, combat or not, as it was dealt after prevention (the damage of the whole turn so far, from every source): `opponent` is true
@@ -16897,8 +16912,8 @@ export type StaticEffect =
     }
   /**
    * "This creature saddles Mounts and crews Vehicles as though its power were 2 greater." (CR 702.122a, 702.171a, 613.4; Galadriel group 3): when its controller taps the creature to pay a
-   * crew cost (`tapCreatures`), its power counts `amount` more than the power it has (the power it has is not changed). The engine has Crew and not Saddle, so the part of the ability
-   * about Mounts has no cost to apply to yet: when Saddle is built, its cost reads this ability in the same place (`rules/crew.ts`). It is the ability of the creature itself: its own power only.
+   * crew cost (`tapCreatures`), its power counts `amount` more than the power it has (the power it has is not changed). A Saddle cost is the same `tapCreatures` cost, so the part of the ability
+   * about Mounts reads this ability in the same place (`rules/crew.ts`). It is the ability of the creature itself: its own power only.
    */
   | { readonly kind: 'crewSaddleBonus'; readonly amount: number }
   /**

@@ -7668,6 +7668,9 @@ export function checkCondition(
     case 'thisRenowned':
       // CR 702.112b: the permanent the condition belongs to is renowned; no operand.
       break;
+    case 'thisSaddled':
+      // CR 702.171b: the permanent the condition belongs to is saddled; no operand.
+      break;
     case 'thisEnteredThisTurn':
       // D-423 (CR 400.7): the permanent the condition belongs to entered this turn; no operand.
       break;
@@ -17014,6 +17017,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (scope.owner !== 'ability') {
         issue(out, path, 'only an ability of a permanent becomes renowned');
+      }
+      break;
+    case 'saddle':
+      // CR 702.171a: no fields; the permanent the ability belongs to becomes saddled.
+      if (scope.owner !== 'ability') {
+        issue(out, path, 'only an ability of a permanent becomes saddled');
       }
       break;
     case 'exileRandomFromGraveyard':

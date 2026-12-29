@@ -135,6 +135,8 @@ export function staticConditionHolds(
       return source.zone === 'battlefield' && source.harnessed === true;
     case 'thisMonstrous': // CR 701.37b: the designation of the permanent, which no layer changes
       return source.zone === 'battlefield' && source.monstrous === true;
+    case 'thisSaddled': // CR 702.171b: the designation of the permanent, which no layer changes
+      return source.zone === 'battlefield' && source.saddledTurn === state.turn.number;
     case 'thisRenowned': // CR 702.112b: the designation of the permanent, which no layer changes
       return source.zone === 'battlefield' && source.renowned === true;
     case 'counterPutOnThisThisTurn': // CR 122.6 (Beast, Erudite Aerialist): the turn log, which no layer changes
