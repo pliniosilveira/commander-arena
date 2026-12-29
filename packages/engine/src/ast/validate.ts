@@ -451,6 +451,10 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
         if (!Array.isArray(k.colors) || k.colors.length !== 0) {
           issue(out, `${path}.colors`, 'hexproof from monocolored names no color');
         }
+      } else if (k.multicolored === true) {
+        if (!Array.isArray(k.colors) || k.colors.length !== 0) {
+          issue(out, `${path}.colors`, 'hexproof from multicolored names no color');
+        }
       } else if (!Array.isArray(k.colors) || k.colors.length === 0) {
         issue(out, `${path}.colors`, 'hexproof from needs at least one color');
       } else {

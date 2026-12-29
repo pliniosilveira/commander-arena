@@ -12901,13 +12901,15 @@ export type Keyword =
   /**
    * "Hexproof from blue and from black" (Veil of Summer; CR 702.11d, 702.11f): the permanent can't be the target of spells of one of these colors its controller's opponents
    * control, nor of abilities those opponents control from a source of one of these colors (`canBeTargetedBy`). It is a hexproof ability (CR 702.11e): what makes a permanent lose
-   * hexproof takes it away too. Only given by an effect for the turn (`grantKeyword`); "from a quality" other than colors is not built.
+   * hexproof takes it away too. Printed or given by an effect (`grantKeyword`); "from a quality" other than colors, monocolored and multicolored is not built.
    */
   | {
       readonly kind: 'hexproofFrom';
       readonly colors: readonly Color[];
       /** "Hexproof from monocolored" (Dragonfire Blade; CR 702.11d, 105.2a): sources of exactly one color; `colors` is then empty. */
       readonly monocolored?: true;
+      /** "Hexproof from multicolored" (Sphinx of the Guildpact; CR 702.11d, 105.2b): sources of two or more colors; `colors` is then empty. */
+      readonly multicolored?: true;
       /**
        * "... and hexproof from that color" (Skrelv; CR 608.2d): only in a `grantKeyword` effect after a `chooseColor` of the same resolution, whose color is fixed into `colors`
        * (then empty as written) as the effect is made. With no color chosen nothing is given.

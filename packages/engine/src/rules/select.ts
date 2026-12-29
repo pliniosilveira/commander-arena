@@ -1201,6 +1201,11 @@ export function canBeTargetedBy(
     (a) => a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' && a.keyword.monocolored,
   );
   if (monocolored && colors.length === 1) return false;
+  // CR 702.11d, 105.2b (Sphinx of the Guildpact): a multicolored source has two or more colors.
+  const multicolored = abilities.some(
+    (a) => a.kind === 'keyword' && a.keyword.kind === 'hexproofFrom' && a.keyword.multicolored,
+  );
+  if (multicolored && colors.length >= 2) return false;
   return !colors.some((c) => from.includes(c));
 }
 
