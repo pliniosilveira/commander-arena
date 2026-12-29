@@ -3447,6 +3447,7 @@ describe('unmatched abilities', () => {
       'static.attached-becomes-with-ability',
       'static.attached-becomes-vehicle',
       'static.attached-becomes-land',
+      'static.attached-land-creature',
       'static.creatures-with-less-power-cant-block',
       'static.creatures-without-keywords-cant-block-low-power',
       'static.player-hexproof',

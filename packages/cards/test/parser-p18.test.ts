@@ -371,8 +371,8 @@ describe('the attached permanent as a trigger subject (CR 301.5a, 303.4b)', () =
       'enchantment',
       ['Aura'],
     ],
-    // The host must be a creature, or any permanent ("enchanted permanent", read above), and have no supertype to check.
-    ['Whenever enchanted land dies, you gain 1 life.', 'enchantment', ['Aura']],
+    // The host must be a creature, a land that dies (Zendikon), or any permanent ("enchanted permanent", read above), and have no supertype to check.
+    ['Whenever enchanted legendary land dies, you gain 1 life.', 'enchantment', ['Aura']],
     ['Whenever enchanted legendary creature dies, you gain 1 life.', 'enchantment', ['Aura']],
     // Nothing is attached to anything on another kind of card.
     ['Whenever equipped creature dies, you gain 1 life.', 'enchantment', ['Aura']],

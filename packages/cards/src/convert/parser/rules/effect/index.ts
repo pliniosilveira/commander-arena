@@ -1746,7 +1746,14 @@ const RETURN_THAT_CARD: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }>
       operands(['noun.that-card'], 'effect.return'),
       // Stitch Together (CR 608.2c): "Return that card from your graveyard to the battlefield instead if ...": the card the first sentence returned, said with where it is.
       optional(literal(' from your graveyard'), null),
-      choice(TO_THE_BATTLEFIELD, TO_YOUR_HAND),
+      // Demonic Vigor, the Zendikons (CR 700.4, 400.7, 108.3): "When enchanted creature dies, return that card to its owner's hand", the card the permanent became in its owner's graveyard.
+      choice(
+        TO_THE_BATTLEFIELD,
+        TO_YOUR_HAND,
+        map(spanned(OWNERS_HAND), ({ span }) =>
+          zone('effect.return', span, 'hand', { whose: 'owner' }),
+        ),
+      ),
     ),
     ([, objects, , to]) => ({ objects, to }),
   ),
@@ -2186,7 +2193,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return to your hand all creature cards in your graveyard that was put there from anywhere this turn',
     'return to your hand up to one target creature card in your graveyard',
     'return to your hand target creature card in a graveyard',
-    "return that card to its owner's hand",
+    "return that card to its owner's library",
     'return that card to the battlefield tapped under your command',
     'return it to the battlefield tapped and transformed under their control',
     'return it to the battlefield tapped and transformed face down',
