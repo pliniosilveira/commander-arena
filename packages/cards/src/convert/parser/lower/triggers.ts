@@ -138,10 +138,13 @@ function attachedWhat(noun: IrNoun, event: string, ctx: LowerContext): LowerResu
   const onlyCreature = types.length === 1 && types[0] === 'creature';
   // Kaya's Ghostform (CR 303.4b): "enchanted permanent" is whatever the Aura enchants, which is exactly the engine's `attached` subject.
   const anyPermanent = noun.det === 'enchanted' && types.length === 0;
+  // Vastwood Zendikon (CR 700.4, 303.4b): "When enchanted land dies": the land the Aura is attached to, as it died.
+  const onlyLand =
+    noun.det === 'enchanted' && event === 'dies' && types.length === 1 && types[0] === 'land';
   if (
     !ATTACHED_EVENTS.has(event) ||
     !ctx.faceSubtypes.includes(needed) ||
-    !(onlyCreature || anyPermanent) ||
+    !(onlyCreature || anyPermanent || onlyLand) ||
     (noun.filter.supertypes?.length ?? 0) > 0 ||
     (noun.filter.subtypes?.length ?? 0) > 0 ||
     (onlyCreature && noun.det === 'enchanted' && ANY_HOST_EVENTS.has(event))
