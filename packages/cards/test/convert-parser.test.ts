@@ -636,6 +636,7 @@ describe('unmatched abilities', () => {
       'trigger.enters-attached',
       'trigger.blocks-or-becomes-blocked-by',
       'trigger.or',
+      'trigger.cast-or-enters',
       'trigger.self-or-other-leaves-to',
       'trigger.or-subjects',
       'trigger.dies-or-subjects',

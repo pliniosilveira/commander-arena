@@ -815,6 +815,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.becomes-blocked': whenever,
   'trigger.attacks-unblocked': whenever,
   'trigger.or': whenever,
+  'trigger.cast-or-enters': whenever,
   'trigger.landfall': whenever,
   // Brainstealer Dragon.
   'trigger.enters-under-your-control-opponent-owned': whenever,
