@@ -131,8 +131,16 @@ export const STATIC_PREVENT_DAMAGE_TO_ATTACHED = defineRule<IrStatic>({
     // Temporal Isolation (CR 615.1, 303.4): the damage the attached permanent deals, whoever the recipient.
     'Prevent all damage that would be dealt by enchanted creature.',
     'Prevent all combat damage that would be dealt by equipped creature.',
+    // Sandskin, Gaseous Form, Heart of Light (CR 615.1): the damage dealt to the attached permanent and the damage it deals, two prevention effects.
+    'Prevent all combat damage that would be dealt to and dealt by enchanted creature.',
+    'Prevent all damage that would be dealt to and dealt by enchanted creature.',
   ],
   rejects: [
+    'Prevent all combat damage that would be dealt to and dealt by enchanted creature',
+    'Prevent all combat damage that would be dealt to and dealt by enchanted creature this turn.',
+    'Prevent all combat damage that would be dealt to and dealt by enchanted creatures.',
+    'Prevent all combat damage that would be dealt to and by enchanted creature.',
+    'As long as you have a full party, prevent all damage that would be dealt to and dealt by equipped creature.',
     'Prevent all damage that would be dealt to equipped creature',
     'Prevent all damage that would be dealt to ~.',
     'Prevent all damage that would be dealt to you.',
@@ -155,7 +163,9 @@ export const STATIC_PREVENT_DAMAGE_TO_ATTACHED = defineRule<IrStatic>({
     if (/^as /iu.test(ctx.text.slice(pos, pos + 3)) && !hasLead) return fail(ctx, pos);
     const start = hasLead && lead.ok ? lead.pos : pos;
     const read = sequence(
-      pattern(new RegExp(`prevent ${SCOPE_WORDS} that would be dealt (to|by) `, 'iu')),
+      pattern(
+        new RegExp(`prevent ${SCOPE_WORDS} that would be dealt (to and dealt by|to|by) `, 'iu'),
+      ),
       ATTACHED,
       PERIOD,
     )(ctx, start);
@@ -164,18 +174,25 @@ export const STATIC_PREVENT_DAMAGE_TO_ATTACHED = defineRule<IrStatic>({
     const word = (head[1] ?? '').toLowerCase();
     const scope = word === 'all combat' ? 'combat' : word === 'all noncombat' ? 'noncombat' : 'all';
     // "dealt by enchanted creature" (Temporal Isolation, CR 615.1, 303.4): the engine's `preventDamageAround` of `dealtByAttached`, which takes no condition.
-    const by = (head[2] ?? '').toLowerCase() === 'by';
-    if (by && hasLead) return fail(ctx, pos);
+    const direction = (head[2] ?? '').toLowerCase();
+    const by = direction === 'by';
+    const both = direction === 'to and dealt by';
+    if ((by || both) && hasLead) return fail(ctx, pos);
     return {
       ok: true,
       value: {
         kind: 'static',
         subject,
-        effects: [
-          by
-            ? { kind: 'preventDamageAround', scope, events: 'dealtByAttached' }
-            : { kind: 'preventDamageToThis', scope },
-        ],
+        effects: both
+          ? [
+              { kind: 'preventDamageToThis', scope },
+              { kind: 'preventDamageAround', scope, events: 'dealtByAttached' },
+            ]
+          : [
+              by
+                ? { kind: 'preventDamageAround', scope, events: 'dealtByAttached' }
+                : { kind: 'preventDamageToThis', scope },
+            ],
         ...(hasLead && lead.ok ? { condition: lead.value[0] } : {}),
         span: { start: pos, end: read.pos },
         rule: 'static.prevent-damage-to-attached',
