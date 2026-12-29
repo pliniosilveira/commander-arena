@@ -1376,6 +1376,13 @@ const IF_ITS_CARD_PUT_ONTO = /^if it['’]s an? [^.,]* card, they put it onto th
 const ITS_OWNER_SHUFFLES_IT = /^its owner shuffles it into their library, then investigates\.$/i;
 
 /**
+ * "Choose target artifact or enchantment. Its owner shuffles it into their library." (Deglamer, Unravel the Aether, Living Library): the same instruction without the Clue
+ * (`effect.owner-shuffles-target`). The first sentence is only the choice of the target, a permanent phrase with no further sentence of its own.
+ */
+const CHOOSE_TARGET_PERMANENT = /(?:^|: )choose target [^.:,]*\.$/i;
+const ITS_OWNER_SHUFFLES_IT_PLAIN = /^its owner shuffles it into their library\.$/i;
+
+/**
  * "You may have an opponent gain control of it. If you do, it's goaded for as long as they control it." (Vislor Turlough): one instruction
  * (`effect.offer-opponent-control-and-goad`).
  */
@@ -3804,6 +3811,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, REVEAL_THAT_MANY) && said(b, PUT_ONE_REVEALED_HAND_REST_GRAVEYARD)) ||
         (said(a, SHUFFLE_THEN_REVEAL) && said(b, IF_ITS_CARD_PUT_ONTO)) ||
         (said(a, CHOOSE_TARGET_CREATURE) && said(b, ITS_OWNER_SHUFFLES_IT)) ||
+        (said(a, CHOOSE_TARGET_PERMANENT) && said(b, ITS_OWNER_SHUFFLES_IT_PLAIN)) ||
         (said(a, OFFER_AN_OPPONENT_CONTROL) && said(b, IF_YOU_DO_GOADED_WHILE_THEY_CONTROL)) ||
         (said(a, CREATE_TOKENS) && said(b, TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_NAMED_TOKEN) && said(b, NAMED_TOKEN_ENTERS_TAPPED_ATTACKING)) ||
