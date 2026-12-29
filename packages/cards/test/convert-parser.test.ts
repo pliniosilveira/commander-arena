@@ -1917,6 +1917,7 @@ describe('unmatched abilities', () => {
       'effect.damage-them',
       'effect.damage-count',
       'effect.bite',
+      'effect.damage-to-itself-target',
       'effect.reveal-until-votes',
       'effect.copy-each-plain',
       'effect.return-other-exiled-with-self-to-graveyard',

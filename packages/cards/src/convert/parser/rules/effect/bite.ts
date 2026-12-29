@@ -9,7 +9,7 @@ import { choice, fail, literal, map, sequence } from '../../combinators';
 import type { IrAmount, IrNoun } from '../../ir/types';
 import { NUMBER_OR_X } from '../amount/index';
 import { EQUAL_AMOUNTS } from '../amount/scaled';
-import { defineRule, family } from '../registry';
+import { defineRule, family, spanned } from '../registry';
 import { type Clauses, DAMAGE_RECIPIENTS, operands, single } from './operands';
 
 /**
@@ -109,4 +109,70 @@ export const EFFECT_BITE = defineRule<Clauses>({
   ),
 });
 
-export const BITE_RULES = [EFFECT_BITE];
+/**
+ * `effect.damage-to-itself-target`: "Target creature deals damage to itself equal to its power." (Repentance, Justice Strike, Kiku's Shadow; CR 120.3, 120.1): one target creature is the
+ * source and the recipient of the damage, its own power as the damage is dealt. The engine's `dealDamage` from the target to the same target. Not read: "up to", several creatures,
+ * "himself", another amount than its power, "if that creature has flying".
+ */
+export const EFFECT_DAMAGE_TO_ITSELF_TARGET = defineRule<Clauses>({
+  id: 'effect.damage-to-itself-target',
+  family: 'effect',
+  leading: ['target'],
+  cites: [
+    'CR 120.3 (Damage)',
+    'CR 120.1 (Damage)',
+    'CR 115.1 (Targets)',
+    'CR 608.2b (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'target creature deals damage to itself equal to its power',
+    'target creature deals damage to itself equal to its toughness',
+  ],
+  rejects: [
+    'target creature deals damage to itself',
+    'target creature deals damage to itself equal to its power and you gain 1 life',
+    'target creature deals damage to himself equal to its power',
+    'up to one target creature deals damage to itself equal to its power',
+    'target creatures deal damage to themselves equal to their power',
+    'target creature deals damage to itself equal to its',
+    '~ deals damage to itself equal to its power',
+  ],
+  parse: single(
+    'effect.damage-to-itself-target',
+    sequence(
+      (ctx, pos) => {
+        const r = family<IrNoun>('noun', { only: ['noun.target-permanent'] })(ctx, pos);
+        if (!r.ok) return r;
+        const one = !r.value.plural && !r.value.upTo && r.value.count === undefined;
+        return one && r.value.filter.types?.length === 1 && r.value.filter.types[0] === 'creature'
+          ? r
+          : fail(ctx, pos);
+      },
+      spanned(
+        sequence(
+          literal(' deals damage to itself '),
+          family<IrAmount>('amount', { only: EQUAL_AMOUNTS }),
+        ),
+      ),
+    ),
+    ([source, tail]) => ({
+      verb: 'dealDamage',
+      args: {
+        source,
+        amount: tail.value[1],
+        to: {
+          kind: 'noun',
+          det: 'anaphor',
+          filter: { raw: 'it' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: tail.span,
+          rule: 'effect.damage-to-itself-target',
+        },
+      },
+    }),
+  ),
+});
+
+export const BITE_RULES = [EFFECT_BITE, EFFECT_DAMAGE_TO_ITSELF_TARGET];
