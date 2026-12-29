@@ -21,7 +21,7 @@ const TAIL = ', that ability triggers an additional time.';
  * and "If a triggered ability of equipped creature triggers, that ability triggers an additional time." (CR 603.2d: each time such a triggered ability
  * triggers, it triggers once more, a copy of the trigger). The permanents are one or two creature types of the controller ("a Shaman or another Wizard you control":
  * the second type excludes the permanent itself), the legendary creatures or the creatures with power N or less of the controller (Delney, Streetwise Lookout), or the permanent the source
- * is attached to. Not read: "a creature you control" with no quality, "power N or greater", another number of times,
+ * is attached to, every permanent of the controller (Fractured Realm), or those another player owns (Jabs, Mistress of Mockery). Not read: "a creature you control" with no quality, "power N or greater", another number of times,
  * a condition, "or an emblem", a type that is not one, "another" on the first type, "that ability" for another ability.
  */
 export const STATIC_TRIGGERS_ADDITIONAL_TIME = defineRule<IrStatic>({
@@ -41,8 +41,16 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME = defineRule<IrStatic>({
     'If a triggered ability of a legendary creature you control triggers, that ability triggers an additional time.',
     // Delney, Streetwise Lookout (CR 603.2d, 208.1): the creatures of the controller with power 2 or less.
     'If a triggered ability of a creature you control with power 2 or less triggers, that ability triggers an additional time.',
+    // Fractured Realm, Jabs, Mistress of Mockery (CR 108.3, 603.2d), Splinter, Radical Rat (CR 205.3m).
+    'If a triggered ability of a permanent you control triggers, that ability triggers an additional time.',
+    "If a triggered ability of a permanent you control but don't own triggers, that ability triggers an additional time.",
+    'If a triggered ability of a Ninja creature you control triggers, that ability triggers an additional time.',
   ],
   rejects: [
+    'If a triggered ability of a permanent triggers, that ability triggers an additional time.',
+    "If a triggered ability of a permanent you don't control triggers, that ability triggers an additional time.",
+    "If a triggered ability of a permanent you control but you don't own triggers, that ability triggers an additional time.",
+    'If a triggered ability of a Ninja creatures you control triggers, that ability triggers an additional time.',
     'If a triggered ability of a Shaman or another Wizard you control triggers, that ability triggers an additional time',
     'If a triggered ability of a creature you control triggers, that ability triggers an additional time.',
     'If a triggered ability of a creature you control with power 2 or greater triggers, that ability triggers an additional time.',
@@ -130,9 +138,41 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME = defineRule<IrStatic>({
         pos: end.pos,
       };
     }
-    // "a Shaman or another Wizard you control" / "a Wizard you control": creature types of the controller.
+    // "a permanent you control" (Fractured Realm) and "a permanent you control but don't own" (Jabs, Mistress of Mockery; CR 108.3, 110.2): every permanent of the controller, or those
+    // another player owns.
+    const anyPermanent = pattern(/a permanent you control( but don['’]t own)?(?![\p{L}\p{N}'’])/iu)(
+      ctx,
+      lead.pos,
+    );
+    if (anyPermanent.ok) {
+      const end = sequence(literal(' triggers'), literal(TAIL))(ctx, anyPermanent.pos);
+      if (!end.ok) return end;
+      const notOwned = anyPermanent.value[1] !== undefined;
+      const subject: IrNoun = {
+        kind: 'noun',
+        det: 'each',
+        filter: {
+          controller: 'you',
+          ...(notOwned ? { notOwnedByYou: true as const } : {}),
+          raw: notOwned ? "permanent you control but don't own" : 'permanent',
+        },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: { start: lead.pos, end: anyPermanent.pos },
+        rule: id,
+      };
+      return {
+        ok: true,
+        value: staticOf(id, subject, [{ kind: 'doubleTriggers' }], pos, end.pos),
+        pos: end.pos,
+      };
+    }
+    // "a Shaman or another Wizard you control" / "a Wizard you control" / "a Ninja creature you control" (Splinter, Radical Rat): creature types of the controller.
     const kinds = spanned(
-      pattern(/an? ([A-Z][a-z]+)(?: or another ([A-Z][a-z]+))? you control(?![\p{L}\p{N}])/u),
+      pattern(
+        /an? ([A-Z][a-z]+)(?: or another ([A-Z][a-z]+))?(?: creature)? you control(?![\p{L}\p{N}])/u,
+      ),
     )(ctx, lead.pos);
     if (!kinds.ok) return kinds;
     const [, first, second] = kinds.value.value;
@@ -329,7 +369,7 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME_ANOTHER = defineRule<IrStatic>({
     const id = 'static.triggers-additional-time-another';
     const lead = literal('if a triggered ability of another ')(ctx, pos);
     if (!lead.ok) return lead;
-    const phrase = permanentPhrase(false)(ctx, lead.pos);
+    const phrase = permanentPhrase(false, 'all')(ctx, lead.pos);
     if (!phrase.ok) return phrase;
     const tail = sequence(literal(' triggers'), literal(', it triggers an additional time.'))(
       ctx,
