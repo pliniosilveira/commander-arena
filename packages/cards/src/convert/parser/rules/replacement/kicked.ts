@@ -74,6 +74,8 @@ const TRAILING_CONDITIONS = [
   'condition.control-at-least',
   // Nine-Lives Familiar (CR 601.2a, 603.4): "enters with eight revival counters on it if you cast it".
   'condition.was-cast',
+  // Raid (CR 508.1): "~ enters with a +1/+1 counter on it if you attacked this turn".
+  'condition.attacked-with-creatures',
 ] as const;
 
 /**
@@ -101,6 +103,8 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_IF = defineRule<IrAbility>({
     '~ enters with a +1/+1 counter on it if you control a Dragon.',
     // Nine-Lives Familiar (CR 614.1c): only a permanent spell that was cast.
     '~ enters with eight revival counters on it if you cast it.',
+    // Raid (CR 508.1): a creature that attacked this turn.
+    '~ enters with a +1/+1 counter on it if you attacked this turn.',
   ],
   rejects: [
     'If ~ was kicked, ~ enters with a +1/+1 counter on it.',
@@ -116,6 +120,7 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_IF = defineRule<IrAbility>({
     'If you control a Dragon, ~ enters with two +1/+1 counters on it if you control a Dragon.',
     "~ enters with three +1/+1 counters on it if you didn't cast it from your hand.",
     '~ enters with two +1/+1 counters on it if ~ was kicked.',
+    '~ enters with a +1/+1 counter on it if you attacked this combat.',
   ],
   parse: (ctx, pos) => {
     const id = 'replacement.enters-with-counters-if';
