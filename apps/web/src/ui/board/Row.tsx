@@ -12,7 +12,7 @@ import {
   useState,
 } from 'react';
 import { useInteraction } from '../interaction';
-import { useTextScale } from '../panels/text-size';
+import { useBoardCardScale } from '../panels/card-size';
 import { HostStack } from './Attached';
 import { CARD_ASPECT, cardHeight, TILE_HEIGHT } from './card-image';
 import { useDeparting } from './departing';
@@ -24,7 +24,7 @@ import { stackShape } from './stack-shape';
 import { Tile } from './Tile';
 import { fixedFrame } from './universe-camera';
 
-/** The size of the tiles of a row; the text size setting (`scale`) grows them. */
+/** The size of the tiles of a row; the text and card size settings (`scale`) grow them. */
 export function rowSpec(scale = 1): RowSpec {
   const tileH = Math.round(TILE_HEIGHT * scale);
   return { tileH, tileW: Math.round(tileH * CARD_ASPECT) };
@@ -41,7 +41,7 @@ function GroupTile({
   h: number;
   roles: ReadonlyMap<string, CombatRole>;
 }) {
-  const scale = useTextScale();
+  const scale = useBoardCardScale();
   const [hovered, setHovered] = useState(false);
   const [pinned, setPinned] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
@@ -139,7 +139,7 @@ function GroupTile({
 
 function PlainRow({ kind, objects, roles, attachments }: RowProps) {
   const ix = useInteraction();
-  const spec = rowSpec(useTextScale());
+  const spec = rowSpec(useBoardCardScale());
   // Permanents that differ in what the player acts on must not hide inside one group.
   const extraKey = useCallback(
     (o: ObjectView) =>

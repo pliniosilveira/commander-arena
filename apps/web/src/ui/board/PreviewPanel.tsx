@@ -29,6 +29,7 @@ import { asFace, faceCostText, faceFacts, faceRole, otherFaceOf } from '../decis
 import { chosenModeTexts } from '../decisions/modes-picker';
 import { kickedWords, replicatedWords, splicedWords, typeLine } from '../format';
 import { ManaCost } from '../mana';
+import { CARD_SCALES, currentCardSize } from '../panels/card-size';
 import { objectIndex } from '../panels/objects';
 import { stackWording } from '../panels/stack-wording';
 import { useApp, useDefinedPt, usePrintedTypes, useStaticNotes } from '../store-context';
@@ -540,10 +541,11 @@ function RevealedList({ cards }: { cards: readonly RevealedCard[] }) {
 /**
  * Where the preview stands: at the left edge, or at the right edge while the pointer is in the strip
  * the panel would cover at the left, so it never hides what the player points at. The strip is the
- * panel's width (`--info-width`, clamp(252px, 16vw, 380px) in styles.css) and a margin.
+ * panel's width (`--info-width` in styles.css, grown by the card size setting) and a margin.
  */
 function previewSide(pointerX: number): 'left' | 'right' {
-  const width = Math.min(380, Math.max(252, window.innerWidth * 0.16));
+  const column = Math.min(380, Math.max(252, window.innerWidth * 0.16));
+  const width = Math.min(window.innerWidth * 0.45, column * CARD_SCALES[currentCardSize()]);
   return pointerX < width + 32 ? 'right' : 'left';
 }
 

@@ -3,7 +3,7 @@ import type { ObjectView } from '@commander-arena/engine';
 import { type CSSProperties, useEffect, useLayoutEffect, useRef } from 'react';
 import { useDraggable } from '../dnd/DragProvider';
 import { useInteraction } from '../interaction';
-import { useTextScale } from '../panels/text-size';
+import { useBoardCardScale } from '../panels/card-size';
 import { CardFace } from './CardFace';
 import { useHoverPreview } from './hover';
 import { handStep } from './layout';
@@ -118,7 +118,7 @@ export function Hand({
   const size = useMeasure(ref);
   const width = size === null ? 800 : size.width;
   // The cards never shrink to fit: a long hand scrolls sideways instead.
-  const scale = useTextScale() * cardScale;
+  const scale = useBoardCardScale() * cardScale;
   const cardW = Math.round(BASE_W * scale);
   const step = handStep(
     cards.length,

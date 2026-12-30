@@ -69,7 +69,8 @@ export function Universe({
     if (view === null || ground === null) return;
     const fit = () => {
       const size = { width: view.clientWidth, height: view.clientHeight };
-      const scale = getComputedStyle(view).getPropertyValue('--text-scale');
+      const style = getComputedStyle(view);
+      const scale = `${style.getPropertyValue('--text-scale')}x${style.getPropertyValue('--card-scale')}`;
       const stale: HTMLElement[] = [];
       const all = [...ground.querySelectorAll<HTMLElement>(':scope > .u-mat')];
       for (const mat of all) {

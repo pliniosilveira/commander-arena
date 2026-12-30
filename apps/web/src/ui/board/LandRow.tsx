@@ -5,7 +5,7 @@
  */
 import type { ObjectView } from '@commander-arena/engine';
 import { type CSSProperties, useMemo } from 'react';
-import { useTextScale } from '../panels/text-size';
+import { useBoardCardScale } from '../panels/card-size';
 import { HostStack } from './Attached';
 import { pileWidth } from './attach';
 import { CARD_ASPECT, TILE_HEIGHT } from './card-image';
@@ -80,7 +80,7 @@ function LandColumnView({
 }
 
 export function LandRow({ objects, roles, attachments }: RowProps) {
-  const scale = useTextScale();
+  const scale = useBoardCardScale();
   const columns = useMemo(
     () => groupLands(objects, (o: ObjectView) => attachments.has(o.id)),
     [objects, attachments],

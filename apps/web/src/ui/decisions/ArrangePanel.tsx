@@ -81,8 +81,8 @@ export function ArrangePanel({
     Math.min(190, Math.floor((730 - 8 * (decision.cards.length - 1)) / decision.cards.length)),
   );
   const size = {
-    '--hand-w': `${width}px`,
-    '--hand-h': `${Math.round(width * 1.3935)}px`,
+    '--hand-w': `calc(${width}px * var(--card-scale, 1))`,
+    '--hand-h': `calc(${Math.round(width * 1.3935)}px * var(--card-scale, 1))`,
   } as CSSProperties;
   const names: readonly Pile[] = hasOtherPile(decision) ? ['top', 'other'] : ['top'];
   const pileOf = (pile: Pile) => (pile === 'top' ? arrangement.top : arrangement.other);

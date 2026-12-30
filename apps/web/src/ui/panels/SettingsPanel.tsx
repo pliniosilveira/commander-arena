@@ -13,6 +13,7 @@ import {
   useCombatAnimations,
 } from './animations';
 import { ClaudeUsage } from './ClaudeUsage';
+import { CARD_SIZE_OPTIONS, type CardSize, setCardSize, useCardSize } from './card-size';
 import { setEndMusic, useEndMusic } from './game-end-music';
 import { Segmented } from './Segmented';
 import { setStepBarVisible, useStepBarVisible } from './step-bar-visibility';
@@ -77,6 +78,7 @@ export function SettingsPanel({ startOpen = false }: { startOpen?: boolean }) {
   const settings = useApp((s) => s.settings);
   const manualPay = useApp((s) => s.manualPay);
   const textSize = useTextSize();
+  const cardSize = useCardSize();
   const combatAnimations = useCombatAnimations();
   const turnSound = useTurnSound();
   const endMusic = useEndMusic();
@@ -299,6 +301,15 @@ export function SettingsPanel({ startOpen = false }: { startOpen?: boolean }) {
                 { value: 'normal', label: 'Normal' },
                 { value: 'large', label: 'Large' },
               ]}
+            />
+          </div>
+          <div className="pnl-row pnl-row-wrap">
+            <span className="pnl-row-label">Card size</span>
+            <Segmented<CardSize>
+              legend="Card size"
+              value={cardSize}
+              onChange={(size) => setCardSize(size, true)}
+              options={CARD_SIZE_OPTIONS}
             />
           </div>
           <div className="pnl-row pnl-row-wrap">
