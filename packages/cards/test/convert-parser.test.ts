@@ -2689,6 +2689,7 @@ describe('unmatched abilities', () => {
       'effect.investigate-times',
       'effect.investigate',
       'effect.pump',
+      'effect.pump-while-tapped',
       'effect.pump-become-color',
       'effect.pump-either',
       'effect.pump-all',

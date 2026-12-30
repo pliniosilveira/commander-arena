@@ -556,7 +556,7 @@ export function checkContinuousEffect(
       );
     }
   } else if (
-    (e.kind === 'loseAllAbilities' || e.kind === 'restrict') &&
+    (e.kind === 'loseAllAbilities' || e.kind === 'restrict' || e.kind === 'modifyPt') &&
     e.duration === 'forAsLongAsThisRemainsTapped'
   ) {
     // CR 611.2b (Immovable Rod): "for as long as this artifact remains tapped" is a duration of an ability of a permanent; a restriction of attacking or blocking only.

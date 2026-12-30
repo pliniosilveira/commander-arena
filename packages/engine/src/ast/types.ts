@@ -8653,7 +8653,11 @@ export type Effect =
       readonly power: PtAmount;
       readonly toughness: PtAmount;
       /** `untilYourNextTurn` (CR 611.2a, 500.1; Fungi Cavern, a room of Lost Mine of Phandelver): the objects named as the effect resolves (CR 611.2c) get it until the next turn of the controller begins, the turn it resolves in not counted. */
-      readonly duration: Duration | 'untilYourNextTurn';
+      /**
+       * `forAsLongAsThisRemainsTapped` (Endoskeleton, CR 611.2b): "gets +0/+3 for as long as this artifact remains tapped", in the ability of a permanent: as for `loseAllAbilities`, it
+       * ends, for good, as that permanent untaps or leaves the battlefield, and does nothing when it is untapped or gone as the effect would begin.
+       */
+      readonly duration: Duration | 'untilYourNextTurn' | 'forAsLongAsThisRemainsTapped';
     }
   /**
    * "Target creature has base power and toughness 1/1 until end of turn": a continuous effect in
