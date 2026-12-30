@@ -11573,7 +11573,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'dealDamage':
       // CR 402.1: "the number of cards in that player's hand" is the whole amount of damage dealt to players, read for each of them (`rules/damage-effects.ts`).
       if (kindOf(e.amount) === 'cardsInHandOfAffected') {
-        if (!PLAYER_ONLY.includes(kindOf(e.to))) {
+        // Runeflare Trap (CR 402.1, 115.1): "~ deals damage to target player equal to the number of cards in that player's hand": the target is a player slot.
+        const toPlayerTarget =
+          kindOf(e.to) === 'target' &&
+          scope.targets.get(String((e.to as { id?: unknown }).id)) === 'player';
+        if (!PLAYER_ONLY.includes(kindOf(e.to)) && !toPlayerTarget) {
           issue(
             out,
             `${path}.amount`,
