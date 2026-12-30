@@ -51,8 +51,11 @@ const NEW_TARGET_ONE = quiet(
   pattern(/\. you may choose a new target for the copy(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu),
 );
 
-/** " twice": two copies (Mister Fantastic, CR 707.10); only of a target ability of the controller on the stack. */
-const TWICE = quiet(pattern(/ twice(?![\p{L}\p{N}])/iu));
+/**
+ * " twice": two copies of a target ability of the controller on the stack (Mister Fantastic, CR 707.10). " three times": three copies of a target permanent spell (Myojin of Cryptic
+ * Dreams, CR 707.10f). Each count is read only with its own kind of target.
+ */
+const TIMES = quiet(pattern(/ (?:twice|three times)(?![\p{L}\p{N}])/iu));
 
 /**
  * ". The copy targets that token": the next sentence, taken with the clause (Frontline Heroism, CR 707.10e): the copy has the token the instruction before made as the target of
@@ -344,6 +347,8 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     'copy target triggered ability you control twice. you may choose new targets for the copies',
     'copy target triggered ability you control twice',
     'copy target permanent spell you control',
+    // Myojin of Cryptic Dreams (CR 707.10, 707.10f): three copies, each of which becomes a token.
+    'copy target permanent spell you control three times',
     'copy target spell. you may choose new targets for the copy',
     'copy target instant or sorcery spell',
     'copy that spell',
@@ -422,6 +427,10 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     'copy target instant or sorcery spell. you may choose new targets for the copies',
     'copy target instant or sorcery spell twice',
     'copy target permanent spell you control twice',
+    'copy target triggered ability you control three times',
+    'copy target instant or sorcery spell you control three times',
+    'copy that spell three times',
+    'copy target permanent spell you control four times',
     'copy target triggered ability you control twice. you may choose new targets for the copy',
     'copy target triggered ability you control. you may choose new targets for the copies',
     'copy target triggered ability you control twice and you may choose new targets for the copies',
@@ -495,7 +504,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
               const self = SELF_SPELL(c, p);
               return self.ok ? self : IT_SPELL(c, p);
             },
-            optional(TWICE, null),
+            optional(TIMES, null),
             optional(THEN_RETURN, null),
             optional(IF_TARGETS, null),
             optional(AND_NEW_TARGETS, null),
@@ -590,12 +599,15 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
           ) {
             return false;
           }
-          // Mister Fantastic (CR 707.10): "twice" is said of a target ability on the stack, and the copies are then "the copies" (a single copy "the copy").
+          // "Twice" is said of a target ability, "three times" of a target permanent spell; the copies are then "the copies" (a single copy "the copy").
           if (twice !== null) {
+            const rightKind = /twice/iu.test(twice[0])
+              ? spell.filter.stackKind === 'triggeredAbility' ||
+                spell.filter.stackKind === 'ability'
+              : spell.filter.stackKind === 'spell' && spell.filter.notTypes !== undefined;
             if (
               spell.det !== 'target' ||
-              (spell.filter.stackKind !== 'triggeredAbility' &&
-                spell.filter.stackKind !== 'ability') ||
+              !rightKind ||
               returnIt !== null ||
               ifTargets !== null ||
               andNew !== null ||
@@ -606,7 +618,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
               return false;
             }
           }
-          // "Any number of target ... spells" has a copy of each, so its sentence says "the copies" (Display of Power); "twice" has two copies of one object.
+          // "Any number of target ... spells" has a copy of each, so its sentence says "the copies" (Display of Power); a counted clause has several copies of one object.
           const several = twice !== null || twiceIf !== null || spell.anyNumber === true;
           if (nextNew !== null && several !== /copies/iu.test(nextNew[0])) return false;
           if (
@@ -683,7 +695,15 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
                 span,
                 rule: 'effect.copy-spell',
               },
-              ...(twice === null ? {} : { count: { kind: 'number', value: 2, span } as IrAmount }),
+              ...(twice === null
+                ? {}
+                : {
+                    count: {
+                      kind: 'number',
+                      value: /twice/iu.test(twice[0]) ? 2 : 3,
+                      span,
+                    } as IrAmount,
+                  }),
               ...(returnIt === null
                 ? {}
                 : { returnIt: { kind: 'flag', value: true, span, rule: 'effect.copy-spell' } }),
