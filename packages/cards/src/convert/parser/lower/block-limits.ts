@@ -85,8 +85,37 @@ const BLOCKS_THE_ATTACKER: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Target creature blocks ~ this turn if able." (CR 509.1c, 611.2a): the permanent with the ability is the creature to block. */
+const BLOCKS_SELF: Lowering<IrClause, Effects> = {
+  head: 'blocksSelfThisTurn',
+  id: 'lower.blocks-self-this-turn',
+  needs: ['effect:requireBlockOf'],
+  lower(clause, ctx) {
+    const objects = arg(clause, 'objects');
+    if (objects?.kind !== 'noun') return failure(clause);
+    const missing = missingFeatures(['effect:requireBlockOf']);
+    if (missing.length > 0) return failure(clause, missing);
+    const blockers = objectRefOf(objects, ctx, {});
+    if (!blockers.ok) return blockers;
+    if (blockers.value.kind !== 'target') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'requireBlockOf',
+          objects: blockers.value,
+          attacker: { kind: ctx.owner === 'spell' ? 'thisSpell' : 'this' },
+          duration: 'untilEndOfTurn',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const BLOCK_LIMIT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   LIMIT_BLOCKERS,
   REQUIRE_BLOCK_OF,
   BLOCKS_THE_ATTACKER,
+  BLOCKS_SELF,
 ];

@@ -2260,6 +2260,7 @@ describe('unmatched abilities', () => {
       'effect.limit-blockers',
       'effect.have-target-block-it',
       'effect.target-blocks-it',
+      'effect.target-blocks-self',
       'effect.each-player-gains-control-of-owned',
       'effect.choose-target-dies-return-from-owner',
       'effect.choose-targets-destroy-at-random',
