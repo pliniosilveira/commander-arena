@@ -324,6 +324,14 @@ export function checkDelayedTrigger(
     if (move.to === 'hand' && exiledAvailable && kindOf(move.objects) === 'moved') return;
     // CR 603.7c, 400.7 (Sakashima the Impostor): "Return ~ to its owner's hand at the beginning of the next end step", about the source itself as it is when the ability is created.
     if (move.to === 'hand' && kindOf(move.objects) === 'this') return;
+    // Wall of Tears (CR 603.7c, 400.7, 509.3b): "return that creature to its owner's hand at end of combat", about the other creature of the combat (`triggerSources`) or the permanent the
+    // event is about (`triggerSubject`), as it is when the ability is created.
+    if (
+      move.to === 'hand' &&
+      (kindOf(move.objects) === 'triggerSources' || kindOf(move.objects) === 'triggerSubject')
+    ) {
+      return;
+    }
     // The Guardian of Forever (CR 603.7c, 400.7j, 110.2a): "Return that card to the battlefield under its owner's control at the beginning of the next end step", about the card the cost of
     // the activated ability sacrificed (`sacrificedCostCard`), found as the ability resolves. Only onto the battlefield, under its owner's control, with nothing else.
     if (kindOf(move.objects) === 'sacrificedCostCard') {

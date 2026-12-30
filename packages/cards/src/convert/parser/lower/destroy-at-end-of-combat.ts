@@ -88,8 +88,9 @@ export function lowerDestroyAtEndOfCombat(
       : undefined;
   // Wall of Junk: "it" of "When ~ blocks" is the permanent with the ability (`this`), which the engine binds as the delayed ability is made (Sakashima the Impostor's return); a
   // delayed return of any other object is not read.
+  // Wall of Tears: "that creature" of "When ~ blocks a creature" is the other creature of the combat (`triggerSources`), bound the same way (CR 400.7).
   const bound = returns
-    ? named === 'this'
+    ? named === 'this' || named === 'triggerSources' || named === 'triggerSubject'
     : named === 'triggerSources' || named === 'triggerSubject' || named === 'triggerDamagedObject';
   if (!bound) {
     return refuse(sentence);

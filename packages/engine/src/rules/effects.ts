@@ -4407,11 +4407,17 @@ function runEffect(
       // that has left the battlefield since is a new object and is not destroyed, CR 400.7). It is the ability of the source whatever becomes of it (CR 603.7e) and does not look at the
       // creature again, so a creature that has since turned black is destroyed all the same. Ohran Viper: "Whenever ~ deals combat damage to a creature, destroy that creature at end of
       // combat": the creature the combat damage was dealt to (`triggerDamagedObject`), bound the same way.
+      // Wall of Tears (CR 603.7c, 400.7, 509.3b): "Whenever ~ blocks a creature, return that creature to its owner's hand at end of combat": the same for the return to the hand of the
+      // other creature of the combat (`triggerSources`) or the permanent the event is about (`triggerSubject`), bound as it is now.
       if (
-        effect.effect.kind === 'destroy' &&
-        (effect.effect.objects.kind === 'triggerSources' ||
-          effect.effect.objects.kind === 'triggerSubject' ||
-          effect.effect.objects.kind === 'triggerDamagedObject')
+        (effect.effect.kind === 'destroy' &&
+          (effect.effect.objects.kind === 'triggerSources' ||
+            effect.effect.objects.kind === 'triggerSubject' ||
+            effect.effect.objects.kind === 'triggerDamagedObject')) ||
+        (effect.effect.kind === 'moveToZone' &&
+          effect.effect.to === 'hand' &&
+          (effect.effect.objects.kind === 'triggerSources' ||
+            effect.effect.objects.kind === 'triggerSubject'))
       ) {
         const ids = resolveObjects(state, effect.effect.objects, ctx, targets).filter(
           (id) => state.objects[id]?.zone === 'battlefield',

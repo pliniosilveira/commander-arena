@@ -1810,7 +1810,16 @@ const RETURN: Lowering<IrClause, Effects> = {
     }
     // "Return that nonland permanent card to the battlefield" (stage P33, D-150, CR 608.2c): the card an earlier instruction chose from a
     // graveyard; a pronoun for anything else (a permanent on the battlefield, a player) is not a card to return. D-362 (Victimize): "the chosen cards" the same.
+    // Wall of Tears (CR 509.3b, 400.7): "that creature" of "Whenever ~ blocks a creature, return that creature to its owner's hand at end of combat" is the creature blocked, a permanent on
+    // the battlefield, not a card of a graveyard; `objectRefOf` binds it (`triggerSources`) where the caller reads the object of the trigger.
+    const blockedCreature =
+      zone === 'hand' &&
+      ctx.blocksCreatureTrigger &&
+      chosen?.kind === 'noun' &&
+      chosen.rule === 'noun.that-object' &&
+      /^that creature$/iu.test(chosen.filter.raw.trim());
     if (
+      !blockedCreature &&
       chosen?.kind === 'noun' &&
       chosen.det === 'anaphor' &&
       /^(?:that|the chosen) /iu.test(chosen.filter.raw)
@@ -1913,7 +1922,7 @@ const RETURN: Lowering<IrClause, Effects> = {
       zone === 'hand' || zone === 'battlefield'
         ? {
             thisCard: true,
-            ...(zone === 'hand' && (ctx.itIsDamageSource || ctx.itStaysInCombat)
+            ...(zone === 'hand' && (ctx.itIsDamageSource || ctx.itStaysInCombat || blockedCreature)
               ? { triggerSubject: true }
               : {}),
           }
