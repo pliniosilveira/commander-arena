@@ -589,6 +589,7 @@ describe('unmatched abilities', () => {
       'trigger.enters-and-cast',
       'trigger.permanent-enters-and-room',
       'trigger.enters-and-upkeep',
+      'trigger.upkeep-and-cast',
       'trigger.enters-and-sacrifice-self',
       'trigger.unlock-this-door',
       'trigger.fully-unlock-room',
