@@ -256,6 +256,7 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
       restriction !== 'cantBeBlocked' &&
       restriction !== 'attacksEachCombat' &&
       restriction !== 'mustBeBlocked' &&
+      restriction !== 'mustBeBlockedByAll' &&
       restriction !== 'mustBlock' &&
       // CR 609.4, 702.3b, 510.1a: "can attack this turn as though it didn't have defender", "assigns combat damage equal to its toughness rather than its power".
       restriction !== 'canAttackAsThoughNoDefender' &&

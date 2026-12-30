@@ -2705,6 +2705,7 @@ describe('unmatched abilities', () => {
       'effect.lead-gain-all',
       'effect.lead-life-total-cant-change-and-gain-all',
       'effect.gain-lose-all-creature-types',
+      'effect.all-able-block-target',
       'effect.restrict-blocked-by',
       'effect.restrict-except',
       'effect.restrict-except-haste',
