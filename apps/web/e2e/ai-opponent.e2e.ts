@@ -34,7 +34,13 @@ async function playFromMenu(page: Page): Promise<void> {
     await button.waitFor({ timeout: 20_000 });
     if (await button.isDisabled()) {
       const cards = page.getByRole('dialog').locator('[aria-pressed]');
-      for (let i = 0; i < 4 && (await button.isDisabled()); i++) await cards.nth(i).click();
+      // The button is also disabled for a moment with no question open: then there is no card to pick.
+      const offered = Math.min(4, await cards.count());
+      for (let i = 0; i < offered && (await button.isDisabled()); i++) await cards.nth(i).click();
+      if (await button.isDisabled()) {
+        await page.waitForTimeout(150);
+        continue;
+      }
     }
     await button.click();
     await page.waitForTimeout(150);
