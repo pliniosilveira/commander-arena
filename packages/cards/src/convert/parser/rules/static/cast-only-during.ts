@@ -51,6 +51,8 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
     'Cast ~ only before combat or during combat before blockers are declared.',
     // Master Warcraft (CR 508.1): every step before the first declare attackers step of the turn.
     'Cast ~ only before attackers are declared.',
+    // Panic (CR 506.1, 509.1): the beginning of combat and declare attackers steps.
+    'Cast ~ only during combat before blockers are declared.',
     // Twice Upon a Time.
     'Cast ~ only if you control two or more Doctors.',
   ],
@@ -64,6 +66,9 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
     "Cast ~ only before attackers are declared on an opponent's turn.",
     "Cast ~ only before attackers are declared and only if you've been attacked this step.",
     'Cast ~ only before combat.',
+    'Cast ~ only during combat before blockers are declared',
+    "Cast ~ only during combat before blockers are declared on an opponent's turn.",
+    "Cast ~ only during combat before blockers are declared and only if you've been attacked this step.",
     'Cast ~ only if you control two or more Doctors',
     'Cast ~ only if you control two or more Doctors and only during your turn.',
     'Cast creature spells only if you control two or more Doctors.',
@@ -103,7 +108,7 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
       pattern(/cast /iu),
       spanned(literal('~')),
       pattern(
-        / only (?:during (?:the (declare attackers|declare blockers) step|(combat))( on an opponent['’]s turn| on your turn)?|(before combat or during combat before blockers are declared)|(before attackers are declared))( and only if you['’]ve been attacked this step)?\./iu,
+        / only (?:during (?:the (declare attackers|declare blockers) step|(combat))( on an opponent['’]s turn| on your turn)?|(before combat or during combat before blockers are declared)|(before attackers are declared)|(during combat before blockers are declared))( and only if you['’]ve been attacked this step)?\./iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -112,17 +117,20 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
     const named = (words[1] ?? '').toLowerCase() as keyof typeof STEPS;
     // Berserker's Frenzy: "before combat or during combat before blockers are declared" is every step ahead of the declare blockers step.
     // Master Warcraft: "before attackers are declared" is every step ahead of the first declare attackers step of the turn (CR 508.1).
+    // Panic: "during combat before blockers are declared" is the beginning of combat step and the declare attackers step (CR 506.1, 509.1).
     const step =
-      words[5] !== undefined
-        ? 'beforeAttackers'
-        : words[4] !== undefined
-          ? 'beforeBlockers'
-          : words[2] === undefined
-            ? STEPS[named]
-            : 'combat';
+      words[6] !== undefined
+        ? 'combatBeforeBlockers'
+        : words[5] !== undefined
+          ? 'beforeAttackers'
+          : words[4] !== undefined
+            ? 'beforeBlockers'
+            : words[2] === undefined
+              ? STEPS[named]
+              : 'combat';
     if (step === undefined) return fail(ctx, pos);
     // Heavy Fog: the extra clause belongs to the declare attackers step alone (the attackers are declared in it).
-    const attacked = words[6] !== undefined;
+    const attacked = words[7] !== undefined;
     if (attacked && step !== 'declareAttackers') return fail(ctx, pos);
     return {
       ok: true,
