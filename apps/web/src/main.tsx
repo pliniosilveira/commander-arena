@@ -35,6 +35,7 @@ import { HistoryProvider } from './ui/history-context';
 import { ImportProvider } from './ui/import/import-context';
 import { MultiplayerProvider } from './ui/multiplayer-context';
 import { applyStoredCombatAnimations } from './ui/panels/animations';
+import { applyStoredCardSize } from './ui/panels/card-size';
 import { applyStoredTextSize } from './ui/panels/text-size';
 import { PreconsProvider } from './ui/precons-context';
 import { StoreProvider } from './ui/store-context';
@@ -42,6 +43,7 @@ import { VERSION_INFO } from './version';
 import './styles.css';
 
 applyStoredTextSize();
+applyStoredCardSize();
 applyStoredCombatAnimations();
 loadStoredSeatNames();
 const container = document.getElementById('root');

@@ -26,7 +26,7 @@ import { shownCost } from '../decisions/cast-cost';
 import { useDraggable, useDropZone } from '../dnd/DragProvider';
 import { useInteraction } from '../interaction';
 import { ManaCost, ManaSymbol } from '../mana';
-import { useTextScale } from '../panels/text-size';
+import { useBoardCardScale } from '../panels/card-size';
 import { areaClass } from './active-area';
 import { Art } from './art';
 import { ClaudeBadge } from './ClaudeBadge';
@@ -360,7 +360,7 @@ export function PlayerStrip({
   onOpenCommander: (seat: SeatId) => void;
 }) {
   const ix = useInteraction();
-  const textScale = useTextScale();
+  const cardScale = useBoardCardScale();
   const zone = useDropZone({ kind: 'seat', seat: seat.id });
   const mine = seat.id === view.viewer;
   const clickable = ix.clickableSeats.has(seat.id);
@@ -389,7 +389,7 @@ export function PlayerStrip({
     .join(' ');
   // The piles and the commander's card are as wide as a land on the battlefield (`rowSpec`), and show
   // the whole card (488:680).
-  const pileW = rowSpec(textScale).tileW;
+  const pileW = rowSpec(cardScale).tileW;
   const sizes = {
     '--pile-w': `${pileW}px`,
     '--pile-h': `${Math.round((pileW * 680) / 488)}px`,

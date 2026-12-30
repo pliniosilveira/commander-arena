@@ -708,7 +708,7 @@
   /* The height the title, the buttons and the padding of the dialog take; what the cards may not use. */
   --dec-hand-chrome: 270px;
   /* A third smaller than the largest cards the window would take, and 5% back: 0.67 * 1.05. */
-  --dec-hand-scale: 0.7035;
+  --dec-hand-scale: calc(0.7035 * var(--card-scale));
   /* An equal share of the dialog's width (a container, `.dec-mulligan`), less the row's padding and gaps. */
   --dec-hand-fit: calc((100cqw - 8px - (var(--dec-hand-n, 7) - 1) * 8px) / var(--dec-hand-n, 7));
   --card-w: max(
@@ -1551,11 +1551,11 @@
 }
 .dec-versus > .dec-versus-side {
   width: 100%;
-  max-width: 264px;
+  max-width: calc(264px * var(--card-scale));
   justify-self: end;
 }
 .dec-versus-side {
-  flex: 0 1 264px;
+  flex: 0 1 calc(264px * var(--card-scale));
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1654,7 +1654,7 @@
 @media (max-width: 1000px) {
   .dec-versus-opponent {
     width: 100%;
-    max-width: 264px;
+    max-width: calc(264px * var(--card-scale));
     flex-direction: column;
   }
   .dec-versus-emblems {
@@ -1680,17 +1680,24 @@
 .dec-versus-seat > .dec-versus-side {
   flex: 1 1 0;
   width: auto;
-  max-width: 220px;
+  max-width: calc(264px * var(--card-scale));
   min-width: 0;
   justify-self: auto;
 }
 .dec-versus-seat {
   display: flex;
-  flex: 1 1 0;
+  /* The basis is what an opponent's column holds besides what yours does (the cell's padding and
+     border, then the × and the gap), so every card gets the same width. */
+  flex: 1 1 30px;
   align-items: stretch;
   gap: 4px;
   min-width: 0;
-  max-width: 244px;
+  max-width: calc(264px * var(--card-scale) + 16px);
+}
+.dec-versus-seat > .dec-versus-x {
+  flex: none;
+  width: 12px;
+  text-align: center;
 }
 
 /* The screen before the opening hand: the versus cells, then Start game and Cancel below them. */

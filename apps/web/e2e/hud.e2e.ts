@@ -85,10 +85,9 @@ test('Text size: Large by default, Normal on request, and it is remembered', asy
 
   expect(await size()).toBeCloseTo(16.8, 1);
   await page.locator('.settings-toggle').click();
-  await expect(page.getByRole('button', { name: 'Large', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(
+    page.getByRole('group', { name: 'Text size' }).getByRole('button', { name: 'Large' }),
+  ).toHaveAttribute('aria-pressed', 'true');
   const largePrompt = await prompt();
 
   await page
@@ -103,6 +102,30 @@ test('Text size: Large by default, Normal on request, and it is remembered', asy
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-text-size', 'normal');
   expect(await size()).toBeCloseTo(14, 1);
+});
+
+test('Card size: Normal by default, Huge draws a larger hand, and it is remembered', async ({
+  page,
+}) => {
+  await page.goto('/?autostart=white-knights,swamp-forest&seed=3');
+  await page.getByRole('button', { name: 'Keep', exact: true }).click();
+  await expect(primary(page)).toBeVisible({ timeout: 15_000 });
+  const handCard = () =>
+    page.evaluate(() => (document.querySelector('.board-hand-card') as HTMLElement).offsetWidth);
+  const normal = await handCard();
+
+  await page.locator('.settings-toggle').click();
+  const group = page.getByRole('group', { name: 'Card size' });
+  await expect(group.getByRole('button', { name: 'Normal' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await group.getByRole('button', { name: 'Huge' }).click();
+  await expect.poll(handCard).toBeGreaterThan(normal * 1.4);
+
+  // A new visit keeps the choice.
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-card-size', 'xlarge');
 });
 
 /** True when the point at the middle of the player's own commander tile belongs to the tile, not to an overlay. */

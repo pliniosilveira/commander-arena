@@ -74,6 +74,18 @@
   --controls-width: clamp(236px, 14vw, 340px);
 }
 
+:root {
+  --card-scale: 1;
+}
+
+:root[data-card-size="large"] {
+  --card-scale: 1.25;
+}
+
+:root[data-card-size="xlarge"] {
+  --card-scale: 1.5;
+}
+
 :root[data-text-size="normal"] {
   --text-scale: 1;
 }
@@ -268,7 +280,7 @@ button {
   z-index: 45;
   flex: none;
   cursor: pointer;
-  width: var(--info-width);
+  width: min(calc(var(--info-width) * var(--card-scale)), 45vw);
   max-height: calc(100% - 64px);
   pointer-events: none;
   box-shadow: var(--shadow);

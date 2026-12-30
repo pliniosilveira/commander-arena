@@ -1496,16 +1496,17 @@
 /* ---- Preview panel ---------------------------------------------------------------------- */
 
 .board-preview {
-  /* The highlight box is the reference size: the text-size setting does not grow it. It is the top
+  /* The highlight box is the reference size: the text-size setting does not grow it, the card
+     size setting does. It is the top
      of the info column (issue 47) and takes all of the column's height the log leaves, so a whole card shows with
      its abilities and state and no scroll bar (the scroll stays as a safety net for a card that is
      longer still). Its height is the same whatever it shows (or the log below would move under the
      pointer as the preview changes): what the column leaves, not the height of its content. */
-  --text-scale: 1;
+  --text-scale: var(--card-scale);
   /* The column's width less its padding (16) and its right border (1), and the box's own padding and
      border (18). The border of the column was missed here once, and the card was a pixel wider than
      the box: a horizontal scroll bar beside the log's (issue 138). */
-  --preview-card-w: calc(var(--info-width) - 35px);
+  --preview-card-w: calc(min(var(--info-width) * var(--card-scale), 45vw) - 35px);
   flex: 1 1 0;
   min-height: 0;
   padding: 8px;
@@ -1706,7 +1707,7 @@
 }
 
 .board-modal-body {
-  --zone-card-w: 200px;
+  --zone-card-w: calc(200px * var(--card-scale));
   display: grid;
   flex: 1 1 auto;
   grid-template-columns: repeat(auto-fill, var(--zone-card-w));

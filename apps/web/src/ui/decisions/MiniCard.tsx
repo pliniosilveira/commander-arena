@@ -32,7 +32,8 @@ export function MiniCard({
   full = false,
 }: MiniCardProps) {
   // A card picture is 488:680.
-  const w = typeof width === 'number' ? `${width}px` : width;
+  // A number is a size at the normal card size; a CSS length already says what it wants.
+  const w = typeof width === 'number' ? `calc(${width}px * var(--card-scale, 1))` : width;
   const size = {
     '--hand-w': w,
     '--hand-h': `calc(${w} / ${CARD_ASPECT.toFixed(4)})`,

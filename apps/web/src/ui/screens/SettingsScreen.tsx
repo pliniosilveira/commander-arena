@@ -4,6 +4,8 @@
  * when it opens again (`play-settings.ts`).
  */
 import { useState } from 'react';
+import { CARD_SIZE_OPTIONS, type CardSize, setCardSize, useCardSize } from '../panels/card-size';
+import { Segmented } from '../panels/Segmented';
 import { ThemeToggle } from '../panels/ThemeToggle';
 import { useActions } from '../store-context';
 import { AccountCard } from './AccountCard';
@@ -14,6 +16,7 @@ import { readFreeMulligan, readSeedText, storeFreeMulligan, storeSeedText } from
 import './screens.css';
 
 export function SettingsScreen() {
+  const cardSize = useCardSize();
   const actions = useActions();
   const claude = useClaudeChoice();
   const [mulligan, setMulligan] = useState(() => readFreeMulligan());
@@ -66,6 +69,13 @@ export function SettingsScreen() {
       <section className="scr-card" aria-labelledby="scr-set-theme-h">
         <h2 id="scr-set-theme-h">Appearance</h2>
         <ThemeToggle />
+        <Segmented<CardSize>
+          legend="Card size"
+          value={cardSize}
+          onChange={(size) => setCardSize(size, true)}
+          options={CARD_SIZE_OPTIONS}
+        />
+        <p className="scr-help">Card size: how large cards and the highlight box are in a game.</p>
       </section>
 
       <section className="scr-card" aria-labelledby="scr-set-seed-h">

@@ -125,11 +125,11 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  width: 244px;
+  width: calc(244px * var(--card-scale));
 }
 .cmdr-card .board-card {
-  width: 244px;
-  height: 340px;
+  width: calc(244px * var(--card-scale));
+  height: calc(340px * var(--card-scale));
 }
 .cmdr-section p {
   margin: 0;
