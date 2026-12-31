@@ -2354,17 +2354,6 @@
   filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8)) drop-shadow(0 0 1px rgb(255 255 255 / 0.5));
 }
 
-/* A copy and what it copied (`CopyArrow.tsx`). */
-.copy-arrow .pnl-arrow-shaft {
-  stroke: #4da3ff;
-  stroke-dasharray: none;
-  stroke-width: 4;
-}
-.copy-arrow .pnl-arrow-head {
-  fill: #4da3ff;
-  stroke: #4da3ff;
-}
-
 /*
  * The combat animation layer (issue 9, D-228): lunges, bursts, numbers, cracks and shards, never in
  * the way of the pointer. Each kind has a tone, and the tones differ by more than colour: the text

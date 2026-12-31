@@ -14,7 +14,6 @@ import { AttackArrows, attackedSeats } from './AttackArrows';
 import { splitAttachments } from './attach';
 import { BlockArrows } from './BlockArrows';
 import { CommanderPopup } from './CommanderPopup';
-import { CopyArrow } from './CopyArrow';
 import { exilePlayable } from './exile-play';
 import { Field, ROW_ORDER_ME, ROW_ORDER_OPP, zoneContents } from './Field';
 import { Hand } from './Hand';
@@ -186,7 +185,6 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
         )}
         <BlockArrows roles={roles} />
         <AttackArrows view={view} />
-        <CopyArrow view={view} />
         {open !== null && (
           <ZoneViewer
             title={open.title}
