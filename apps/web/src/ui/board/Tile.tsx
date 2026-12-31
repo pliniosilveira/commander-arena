@@ -25,6 +25,7 @@ import { EVERY_CREATURE_TYPE, hasEveryCreatureType, kickedWords, typeLine } from
 import { useInteraction } from '../interaction';
 import { useDefinedPt, usePrintedTypes } from '../store-context';
 import { Art, artOf } from './art';
+import { copyKeptOf, costSymbols } from './copy-kept';
 import { useDeparting } from './departing';
 import { FaceDownArt } from './face-down-art';
 import { useHoverPreview } from './hover';
@@ -78,6 +79,7 @@ function ariaLabel(
   } else if (o.printedPt !== undefined)
     parts.push(`${o.printedPt.power}/${o.printedPt.toughness} if crewed`);
   if (isCrewedVehicle(o)) parts.push('crewed');
+  if (o.copiedName !== undefined && o.faceDown !== true) parts.push(`a copy of ${o.copiedName}`);
   if (isBackFaceUp(o)) parts.push('back face');
   if (isMelded(o)) parts.push(`melded from ${meldedFrom(o)}`);
   if (o.goadedBy !== undefined) parts.push('goaded');
@@ -136,6 +138,10 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
   const art = artOf(o);
   const counters = counterChips(o);
   const chips = chipsOf(o);
+  // A copy that kept part of itself (CR 707.9b): the card it copied is drawn, with its own name, its own art and the abilities it kept laid on it.
+  const kept = copyKeptOf(o);
+  const keptKeywords = new Set(o.copyKept?.keywords ?? []);
+  const keptChips = kept?.parts.filter((p) => p.key === 'this-ability') ?? [];
   const lore = loreBadge(o);
   const alternative = alternativeBadge(o);
   const chosen = chosenLabel(o);
@@ -260,6 +266,38 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
           style={{ background: bandBackground(framed ? frameColors(o) : o.colors) }}
         />
         {picture}
+        {kept?.name === true && kept.copiedCard !== null && (
+          // Over the permanent's own card, which stays the picture when this one can't load.
+          <Art
+            name={kept.copiedCard}
+            isToken={false}
+            eager
+            version="normal"
+            className="board-tile-art board-tile-card board-tile-copied"
+          />
+        )}
+        {kept?.name === true && kept.copiedCard !== null && (
+          <span
+            className="board-tile-kept-name"
+            data-kept-name
+            style={{ '--cost-symbols': costSymbols(o) } as CSSProperties}
+          >
+            {o.name}
+          </span>
+        )}
+        {kept?.name === true && kept.copiedCard !== null && kept.ownCard !== null && (
+          <span className="board-tile-own-art" data-own-art>
+            <Art
+              name={art.name}
+              back={art.back}
+              isToken={false}
+              eager
+              owner={o.owner}
+              version="art_crop"
+              className="board-tile-own-art-img"
+            />
+          </span>
+        )}
         {o.isToken && !isFaceDownPermanent(o) && (
           // The printed frame of a token looks like a card's at this size: a stripe in the corner says it is one.
           <span className="board-tile-token-mark" data-token-mark>
@@ -278,14 +316,25 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
             {tokenLine(o)}
           </span>
         )}
-        {chips.length > 0 && (
+        {chips.length + keptChips.length > 0 && (
           <span className="board-tile-kw">
             {chips.map((c) => (
               <span
                 key={c.key}
-                className={c.restriction ? 'board-kw board-kw-restrict' : 'board-kw'}
-                title={c.full}
+                className={
+                  c.restriction
+                    ? 'board-kw board-kw-restrict'
+                    : keptKeywords.has(c.key)
+                      ? 'board-kw board-kw-kept'
+                      : 'board-kw'
+                }
+                title={keptKeywords.has(c.key) ? `${c.full} (kept from ${o.name})` : c.full}
               >
+                {c.short}
+              </span>
+            ))}
+            {keptChips.map((c) => (
+              <span key={c.key} className="board-kw board-kw-kept" title={c.full} data-kept-ability>
                 {c.short}
               </span>
             ))}

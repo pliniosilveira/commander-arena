@@ -51,6 +51,53 @@ const render = (node: React.ReactNode) =>
     <StoreProvider store={{ ...store, getInitialState: store.getState }}>{node}</StoreProvider>,
   );
 
+describe('a copy that kept part of itself (CR 707.9b)', () => {
+  // SYNTHETIC names and text: the shape of "..., except its name is ~ and it has vigilance and this ability".
+  const kept = zombie('k', {
+    isToken: false,
+    name: 'SYNTHETIC Guardian',
+    manaCost: ['4', 'W', 'W'],
+    keywords: ['reach', 'vigilance'],
+    permanentCopy: true,
+    copiedName: 'Sun Titan',
+    copyKept: {
+      card: 'SYNTHETIC Guardian',
+      cardText: 'SYNTHETIC Fury — It becomes a copy, except it has vigilance and this ability.',
+      name: true,
+      keywords: ['vigilance'],
+      thisAbility: true,
+    },
+  });
+
+  test('the tile draws the copied card, its own name over it, and the kept abilities as green chips', () => {
+    const html = render(<Tile object={kept} w={90} h={120} />);
+    expect(html).toContain('board-tile-copied');
+    expect(html).toContain(encodeURIComponent('Sun Titan'));
+    expect(html).toMatch(/data-kept-name[^>]*>SYNTHETIC Guardian</);
+    expect(html).toContain('--cost-symbols:3');
+    expect(html).toContain('data-own-art');
+    expect(html).toMatch(/board-kw board-kw-kept"[^>]*>Vig/);
+    expect(html).toMatch(/data-kept-ability[^>]*>SYNTHETIC Fury</);
+    // Reach is copied, not kept.
+    expect(html).toMatch(/class="board-kw" title="Reach"/);
+    expect(html).toContain('a copy of Sun Titan');
+  });
+
+  test('a copy of a token keeps the picture it has today: no card of that name to draw', () => {
+    const html = render(<Tile object={{ ...kept, copiedToken: true }} w={90} h={120} />);
+    expect(html).not.toContain('board-tile-copied');
+    expect(html).not.toContain('data-kept-name');
+    expect(html).toContain('data-kept-ability');
+  });
+
+  test('a copy that kept nothing has none of it', () => {
+    const { copyKept: _kept, ...plain } = kept;
+    const html = render(<Tile object={plain as ObjectView} w={90} h={120} />);
+    expect(html).not.toContain('board-tile-copied');
+    expect(html).not.toContain('board-kw-kept');
+  });
+});
+
 describe('the copy stripe', () => {
   const marks = (html: string) => ({
     token: html.includes('data-token-mark'),

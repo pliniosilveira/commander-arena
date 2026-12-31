@@ -95,4 +95,29 @@ describe('Kimahri, Valiant Guardian', () => {
       copiedFrom: spider?.id,
     });
   });
+
+  test('the view says what Kimahri kept of itself: its card, its name, vigilance and the ability', () => {
+    const g = combat();
+    g.passAll();
+    g.act(0).accept();
+    const view = getView(g.state, 1).battlefield.find((o) => o.name === KIMAHRI.name);
+    expect(view?.copyKept).toEqual({
+      card: KIMAHRI.name,
+      cardText: KIMAHRI.faces[0]?.oracleText,
+      name: true,
+      keywords: ['vigilance'],
+      thisAbility: true,
+    });
+    // A Giant Spider is a card: a picture by its name draws what was copied.
+    expect(view?.copiedToken).toBeUndefined();
+  });
+
+  test('before it copies anything, the view says nothing was kept', () => {
+    const g = combat();
+    g.passAll();
+    g.act(0).decline();
+    const view = getView(g.state, 1).battlefield.find((o) => o.name === KIMAHRI.name);
+    expect(view?.copyKept).toBeUndefined();
+    expect(view?.permanentCopy).toBeUndefined();
+  });
 });
