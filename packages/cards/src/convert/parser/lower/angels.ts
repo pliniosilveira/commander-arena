@@ -817,7 +817,10 @@ export function lowerAngelStatic(
                       ...(effect.onlyDuring.attacked === true
                         ? (['condition:youWereAttackedThisCombat', 'condition:and'] as const)
                         : []),
-                      ...(effect.onlyDuring.step === 'combat' ? (['condition:or'] as const) : []),
+                      ...(effect.onlyDuring.step === 'combat' ||
+                      effect.onlyDuring.step === 'combatBeforeBlockers'
+                        ? (['condition:or'] as const)
+                        : []),
                     ] as const)
               : (['condition:ownTurnNumber'] as const)),
         ]);
@@ -852,7 +855,8 @@ function castOnlyDuring(only: {
     | 'declareBlockers'
     | 'combat'
     | 'beforeBlockers'
-    | 'beforeAttackers';
+    | 'beforeAttackers'
+    | 'combatBeforeBlockers';
   readonly opponentsTurn?: true;
   readonly yourTurn?: true;
   readonly attacked?: true;
@@ -861,6 +865,19 @@ function castOnlyDuring(only: {
   if (only.step === 'beforeBlockers') return { kind: 'not', term: { kind: 'beforeBlockers' } };
   // "Only before attackers are declared" (Master Warcraft, CR 508.1): not while it is the declare attackers step or later, or once a combat phase has been (the engine's `beforeAttackers`).
   if (only.step === 'beforeAttackers') return { kind: 'not', term: { kind: 'beforeAttackers' } };
+  // "Only during combat before blockers are declared" (Panic, CR 506.1, 509.1): the beginning of combat step and the declare attackers step, not a main phase.
+  if (only.step === 'combatBeforeBlockers') {
+    return {
+      kind: 'not',
+      term: {
+        kind: 'or',
+        terms: (['beginningOfCombat', 'declareAttackers'] as const).map((step) => ({
+          kind: 'duringStep',
+          step,
+        })),
+      },
+    };
+  }
   // "Only during combat" (Take the Bait, CR 506.1): any step of the combat phase.
   const during: Condition =
     only.step === 'combat'
