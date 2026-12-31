@@ -76,6 +76,8 @@ const TRAILING_CONDITIONS = [
   'condition.was-cast',
   // Raid (CR 508.1): "~ enters with a +1/+1 counter on it if you attacked this turn".
   'condition.attacked-with-creatures',
+  // Morbid (CR 700.4, 614.12): "~ enters with two +1/+1 counters on it if a creature died this turn".
+  'condition.creature-died-this-turn',
 ] as const;
 
 /**
@@ -105,6 +107,8 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_IF = defineRule<IrAbility>({
     '~ enters with eight revival counters on it if you cast it.',
     // Raid (CR 508.1): a creature that attacked this turn.
     '~ enters with a +1/+1 counter on it if you attacked this turn.',
+    // Morbid (CR 700.4): a creature that died this turn.
+    '~ enters with two +1/+1 counters on it if a creature died this turn.',
   ],
   rejects: [
     'If ~ was kicked, ~ enters with a +1/+1 counter on it.',
@@ -121,6 +125,7 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_IF = defineRule<IrAbility>({
     "~ enters with three +1/+1 counters on it if you didn't cast it from your hand.",
     '~ enters with two +1/+1 counters on it if ~ was kicked.',
     '~ enters with a +1/+1 counter on it if you attacked this combat.',
+    '~ enters with two +1/+1 counters on it if a creature card died this turn.',
   ],
   parse: (ctx, pos) => {
     const id = 'replacement.enters-with-counters-if';
