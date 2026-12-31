@@ -3098,6 +3098,17 @@ function withManaSpent(
         ...(spentSnow > 0 ? { snow: spentSnow } : {}),
         // Issue 310 (Converge, CR 105.1): the colors of the five that the mana spent had; colorless is no color.
         colors: COLORS.filter((color) => spentColors.includes(color)),
+        // CR 106.1, 601.2h (Adamant): how much mana of each of the five colors was spent; a color with none is left out, and so is the field when no colored mana was spent.
+        ...(COLORS.some((color) => spentColors.includes(color))
+          ? {
+              byColor: Object.fromEntries(
+                COLORS.map((color) => [
+                  color,
+                  spentColors.filter((c) => c === color).length,
+                ]).filter(([, n]) => n !== 0),
+              ),
+            }
+          : {}),
         // CR 106.1, 601.2h (Desecrate Reality): the colorless mana spent; left out when there was none, so a spell that was paid with colors only keeps its shape.
         ...(spentColors.some((color) => color === 'C')
           ? { colorless: spentColors.filter((color) => color === 'C').length }

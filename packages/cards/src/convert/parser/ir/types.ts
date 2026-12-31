@@ -1901,6 +1901,11 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'manaSpentFromSubtype'; readonly subtype: string }
     // Eldrazi Unbound deck, group B (Desecrate Reality, CR 106.1, 601.2h): "at least three colorless mana was spent to cast ~": the spell the text belongs to; lowered in the effect of a spell only.
     | { readonly kind: 'colorlessManaSpentAtLeast'; readonly count: number }
+    | {
+        readonly kind: 'colorManaSpentAtLeast';
+        readonly color: 'W' | 'U' | 'B' | 'R' | 'G';
+        readonly count: number;
+      }
     // Flint deck (issue 685, Anje Falkenrath, CR 603.4, 702.35): "if it has madness": the card a discard trigger is about has the keyword; a part of the filter of that trigger.
     | { readonly kind: 'discardedCardHasKeyword'; readonly keyword: string }
     // Prismari deck, group 3 (D-661, CR 202.3, 608.2c): "the total mana value of the cards exiled this way is 13 or less": the cards the instructions before it exiled, added up; lowered

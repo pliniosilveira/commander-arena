@@ -377,6 +377,11 @@ export interface GameObject {
    * when mana of at least one color was spent; absent for a permanent that was not cast, for one that came from a copy of a spell (CR 707.10) and for a token.
    */
   readonly castManaColors?: readonly Color[];
+  /**
+   * How much mana of each color was spent to cast the spell this permanent came from (CR 400.7d, 601.2h: Adamant, "if at least three red mana was spent to cast this spell, this creature enters with a
+   * +1/+1 counter on it"). Present only when colored mana was spent; absent for a permanent that was not cast, for one that came from a copy of a spell (CR 707.10) and for a token.
+   */
+  readonly castManaByColor?: Readonly<Partial<Record<Color, number>>>;
   /** CR 400.7d, 601.2h (Jeleva): the amount of mana spent on the spell this permanent came from; absent when none was (also when it was not cast). */
   readonly castManaSpent?: number;
   /**
@@ -652,6 +657,8 @@ export interface ManaSpent {
   readonly colors?: readonly Color[];
   /** Desecrate Reality (CR 106.1, 601.2h): how many of the mana spent was colorless (generic mana paid with {C}); left out when none was. */
   readonly colorless?: number;
+  /** Adamant (CR 106.1, 601.2h: "if at least three red mana was spent to cast this spell"): how many of the mana spent was of each of the five colors; a color with none is left out, and the field is left out when no colored mana was spent. */
+  readonly byColor?: Readonly<Partial<Record<Color, number>>>;
   /** Each mana spent, with its color and whether a snow source made it: kept only for an activated ability with an {X} (Illusionary Mask reads it, `rules/masked-mana.ts`). */
   readonly units?: readonly { readonly color: Color | 'C'; readonly snow: boolean }[];
 }

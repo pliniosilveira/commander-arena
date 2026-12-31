@@ -311,6 +311,8 @@ describe('the record on the spell (CR 601.2h)', () => {
       fromSubtypes: { Swamp: 1, Mountain: 1, Forest: 1, Plains: 3 },
       // Issue 310 (Converge): the colors of the mana spent, of the five, in the order W, U, B, R, G.
       colors: ['W', 'B', 'R', 'G'],
+      // Adamant (CR 601.2h): how much mana of each color was spent.
+      byColor: { W: 3, B: 1, R: 1, G: 1 },
     });
   });
 
@@ -341,6 +343,7 @@ describe('the record on the spell (CR 601.2h)', () => {
       fromTypes: { artifact: 1, land: 6 },
       fromSubtypes: { Swamp: 1, Mountain: 1, Forest: 1, Plains: 2 },
       colors: ['W', 'B', 'R', 'G'],
+      byColor: { W: 2, B: 1, R: 1, G: 1 },
       // The {C} of the artifact land (Desecrate Reality reads colorless mana spent, CR 106.1).
       colorless: 1,
     });

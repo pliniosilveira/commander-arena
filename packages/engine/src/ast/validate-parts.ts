@@ -7613,6 +7613,15 @@ export function checkCondition(
         issue(out, `${path}.color`, `unknown color ${JSON.stringify(c.color)}`);
       }
       break;
+    case 'colorManaSpentAtLeast':
+      // Adamant (CR 601.2h): one of the five colors, and a whole number of 1 or more.
+      if (!isOneOf(c.color, COLORS)) {
+        issue(out, `${path}.color`, `unknown color ${JSON.stringify(c.color)}`);
+      }
+      if (!isCount(c.count) || c.count < 1) {
+        issue(out, `${path}.count`, 'the mana of a color spent is a whole number of 1 or more');
+      }
+      break;
     case 'wasCast':
       // Amped Raptor (CR 601.2a): "if you cast it from your hand" names the hand only.
       if (c.from !== undefined && c.from !== 'hand') {

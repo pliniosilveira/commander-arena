@@ -1036,6 +1036,7 @@ describe('unmatched abilities', () => {
       'condition.cast-from-hand',
       'condition.cast-from-exile',
       'condition.colorless-mana-spent-at-least',
+      'condition.color-mana-spent-at-least',
       'condition.it-targets-spell-or-ability-targeting',
       'condition.you-have-fewer-than-cards-in-hand',
       'condition.played-land-this-turn',
