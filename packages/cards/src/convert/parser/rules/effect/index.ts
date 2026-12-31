@@ -851,6 +851,8 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
     '~ deals damage to that player equal to the total mana value of those cards',
     // Price of Knowledge (CR 402.1): each recipient's own hand.
     '~ deals damage to that player equal to the number of cards in that player’s hand',
+    // Runeflare Trap: the hand of the one player a target names.
+    "~ deals damage to target player equal to the number of cards in that player's hand",
     // Lorehold Spirit deck, group 2 (issue 86, Fateful Tempest): every opponent, for the total mana value of the cards a mill before it milled (one number, counted once).
     '~ deals damage to each opponent equal to the total mana value of cards milled this way',
     '~ deals damage to each opponent equal to the total mana value of those cards',
@@ -865,7 +867,9 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
   ],
   rejects: [
     '~ deals damage to that creature equal to the total mana value of those cards',
-    '~ deals damage to target player equal to the number of cards in that player’s hand',
+    '~ deals damage to each player equal to the number of cards in that player’s hand',
+    '~ deals damage to target creature equal to the number of cards in that player’s hand',
+    '~ deals damage to target player equal to the number of cards in your hand plus 1',
     '~ deals damage to target player equal to the total mana value of the cards',
     '~ deals damage to target player equal to the number of creatures',
     '~ deals damage to each creature equal to the number of lands you control',
@@ -935,7 +939,10 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
         ),
       ),
       ([, to, , amount]) =>
-        (amount.kind !== 'cardsInHandOfAffected' || to.rule === 'noun.that-player') &&
+        // Runeflare Trap (CR 402.1, 115.1): "target player equal to the number of cards in that player's hand": the one player the damage is dealt to is the player of the hand.
+        (amount.kind !== 'cardsInHandOfAffected' ||
+          to.rule === 'noun.that-player' ||
+          (to.rule === 'noun.player' && to.det === 'target')) &&
         (amount.kind !== 'powerOf' || to.rule === 'noun.that-player') &&
         (to.det !== 'each' || amount.kind === 'totalManaValueCast') &&
         (to.det !== 'eachOpponent' ||

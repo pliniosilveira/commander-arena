@@ -78,6 +78,8 @@ const TRAILING_CONDITIONS = [
   'condition.attacked-with-creatures',
   // Revolt (CR 207.2c, 614.12): "~ enters with a +1/+1 counter on it if a permanent left the battlefield under your control this turn".
   'condition.permanent-left-under-control',
+  // Morbid (CR 700.4, 614.12): "~ enters with two +1/+1 counters on it if a creature died this turn".
+  'condition.creature-died-this-turn',
 ] as const;
 
 /**
@@ -109,6 +111,8 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_IF = defineRule<IrAbility>({
     '~ enters with a +1/+1 counter on it if you attacked this turn.',
     // Revolt (CR 207.2c): a permanent that left the battlefield under your control.
     '~ enters with a +1/+1 counter on it if a permanent left the battlefield under your control this turn.',
+    // Morbid (CR 700.4): a creature that died this turn.
+    '~ enters with two +1/+1 counters on it if a creature died this turn.',
   ],
   rejects: [
     'If ~ was kicked, ~ enters with a +1/+1 counter on it.',
@@ -126,6 +130,7 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_IF = defineRule<IrAbility>({
     '~ enters with two +1/+1 counters on it if ~ was kicked.',
     '~ enters with a +1/+1 counter on it if you attacked this combat.',
     '~ enters with a +1/+1 counter on it if a permanent left the battlefield this turn.',
+    '~ enters with two +1/+1 counters on it if a creature card died this turn.',
   ],
   parse: (ctx, pos) => {
     const id = 'replacement.enters-with-counters-if';

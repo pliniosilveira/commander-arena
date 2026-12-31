@@ -1761,6 +1761,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-surveiled-graveyard': asIs,
   'static.play-cards-from-graveyard-your-turn': asIs,
   'trigger.enters-and-upkeep': permanent((e) => `When ${e}, you gain 1 life.`),
+  'trigger.upkeep-and-cast': atStep,
   'trigger.enters-and-sacrifice-self': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.remove-counter-exiled': whenever,
   'trigger.counter-removed-exiled': whenever,

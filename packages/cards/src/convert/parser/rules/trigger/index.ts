@@ -2642,6 +2642,54 @@ export const TRIGGER_ENTERS_AND_UPKEEP = quietly(
 );
 
 /**
+ * `trigger.upkeep-and-cast`: "the beginning of your upkeep and whenever you cast a white spell" (the Shrines, CR 603.2c, 503.1a, 601.2i): one ability that two events cause, each by
+ * its own words ("At the beginning of your upkeep and whenever you cast a white spell, put a charge counter on ~."). It lowers to one engine ability for each event, sharing the effect,
+ * as `trigger.enters-and-upkeep` does. The first event is the upkeep trigger and the second a cast trigger as a card writes it; two upkeeps or any other pair are not read.
+ */
+export const TRIGGER_UPKEEP_AND_CAST = quietly(
+  defineRule<IrTrigger>({
+    id: 'trigger.upkeep-and-cast',
+    family: 'trigger',
+    leading: ['the'],
+    cites: [
+      'CR 603.2c (Handling Triggered Abilities)',
+      'CR 503.1a (Upkeep Step)',
+      'CR 601.2i (Casting Spells)',
+    ],
+    examples: [
+      'the beginning of your upkeep and whenever you cast a white spell',
+      'the beginning of your upkeep and whenever you cast a creature spell',
+    ],
+    rejects: [
+      'the beginning of your upkeep and you cast a white spell',
+      'the beginning of your upkeep and at the beginning of your end step',
+      'the beginning of your upkeep and whenever you cast a white spell and whenever you cast a blue spell',
+      'the beginning of your upkeep or whenever you cast a white spell',
+      'the beginning of your upkeep, and whenever you cast a white spell',
+      'the beginning of your end step and whenever you cast a white spell',
+    ],
+    parse: (ctx, pos) => {
+      const r = sequence(
+        family<IrTrigger>('trigger', { only: ['trigger.upkeep'] }),
+        literal(' and whenever '),
+        family<IrTrigger>('trigger', { only: ['trigger.cast'] }),
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [upkeep, , cast] = r.value;
+      // A second "and" would make a third event, which this rule does not read.
+      if (cast.alternatives !== undefined || upkeep.alternatives !== undefined)
+        return fail(ctx, pos);
+      const span = { start: pos, end: r.pos };
+      return {
+        ok: true,
+        value: { ...upkeep, span, rule: 'trigger.upkeep-and-cast', alternatives: [cast] },
+        pos: r.pos,
+      };
+    },
+  }),
+);
+
+/**
  * Registration order is the order tried, and the first rule that reads a prefix wins: the longer
  * phrases come first ("~ enters or attacks" before "~ enters", "a land enters under your control"
  * before "a land enters").
@@ -2657,6 +2705,8 @@ export const TRIGGER_RULES = [
   TRIGGER_ENTERS_AND_CAST,
   TRIGGER_PERMANENT_ENTERS_AND_ROOM,
   TRIGGER_ENTERS_AND_UPKEEP,
+  // The Shrines: two events in one ability, before `trigger.upkeep`, which reads the first alone.
+  TRIGGER_UPKEEP_AND_CAST,
   TRIGGER_ENTERS_AND_SACRIFICE_SELF,
   // CR 709.5h, 709.5i: "you unlock this door", "you fully unlock a Room" (a Room), and "~ or another enchantment enters and whenever you fully unlock a Room", which comes before the
   // `trigger.or-subjects` it extends.

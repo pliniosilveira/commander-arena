@@ -4254,7 +4254,8 @@ export type IrStaticEffect =
           | 'declareBlockers'
           | 'combat'
           | 'beforeBlockers'
-          | 'beforeAttackers';
+          | 'beforeAttackers'
+          | 'combatBeforeBlockers';
         readonly opponentsTurn?: true;
         /** "... on your turn" (Savage Beating): only on the caster's own turn. */
         readonly yourTurn?: true;

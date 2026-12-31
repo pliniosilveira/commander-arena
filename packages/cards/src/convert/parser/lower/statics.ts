@@ -1468,7 +1468,10 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
           'condition:duringStep',
           'condition:yourTurn',
           'condition:not',
-          ...(effect.onlyDuring.step === 'combat' ? (['condition:or'] as const) : []),
+          ...(effect.onlyDuring.step === 'combat' ||
+          effect.onlyDuring.step === 'combatBeforeBlockers'
+            ? (['condition:or'] as const)
+            : []),
         ];
       }
       return effect.unlessOpponentLostLife === true
