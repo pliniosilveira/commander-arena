@@ -3972,6 +3972,9 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'cantAttackOwner',
   // CR 508.1a, 508.6: "~ can't attack a player it has already attacked this turn."
   'cantAttackPlayersAlreadyAttacked',
+  // CR 506.5, 508.1a, 509.1a: "~ can't attack alone" and "~ can't block alone".
+  'cantAttackAlone',
+  'cantBlockAlone',
   // D-648: "This creature can block only creatures with flying."
   'canBlockOnlyFlying',
   // CR 609.4, 702.3b: "Creatures you control can attack as though they didn't have defender."

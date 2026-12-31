@@ -377,6 +377,9 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
     'NoAtk',
     "Can't attack a player it has already attacked this turn",
   ],
+  // CR 506.5, 508.1a, 509.1a: "can't attack alone", "can't block alone".
+  cantAttackAlone: ['NoAtkAlone', "Can't attack alone"],
+  cantBlockAlone: ['NoBlkAlone', "Can't block alone"],
   cantBeBlockedExceptByThreeOrMore: ['Unbl3', "Can't be blocked except by three or more creatures"],
   canBlockAdditionalCreature: ['+Blk', 'Can block an additional creature each combat'],
   canBlockAnyNumberOfCreatures: ['AnyBlk', 'Can block any number of creatures'],

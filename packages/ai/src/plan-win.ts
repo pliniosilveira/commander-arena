@@ -148,7 +148,12 @@ function playerTarget(targets: readonly AttackTarget[], seat: SeatId): AttackTar
  * an attack cost or a limit (the executor knows those).
  */
 export function winningAttack(view: GameView, d: DeclareAttackersDecision): Action | null {
-  if (d.attackCosts !== undefined || d.maxAttackers !== undefined || d.attackLimits !== undefined)
+  if (
+    d.attackCosts !== undefined ||
+    d.maxAttackers !== undefined ||
+    d.attackLimits !== undefined ||
+    d.cantAttackAlone !== undefined
+  )
     return null;
   const foes = defenders(view);
   const attackers = d.candidates.map((c) => ({

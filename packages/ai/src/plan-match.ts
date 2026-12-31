@@ -203,7 +203,12 @@ export function planAttack(
   step: PlanStep,
   cast: ReadonlyMap<string, CastRecord>,
 ): Action | null {
-  if (d.attackCosts !== undefined || d.maxAttackers !== undefined || d.attackLimits !== undefined)
+  if (
+    d.attackCosts !== undefined ||
+    d.maxAttackers !== undefined ||
+    d.attackLimits !== undefined ||
+    d.cantAttackAlone !== undefined
+  )
     return null;
   const attacks: { attacker: (typeof d.candidates)[number]['attacker']; target: AttackTarget }[] =
     [];
@@ -238,7 +243,13 @@ export function planBlocks(
   view: GameView,
   blocks: readonly PlanBlock[],
 ): Action | null {
-  if (blocks.length === 0 || d.blockCost !== undefined || d.maxBlockers !== undefined) return null;
+  if (
+    blocks.length === 0 ||
+    d.blockCost !== undefined ||
+    d.maxBlockers !== undefined ||
+    d.cantBlockAlone !== undefined
+  )
+    return null;
   // Block requirements (CR 509.1c) are left to the executor, which knows them.
   if (
     d.attackers.some(

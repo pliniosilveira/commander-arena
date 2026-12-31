@@ -97,6 +97,9 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     one: "can't attack a player it has already attacked this turn",
     many: "can't attack a player they have already attacked this turn",
   },
+  // CR 506.5, 508.1a, 509.1a: Mogg Flunkies, Pet Sehlat, Craven Hulk.
+  cantAttackAlone: { one: "can't attack alone", many: "can't attack alone" },
+  cantBlockAlone: { one: "can't block alone", many: "can't block alone" },
   cantBeBlockedExceptByThreeOrMore: {
     one: "can't be blocked except by three or more creatures",
     many: "can't be blocked except by three or more creatures",

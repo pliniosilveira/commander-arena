@@ -66,6 +66,48 @@ export function withinAttackBudget(
   d: DeclareAttackersDecision,
   attacks: readonly { attacker: ObjectId; target: AttackTarget }[],
 ): { attacker: ObjectId; target: AttackTarget }[] {
+  return notAttackingAlone(d, withinAttackCosts(d, attacks));
+}
+
+/**
+ * "~ can't attack alone" (CR 506.5, 508.1a): a declaration whose only attacker is one of the decision's `cantAttackAlone` is joined by another candidate that can attack for free (the
+ * first, in the decision's order), and is dropped when there is none or the limit is one creature.
+ */
+function notAttackingAlone(
+  d: DeclareAttackersDecision,
+  kept: { attacker: ObjectId; target: AttackTarget }[],
+): { attacker: ObjectId; target: AttackTarget }[] {
+  const [only] = kept;
+  if (
+    kept.length !== 1 ||
+    only === undefined ||
+    !(d.cantAttackAlone ?? []).includes(only.attacker)
+  ) {
+    return kept;
+  }
+  if (d.maxAttackers !== undefined && d.maxAttackers < 2) return [];
+  const same = (a: AttackTarget, b: AttackTarget) => JSON.stringify(a) === JSON.stringify(b);
+  for (const c of d.candidates) {
+    if (c.attacker === only.attacker) continue;
+    const free = c.targets.find(
+      (t) =>
+        (d.attackCosts ?? []).every(
+          (x) =>
+            !same(x.target, t) || (x.attackers !== undefined && !x.attackers.includes(c.attacker)),
+        ) &&
+        (d.attackLimits ?? []).every(
+          (l) => !same(l.target, t) || l.max >= (same(only.target, t) ? 2 : 1),
+        ),
+    );
+    if (free !== undefined) return [...kept, { attacker: c.attacker, target: free }];
+  }
+  return [];
+}
+
+function withinAttackCosts(
+  d: DeclareAttackersDecision,
+  attacks: readonly { attacker: ObjectId; target: AttackTarget }[],
+): { attacker: ObjectId; target: AttackTarget }[] {
   // "No more than N creatures can attack each combat" (CR 508.1c): the first N of the declaration, a creature that must attack kept before the others, in the order of
   // `mustAttack` (the creatures under the most requirements first, CR 508.1d).
   const rank = (a: { attacker: ObjectId }) => d.mustAttack.indexOf(a.attacker);
@@ -370,6 +412,40 @@ function completeRequiredBlocks(
  * fewer blockers than it needs (menace) is not blocked at all. Without a tax the declaration is returned as it is.
  */
 export function withinBlockBudget(
+  d: DeclareBlockersDecision,
+  blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
+): { blocker: ObjectId; attacker: ObjectId }[] {
+  return notBlockingAlone(d, withinBlockCosts(d, blocks));
+}
+
+/**
+ * "~ can't block alone" (CR 506.5, 509.1a): a declaration whose only blocker is one of the decision's `cantBlockAlone` is joined by another candidate that blocks for free (the first that
+ * can block an attacker needing no more than one blocker), and is dropped when there is none or the limit is one creature.
+ */
+function notBlockingAlone(
+  d: DeclareBlockersDecision,
+  kept: { blocker: ObjectId; attacker: ObjectId }[],
+): { blocker: ObjectId; attacker: ObjectId }[] {
+  const [only] = kept;
+  const blockers = new Set(kept.map((b) => b.blocker));
+  if (
+    blockers.size !== 1 ||
+    only === undefined ||
+    !(d.cantBlockAlone ?? []).includes(only.blocker)
+  ) {
+    return kept;
+  }
+  if (d.maxBlockers !== undefined && d.maxBlockers < 2) return [];
+  const need = new Map(d.attackers.map((a) => [a.attacker, a.minBlockers] as const));
+  for (const c of d.candidates) {
+    if (c.blocker === only.blocker || paysToBlock(d, c.blocker)) continue;
+    const attacker = c.canBlock.find((a) => (need.get(a) ?? 1) <= 1);
+    if (attacker !== undefined) return [...kept, { blocker: c.blocker, attacker }];
+  }
+  return [];
+}
+
+function withinBlockCosts(
   d: DeclareBlockersDecision,
   blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
 ): { blocker: ObjectId; attacker: ObjectId }[] {

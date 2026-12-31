@@ -789,6 +789,8 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   cantBeBlockedExceptByHaste: "can't be blocked except by creatures with haste",
   cantAttackOwner: "can't attack its owner or planeswalkers its owner controls",
   cantAttackPlayersAlreadyAttacked: "can't attack a player it has already attacked this turn",
+  cantAttackAlone: "can't attack alone",
+  cantBlockAlone: "can't block alone",
   cantBeBlockedExceptByThreeOrMore: "can't be blocked except by three or more creatures",
   canBlockAdditionalCreature: 'can block an additional creature each combat',
   canBlockAnyNumberOfCreatures: 'can block any number of creatures',
