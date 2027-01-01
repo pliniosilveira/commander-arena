@@ -510,7 +510,7 @@ describe('diagnostics point at the clause that did not parse', () => {
     ['Destroy target creature or Dragon or Elf.', 'or Elf.', 'noun.target-permanent'],
     ['Destroy target artifact and enchantment.', 'enchantment.', 'spell.effect'],
     ['Exile target creature. Exile target Banana.', 'Banana.', 'noun.target-graveyard-card'],
-    ['Counter target spell unless its controller pays {X}.', '{X}.', 'effect.counter-unless'],
+    ['Counter target spell unless its controller pays {X}{X}.', '{X}{X}.', 'effect.counter-unless'],
     [
       'Exile target creature, then return it to the battlefield.',
       'return it to the battlefield.',

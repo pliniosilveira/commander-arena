@@ -124,15 +124,18 @@ const BLOCKED_EXCEPT_BY_COLOR: Parser<IrStaticEffect> = map(
 
 /**
  * "can't be blocked except by creatures with flying" (Silhana Ledgewalker, CR 509.1b, 702.9b): no creature without flying can block the subject, the engine's `cantBeBlockedBy` of the
- * creatures that do not have flying (`notKeywords`, read as the blockers are declared). Reach is not flying. Only those words.
+ * creatures that do not have flying (`notKeywords`, read as the blockers are declared), or neither flying nor reach for "flying or reach". Reach alone is not flying. Only those words.
  */
 const BLOCKED_EXCEPT_BY_FLYING: Parser<IrStaticEffect> = map(
-  pattern(new RegExp(`can['’]t be blocked except by creatures with flying${END}`, 'iu')),
+  pattern(
+    new RegExp(`can['’]t be blocked except by creatures with flying( or reach)?${END}`, 'iu'),
+  ),
   (match): IrStaticEffect => ({
     kind: 'cantBeBlockedBy',
     blockers: {
       types: ['creature'],
-      notKeywords: ['flying'],
+      // "Flying or reach" (Signal Pest, CR 702.17): a creature with neither can't block, so both keywords are excluded.
+      notKeywords: match[1] === undefined ? ['flying'] : ['flying', 'reach'],
       raw: match[0].replace(/^can['’]t be blocked except by /iu, ''),
     },
   }),

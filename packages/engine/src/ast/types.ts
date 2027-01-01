@@ -13110,13 +13110,14 @@ export type Keyword =
    */
   | { readonly kind: 'station' }
   /**
-   * `exceptSource` (D-652): only what `chosenColor` becomes once applied, never written in a card: the object whose attachment this protection does not stop (CR 702.16d).
+   * `exceptSource` (D-652): once applied, the object whose attachment this protection does not stop (CR 702.16d). A card writes `true` ("Enchanted creature has protection from black.
+   * This effect doesn't remove this Aura.", Black Ward) in the static ability that gives it; applying it makes that the permanent with the ability.
    */
   | {
       readonly kind: 'protection';
       readonly from: 'color';
       readonly colors: readonly Color[];
-      readonly exceptSource?: ObjectId;
+      readonly exceptSource?: ObjectId | true;
       /**
        * Issue 1129 (Benevolent Blessing): only what `keepsAttachedYouControl` becomes once applied, never written in a card: an Aura or Equipment that `controller` controls, attached to the
        * permanent with this protection since a timestamp no later than `before` (the timestamp of the effect, CR 613.7e: an attachment is stamped anew as it becomes attached), stays attached.

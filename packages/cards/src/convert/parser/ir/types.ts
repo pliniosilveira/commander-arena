@@ -3328,6 +3328,8 @@ export type IrStaticEffect =
   | {
       readonly kind: 'grantProtection';
       readonly colors?: readonly string[];
+      /** "protection from black. This effect doesn't remove ~." (Black Ward, CR 702.16d): the colors named, and the source stays attached. */
+      readonly colorsExceptSource?: true;
       readonly commanderIdentity?: true;
       /** "protection from creatures" (Danitha deck group 1b, D-402, CR 702.16a, 205.2a): the card types named, as the engine's card type words (`creature`). */
       readonly cardTypes?: readonly string[];

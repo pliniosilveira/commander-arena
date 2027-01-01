@@ -184,9 +184,9 @@ const COUNTER_UNLESS: readonly Line[] = [
   },
   {
     kind: 'instant',
-    text: 'Counter target spell unless its controller pays {X}.',
-    expect: no('{X}.', 'effect.counter-unless'),
-    note: 'SYNTHETIC; the engine has no {X} here',
+    text: 'Counter target spell unless its controller pays {X}{X}.',
+    expect: no('{X}{X}.', 'effect.counter-unless'),
+    note: 'SYNTHETIC; only a lone {X} is read (effect.counter-unless-pays-x)',
   },
   {
     kind: 'instant',
