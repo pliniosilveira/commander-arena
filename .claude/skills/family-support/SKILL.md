@@ -5,7 +5,7 @@ description: Add support for one family of unsupported cards from `pnpm corpus:f
 
 # Family support routine
 
-`pnpm corpus:families` groups the unsupported cards' unparsed abilities into families: one grammar gap or one missing engine feature each. This routine takes **one family per pull request**, so the work is batched by what the cards share instead of by deck. Keywords came first (horsemanship, soulshift, modular, fading, rampage, ingest, renown); the same method fits any family of 3 or more cards.
+`pnpm corpus:families` groups the unsupported cards' unparsed abilities into families: one grammar gap or one missing engine feature each. This routine takes **one batch per pull request**: as many families as it takes for the pull request to make **at least 10 cards** fully supported, so the work is batched by what the cards share instead of by deck. Keywords came first (horsemanship, soulshift, modular, fading, rampage, ingest, renown); the same method fits any family of 3 or more cards.
 
 It never merges: the owner merges. It is not scheduled yet; run it when asked.
 
@@ -18,7 +18,7 @@ It never merges: the owner merges. It is not scheduled yet; run it when asked.
 ## Step 1: pick the family
 
 1. Run `pnpm corpus:families --file <bulk file>` (about 2 minutes; run it in the background, it is slower than a foreground command's limit). Keep `reports/families.json` as the "before" copy.
-2. Take the next family by `stepByCards` (the order of cards that become fully supported, which grows the supported share faster than the popularity order). Prefer families of **3 or more cards**; 6,000 of 8,000 families are one card, which only a grammar rule or a one-off gets.
+2. Take the next family by `stepByCards` (the order of cards that become fully supported, which grows the supported share faster than the popularity order). Prefer families of **3 or more cards**; 6,000 of 8,000 families are one card, which only a grammar rule or a one-off gets. **Target at least 10 newly supported cards per pull request.** When the next family has fewer, add the next ones (nearest in the same area of the code first: one trigger file, one effect file, one condition list) until the batch adds up to 10 or more. Count only cards the batch fully supports, not cards that keep a second unread wording. Each family keeps its own tests, and each is measured; the pull request description lists them. If the families at hand cannot reach 10 without an S-class gap, stop at the largest batch you have and say why.
 3. Read the family's real lines (`examples`, `topCards`) and the full text of its cards in the bulk file. The report's class (`T?`, `P`, `K`, `engine-unnamed`) is a guess: check it against the engine (`packages/engine/src/ast/types.ts`, `ast/features.ts`, the parser rule files with their `examples`) before you rely on it.
 4. Classify: T template, P primitive, K keyword, S subsystem, O one-off (`docs/CARD_SUPPORT_PLAYBOOK.md`). **An S-class family is not yours to build without approval**: write the proposal (rules, engine changes, risks, tests, cost) in your reply to the owner and stop. A card that is costly is built later, never declared out of scope (D-317).
 5. Say which family you took, how many cards, and what the leftover wordings of those cards need, before you build.
@@ -56,6 +56,6 @@ After the build, run `pnpm corpus:families` again on the same bulk file and comp
 
 ## Limits
 
-- One family per pull request; do not widen it with a neighbouring family.
+- One batch per pull request: families grouped to reach at least 10 newly supported cards (never a lone family of 4 or 5 cards). Do not widen it past what it takes to reach 10, and keep the batch to wordings you can test in one pull request.
 - An S-class gap, a new dependency, a grammar DSL or a change to the SPEC needs the owner's approval first.
 - If a family's real lines cannot be read (no bulk file, no network), say so and stop; never build from a guess of the card text.
