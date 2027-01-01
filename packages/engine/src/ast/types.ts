@@ -14802,6 +14802,13 @@ export type Condition =
    */
   | { readonly kind: 'manaColorSpent'; readonly color: Color }
   /**
+   * "If at least three red mana was spent to cast this spell" (Adamant: Slaying Fire, Embereth Paladin; CR 106.1, 601.2h, 400.7d, 608.2c): at least `count` of the mana spent on the cost of
+   * the spell the source is or came from was of `color` (`StackData.manaSpent.byColor` on the stack, `GameObject.castManaByColor` for the permanent it became), read from last-known
+   * information once it has left (CR 113.7a). Mana of Convoke, Improvise and Delve and life paid for Phyrexian mana are not counted. A permanent that was not cast, a token and a copy of a
+   * spell (CR 707.10) have none. Read in the effect of the spell itself and in the "enters with counters" of the permanent.
+   */
+  | { readonly kind: 'colorManaSpentAtLeast'; readonly color: Color; readonly count: number }
+  /**
    * "If this creature's emerge cost was paid" (Adipose Offspring; CR 702.119a, 608.2h): the permanent (or the spell that is resolving) was cast for its emerge cost. Read from
    * the toughness of the creature sacrificed, which it remembers (`GameObject.emergeToughness`). Only on a face with an emerge cost.
    */

@@ -2863,6 +2863,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P50 (D-207): the costs, nouns and conditions of the Vraska deck's third group.
   'condition.it-targets': permanent((e) => `~ costs {3} less to cast if ${e}.`),
   'condition.colorless-mana-spent-at-least': spell((e) => `Draw a card. If ${e}, you gain 3 life.`),
+  'condition.color-mana-spent-at-least': spell((e) => `Draw a card. If ${e}, you gain 3 life.`),
   'condition.you-have-fewer-than-cards-in-hand': permanent(
     (e) => `When you cast this spell, if ${e}, draw a card.`,
   ),

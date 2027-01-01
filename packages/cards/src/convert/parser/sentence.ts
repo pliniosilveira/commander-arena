@@ -394,6 +394,8 @@ const LEAD_CONDITIONS = [
   'condition.cast-another-same-name-this-game',
   // Desecrate Reality (CR 601.2h, 608.2c): "If at least three colorless mana was spent to cast ~, ..." in the text of a spell.
   'condition.colorless-mana-spent-at-least',
+  // Adamant (CR 601.2h, 608.2c): "If at least three red mana was spent to cast ~, ..." in the text of a spell.
+  'condition.color-mana-spent-at-least',
   // Approach of the Second Sun: two joinable conditions with " and " (`condition.and`), "If this spell was cast from your hand and you've cast another spell named ~ this game, ...".
   'condition.and',
   ...LEAD_GAME_STATE_CONDITIONS,

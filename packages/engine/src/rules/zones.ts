@@ -1687,6 +1687,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     (old.stack.manaSpent?.colors?.length ?? 0) > 0
       ? { castManaColors: old.stack.manaSpent?.colors ?? [] }
       : {}),
+    // CR 400.7d, 601.2h (Adamant): "if at least three red mana was spent to cast this spell": how much mana of each color was spent on the spell the permanent came from.
+    ...(to === 'battlefield' &&
+    old.stack?.kind === 'spell' &&
+    old.stack.manaSpent?.byColor !== undefined
+      ? { castManaByColor: old.stack.manaSpent.byColor }
+      : {}),
     // CR 400.7d, 601.2h (Jeleva): "where X is the amount of mana spent to cast it": the total of the spell the permanent came from.
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && (old.stack.manaSpent?.total ?? 0) > 0
       ? { castManaSpent: old.stack.manaSpent?.total ?? 0 }

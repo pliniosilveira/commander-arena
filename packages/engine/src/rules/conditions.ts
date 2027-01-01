@@ -313,6 +313,13 @@ export function evaluateCondition(
       const colors = source?.stack?.manaSpent?.colors ?? source?.castManaColors ?? [];
       return colors.includes(condition.color);
     }
+    case 'colorManaSpentAtLeast': {
+      // CR 106.1, 601.2h, 400.7d (Adamant): the mana of the color spent on the spell the source is (on the stack) or the permanent came from; last-known information once it has left
+      // (CR 113.7a). A permanent that was not cast remembers no mana, so the condition does not hold for it.
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      const spent = source?.stack?.manaSpent?.byColor ?? source?.castManaByColor;
+      return (spent?.[condition.color] ?? 0) >= condition.count;
+    }
     case 'escaped': {
       // CR 702.138b: a spell that is resolving was cast from a graveyard with an escape ability (the fact is on
       // the stack), and a permanent that came from such a spell remembers it (`GameObject.alt`); last-known

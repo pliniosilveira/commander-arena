@@ -386,6 +386,14 @@ export function checkInvariants(state: GameState): string[] {
     ) {
       problems.push(`${id} remembers the mana of a spell it cannot have come from`);
     }
+    // CR 400.7d: the same for the mana spent of each color.
+    if (
+      obj.castManaByColor !== undefined &&
+      ((obj.zone !== 'battlefield' && obj.zone !== 'phased') ||
+        Object.keys(obj.castManaByColor).length === 0)
+    ) {
+      problems.push(`${id} remembers the colored mana of a spell it cannot have come from`);
+    }
     // CR 400.7d: the same for the amount of mana spent.
     if (
       obj.castManaSpent !== undefined &&

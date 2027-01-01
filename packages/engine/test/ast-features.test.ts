@@ -258,6 +258,8 @@ describe('the dimensions', () => {
       'wasCast',
       // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
       'manaColorSpent',
+      // Adamant (CR 601.2h, 400.7d): "if at least three red mana was spent to cast this spell".
+      'colorManaSpentAtLeast',
       'emergeCostPaid',
       // D-207: "if it targets a tapped creature".
       'spellTargets',

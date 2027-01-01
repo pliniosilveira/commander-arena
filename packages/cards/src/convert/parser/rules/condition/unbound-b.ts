@@ -204,8 +204,73 @@ export const CONDITION_COLORLESS_MANA_SPENT_AT_LEAST = defineRule<IrCondition>({
   },
 });
 
+const COLOR_WORDS = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' } as const;
+
+/**
+ * `condition.color-mana-spent-at-least`: "at least three red mana was spent to cast ~" (Adamant: Slaying Fire, Embereth Paladin; CR 106.1, 601.2h: the mana paid for the spell's cost, of the
+ * color it was produced with; CR 608.2c: read as the effect resolves; CR 400.7d for the permanent a creature spell becomes). "~" is the spell the text belongs to. The engine's
+ * `colorManaSpentAtLeast`. Not read: "at most", the plural verb, colorless, a color that is none of the five, another spell ("it", "that spell"), a count below one, a symbol
+ * ("at least {R}{R}{R} was spent"), "three or more".
+ */
+export const CONDITION_COLOR_MANA_SPENT_AT_LEAST = defineRule<IrCondition>({
+  id: 'condition.color-mana-spent-at-least',
+  family: 'condition',
+  leading: ['at'],
+  cites: [
+    'CR 106.1 (Color)',
+    'CR 601.2h (Casting Spells)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 400.7d (General)',
+  ],
+  examples: [
+    'at least three red mana was spent to cast ~',
+    'at least 3 white mana was spent to cast ~',
+    'at least seven red mana was spent to cast ~',
+    'at least two blue mana was spent to cast ~',
+  ],
+  rejects: [
+    'at least three red mana was spent to cast ~.',
+    'at most three red mana was spent to cast ~',
+    'at least three red mana were spent to cast ~',
+    'at least three colorless mana was spent to cast ~',
+    'at least three mana was spent to cast ~',
+    'at least three purple mana was spent to cast ~',
+    'at least three red mana was spent to cast it',
+    'at least three red mana was spent to cast that spell',
+    'at least zero red mana was spent to cast ~',
+    'at least {R}{R}{R} was spent to cast ~',
+    'three or more red mana was spent to cast ~',
+  ],
+  parse: (ctx, pos) => {
+    const lead = pattern(
+      /at least (?=\S+ (?:white|blue|black|red|green) mana was spent to cast ~(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!lead.ok) return lead;
+    const r = sequence(
+      quantity,
+      pattern(
+        new RegExp(` (white|blue|black|red|green) mana was spent to cast ~${BOUNDARY}`, 'iu'),
+      ),
+    )(ctx, lead.pos);
+    if (!r.ok) return r;
+    const color = COLOR_WORDS[(r.value[1][1] ?? '').toLowerCase() as keyof typeof COLOR_WORDS];
+    if (r.value[0] < 1 || color === undefined) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'colorManaSpentAtLeast', color, count: r.value[0] },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.color-mana-spent-at-least',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const UNBOUND_B_CONDITION_RULES = [
   CONDITION_COLORLESS_MANA_SPENT_AT_LEAST,
+  CONDITION_COLOR_MANA_SPENT_AT_LEAST,
   CONDITION_IT_TARGETS_SPELL_OR_ABILITY_TARGETING,
   CONDITION_YOU_HAVE_FEWER_THAN_CARDS_IN_HAND,
 ];

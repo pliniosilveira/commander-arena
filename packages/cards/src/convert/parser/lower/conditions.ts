@@ -1858,6 +1858,13 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'colorlessManaSpentAtLeast', count: test.count });
     }
+    case 'colorManaSpentAtLeast': {
+      // CR 106.1, 601.2h (Adamant): "~" is the spell the text belongs to, or the permanent that spell became (its "enters with"), read from the mana it remembers.
+      const blocked = missingFeatures(['condition:colorManaSpentAtLeast']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'colorManaSpentAtLeast', color: test.color, count: test.count });
+    }
     case 'cardLeftYourGraveyard': {
       // CR 400.7 (stage P49, D-206): the turn log of cards that left a graveyard.
       const blocked = missingFeatures(['condition:cardLeftYourGraveyard']);
@@ -2356,6 +2363,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:castAnotherSameNameThisGame',
   'condition:spellTargets',
   'condition:colorlessManaSpentAtLeast',
+  'condition:colorManaSpentAtLeast',
   'condition:controlsRingBearer',
   'condition:thisIsRingBearer',
   'condition:ringTemptedAtLeast',

@@ -3017,6 +3017,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'wasCast',
     // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
     'manaColorSpent',
+    // Adamant (CR 601.2h): "if at least three red mana was spent to cast this spell".
+    'colorManaSpentAtLeast',
     // Adipose Offspring: "if this creature's emerge cost was paid".
     'emergeCostPaid',
     'spellTargets',
@@ -5604,6 +5606,8 @@ export const CONDITION_KINDS = [
   'wasCast',
   /** "Unless {U} was spent to cast it" (Patagia Viper, CR 601.2h, 400.7d): the engine's `manaColorSpent`. */
   'manaColorSpent',
+  /** "If at least three red mana was spent to cast this spell" (Adamant, CR 601.2h, 400.7d): the engine's `colorManaSpentAtLeast`. */
+  'colorManaSpentAtLeast',
   /** "If it targets a tapped creature" (CR 601.2f, D-207): the engine's `spellTargets`. */
   'spellTargets',
   /** "During the declare attackers step" (CR 506.1, D-139): the engine's `duringStep`. */
