@@ -2879,6 +2879,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'defendingPlayerHasMore',
     // CR 508.5, 509.1b (Hooded Horror): "defending player controls the most creatures or is tied for the most".
     'defendingPlayerControlsMostCreatures',
+    'defendingPlayerControlsAtLeast',
     // Tataru Taru: "if it isn't that player's turn" in a trigger about a player.
     'triggerPlayerTurn',
     // O-Kagachi: "if that player attacked you during their last turn" in a trigger about a player.
@@ -5482,6 +5483,8 @@ export const CONDITION_KINDS = [
   'defendingPlayerHasMore',
   /** "Defending player controls the most creatures or is tied for the most" (Hooded Horror, CR 508.5): the engine's `defendingPlayerControlsMostCreatures`. */
   'defendingPlayerControlsMostCreatures',
+  /** "Defending player controls an artifact" (Bouncing Beebles, CR 508.5): the engine's `defendingPlayerControlsAtLeast`. */
+  'defendingPlayerControlsAtLeast',
   /** "If it's that player's turn", the player being the one of the event (CR 603.4, 500.1, Tataru Taru): the engine's `triggerPlayerTurn`. */
   'triggerPlayerTurn',
   /** "If that player attacked you during their last turn", the player being the one of the event (CR 508.6, 603.4, O-Kagachi): the engine's `triggerPlayerAttackedYouLastTurn`. */

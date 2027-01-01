@@ -3119,6 +3119,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.defending-player-most-creatures': permanent(
     (e) => `~ can't be blocked as long as ${e}.`,
   ),
+  // Bouncing Beebles: an "as long as" of the attacker itself.
+  'condition.defending-player-controls': permanent((e) => `~ can't be blocked as long as ${e}.`),
   'condition.that-player-more-lands': permanent(
     (e) => `Whenever a land an opponent controls enters, if ${e}, you gain 1 life.`,
   ),

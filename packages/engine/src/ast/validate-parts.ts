@@ -7319,6 +7319,21 @@ export function checkCondition(
       }
       if (!positive(c.count)) issue(out, `${path}.count`, 'count must be a positive integer');
       break;
+    case 'defendingPlayerControlsAtLeast':
+      // CR 508.5 (Bouncing Beebles): the battlefield permanents of the defending player, so the filter names no controller of its own.
+      checkFilter(c.filter, `${path}.filter`, out);
+      if (c.filter?.zone !== undefined && c.filter.zone !== 'battlefield') {
+        issue(out, `${path}.filter.zone`, 'only permanents on the battlefield can be counted');
+      }
+      if (c.filter?.controller !== undefined) {
+        issue(
+          out,
+          `${path}.filter.controller`,
+          "the permanents are the defending player's: no controller",
+        );
+      }
+      if (!positive(c.count)) issue(out, `${path}.count`, 'count must be a positive integer');
+      break;
     case 'thisPowerParity':
       if (c.parity !== 'even' && c.parity !== 'odd') {
         issue(out, `${path}.parity`, 'parity is even or odd');

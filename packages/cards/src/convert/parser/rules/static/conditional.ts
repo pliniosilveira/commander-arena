@@ -62,6 +62,8 @@ const STATIC_CONDITIONS = [
   'condition.has-rad-counter',
   // Hooded Horror (CR 508.5, 509.1b): "defending player controls the most creatures or is tied for the most".
   'condition.defending-player-most-creatures',
+  // Bouncing Beebles (CR 508.5, 509.1b): "~ can't be blocked as long as defending player controls an artifact".
+  'condition.defending-player-controls',
   // Stage P34 (D-152): the permanents that entered this turn.
   'condition.entered-this-turn',
   // Stage P37 (D-180): "~ is attached to a creature".

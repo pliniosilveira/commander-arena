@@ -1635,6 +1635,12 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'defendingPlayerHasMore'; readonly stat: 'lands' | 'creatures' }
     // CR 508.5 (Hooded Horror): "defending player controls the most creatures or is tied for the most".
     | { readonly kind: 'defendingPlayerControlsMostCreatures' }
+    // "defending player controls an artifact" (Bouncing Beebles, CR 508.5, 509.1b): the player the permanent with the static ability attacks controls at least `count` permanents of the kind `of` names
+    | {
+        readonly kind: 'defendingPlayerControlsAtLeast';
+        readonly of: IrNoun;
+        readonly count: number;
+      }
     // "it isn't that player's turn" (Tataru Taru, CR 603.4, 500.1): the player the event of a trigger is about is (or, negated, is not) the active player
     | { readonly kind: 'thatPlayersTurn'; readonly negated: boolean }
     // "that player attacked you during their last turn" (O-Kagachi, CR 508.6, 603.4): the player the event of a trigger is about declared attackers at the controller in their last turn

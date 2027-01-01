@@ -604,6 +604,18 @@ export function lowerCondition(
       }
       return ok({ kind: 'triggerPlayerControlsAtLeast', filter: filter.value, count: test.count });
     }
+    case 'defendingPlayerControlsAtLeast': {
+      // CR 508.5, 509.1b (Bouncing Beebles): the player the permanent attacks controls at least `count` permanents of the kind; the engine's `defendingPlayerControlsAtLeast`.
+      const blocked = missingFeatures(['condition:defendingPlayerControlsAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const filter = lowerFilter(test.of);
+      if (!filter.ok) return filter;
+      return ok({
+        kind: 'defendingPlayerControlsAtLeast',
+        filter: filter.value,
+        count: test.count,
+      });
+    }
     case 'defendingPlayerControlsMostCreatures': {
       const blocked = missingFeatures(['condition:defendingPlayerControlsMostCreatures']);
       if (blocked.length > 0) return failure(c, blocked);
@@ -2316,6 +2328,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:sameNameAtLeast',
   'condition:attackingMostLife',
   'condition:defendingPlayerControlsMostCreatures',
+  'condition:defendingPlayerControlsAtLeast',
   'condition:attackersTotalPower',
   'condition:playerDealtDamage',
   'condition:lifeGainedThisTurn',

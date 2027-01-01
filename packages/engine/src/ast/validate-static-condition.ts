@@ -407,6 +407,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'thisAttackedThisTurn': // CR 508.1 (Agent Frank Horrigan): the turn log, which no layer changes
     case 'thisInCombat': // CR 506.4 (Tromokratis): the combat in progress, which no layer changes
     case 'defendingPlayerControlsMostCreatures': // CR 508.5 (Hooded Horror): the combat, control (layer 2) and card types (layer 4)
+    case 'defendingPlayerControlsAtLeast': // CR 508.5 (Bouncing Beebles): the combat and what the defending player controls
     case 'attackingAlone': // CR 506.5 (Security Bypass): the combat in progress, which no layer changes
     case 'attachedIsAttacking': // CR 508.1 (Ace's Baseball Bat): the same
     case 'attachedControlledByAnother': // CR 613.1b (Dog Umbra): control, settled in layer 2 before the layers a static ability with it applies in

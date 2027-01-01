@@ -130,6 +130,14 @@ function basePtForCount(
 }
 
 /** The context a count reads an object with: "you" is the controller of `source`, and `source` is what "other" leaves out. */
+/** The seat the source attacks (or attacked before it left combat), as `{ defendingPlayer }`; empty when it attacks nobody, so no permanent is the defending player's. */
+function defendingSeatOf(state: GameState, source: GameObject): { defendingPlayer?: SeatId } {
+  const entry = state.combat?.attackers.find((a) => a.object === source.id);
+  if (entry === undefined) return {};
+  const seat = entry.target.kind === 'player' ? entry.target.seat : entry.defender;
+  return seat === undefined || state.seats[seat]?.hasLost === true ? {} : { defendingPlayer: seat };
+}
+
 function countContext(state: GameState, filter: ObjectFilter, source: GameObject) {
   const chosen = chosenOf(state, source.id);
   return {
@@ -138,6 +146,8 @@ function countContext(state: GameState, filter: ObjectFilter, source: GameObject
     ...(chosen === undefined ? {} : { sourceChosen: chosen }),
     // D-422: the Auras attached to a permanent, and the permanent an Aura is attached to, as layers 1, 4 and 5 leave them.
     describeOther: (other: GameObject) => typeViewOf(state, other),
+    // CR 508.5 (Bouncing Beebles): "defending player controls an artifact", the player the source attacks, read from the combat record (not from `derive`).
+    ...(filter.controller === 'defendingPlayer' ? defendingSeatOf(state, source) : {}),
     // CR 506.4, 615.1 (Sanwell, Avenger Ace): "an artifact creature you control is attacking", read where the damage would be dealt (`validateCard` allows `attacking` in no other static condition).
     ...(filter.attacking === true
       ? { attackers: (state.combat?.attackers ?? []).map((a) => a.object) }
