@@ -427,6 +427,15 @@ function unlessButtons(
 export const SACRIFICE_IT = 'Sacrifice it';
 
 export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount = 2): OptionalAsk {
+  // "... put the card back or put it into your graveyard" (Explore, CR 701.44a): "yes" alone does not say which of the two it is, so the buttons name both.
+  if (d.mayBin !== undefined) {
+    return {
+      prompt: `${d.mayBin.card} is on top of your library. Put it into your graveyard, or keep it on top?`,
+      yes: 'Put into graveyard',
+      no: 'Keep on top',
+      cancellable: false,
+    };
+  }
   // "As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, it enters tapped" (D-208, CR 701.20, 701.4).
   if (d.reveal !== undefined) {
     return {

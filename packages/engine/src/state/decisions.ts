@@ -1156,6 +1156,11 @@ export interface ConfirmOptionalDecision extends DecisionBase {
    */
   readonly mayTapForRad?: { readonly rad: number };
   /**
+   * "You may put that card into your graveyard" of the top card of the player's own library (Explore, CR 701.44a): `card` is its name, so that the question can say which card
+   * accepting moves and that declining leaves it on top. Absent for any other question.
+   */
+  readonly mayBin?: { readonly card: string };
+  /**
    * What is being asked when it is not one of the two older questions. `'kicker'`: the spell being
    * cast has kicker and the kicked total can be paid (CR 702.33a, 601.2b); `source` is the spell on
    * the stack, `cost` the kicker cost, accepting kicks it and declining casts it unkicked, and
