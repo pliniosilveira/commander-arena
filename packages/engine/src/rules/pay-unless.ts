@@ -31,6 +31,7 @@
 
 import type { Cost, ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
+import { shuffle } from '../rng';
 import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
@@ -39,7 +40,7 @@ import { manaSymbolsOf } from './alt-costs';
 import { blightCandidates } from './blight-candidates';
 import { blightChosenEvent, putBlightCounters } from './blight-effect';
 import { controllerOf } from './control';
-import { discardCostDecision, discardObjects } from './discard-cost';
+import { discardCandidates, discardCostDecision, discardObjects } from './discard-cost';
 import { loseEnergy } from './energy';
 import { lifeOf } from './enters';
 import { applyPaymentPlan, payableSources, planFor } from './mana-engine';
@@ -151,6 +152,28 @@ function opponentExileOf(
     legal: opponentExileCandidates(state, payer, source, c.filter),
     count: c.count ?? 1,
   };
+}
+
+/**
+ * The cards of the payer's hand the cost may discard (CR 701.9, 118.3): the whole hand, or the cards its `filter` matches ("unless you discard a land card", Fallow Wurm). Only one
+ * filter is read: the first `discard` cost that has one.
+ */
+function discardPool(
+  state: GameState,
+  payer: SeatId,
+  cost: readonly Cost[],
+  source: ObjectId | null,
+): ObjectId[] {
+  const hand = getSeat(state, payer).hand;
+  const spec = cost.find((c) => c.kind === 'discard' && c.filter !== undefined);
+  const anchor = source ?? hand[0];
+  if (spec === undefined || spec.kind !== 'discard' || anchor === undefined) return [...hand];
+  return discardCandidates(state, payer, anchor, spec);
+}
+
+/** Whether the cost discards at random (CR 701.9b): the seeded generator picks the cards. */
+function discardsAtRandom(cost: readonly Cost[]): boolean {
+  return cost.some((c) => c.kind === 'discard' && c.random === true);
 }
 
 /** The number of cards the cost discards (CR 701.9): the sum of its `discard` costs. */
@@ -275,7 +298,7 @@ export function canPayUnless(
   if (life > 0 && (seat.life < life || lifeLossIsLocked(state, payer))) return false;
   // CR 107.14, 118.3 (D-209): {E} is paid by removing an energy counter, so the payer needs that many.
   if ((seat.energy ?? 0) < energyOf(cost)) return false;
-  if (seat.hand.length < discardOf(cost)) return false;
+  if (discardPool(state, payer, cost, source).length < discardOf(cost)) return false;
   const symbols = unlessMana(cost);
   if (symbols.length === 0) return true;
   const afterLife = life > 0 ? loseLifeBy(state, payer, life) : state;
@@ -490,7 +513,7 @@ export function runCounterUnlessPays(
       needs: discardCostDecision(
         payer,
         res.object,
-        getSeat(state, payer).hand,
+        discardPool(state, payer, instruction.cost, res.source),
         discardOf(instruction.cost),
         false,
       ),
@@ -631,7 +654,22 @@ export function acceptUnless(
     }
   }
   const discard = discardOf(head.cost);
-  const hand = getSeat(next, payer).hand;
+  const hand = discardPool(next, payer, head.cost, res.source);
+  if (discard > 0 && discardsAtRandom(head.cost)) {
+    // CR 701.9b (Balduvian Horde): "discard a card at random": the game's seeded generator picks the cards, so nobody is asked.
+    const [picked, rng] = shuffle(hand, next.rng);
+    const moved = discardObjects({ ...next, rng }, payer, picked.slice(0, discard));
+    if (moved !== null) {
+      next = moved.state;
+      events.push(...moved.events);
+    }
+    return {
+      state: next,
+      events,
+      queue: afterDiscard(head, rest),
+      ...(sacrificed.length === 0 ? {} : { sacrificed }),
+    };
+  }
   if (discard > 0 && hand.length > discard) {
     return {
       state: next,

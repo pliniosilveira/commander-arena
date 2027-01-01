@@ -145,6 +145,7 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
           cost.sameNameAsControlled !== undefined ||
           cost.hand !== undefined ||
           cost.countX !== undefined ||
+          cost.random !== undefined ||
           cost.manaValueOfTarget !== undefined
         ) {
           issue(
