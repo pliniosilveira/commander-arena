@@ -163,6 +163,7 @@ describe('the dimensions', () => {
       'defendingPlayerHasMore',
       // CR 508.5 (Hooded Horror): the defending player has the most creatures or ties for it.
       'defendingPlayerControlsMostCreatures',
+      'defendingPlayerControlsAtLeast',
       'triggerPlayerTurn',
       'triggerPlayerAttackedYouLastTurn',
       'triggerPlayerIsOpponent',

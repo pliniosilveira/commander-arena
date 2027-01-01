@@ -14146,6 +14146,16 @@ export type Condition =
    */
   | { readonly kind: 'defendingPlayerControlsMostCreatures' }
   /**
+   * "As long as defending player controls an artifact" (Bouncing Beebles, Scrapdiver Serpent, Bubbling Beebles; CR 508.5, 509.1b, 611.3a): the player the permanent with this static ability is
+   * attacking controls at least `count` battlefield permanents that match `filter` (which names no controller of its own: they are that player's, as `controlsAtLeast` counts the controller's).
+   * False while it attacks nobody. Read as the blockers are declared, so blocks already declared stay (CR 509.1b).
+   */
+  | {
+      readonly kind: 'defendingPlayerControlsAtLeast';
+      readonly filter: ObjectFilter;
+      readonly count: number;
+    }
+  /**
    * "Draw a card if you control that creature. If you don't control it, its controller loses 1 life." (Auntie Ool, Cursewretch; CR 603.10a, 608.2h, 109.4): the controller of this
    * ability controls the permanent whose event caused the trigger, read as it is or as it last was once it has left (the controller it had then). `not` of it is "if you don't
    * control it". Read in a conditional effect, or as the intervening "if", of a trigger about a permanent (`entersBattlefield`, `dies`, `countersAdded` and the like); false where

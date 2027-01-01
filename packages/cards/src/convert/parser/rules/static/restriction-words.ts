@@ -99,6 +99,30 @@ const BLOCKED_EXCEPT_BY: Parser<IrStaticEffect> = map(
 );
 
 /**
+ * "can't be blocked except by black creatures" (Zulaport Enforcer, Manta Ray; CR 509.1b, 105.1): no creature that is not of the color named can block the subject, the engine's
+ * `cantBeBlockedBy` of the creatures with `notColors` (a colorless creature is of none of them, so it can't block). "Except by artifact creatures and/or white creatures" (Amrou Seekers,
+ * Skirk Shaman, Seeker) is the same with `notTypes: ['artifact']` as well: a creature that is neither can't block. Only one color, with the word "creatures" after each.
+ */
+const COLOR_WORD = '(white|blue|black|red|green)';
+const BLOCKED_EXCEPT_BY_COLOR: Parser<IrStaticEffect> = map(
+  pattern(
+    new RegExp(
+      `can['’]t be blocked except by (artifact creatures and/or )?${COLOR_WORD} creatures${END}`,
+      'iu',
+    ),
+  ),
+  (match): IrStaticEffect => ({
+    kind: 'cantBeBlockedBy',
+    blockers: {
+      types: ['creature'],
+      ...(match[1] === undefined ? {} : { notTypes: ['artifact'] }),
+      notColors: [(match[2] ?? '').toLowerCase()],
+      raw: match[0].replace(/^can['’]t be blocked except by /iu, ''),
+    },
+  }),
+);
+
+/**
  * "can't be blocked except by creatures with flying" (Silhana Ledgewalker, CR 509.1b, 702.9b): no creature without flying can block the subject, the engine's `cantBeBlockedBy` of the
  * creatures that do not have flying (`notKeywords`, read as the blockers are declared). Reach is not flying. Only those words.
  */
@@ -270,6 +294,7 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       "can['’]t be blocked unless all creatures defending player controls block it",
       'cantBeBlockedUnlessAllDefenderCreaturesBlock',
     ),
+    BLOCKED_EXCEPT_BY_COLOR,
     BLOCKED_EXCEPT_BY_FLYING,
     BLOCKED_EXCEPT_BY_LEGENDARY,
     BLOCKED_EXCEPT_BY_CARD_TYPE,

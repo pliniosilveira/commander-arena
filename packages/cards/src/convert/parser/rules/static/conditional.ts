@@ -62,6 +62,8 @@ const STATIC_CONDITIONS = [
   'condition.has-rad-counter',
   // Hooded Horror (CR 508.5, 509.1b): "defending player controls the most creatures or is tied for the most".
   'condition.defending-player-most-creatures',
+  // Bouncing Beebles (CR 508.5, 509.1b): "~ can't be blocked as long as defending player controls an artifact".
+  'condition.defending-player-controls',
   // Stage P34 (D-152): the permanents that entered this turn.
   'condition.entered-this-turn',
   // Stage P37 (D-180): "~ is attached to a creature".
@@ -586,6 +588,22 @@ function build(
 ): IrStatic | null {
   const [first, ...rest] = parts;
   if (first === undefined) return null;
+  // CR 508.5 (Bouncing Beebles, Hooded Horror): "defending player" is the player the creature with the ability attacks, so these conditions only make sense for what bars blocking it.
+  // "~ can't block if defending player controls ..." has no defending player (a blocker attacks nobody) and stays unread.
+  const test = condition?.test.kind;
+  if (
+    (test === 'defendingPlayerControlsAtLeast' ||
+      test === 'defendingPlayerControlsMostCreatures') &&
+    !parts.every((p) =>
+      p.effects.every(
+        (e) =>
+          e.kind === 'cantBeBlockedBy' ||
+          (e.kind === 'restriction' && e.restriction === 'cantBeBlocked'),
+      ),
+    )
+  ) {
+    return null;
+  }
   const also: IrStaticPart[] = rest.map((p) => ({ subject: p.noun, effects: p.effects }));
   return {
     kind: 'static',

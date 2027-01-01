@@ -1080,6 +1080,7 @@ describe('unmatched abilities', () => {
       'condition.that-player-controls-at-least',
       'condition.defending-player-more',
       'condition.defending-player-most-creatures',
+      'condition.defending-player-controls',
       'condition.that-players-turn',
       'condition.that-player-attacked-you-last-turn',
       'condition.you-dont-put-it-onto-battlefield',

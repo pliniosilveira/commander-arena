@@ -47,7 +47,10 @@ import { secretChoiceOf } from './secret-choice';
 import { matchesFilter, resolveObjects, resolvePlayers, sameTarget, targetsRead } from './select';
 import { soulbondReadyHolds } from './soulbond';
 import { objectOrLki } from './source-info';
-import { defendingPlayerHasMostCreatures } from './static-conditions';
+import {
+  defendingPlayerControlsAtLeastHolds,
+  defendingPlayerHasMostCreatures,
+} from './static-conditions';
 import { TIME_COUNTER } from './time-counter';
 
 /** CR 702.105a (D-151): `source` is attacking a player with the most life or tied for the most among the players still in the game. */
@@ -1194,6 +1197,11 @@ export function evaluateCondition(
       // CR 508.5 (Hooded Horror): as a static ability reads it.
       const source = ctx.source === null ? undefined : state.objects[ctx.source];
       return source !== undefined && defendingPlayerHasMostCreatures(state, source);
+    }
+    case 'defendingPlayerControlsAtLeast': {
+      // CR 508.5 (Bouncing Beebles): as a static ability reads it.
+      const source = ctx.source === null ? undefined : state.objects[ctx.source];
+      return source !== undefined && defendingPlayerControlsAtLeastHolds(state, condition, source);
     }
     case 'blockingOrBlockedBy': {
       // CR 506.4, 509.1g: read from the combat in progress for the source of the ability, as a static ability reads it.

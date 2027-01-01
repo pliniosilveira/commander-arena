@@ -94,6 +94,26 @@ export function defendingPlayerHasMostCreatures(state: GameState, source: GameOb
   return [...counts.values()].every((n) => n <= mine);
 }
 
+/**
+ * CR 508.5, 509.1b ("As long as defending player controls an artifact"): the player `source` attacks controls at least `count` battlefield permanents that match `filter`; false while it
+ * attacks nobody.
+ */
+export function defendingPlayerControlsAtLeastHolds(
+  state: GameState,
+  condition: Extract<Condition, { kind: 'defendingPlayerControlsAtLeast' }>,
+  source: GameObject,
+): boolean {
+  const [defending] = playersOf(state, { kind: 'defendingPlayer' }, source);
+  if (defending === undefined) return false;
+  return (
+    countForSource(
+      state,
+      { ...condition.filter, zone: 'battlefield', controller: 'defendingPlayer' },
+      source,
+    ) >= condition.count
+  );
+}
+
 /** Whether `condition` holds for `source`, the permanent whose static ability it conditions. */
 export function staticConditionHolds(
   state: GameState,
@@ -215,6 +235,8 @@ export function staticConditionHolds(
       return attackingAloneHolds(state, condition, source);
     case 'defendingPlayerControlsMostCreatures':
       return defendingPlayerHasMostCreatures(state, source);
+    case 'defendingPlayerControlsAtLeast':
+      return defendingPlayerControlsAtLeastHolds(state, condition, source);
     case 'attachedIsAttacking': // CR 508.1, 506.4 (Ace's Baseball Bat): the combat in progress, which no layer changes
       return attachedIsAttacking(state, source);
     case 'attachedControlledByAnother': // CR 303.4e, 613.1b (Dog Umbra): the controllers of the source and its host, after layer 2
