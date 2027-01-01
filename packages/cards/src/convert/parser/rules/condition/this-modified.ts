@@ -62,8 +62,11 @@ const STATE_WORDS: Parser<SelfState> = (ctx, pos) => {
 };
 
 /** One state of the permanent as a condition: an Aura on it, an Equipment on it, or a counter of any kind on it. */
-function stateCondition(state: SelfState, span: { start: number; end: number }): IrCondition {
-  const rule = 'condition.this-enchanted-equipped-counter';
+function stateCondition(
+  state: SelfState,
+  span: { start: number; end: number },
+  rule = 'condition.this-enchanted-equipped-counter',
+): IrCondition {
   if (state === 'counter') {
     return {
       kind: 'condition',
@@ -158,4 +161,36 @@ export const CONDITION_THIS_ENCHANTED_EQUIPPED_COUNTER = defineRule<IrCondition>
   },
 });
 
-export const THIS_MODIFIED_CONDITION_RULES = [CONDITION_THIS_ENCHANTED_EQUIPPED_COUNTER];
+/**
+ * `condition.its-enchanted`: "it's enchanted", "it is enchanted" (Fledgling Osprey, Skyrider Trainee, Metathran Elite; CR 303.4, 611.3a): an Aura is attached to the permanent the ability
+ * is on, whoever controls it. The engine's `attachedCount` of Auras, as "~ is equipped" reads Equipment. Not read: "by" after it, "and", a negative, another subject, the past ("it was enchanted").
+ */
+export const CONDITION_ITS_ENCHANTED = defineRule<IrCondition>({
+  id: 'condition.its-enchanted',
+  family: 'condition',
+  leading: ['it', 'it’s', "it's"],
+  cites: ['CR 303.4 (Auras)', 'CR 611.3a (Continuous Effects)'],
+  examples: ["it's enchanted", 'it’s enchanted', 'it is enchanted'],
+  rejects: [
+    "it's enchanted by exactly one Aura",
+    "it's enchanted and equipped",
+    "it's not enchanted",
+    'it was enchanted',
+    "that creature's enchanted",
+    "it's enchanted creature",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(/it(?: is|['’]s) enchanted(?![\p{L}\p{N}])(?=[,.]|$)/iu))(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: stateCondition('enchanted', { start: pos, end: r.pos }, 'condition.its-enchanted'),
+      pos: r.pos,
+    };
+  },
+});
+
+export const THIS_MODIFIED_CONDITION_RULES = [
+  CONDITION_THIS_ENCHANTED_EQUIPPED_COUNTER,
+  CONDITION_ITS_ENCHANTED,
+];

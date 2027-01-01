@@ -29,6 +29,8 @@ export const KEYWORD_ENCHANT = defineRule<readonly IrKeyword[]>({
     'Enchant land',
     'Enchant permanent',
     'Enchant artifact or creature',
+    // Mind Harness, Coral Net (CR 702.5a, 105.1): a creature of either of two colors.
+    'Enchant red or green creature',
     'Enchant creature or planeswalker you control',
     'enchant nonland permanent',
     'Enchant Forest',
@@ -65,6 +67,7 @@ export const KEYWORD_ENCHANT = defineRule<readonly IrKeyword[]>({
           family<IrNoun>('noun', {
             only: [
               'noun.creature-with-another-aura',
+              'noun.bare-two-colors-creature',
               'noun.bare-permanent',
               'noun.bare-land-type',
               'noun.bare-land-type-you-control',

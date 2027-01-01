@@ -748,6 +748,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.other-permanents': permanent((e) => `${cap(e)} get +1/+1.`),
   'noun.other-subtype-permanents': permanent((e) => `${cap(e)} get +1/+1.`),
   'noun.bare-permanent': permanent((e) => `Enchant ${e}`),
+  'noun.bare-two-colors-creature': permanent((e) => `Enchant ${e}`),
   'noun.bare-land-type': permanent((e) => `Enchant ${e}`),
   'noun.bare-land-type-you-control': permanent((e) => `Enchant ${e}`),
   // "Its controller": the pronoun needs a target before it (CR 109.4).
@@ -2896,6 +2897,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.this-renowned': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-saddled': permanent((e) => `Whenever ~ attacks while ${e}, you gain 1 life.`),
   'condition.this-enchanted-equipped-counter': permanent((e) => `As long as ${e}, it has flying.`),
+  'condition.its-enchanted': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-entered-this-turn': permanent(
     (e) => `As long as ${e}, enchanted creature has hexproof.`,
   ),
@@ -3829,6 +3831,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'condition.or': permanent((e) => `Whenever ~ attacks, you win the game if ${e}.`),
   'static.maximum-hand-size': asIs,
+  'static.maximum-hand-size-reduced': asIs,
   'static.opponents-maximum-hand-size-reduced': asIs,
   // The party (CR 700.8).
   'condition.full-party': permanent(
