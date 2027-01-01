@@ -389,12 +389,9 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
         );
         break;
       }
-      if (k.exceptSource !== undefined) {
-        issue(
-          out,
-          `${path}.exceptSource`,
-          'exceptSource is what chosenColor becomes, never written',
-        );
+      // CR 702.16d (Black Ward): `true` is written in the static ability that gives the protection ("This effect doesn't remove this Aura"); applying it makes it the giver's id.
+      if (k.exceptSource !== undefined && k.exceptSource !== true) {
+        issue(out, `${path}.exceptSource`, 'exceptSource is written as true, never as an object');
       }
       if (k.keepsAttached !== undefined) {
         issue(

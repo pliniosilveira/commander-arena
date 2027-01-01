@@ -85,6 +85,7 @@ const COUNTER_UNLESS_PAYS_AMOUNT: Lowering<IrClause, Effects> = {
         case 'aggregate':
         case 'countOf':
         case 'powerOf':
+        case 'x': // Spectral Denial (CR 107.3a): the X announced for the counterspell itself.
           return lowerAmount(amount, ctx, clause.rule);
         default:
           return failure(clause);

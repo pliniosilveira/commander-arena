@@ -1554,6 +1554,7 @@ describe('unmatched abilities', () => {
       'effect.counter-unless-pays-plus',
       'effect.may-have-it-become-in-addition',
       'effect.counter-unless-pays-each',
+      'effect.counter-unless-pays-x',
       'effect.damage-hand-of-player',
       'effect.damage-count-of-each-opponent',
       'effect.damage-count-of-each-player',

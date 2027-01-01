@@ -536,7 +536,12 @@ function effectOf(
       return ok({
         kind: 'grantKeyword',
         subject,
-        keyword: { kind: 'protection', from: 'color', colors: colors as Color[] },
+        keyword: {
+          kind: 'protection',
+          from: 'color',
+          colors: colors as Color[],
+          ...(effect.colorsExceptSource === true ? { exceptSource: true as const } : {}),
+        },
       });
     }
     case 'grantAbility': {

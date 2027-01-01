@@ -535,7 +535,7 @@ describe('"Counter target spell unless its controller pays {N}" (CR 701.6, 118.1
   });
 
   test.each([
-    ['Counter target spell unless its controller pays {X}.', '{X}.'],
+    ['Counter target spell unless its controller pays {X}{X}.', '{X}{X}.'],
     ['Counter target spell unless its controller pays 2 life.', '2 life.'],
     ['Counter target spell unless its controller pays {R/W}.', '{R/W}.'],
     ['Counter target spell unless that player pays {3}.', 'unless that player pays {3}.'],

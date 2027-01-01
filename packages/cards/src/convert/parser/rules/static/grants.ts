@@ -226,6 +226,14 @@ const PROTECTION: Parser<Effects> = choice(
     PROTECTION_OUTSIDE_COMMANDER_IDENTITY,
     (): Effects => [{ kind: 'grantProtection', commanderIdentity: true }],
   ),
+  // Black Ward (CR 702.16d): "Enchanted creature has protection from black. This effect doesn't remove ~." (the Aura stays attached even when it is of that color).
+  map(
+    sequence(
+      (ctx, pos) => PROTECTION_COLORS(ctx, pos),
+      pattern(/\. This effect doesn['\u2019]t remove ~(?![\p{L}\p{N}])/iu),
+    ),
+    ([colors]): Effects => [{ kind: 'grantProtection', colors, colorsExceptSource: true }],
+  ),
   map(
     (ctx, pos) => PROTECTION_COLORS(ctx, pos),
     (colors): Effects => [{ kind: 'grantProtection', colors }],

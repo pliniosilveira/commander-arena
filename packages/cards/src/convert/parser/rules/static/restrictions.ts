@@ -96,7 +96,7 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't be blocked except by artifact creature.",
     "~ can't be blocked except by land creatures.",
     "~ can't be blocked except by artifact creatures",
-    "~ can't be blocked except by creatures with flying or reach.",
+    "~ can't be blocked except by creatures with flying and reach.",
     "~ can't be blocked except by creature with flying.",
     "~ can't be blocked except by two or more creatures.",
     "~ can't be blocked except by three creatures.",

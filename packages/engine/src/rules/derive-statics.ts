@@ -2026,6 +2026,13 @@ export function staticEffectsOn(
         const chosen = source.object.chosen?.creatureType;
         if (chosen === undefined) return true;
         keyword = { kind: 'protection', from: 'subtype', subtypes: [chosen] };
+      } else if (
+        keyword.kind === 'protection' &&
+        keyword.from === 'color' &&
+        keyword.exceptSource === true
+      ) {
+        // CR 702.16d (Black Ward): "This effect doesn't remove this Aura": the exception is the permanent that gives the keyword.
+        keyword = { ...keyword, exceptSource: source.object.id };
       } else if (keyword.kind === 'protection' && keyword.from === 'chosenCardType') {
         // CR 702.16a, 607.2d (D-376): "the chosen card type" is the choice of the permanent that gives the keyword; it chose none: nothing to give.
         const chosen = source.object.chosen?.cardType;

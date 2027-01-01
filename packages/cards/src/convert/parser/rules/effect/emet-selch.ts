@@ -2,9 +2,9 @@
  * Effect rules of the Emet-Selch deck (issue 1101): "counter the chosen spell unless its controller pays {1} for each card in your graveyard" (Swallowed by Leviathan). The engine runs
  * `counterUnlessPays` with a counted generic amount, read as the effect resolves; the lowering is `lower/galadriel-g3.ts`'s `counterUnlessPaysAmount`.
  */
-import { literal, sequence } from '../../combinators';
+import { literal, pattern, sequence } from '../../combinators';
 import type { IrAmount, IrNoun } from '../../ir/types';
-import { defineRule, family, quietly } from '../registry';
+import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, single } from './operands';
 
 /**
@@ -50,4 +50,51 @@ export const EFFECT_COUNTER_UNLESS_PAYS_EACH = defineRule<Clauses>({
   ),
 });
 
-export const EMET_SELCH_EFFECT_RULES = [EFFECT_COUNTER_UNLESS_PAYS_EACH].map(quietly);
+/**
+ * `effect.counter-unless-pays-x`: "counter target spell unless its controller pays {X}" (Spectral Denial, Clash of Wills, Logic Knot; CR 701.6, 118.12a, 107.3a): exactly {X}, the X
+ * announced for the counterspell itself. The engine's `counterUnlessPays` with the amount `x`. Not read: another symbol next to it ({X}{X}, {X}{1}), "that player" or "you" paying, a
+ * creature or other noun, anything after the cost.
+ */
+export const EFFECT_COUNTER_UNLESS_PAYS_X = defineRule<Clauses>({
+  id: 'effect.counter-unless-pays-x',
+  family: 'effect',
+  leading: ['counter'],
+  cites: [
+    'CR 701.6 (Counter)',
+    'CR 118.12a (Costs)',
+    'CR 107.3a (Mana and Mana Symbols)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'counter target spell unless its controller pays {X}',
+    'counter target noncreature spell unless its controller pays {X}',
+  ],
+  rejects: [
+    'counter target spell unless its controller pays {X}{X}',
+    'counter target spell unless its controller pays {X}{1}',
+    'counter target spell unless its controller pays {1}',
+    'counter target spell unless that player pays {X}',
+    'counter target spell unless you pay {X}',
+    'counter target creature unless its controller pays {X}',
+    'counter target spell unless its controller pays {X} and draw a card',
+    'counter target spell unless its controller pays {x}x',
+  ],
+  parse: single(
+    'effect.counter-unless-pays-x',
+    sequence(
+      literal('counter '),
+      family<IrNoun>('noun', { only: ['noun.target-spell'] }),
+      literal(' unless its controller pays '),
+      spanned(pattern(/\{X\}(?![\p{L}\p{N}{])/iu)),
+    ),
+    ([, objects, , x]): { verb: string; args: { objects: IrNoun; amount: IrAmount } } => ({
+      verb: 'counterUnlessPaysAmount',
+      args: { objects, amount: { kind: 'x', span: x.span } },
+    }),
+  ),
+});
+
+export const EMET_SELCH_EFFECT_RULES = [
+  EFFECT_COUNTER_UNLESS_PAYS_EACH,
+  EFFECT_COUNTER_UNLESS_PAYS_X,
+].map(quietly);
