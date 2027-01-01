@@ -2047,6 +2047,8 @@ export type IrCost = IrNode &
         readonly sameNameAsControlledLegendary?: true;
         // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X": the mana value of the spell the first target of the ability chose (the engine's `manaValueOfTarget`).
         readonly manaValueOfTarget?: true;
+        // Balduvian Horde (CR 701.9b): "unless you discard a card at random": the engine's `random`, the cost of an `unlessPays`.
+        readonly random?: true;
       }
     // "Exile two creature cards from a single graveyard" (Night Soil, CR 404.1): the cards of any one player's graveyard.
     | { readonly kind: 'exile'; readonly what: IrNoun; readonly singleGraveyard?: true }

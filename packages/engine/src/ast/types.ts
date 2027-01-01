@@ -3681,6 +3681,11 @@ export type Cost =
        * unread, with no filter, name or `hand`. The ability's effect reads that X. Not an additional cost of a spell (that is `discardX`).
        */
       readonly countX?: true;
+      /**
+       * "Sacrifice it unless you discard a card at random" (Balduvian Horde; CR 701.9b, 118.12a): the cards are picked from the hand by the game's seeded generator as the cost is paid,
+       * so nobody chooses them. Only the cost of an `unlessPays` (`filter` narrows the hand too: "unless you discard a land card").
+       */
+      readonly random?: true;
     }
   /**
    * "Behold a Jace" (CR 701.4, D-151): as an additional cost to cast a spell, reveal a matching

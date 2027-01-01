@@ -6883,6 +6883,20 @@ export function checkCost(
       if (cost.named !== undefined && cost.named !== true) {
         issue(out, `${path}.named`, 'named must be true when present');
       }
+      // Balduvian Horde (CR 701.9b): "discard a card at random" is true or absent, and with no filter (the random pick reads the whole hand).
+      if (
+        cost.random !== undefined &&
+        (cost.random !== true ||
+          !allowTarget ||
+          cost.filter !== undefined ||
+          cost.named !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.random`,
+          'random is true, only in the cost of an unlessPays, with no filter or name',
+        );
+      }
       // Kozilek, the Great Distortion (CR 202.3, 602.2b): the card has the mana value of the spell the first target slot chose; one card, nothing else narrows it.
       if (
         cost.manaValueOfTarget !== undefined &&

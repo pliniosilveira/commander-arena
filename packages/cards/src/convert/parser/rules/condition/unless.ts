@@ -35,6 +35,9 @@ const PAYER = choice(
   ),
 );
 
+/** What follows the number in "unless you discard a card at random / a land card / a card" (CR 701.9). */
+type DiscardKind = { readonly random?: true; readonly type?: string };
+
 function anaphor(span: { start: number; end: number }, raw: string): IrNoun {
   return {
     kind: 'noun',
@@ -104,6 +107,11 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     'unless they discard a card',
     'unless that player discards a card',
     'unless they discard two cards',
+    // Balduvian Horde, Fallow Wurm, Hidden Horror, Drekavac (CR 701.9, 701.9b): at random, or the cards of the hand a type names.
+    'unless you discard a card at random',
+    'unless you discard a land card',
+    'unless you discard a creature card',
+    'unless you discard a noncreature card',
     // Archfiend of Spite (CR 701.21a, 608.2c): as many permanents as the damage of the trigger.
     'unless they sacrifice that many permanents of their choice',
     'unless they sacrifice that many permanents',
@@ -147,7 +155,8 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     'unless they discards a card',
     'unless that player discard a card',
     'unless that player discards',
-    'unless that player discards a creature card',
+    'unless that player discards a planeswalker card',
+    'unless you discard a land',
     'unless that player discards 0 cards',
     'unless you discards a card',
     'unless any opponent pays {1}',
@@ -424,10 +433,18 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
         spanned(family<IrAmount>('amount', { only: ['amount.number', 'amount.article'] })),
         ({ value }) => value.kind === 'number' && value.value >= 1,
       ),
-      pattern(/ cards?(?![\p{L}\p{N}])/iu),
+      // Balduvian Horde (CR 701.9b): "a card at random"; Fallow Wurm (CR 701.9, 118.12a): "a land card", "a creature card", "a noncreature card" (Drekavac): the cards of the hand the word names.
+      choice(
+        map(pattern(/ cards? at random(?![\p{L}\p{N}])/iu), (): DiscardKind => ({ random: true })),
+        map(
+          pattern(/ (land|creature|noncreature) cards?(?![\p{L}\p{N}])/iu),
+          (m): DiscardKind => ({ type: (m[1] ?? '').toLowerCase() }),
+        ),
+        map(pattern(/ cards?(?![\p{L}\p{N}])/iu), (): DiscardKind => ({})),
+      ),
     )(ctx, pos);
     if (discarded.ok) {
-      const [who, amount] = discarded.value;
+      const [who, amount, kind] = discarded.value;
       return {
         ok: true,
         value: {
@@ -439,6 +456,12 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
               {
                 kind: 'discard',
                 amount: amount.value,
+                ...(kind.random === true ? { random: true as const } : {}),
+                ...(kind.type === 'noncreature'
+                  ? { filter: { notTypes: ['creature'], raw: 'noncreature' } }
+                  : kind.type !== undefined
+                    ? { filter: { types: [kind.type], raw: kind.type } }
+                    : {}),
                 span: amount.span,
                 rule: 'condition.unless-pays',
               },

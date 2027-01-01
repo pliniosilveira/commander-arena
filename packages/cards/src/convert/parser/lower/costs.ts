@@ -426,8 +426,30 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
           ? ok({ kind: 'discard', count: 1, manaValueOfTarget: true })
           : failure(cost);
       }
+      // Balduvian Horde (CR 701.9b): "unless you discard a card at random", the cost of an `unlessPays` only.
+      if (cost.random === true) {
+        return options.unless === true && cost.filter === undefined && cost.named === undefined
+          ? ok({ kind: 'discard', count: cost.amount.value, random: true })
+          : failure(cost);
+      }
       if (cost.filter === undefined && cost.named === undefined) {
         return ok({ kind: 'discard', count: cost.amount.value });
+      }
+      // Fallow Wurm (CR 701.9, 118.12a): "unless you discard a land card", a filter of the hand the payer of an `unlessPays` discards from.
+      if (options.unless === true && cost.named !== true) {
+        const unlessFilter = lowerFilter({
+          kind: 'noun',
+          det: 'a',
+          filter: cost.filter ?? { raw: '' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: cost.span,
+          rule: cost.rule,
+        });
+        return unlessFilter.ok
+          ? ok({ kind: 'discard', count: cost.amount.value, filter: unlessFilter.value })
+          : unlessFilter;
       }
       // D-207 (stage P50): "Discard a legendary card", "Discard another card named ~": the cost of an ordinary activated ability. A filter alone ("discard a land card")
       // is also an additional cost of a spell (CR 118.8, 701.9): the engine's `discardFilter` of the cast.
