@@ -588,6 +588,22 @@ function build(
 ): IrStatic | null {
   const [first, ...rest] = parts;
   if (first === undefined) return null;
+  // CR 508.5 (Bouncing Beebles, Hooded Horror): "defending player" is the player the creature with the ability attacks, so these conditions only make sense for what bars blocking it.
+  // "~ can't block if defending player controls ..." has no defending player (a blocker attacks nobody) and stays unread.
+  const test = condition?.test.kind;
+  if (
+    (test === 'defendingPlayerControlsAtLeast' ||
+      test === 'defendingPlayerControlsMostCreatures') &&
+    !parts.every((p) =>
+      p.effects.every(
+        (e) =>
+          e.kind === 'cantBeBlockedBy' ||
+          (e.kind === 'restriction' && e.restriction === 'cantBeBlocked'),
+      ),
+    )
+  ) {
+    return null;
+  }
   const also: IrStaticPart[] = rest.map((p) => ({ subject: p.noun, effects: p.effects }));
   return {
     kind: 'static',
