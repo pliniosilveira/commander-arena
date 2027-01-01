@@ -36,6 +36,7 @@ import { useApp, useDefinedPt, usePrintedTypes, useStaticNotes } from '../store-
 import './board.css';
 import { Art } from './art';
 import { CardFace } from './CardFace';
+import { copyKeptOf } from './copy-kept';
 import { chipsOf } from './keywords';
 import {
   combatRoles,
@@ -115,6 +116,7 @@ export function MeldList({ object }: { object: ObjectView }) {
 }
 
 function PreviewDetails({ object }: { object: ObjectView }) {
+  const kept = copyKeptOf(object);
   const view = useApp((s) => s.snapshot?.view ?? null);
   const defined = useDefinedPt(object.id);
   const playRules = useStaticNotes(object.id);
@@ -285,14 +287,49 @@ function PreviewDetails({ object }: { object: ObjectView }) {
         // The card drawn is the one with this name: what a copy effect made of it is written here (CR 707.2).
         <>
           <dt>Copy</dt>
-          <dd data-copy-of>A copy of {object.copiedName ?? object.name}</dd>
+          <dd data-copy-of>
+            A copy of {object.copiedName ?? object.name}
+            {kept !== null && kept.copiedCard !== null && (
+              // The card above is the permanent's own: the one it copied is drawn here, so both are in sight (CR 707.9b).
+              <Art
+                name={kept.copiedCard}
+                isToken={false}
+                version="normal"
+                className="board-preview-copied board-card-image"
+              />
+            )}
+          </dd>
           <dt>Type now</dt>
           <dd data-copy-type>{typeLine(object)}</dd>
-          {object.oracleText === '' ? null : (
+          {kept === null ? (
+            object.oracleText === '' ? null : (
+              <>
+                <dt>Text now</dt>
+                <dd className="board-preview-face-text" data-copy-text>
+                  {object.oracleText}
+                </dd>
+              </>
+            )
+          ) : (
             <>
               <dt>Text now</dt>
-              <dd className="board-preview-face-text" data-copy-text>
-                {object.oracleText}
+              <dd data-copy-text>
+                <ul className="board-preview-now">
+                  {kept.name && (
+                    <li data-kept="name" title="Kept: its own name">
+                      {object.name}
+                    </li>
+                  )}
+                  {object.oracleText === '' ? null : <li>{object.oracleText}</li>}
+                  {kept.parts.map((part) => (
+                    <li key={part.key} data-kept={part.key} title="Kept: not copied">
+                      {part.full}
+                    </li>
+                  ))}
+                </ul>
+                <span className="board-dim">
+                  Green: kept from its own card. The rest is copied.
+                </span>
               </dd>
             </>
           )}

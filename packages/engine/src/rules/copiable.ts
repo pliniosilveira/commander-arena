@@ -18,6 +18,7 @@ import type { ObjectId } from '../ids';
 import { definitionOf, printedCard } from '../state/ops';
 import type {
   CopiableValues,
+  CopyKept,
   CopySpellExcept,
   GameObject,
   GameState,
@@ -394,20 +395,27 @@ export function isCopying(state: GameState, obj: GameObject): boolean {
 }
 
 /**
- * What a player is told of the latest copy effect on `obj` (CR 613.7): the object it copied, and that object's name when `obj` kept its
- * own (CR 707.9b). Null without a copy effect.
+ * What a player is told of the latest copy effect on `obj` (CR 613.7): the object it copied, that object's name when `obj` kept its
+ * own (CR 707.9b), whether it was a token, and what the exception left or gave `obj` (`CopyKept`). Null without a copy effect.
  */
 export function copyOriginOf(
   state: GameState,
   obj: GameObject,
-): { readonly from?: ObjectId; readonly name?: string } | null {
-  let origin: { from?: ObjectId; name?: string } | null = null;
+): {
+  readonly from?: ObjectId;
+  readonly name?: string;
+  readonly token?: true;
+  readonly kept?: CopyKept;
+} | null {
+  let origin: { from?: ObjectId; name?: string; token?: true; kept?: CopyKept } | null = null;
   for (const effect of effectsOn(state, obj.id)) {
     if (effect.change.kind !== 'copy') continue;
-    const { copiedFrom, copiedName } = effect.change;
+    const { copiedFrom, copiedName, copiedToken, kept } = effect.change;
     origin = {
       ...(copiedFrom === undefined ? {} : { from: copiedFrom }),
       ...(copiedName === undefined ? {} : { name: copiedName }),
+      ...(copiedToken === undefined ? {} : { token: copiedToken }),
+      ...(kept === undefined ? {} : { kept }),
     };
   }
   return origin;

@@ -52,4 +52,24 @@ describe('the preview panel of a copy', () => {
   test('a copy under the copied name is named by it', async () => {
     expect(await panel({})).toContain('A copy of SYNTHETIC Mimic');
   });
+
+  test('a copy that kept part of itself: the copied card is drawn, and the kept lines are marked among its text now (CR 707.9b)', async () => {
+    const html = await panel({
+      copiedName: 'Sun Titan',
+      copyKept: {
+        card: 'SYNTHETIC Mimic',
+        cardText: 'SYNTHETIC Fury — It becomes a copy, except it has vigilance and this ability.',
+        name: true,
+        keywords: ['vigilance'],
+        thisAbility: true,
+      },
+    });
+    expect(html).toContain('board-preview-copied');
+    expect(html).toContain(encodeURIComponent('Sun Titan'));
+    expect(html).toMatch(/<li data-kept="name"[^>]*>SYNTHETIC Mimic<\/li>/);
+    // The copied text is not marked.
+    expect(html).toMatch(/<li>Flying\nSYNTHETIC copied text\.<\/li>/);
+    expect(html).toMatch(/<li data-kept="keyword:vigilance"[^>]*>Vigilance<\/li>/);
+    expect(html).toMatch(/<li data-kept="this-ability"[^>]*>SYNTHETIC Fury — It becomes a copy/);
+  });
 });

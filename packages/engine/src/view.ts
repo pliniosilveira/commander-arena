@@ -14,7 +14,7 @@ import type {
   Sector,
   TokenDefinition,
 } from './ast/types';
-import type { CardLayout } from './cards/definition';
+import type { CardDefinition, CardLayout } from './cards/definition';
 import type { CardType, Characteristics, Color, Subtype, Supertype } from './characteristics';
 import type { CardId, ObjectId, SeatId } from './ids';
 import type { ManaColor, ManaObject } from './mana/types';
@@ -209,6 +209,22 @@ export interface ObjectView {
   readonly copiedName?: string;
   /** The permanent a copy effect copied, while that permanent is still on the battlefield. Absent otherwise (a token copy has none). */
   readonly copiedFrom?: ObjectId;
+  /** With `copiedName`: what was copied was a token, which no card of that name draws. Absent otherwise. */
+  readonly copiedToken?: true;
+  /**
+   * For a permanent a copy effect left or gave something of its own ("..., except its name is Kimahri, Valiant Guardian and it has vigilance and this ability", CR 707.9b): what it
+   * is, so both the copied part and the kept part can be shown. `card` and `cardText` are the name and the rules text of the permanent's own card as printed (none for a token); `name`
+   * says it kept its name (`copiedName`
+   * is then what it copied); `keywords` are the keyword abilities the exception gives; `thisAbility` says the ability that made it a copy is one of its abilities, which `oracleText`
+   * (the text of what it copied) does not show. Absent for a copy with none of these.
+   */
+  readonly copyKept?: {
+    readonly card?: string;
+    readonly cardText?: string;
+    readonly name?: true;
+    readonly keywords?: readonly string[];
+    readonly thisAbility?: true;
+  };
   /** Keyword abilities the object currently has (CR 702). */
   readonly keywords: readonly string[];
   /**
@@ -1008,16 +1024,31 @@ function commanderTaxOf(
   return casts > 0 ? { commanderTax: 2 * casts } : {};
 }
 
+/** The permanent's own card as printed, for `ObjectView.copyKept`: its name and the rules text of its front face. */
+function ownCard(card: CardDefinition): { readonly card: string; readonly cardText: string } {
+  return { card: card.name, cardText: card.faces[0]?.oracleText ?? '' };
+}
+
 function copyFacts(
   state: GameState,
   obj: GameObject,
-): Pick<ObjectView, 'copiedName' | 'copiedFrom'> {
+): Pick<ObjectView, 'copiedName' | 'copiedFrom' | 'copiedToken' | 'copyKept'> {
   const origin = copyOriginOf(state, obj);
   // CR 400.7: an original that left the battlefield is a new object, so there is nothing left to point at.
   const from = origin?.from;
+  const kept = origin?.kept;
   return {
     ...(origin?.name === undefined ? {} : { copiedName: origin.name }),
     ...(from === undefined || !state.battlefield.includes(from) ? {} : { copiedFrom: from }),
+    ...(origin?.name === undefined || origin.token === undefined ? {} : { copiedToken: true }),
+    ...(kept === undefined
+      ? {}
+      : {
+          copyKept: {
+            ...(obj.card === null ? {} : ownCard(definitionOf(state, obj.card))),
+            ...kept,
+          },
+        }),
   };
 }
 

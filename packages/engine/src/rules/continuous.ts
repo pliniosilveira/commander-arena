@@ -23,6 +23,7 @@ import type {
   ContinuousChange,
   ContinuousEffect,
   CopiableValues,
+  CopyKept,
   EffectEnd,
   GameObject,
   GameState,
@@ -418,6 +419,7 @@ export function runBecomeCopy(
       source,
       affected,
       ctx.controller,
+      true,
     );
   }
   return copyEffect(state, node, source, affected, ctx.controller);
@@ -445,6 +447,8 @@ export function copyEffect(
   affected: readonly ObjectId[],
   /** The controller of the effect: whose next turn "until your next turn" ends with. */
   controller?: SeatId,
+  /** "... and this ability" (`becomeCopy.withThisAbility`): the last of `node.abilities` is the ability that is resolving. Only told to the player (`CopyKept`). */
+  thisAbility = false,
 ): StepOutcome {
   // CR 611.2b (Zygon Infiltrator): a duration that is over before it begins makes no effect.
   if (
@@ -523,6 +527,15 @@ export function copyEffect(
   // D-212 (CR 707.9a): "except its name is ~": each permanent keeps the name it has, so there is one effect for each.
   const groups: readonly (readonly ObjectId[])[] =
     node.keepName === true ? affected.map((id) => [id]) : [affected];
+  // What the exception left or gave the permanent, for the player to see beside what it copied (`CopyKept`): no rule reads it.
+  const keptKeywords = (node.abilities ?? []).flatMap((a) =>
+    a.kind === 'keyword' ? [a.keyword.kind] : [],
+  );
+  const kept: CopyKept = {
+    ...(node.keepName === true ? { name: true as const } : {}),
+    ...(keptKeywords.length === 0 ? {} : { keywords: [...new Set(keptKeywords)] }),
+    ...(thisAbility ? { thisAbility: true as const } : {}),
+  };
   let next = state;
   const made: ContinuousEffect[] = [];
   for (const objects of groups) {
@@ -541,6 +554,8 @@ export function copyEffect(
         ...(own === undefined || copied.characteristics.name === ''
           ? {}
           : { copiedName: copied.characteristics.name }),
+        ...(source.token === null ? {} : { copiedToken: true as const }),
+        ...(Object.keys(kept).length === 0 ? {} : { kept }),
         values:
           own === undefined
             ? copied

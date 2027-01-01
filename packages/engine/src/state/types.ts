@@ -4781,8 +4781,12 @@ export type ContinuousChange =
       readonly asEntersBecomes?: true;
       /** The name of the object copied, kept only when "except its name is ~" hides it (CR 707.9b): what a player is told, never read by a rule. */
       readonly copiedName?: string;
-      /** The object copied, as it was then: what a player is shown (an arrow to it while it is on the battlefield), never read by a rule. */
+      /** The object copied, as it was then: what a player is told, never read by a rule. */
       readonly copiedFrom?: ObjectId;
+      /** The object copied was a token, which has no card to draw by name: what a player is shown, never read by a rule. */
+      readonly copiedToken?: true;
+      /** What the exception of the copy effect left or gave the permanent (CR 707.9b): what a player is shown, never read by a rule. Absent when it is none of these. */
+      readonly kept?: CopyKept;
     }
   /**
    * A prevention shield (CR 615): no layer, it is read where damage is dealt (`rules/prevention.ts`).
@@ -5617,4 +5621,17 @@ export interface LifeColorReduction {
   readonly source: ObjectId;
   readonly life: number;
   readonly colors: readonly Color[];
+}
+
+/**
+ * What the exception of a copy effect left or gave the permanent, for the player to see beside what it copied ("..., except its name is Kimahri, Valiant Guardian and it has vigilance
+ * and this ability", CR 707.9b). Never read by a rule: the copiable values of the effect hold the same facts.
+ */
+export interface CopyKept {
+  /** "except its name is ~": the permanent kept the name it had. */
+  readonly name?: true;
+  /** "it has vigilance": the keyword abilities the exception gives, in the order it names them. Never empty. */
+  readonly keywords?: readonly Keyword['kind'][];
+  /** "and this ability": the ability that made it a copy is one of the copy's. */
+  readonly thisAbility?: true;
 }
