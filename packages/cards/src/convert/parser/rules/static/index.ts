@@ -12,6 +12,7 @@ import { defineRule } from '../registry';
 import { ABZAN_ARMOR_STATIC_RULES } from './abzan-armor';
 import { ADAMANTOISE_STATIC_RULES } from './adamantoise';
 import { ALL_COLORS_STATIC_RULES } from './all-colors';
+import { ALONE_STATIC_RULES } from './alone';
 import { ALSO_TYPES_STATIC_RULES } from './also-types';
 import { ANGEL_PLANESWALKER_GRANT_RULES, ANGEL_PROTECTION_RULES } from './angels';
 import { ANGEL_PLAY_RULES } from './angels-play';
@@ -273,6 +274,8 @@ export const STATIC_RULES = [
   ...KEYWORDS_OF_CARDS_STATIC_RULES,
   // Stage P32 (D-147): can't attack or block unless, an Aura that makes the creature something else, +X/+X for the commanders.
   ...DINOSAUR_STATIC_RULES,
+  // Mogg Flunkies, Loyal Pegasus: "~ can't attack or block alone."
+  ...ALONE_STATIC_RULES,
   // Imprisoned in the Moon: "Enchanted permanent is a colorless land with \"{T}: Add {C}\" and loses all other card types and abilities."
   STATIC_ATTACHED_BECOMES_WITH_ABILITY,
   // Swift Reconfiguration (Buckle Up deck, issue 176): "Enchanted permanent is a Vehicle artifact with crew 5 and it loses all other card types."

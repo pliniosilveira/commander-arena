@@ -114,6 +114,11 @@ export function declareAttackersDecision(state: GameState, seat: SeatId): Attack
 function attackersQuestion(state: GameState, seat: SeatId): AttackersDecision | null {
   const candidates = attackCandidates(state, seat);
   if (candidates.length === 0) return null;
+  const attackBarred = barredAlone(
+    state,
+    candidates.map((c) => c.attacker),
+    'cantAttackAlone',
+  );
   const attackCosts = attackCostsFor(state, seat, candidates);
   const limitsAgainst = attackLimitsAgainst(state);
   return {
@@ -123,6 +128,8 @@ function attackersQuestion(state: GameState, seat: SeatId): AttackersDecision | 
     mustAttack: requiredAttackers(state, candidates),
     // CR 508.1d (Seeker of Slaanesh): the player must declare at least one attacker.
     ...(mustAttackWithOne(state, seat, candidates) ? { mustAttackWithOne: true as const } : {}),
+    // CR 506.5, 508.1a: "~ can't attack alone".
+    ...(attackBarred.length === 0 ? {} : { cantAttackAlone: attackBarred }),
     ...(combatCreatureLimit(state, 'attack') === null
       ? {}
       : { maxAttackers: combatCreatureLimit(state, 'attack') as number }),
@@ -284,6 +291,15 @@ function needsField(needs: readonly (readonly ObjectId[])[]) {
   return needs.length === 0 ? {} : { mustBeBlockedBy: needs };
 }
 
+/** The creatures among `creatures` that cannot attack (block) alone (CR 506.5), for the decision's list. */
+function barredAlone(
+  state: GameState,
+  creatures: readonly ObjectId[],
+  restriction: 'cantAttackAlone' | 'cantBlockAlone',
+): ObjectId[] {
+  return creatures.filter((id) => hasRestriction(state, getObject(state, id), restriction));
+}
+
 /** The declare blockers decision of `defender`: the attackers aimed at them (CR 508.5) and who can block them. */
 function blockDecision(
   state: GameState,
@@ -318,6 +334,15 @@ function blockDecision(
         ? { mustBeBlockedByAll: true as const }
         : {}),
     }));
+  // CR 506.5, 509.1a: "~ can't block alone", while no creature has blocked yet in this combat.
+  const blockBarred =
+    state.combat !== null && state.combat.blocks.length === 0
+      ? barredAlone(
+          state,
+          candidates.map((c) => c.blocker),
+          'cantBlockAlone',
+        )
+      : [];
   // D-149, CR 509.1d: what blocking costs, when something taxes it.
   const blockCost = blockCostFor(
     state,
@@ -337,6 +362,8 @@ function blockDecision(
     ...(blockersLeft(state, defender) === null
       ? {}
       : { maxBlockers: blockersLeft(state, defender) as number }),
+    // CR 506.5, 509.1a: "~ can't block alone", while no creature has blocked yet in this combat.
+    ...(blockBarred.length === 0 ? {} : { cantBlockAlone: blockBarred }),
     ...(blockCost === null ? {} : { blockCost }),
   };
 }

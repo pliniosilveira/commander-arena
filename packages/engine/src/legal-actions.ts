@@ -744,7 +744,29 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
           ? [[...required(target), ...kept.map((c) => ({ attacker: c.attacker, target }))]]
           : [];
       });
-      const lists = [...base, ...alone, ...everyone].filter(payable).filter(roomForAll);
+      // CR 506.5, 508.1a ("~ can't attack alone"): a declaration whose only attacker has it is refused, so it is not listed; the creature is listed with each other candidate instead.
+      const barred = d.cantAttackAlone ?? [];
+      const notAlone = (attacks: readonly { attacker: ObjectId }[]) =>
+        attacks.length !== 1 || !barred.includes((attacks[0] as { attacker: ObjectId }).attacker);
+      const withPartner = barred.flatMap((one) =>
+        d.candidates
+          .filter((c) => c.attacker !== one && !d.mustAttack.includes(c.attacker))
+          .flatMap((c) =>
+            c.targets.flatMap((target) =>
+              (d.candidates.find((x) => x.attacker === one)?.targets ?? [])
+                .filter((t) => same(t, target))
+                .map((t) => [
+                  ...required(t),
+                  { attacker: one, target: t },
+                  { attacker: c.attacker, target },
+                ]),
+            ),
+          ),
+      );
+      const lists = [...base, ...alone, ...everyone, ...withPartner]
+        .filter(notAlone)
+        .filter(payable)
+        .filter(roomForAll);
       const unique = [...new Map(lists.map((l) => [JSON.stringify(l), l] as const)).values()];
       return [
         ...unique.map((attacks) => ({ kind: 'declareAttackers' as const, attacks })),
@@ -780,13 +802,44 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
             blocks: [{ blocker: c.blocker, attacker }],
           })),
       );
+      // CR 506.5, 509.1a ("~ can't block alone"): a lone block by a creature that has it is refused, so it is not listed; each such creature is listed with one other candidate instead.
+      const barred = d.cantBlockAlone ?? [];
+      const singleOk = single.filter(
+        (a) => !barred.includes((a.blocks[0] as { blocker: ObjectId }).blocker),
+      );
+      const pairs = barred.flatMap((one) => {
+        const mine = d.candidates.find((c) => c.blocker === one);
+        const partner = d.candidates.find(
+          (c) =>
+            c.blocker !== one &&
+            c.canBlock.some((x) => (minBlockers.get(x) ?? 1) <= 1) &&
+            (d.maxBlockers === undefined || d.maxBlockers >= 2),
+        );
+        const attacker = mine?.canBlock.find((x) => (minBlockers.get(x) ?? 1) <= 2);
+        const partnerAttacker = partner?.canBlock.find((x) => (minBlockers.get(x) ?? 1) <= 1);
+        return mine === undefined ||
+          partner === undefined ||
+          attacker === undefined ||
+          partnerAttacker === undefined
+          ? []
+          : [
+              {
+                kind: 'declareBlockers' as const,
+                blocks: [
+                  { blocker: one, attacker },
+                  { blocker: partner.blocker, attacker: partnerAttacker },
+                ],
+              },
+            ];
+      });
       // D-149: a block costs mana when something taxes it; a creature that pays is listed only when one can be paid for.
       const room = d.maxBlockers === undefined || d.maxBlockers >= 1;
       const affordable = (b: { blocks: readonly { blocker: ObjectId }[] }) =>
         b.blocks.every((x) => !paying(x.blocker) || (d.blockCost?.affordable ?? 0) >= 1);
       return [
         ...(required.length === 0 ? [{ kind: 'declareBlockers' as const, blocks: [] }] : []),
-        ...(room ? single.filter(affordable) : []),
+        ...(room ? singleOk.filter(affordable) : []),
+        ...(room ? pairs.filter(affordable) : []),
         { kind: 'concede' },
       ];
     }

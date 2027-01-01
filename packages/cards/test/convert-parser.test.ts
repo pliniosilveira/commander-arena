@@ -3452,6 +3452,7 @@ describe('unmatched abilities', () => {
       'static.cant-attack-unless-defending-player',
       'static.attached-becomes',
       'static.pt-amount',
+      'static.cant-attack-block-alone',
       'static.attached-becomes-with-ability',
       'static.attached-becomes-vehicle',
       'static.attached-becomes-land',

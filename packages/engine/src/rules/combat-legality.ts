@@ -90,7 +90,7 @@ export function attackCandidates(
 ): { attacker: ObjectId; targets: AttackTarget[] }[] {
   const targets = attackTargets(state, seat);
   if (targets.length === 0) return [];
-  return state.battlefield
+  const able = state.battlefield
     .filter((id) => canAttack(state, getObject(state, id), seat))
     .map((attacker) => ({
       attacker,
@@ -106,6 +106,12 @@ export function attackCandidates(
       ),
     }))
     .filter((candidate) => candidate.targets.length > 0);
+  // CR 506.5, 508.1a ("~ can't attack alone"): a creature that could attack only alone (no other creature is able to attack, or no more than one may) cannot attack at all, so no
+  // requirement asks it to and the declaration is not a trap.
+  const loneOnly = able.length === 1 || combatCreatureLimit(state, 'attack') === 1;
+  return loneOnly
+    ? able.filter((c) => !hasRestriction(state, getObject(state, c.attacker), 'cantAttackAlone'))
+    : able;
 }
 
 function sameTarget(a: AttackTarget, b: AttackTarget): boolean {
@@ -128,6 +134,15 @@ export function validateAttacks(
     if (seen.has(a.attacker)) return 'A creature can attack only once';
     seen.add(a.attacker);
     if (!candidate.targets.some((t) => sameTarget(t, a.target))) return 'That cannot be attacked';
+  }
+  // CR 506.5, 508.1a: "~ can't attack alone": the only creature declared as an attacker is one that has it.
+  const [only] = attacks;
+  if (
+    attacks.length === 1 &&
+    only !== undefined &&
+    hasRestriction(state, getObject(state, only.attacker), 'cantAttackAlone')
+  ) {
+    return "That creature can't attack alone";
   }
   // CR 508.1c, 604.1 (Silent Arbiter): "No more than one creature can attack each combat" is a restriction on the declaration.
   const limit = combatCreatureLimit(state, 'attack');
@@ -414,7 +429,12 @@ export function blockCandidates(
       .map((a) => a.object);
     if (canBlock.length > 0) out.push({ blocker: id, canBlock });
   }
-  return out;
+  // CR 506.5, 509.1a ("~ can't block alone"): a creature that could block only alone (no other creature is able to block and none has blocked) cannot block at all.
+  const loneOnly =
+    combat.blocks.length === 0 && (out.length === 1 || blockersLeft(state, defender) === 1);
+  return loneOnly
+    ? out.filter((c) => !hasRestriction(state, getObject(state, c.blocker), 'cantBlockAlone'))
+    : out;
 }
 
 /** CR 509.1c ("must be blocked by a Dalek if able"): for each requirement on the attacker, the candidates that obey it by blocking it; a requirement nothing can obey is left out. */
@@ -616,6 +636,16 @@ export function validateBlocks(
       return 'A creature can block only one attacker';
     }
     perAttacker.set(b.attacker, (perAttacker.get(b.attacker) ?? 0) + 1);
+  }
+  // CR 506.5, 509.1a: "~ can't block alone": the only creature declared as a blocker of the combat is one that has it.
+  if (state.combat?.blocks.length === 0 && seen.size === 1) {
+    const [soleBlocker] = seen;
+    if (
+      soleBlocker !== undefined &&
+      hasRestriction(state, getObject(state, soleBlocker), 'cantBlockAlone')
+    ) {
+      return "That creature can't block alone";
+    }
   }
   // CR 509.1b, 604.1 (Silent Arbiter): "No more than one creature can block each combat": the blockers of every defending player together.
   const room = blockersLeft(state, defender);

@@ -3218,6 +3218,9 @@ export type IrRestrictionKind =
   | 'cantAttackOwner'
   // "~ can't attack a player it has already attacked this turn" (Ahoy Mateys deck, group 6, CR 508.1a, 508.6): only of `~` itself.
   | 'cantAttackPlayersAlreadyAttacked'
+  // "~ can't attack alone" and "~ can't block alone" (Mogg Flunkies, CR 506.5, 508.1a, 509.1a): only of `~` itself.
+  | 'cantAttackAlone'
+  | 'cantBlockAlone'
   // "Creatures you control can attack as though they didn't have defender" (CR 609.4, 702.3b): a static ability of a group or of `~`, and "target creature can attack this turn as though it didn't have defender".
   | 'canAttackAsThoughNoDefender'
   // "~ can attack players who attacked you during their last turn as though it didn't have defender" (CR 609.4, 702.3b): only of `~` itself.

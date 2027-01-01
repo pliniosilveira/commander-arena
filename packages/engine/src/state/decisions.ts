@@ -492,6 +492,10 @@ export interface DeclareAttackersDecision extends DecisionBase {
    * at least one attacker, any one of the candidates that can attack for free. Absent when nothing requires it or no candidate can attack without paying.
    */
   readonly mustAttackWithOne?: true;
+  /**
+   * The candidates that "can't attack alone" (CR 506.5, 508.1a): a declaration with only one of them in it is refused. Absent when no candidate has it, or when there is no other candidate to attack with.
+   */
+  readonly cantAttackAlone?: readonly ObjectId[];
   /** "No more than one creature can attack each combat" (CR 508.1c, Silent Arbiter): the most creatures that may be declared. Absent with no limit. */
   readonly maxAttackers?: number;
   /** "No more than one creature can attack ~ each combat" (CR 508.1c, The Eternal Wanderer): the most creatures that may be declared as attacking each listed permanent. Absent with no such limit. */
@@ -552,6 +556,11 @@ export interface DeclareBlockersDecision extends DecisionBase {
   }[];
   /** "No more than one creature can block each combat" (CR 509.1b, Silent Arbiter): the most creatures this declaration may block with (the limit less those already declared). Absent with no limit. */
   readonly maxBlockers?: number;
+  /**
+   * The candidates that "can't block alone" (CR 506.5, 509.1a): a declaration where one of them is the only blocker of the whole combat is refused. Absent when no candidate has it, or when the
+   * restriction cannot bite (a creature already blocks).
+   */
+  readonly cantBlockAlone?: readonly ObjectId[];
   readonly candidates: readonly {
     readonly blocker: ObjectId;
     readonly canBlock: readonly ObjectId[];

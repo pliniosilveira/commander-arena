@@ -12805,6 +12805,8 @@ export type Trigger =
  *   controls"; the owner is the player who owns the card, not whoever controls the permanent now; a battle is not covered);
  * - `cantAttackPlayersAlreadyAttacked`: it can't be declared attacking a player it has already attacked this turn (CR 508.1a, 508.6: "~ can't attack a player it has already attacked this turn",
  *   read from `turnLog.attackedPlayers`; an attack on a planeswalker or a battle is not an attack on a player);
+ * - `cantAttackAlone`, `cantBlockAlone`: a declaration of attackers (blockers) with only this creature in it is refused (CR 506.5, 508.1a, 509.1a: "~ can't attack alone", "~ can't block alone"; a
+ *   creature attacks or blocks alone when it is the only creature declared as an attacker or as a blocker, so it may with any other creature, with or without the restriction);
  * - `canAttackAsThoughNoDefender`: it can attack as though it didn't have defender (CR 609.4, 702.3b, 508.1a: "Creatures you control can attack as though they didn't have defender"; a permission,
  *   read where attackers are declared: only the defender keyword is set aside, haste and the rest of the rules about attacking still apply);
  * - `canAttackAsThoughNoDefenderVsLastTurnAttackers`: the same, but only against players who attacked its controller during their last turn (CR 609.4, 702.3b, 508.1a: "~ can attack players who
@@ -12857,6 +12859,8 @@ export type Restriction =
   | 'cantBeBlockedUnlessAttackingOwner'
   | 'cantAttackOwner'
   | 'cantAttackPlayersAlreadyAttacked'
+  | 'cantAttackAlone'
+  | 'cantBlockAlone'
   // "~ can't be attacked" (The Aetherspark, CR 506.3, 508.1a): no creature can be declared as attacking the planeswalker. An attack already made goes on. Only `this`.
   | 'cantBeAttacked'
   | 'canBlockOnlyFlying'
