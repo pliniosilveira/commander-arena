@@ -3365,6 +3365,8 @@ export type IrStaticEffect =
   | { readonly kind: 'maxHandSize'; readonly size: number }
   /** "Each opponent's maximum hand size is reduced by seven." (CR 402.2, 613.11): the engine's `opponentsMaximumHandSizeReduced`. */
   | { readonly kind: 'opponentsMaxHandSizeReduced'; readonly amount: number }
+  /** "Your maximum hand size is reduced by three." (Thought Eater, CR 402.2, 613.11): the engine's `maximumHandSizeReduced`. */
+  | { readonly kind: 'maxHandSizeReduced'; readonly amount: number }
   /** "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon, CR 700.5): the engine's `devotionBonus` of the controller. */
   | { readonly kind: 'devotionBonus'; readonly amount: number }
   /** "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6): the engine's `beginGameOnBattlefield` of the card itself. */

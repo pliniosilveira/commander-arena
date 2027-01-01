@@ -16727,6 +16727,11 @@ export type StaticEffect =
    */
   | { readonly kind: 'opponentsMaximumHandSizeReduced'; readonly amount: number }
   /**
+   * "Your maximum hand size is reduced by three." (Thought Eater; CR 402.2, 514.1, 613.11): the controller's own maximum hand size is `amount` smaller, never below zero. It applies
+   * in timestamp order with the effects that set or remove a maximum (`maximumHandSizeOf`); a player with no maximum is not reduced.
+   */
+  | { readonly kind: 'maximumHandSizeReduced'; readonly amount: number }
+  /**
    * "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6, unchecked here: the Leylines): after the mulligans and before the first turn
    * begins, starting with the starting player in turn order, each player who kept a hand with such a card in it is asked, card by card, whether it begins on the battlefield. It does
    * nothing on the battlefield or in any other zone, and it cannot be granted.

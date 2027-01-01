@@ -396,6 +396,8 @@ describe('the dimensions', () => {
       'maximumHandSize',
       // Jin-Gitaxias: "Each opponent's maximum hand size is reduced by seven."
       'opponentsMaximumHandSizeReduced',
+      // Thought Eater: "Your maximum hand size is reduced by three."
+      'maximumHandSizeReduced',
       // Issue 201: "Enchanted creature ... is goaded".
       'goaded',
       // "The monarch controls enchanted creature." (CR 613.1b, 725.1).

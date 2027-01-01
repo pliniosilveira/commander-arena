@@ -66,7 +66,8 @@ export function maximumHandSizeOf(state: GameState, seat: SeatId): number | null
     const none = mayHaveStatic(state, obj, 'noMaximumHandSize') || granted;
     const sized = theirs && mayHaveStatic(state, obj, 'maximumHandSize');
     const reduces = !theirs && mayHaveStatic(state, obj, 'opponentsMaximumHandSizeReduced');
-    if (!none && !sized && !reduces) continue;
+    const reducesOwn = theirs && mayHaveStatic(state, obj, 'maximumHandSizeReduced');
+    if (!none && !sized && !reduces && !reducesOwn) continue;
     for (const a of derive(state, obj).abilities) {
       if (a.kind !== 'static') continue;
       // "Players have no maximum hand size" (CR 402.2) is every player's; "You ..." and "Your maximum hand size is ..." are the controller's.
@@ -74,6 +75,9 @@ export function maximumHandSizeOf(state: GameState, seat: SeatId): number | null
         changes.push({ at: obj.timestamp, change: { set: null } });
       else if (theirs && a.static.kind === 'maximumHandSize') {
         changes.push({ at: obj.timestamp, change: { set: a.static.size } });
+      } else if (theirs && a.static.kind === 'maximumHandSizeReduced') {
+        // CR 402.2 (Thought Eater): the controller's own maximum is smaller.
+        changes.push({ at: obj.timestamp, change: { less: a.static.amount } });
       } else if (!theirs && a.static.kind === 'opponentsMaximumHandSizeReduced') {
         // CR 102.2: an opponent of the controller, not a teammate and not a player who has left.
         if (opponentsOf(state, controller).includes(seat)) {

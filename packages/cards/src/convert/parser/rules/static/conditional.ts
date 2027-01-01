@@ -112,6 +112,8 @@ const STATIC_CONDITIONS = [
   // Orochi Merge-Keeper (CR 700.9): "~ is modified"; Kosei, Penitent Warlord: "~ is enchanted, equipped, and has a counter on it".
   'condition.its-modified',
   'condition.this-enchanted-equipped-counter',
+  // Fledgling Osprey (CR 303.4): "it's enchanted".
+  'condition.its-enchanted',
   // Primordial Hydra: "~ has ten or more +1/+1 counters on it".
   'condition.this-has-counter-count',
   // Quest for the Goblin Lord (CR 122.1, 611.3a): "~ has five or more quest counters on it".
@@ -821,6 +823,7 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
       condition?.rule === 'condition.this-renowned' ||
       condition?.rule === 'condition.its-modified' ||
       condition?.rule === 'condition.this-enchanted-equipped-counter' ||
+      condition?.rule === 'condition.its-enchanted' ||
       // Beast, Erudite Aerialist: after "As long as you've put one or more +1/+1 counters on ~ this turn", "he" (or "it") is ~.
       condition?.rule === 'condition.you-put-counters-on-self-this-turn' ||
       // Pristine Angel: after "As long as ~ is untapped", "it" is ~.

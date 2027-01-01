@@ -1167,6 +1167,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:maximumHandSize'];
     case 'opponentsMaxHandSizeReduced':
       return ['static:opponentsMaximumHandSizeReduced'];
+    case 'maxHandSizeReduced':
+      return ['static:maximumHandSizeReduced'];
     case 'devotionBonus':
       return ['static:devotionBonus'];
     case 'beginGameOnBattlefield':
@@ -3651,6 +3653,18 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (first.kind === 'maxHandSize') {
     if (more.length > 0 || statement.subject.det !== 'you') return failure(ability);
     return lowerMaximumHandSize(ability, first.size);
+  }
+  if (first.kind === 'maxHandSizeReduced') {
+    if (more.length > 0 || statement.condition !== undefined || statement.subject.det !== 'you') {
+      return failure(ability);
+    }
+    const missing = missingFeatures(['ability:static', ...needsOf(first)]);
+    if (missing.length > 0) return failure(ability, missing);
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'maximumHandSizeReduced', amount: first.amount } }],
+      rule: ability.rule,
+    };
   }
   if (first.kind === 'opponentsMaxHandSizeReduced') {
     if (more.length > 0 || statement.condition !== undefined) return failure(ability);

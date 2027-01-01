@@ -6,7 +6,7 @@
  * to look: the static ability applies to whatever matches at any moment (CR 611.3a).
  */
 import { BASIC_LAND_TYPES } from '@commander-arena/engine';
-import { choice, literal, map, pattern, satisfy, sequence } from '../../combinators';
+import { choice, fail, literal, map, pattern, satisfy, sequence } from '../../combinators';
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { defineRule, node } from '../registry';
 import { BOUNDARY, permanentPhrase } from './phrases';
@@ -365,6 +365,45 @@ export const NOUN_BARE_PERMANENT = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.bare-two-colors-creature`: "red or green creature", what "Enchant red or green creature" names (Mind Harness, Coral Net, Encase in Ice, Controlled Instincts; CR 702.5a, 105.1):
+ * a creature that is at least one of two different colors. Not read: one color (`noun.bare-permanent`), three colors, a repeated color, a plural, another type or a controller.
+ */
+export const NOUN_BARE_TWO_COLORS_CREATURE = defineRule<IrNoun>({
+  id: 'noun.bare-two-colors-creature',
+  family: 'noun',
+  leading: ['white', 'blue', 'black', 'red', 'green'],
+  cites: ['CR 702.5a (Enchant)', 'CR 105.1 (Colors)'],
+  examples: ['red or green creature', 'white or blue creature', 'black or red creature'],
+  rejects: [
+    'red creature',
+    'red or red creature',
+    'red or green creatures',
+    'red, green, or blue creature',
+    'red or green land',
+    'red or green creature you control',
+    'red or green',
+  ],
+  parse: node<readonly string[], IrNoun>(
+    'noun.bare-two-colors-creature',
+    (ctx, pos) => {
+      const r = pattern(
+        /(white|blue|black|red|green) or (white|blue|black|red|green) creature(?![\p{L}\p{N}'’ ]*(?:s\b| you control))/iu,
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [first, second] = [(r.value[1] ?? '').toLowerCase(), (r.value[2] ?? '').toLowerCase()];
+      if (first === second) return fail(ctx, pos);
+      return { ok: true, value: [first, second], pos: r.pos };
+    },
+    (colors) =>
+      bare('a', {
+        types: ['creature'],
+        anyOf: colors.map((c): IrFilter => ({ colors: [c], raw: c })),
+        raw: `${colors[0]} or ${colors[1]} creature`,
+      }),
+  ),
+});
+
+/**
  * `noun.bare-land-type`: "Forest", "Island": a basic land type with no determiner, what "Enchant
  * Forest" names (CR 702.5a). A basic land type is a subtype (CR 205.3i), so the permanent need only
  * have it, as a Breeding Pool is an Island (CR 305.6). Capitalized, as subtypes are written; a
@@ -435,6 +474,7 @@ export const SUBJECT_NOUN_RULES = [
   NOUN_ATTACHED_PERMANENT,
   NOUN_OTHER_PERMANENTS,
   NOUN_OTHER_SUBTYPE_PERMANENTS,
+  NOUN_BARE_TWO_COLORS_CREATURE,
   NOUN_BARE_PERMANENT,
   // Before `noun.bare-land-type`, whose phrase ("Forest") is a prefix of this one.
   NOUN_BARE_LAND_TYPE_YOU_CONTROL,
