@@ -14,7 +14,7 @@ import { MULTIWORD_FORMS, readCreatureType } from './creature-types';
 
 /**
  * Artifact types (CR 205.3g), enchantment types (CR 205.3h) and land types (CR 205.3i) that a rule
- * line can ask about. The CR lists more of each (Attraction, Contraption, Background, Cartouche,
+ * line can ask about. The CR lists more of each (Attraction, Contraption, Background,
  * Planet, ...): a type that no effect of the corpus names as a group of permanents is not listed. "Urza’s"
  * is read on its own (`subtypeOf`), since the text writes it with a straight apostrophe and the engine's type with a curly one.
  */
@@ -37,6 +37,7 @@ export const OTHER_SUBTYPES: ReadonlySet<string> = new Set([
   'Vehicle',
   // 205.3h
   'Aura',
+  'Cartouche',
   'Curse',
   'Saga',
   'Shrine',

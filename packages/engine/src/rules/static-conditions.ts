@@ -28,6 +28,7 @@ import {
   lifeTotalHolds,
   playerDealtDamageHolds,
   spellsCastThisTurnHolds,
+  youLostLifeThisTurnHolds,
 } from './condition-reads';
 import { controllerOf } from './control';
 import { countersOfKind } from './counters-of-kind';
@@ -245,6 +246,8 @@ export function staticConditionHolds(
       return spellsCastThisTurnHolds(state, controllerOf(state, source), condition, source.id);
     case 'lifeGainedThisTurn': // D-252: the turn log, which no layer changes
       return lifeGainedThisTurnHolds(state, controllerOf(state, source), condition);
+    case 'youLostLifeThisTurn': // CR 119.3 (Essence Channeler): the seat's life lost this turn, which no layer changes
+      return youLostLifeThisTurnHolds(state, controllerOf(state, source), condition);
     case 'cardsInGraveyard': // D-229: the number of cards in a zone, which no layer changes
       return cardsInGraveyardHolds(state, controllerOf(state, source), condition);
     case 'cardsInLibrary': // D-331: the number of cards in a zone, which no layer changes

@@ -1807,6 +1807,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.life-gained-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
+  'condition.you-lost-life-this-turn': permanent(
+    (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
+  'condition.no-spell-cast-from-hand-this-turn': permanent(
+    (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
   'condition.entered-this-turn': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Whiplash Trap (CR 102.2, 400.7): the entries of one opponent alone, in an intervening "if".
   'condition.opponent-had-entered': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),

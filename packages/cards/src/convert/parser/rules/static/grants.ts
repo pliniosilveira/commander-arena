@@ -494,6 +494,18 @@ export function predicate(mode: RestrictionSubject): Parser<Effects> {
       : quiet(
           map(sequence(pattern(/(?: and |, and |, )/iu), areTypes(plural)), ([, what]) => what),
         );
+  // Possessed Aven (CR 105.3, 613.1e): "As long as ..., ~ gets +1/+1, is black, and has ...": the color the permanent itself is, which replaces the colors it has, in layer 5.
+  const andIsColor =
+    mode === 'selfGrant'
+      ? quiet(
+          map(
+            pattern(
+              /(?:, and |, | and )is (white|blue|black|red|green)(?![\p{L}\p{N}'’]| (?:or|and) (?:white|blue|black|red|green))/iu,
+            ),
+            (m): Effects => [{ kind: 'setColors', colors: [(m[1] ?? '').toLowerCase()] }],
+          ),
+        )
+      : (_ctx: Parameters<Parser<Effects>>[0], pos: number) => fail(_ctx, pos);
   // On Serra's Wings (CR 205.4a, 613.1d): "Enchanted creature is legendary, gets +1/+1, and has flying, vigilance, and lifelink.": the supertype an Aura or Equipment gives
   // the permanent it is attached to, in addition to its own. Only that permanent: a supertype of `~` or of a group is not read.
   const legendary: Parser<Effects> = map(
@@ -572,7 +584,18 @@ export function predicate(mode: RestrictionSubject): Parser<Effects> {
       ? (_ctx: Parameters<Parser<Effects>>[0], pos: number) => fail(_ctx, pos)
       : quiet(map(sequence(pattern(/(?: and |, and |, )/iu), loseWhat), ([, what]) => what));
   const more = map(
-    many(choice(andHas, andRestriction, andAre, andLegendary, andGoaded, andQuoted, andLoses)),
+    many(
+      choice(
+        andHas,
+        andRestriction,
+        andAre,
+        andIsColor,
+        andLegendary,
+        andGoaded,
+        andQuoted,
+        andLoses,
+      ),
+    ),
     (groups): Effects => groups.flat(),
   );
   const getsPt = map(

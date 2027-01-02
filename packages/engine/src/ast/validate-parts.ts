@@ -8010,6 +8010,17 @@ export function checkCondition(
         issue(out, path, 'the gained-and-lost-life condition has no extra fields');
       }
       break;
+    case 'youLostLifeThisTurn':
+      // CR 119.3 (Starlit Soothsayer, The Book of Vile Darkness): at least `atLeast` life lost this turn; `orGained` ("gained or lost life") asks for exactly one life.
+      if (!isCount(c.atLeast) || c.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
+      }
+      if (c.orGained !== undefined && c.orGained !== true) {
+        issue(out, `${path}.orGained`, 'orGained must be true when present');
+      } else if (c.orGained === true && c.atLeast !== 1) {
+        issue(out, `${path}.orGained`, 'gained or lost life is read with atLeast 1');
+      }
+      break;
     case 'spellsCastLastTurn':
       // Issue 345 (CR 601.2i): `none`, or `aPlayerAtLeast` with a positive count.
       if (c.mode !== 'none' && c.mode !== 'aPlayerAtLeast') {
@@ -8050,6 +8061,14 @@ export function checkCondition(
           issue(out, `${path}.ofColors`, 'ofColors names at least one color');
         } else {
           checkEnumList(out, `${path}.ofColors`, c.ofColors, COLORS, 'color');
+        }
+      }
+      // CR 601.2a (Wrangler of the Damned): "a spell from your hand"; the controller's own spells.
+      if (c.fromHand !== undefined) {
+        if (c.fromHand !== true) {
+          issue(out, `${path}.fromHand`, 'fromHand must be true when present');
+        } else if (c.opponent === true) {
+          issue(out, `${path}.fromHand`, 'fromHand is not read with opponent');
         }
       }
       // CR 102.2 (Captain Mar-Vell): "an opponent has cast a spell this turn".

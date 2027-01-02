@@ -527,6 +527,64 @@ export const CONDITION_NO_SPELL_CAST_THIS_TURN = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.no-spell-cast-from-hand-this-turn`: "you haven't cast a spell from your hand this turn" (Wrangler of the Damned, Canyon Crab, Jem Lightfoote; CR 601.2a, 601.2i: a spell is cast
+ * from the zone it was in, and only those from the caster's hand count). The engine's `spellsCastThisTurn` of one, from the hand, negated. Not read: "you haven't cast a spell this turn" (the
+ * rule above), a kind of spell, a number, "an opponent hasn't cast", "from a graveyard", "this game", a trailing word.
+ */
+export const CONDITION_NO_SPELL_CAST_FROM_HAND_THIS_TURN = defineRule<IrCondition>({
+  id: 'condition.no-spell-cast-from-hand-this-turn',
+  family: 'condition',
+  leading: ["you haven't", 'you haven’t', "you didn't", 'you didn’t', 'you'],
+  cites: [
+    'CR 601.2a (Casting Spells)',
+    'CR 601.2i (Casting Spells)',
+    'CR 707.10 (Copying Objects)',
+  ],
+  examples: [
+    "you haven't cast a spell from your hand this turn",
+    'you haven’t cast a spell from your hand this turn',
+    "you didn't cast a spell from your hand this turn",
+  ],
+  rejects: [
+    "you haven't cast a spell from your hand",
+    "you haven't cast a spell from your hand this turn.",
+    "you haven't cast a spell from your hand this game",
+    "you haven't cast two spells from your hand this turn",
+    "you haven't cast an instant spell from your hand this turn",
+    "you haven't cast a spell from your graveyard this turn",
+    "you haven't cast a spell this turn",
+    "you haven't cast a spell from your hand this turn and",
+    "an opponent hasn't cast a spell from their hand this turn",
+    "you've cast a spell from your hand this turn",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(`you (?:haven|didn)['’]t cast a spell from your hand this turn${BOUNDARY}`, 'iu'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'not',
+          term: {
+            kind: 'condition',
+            test: { kind: 'spellsCastThisTurn', atLeast: 1, fromHand: true },
+            span,
+            rule: 'condition.no-spell-cast-from-hand-this-turn',
+          },
+        },
+        span,
+        rule: 'condition.no-spell-cast-from-hand-this-turn',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.cast-a-spell-this-turn`: "you've cast a spell this turn" (Fortune Teller's Talent; CR 601.2i: a spell is cast once it is on the stack with its costs paid;
  * CR 707.10: a copy is not cast). The engine's `spellsCastThisTurn` of one, any kind of spell, any zone, read as an "as long as" of a static ability. The sentence rules
  * leave it unread (`condition.spells-cast-this-turn` rejects it); only the "as long as" of a static ability asks for this rule. Not read: "or more", a kind of spell, "an
@@ -677,6 +735,7 @@ export const SPELLS_CAST_CONDITION_RULES = [
   CONDITION_SPELLS_CAST_LAST_TURN,
   CONDITION_OPPONENT_CAST_SPELL_THIS_TURN,
   CONDITION_NO_SPELL_CAST_THIS_TURN,
+  CONDITION_NO_SPELL_CAST_FROM_HAND_THIS_TURN,
   CONDITION_ATTACKED_WITH_CREATURES,
   CONDITION_CAST_A_SPELL_THIS_TURN,
   CONDITION_CAST_ANOTHER_SAME_NAME,

@@ -72,6 +72,7 @@ function spellsCastBy(
     ofTypes === undefined &&
     notOfTypes === undefined &&
     ofColors === undefined &&
+    condition.fromHand !== true &&
     condition.otherThanThis !== true
   ) {
     return getSeat(state, seat).spellsCastThisTurn >= condition.atLeast;
@@ -85,7 +86,9 @@ function spellsCastBy(
         (ofTypes === undefined || s.types.some((t) => ofTypes.includes(t))) &&
         (notOfTypes === undefined || !s.types.some((t) => notOfTypes.includes(t))) &&
         // CR 105.2 (Veil of Summer): the colors the spell had as it was cast.
-        (ofColors === undefined || (s.colors ?? []).some((c) => ofColors.includes(c))),
+        (ofColors === undefined || (s.colors ?? []).some((c) => ofColors.includes(c))) &&
+        // CR 601.2a (Wrangler of the Damned): "a spell from your hand": only the spells cast from their caster's hand.
+        (condition.fromHand !== true || s.fromHand === true),
     ).length >= condition.atLeast
   );
 }
@@ -319,6 +322,21 @@ export function lifeGainedThisTurnHolds(
   condition: Extract<Condition, { kind: 'lifeGainedThisTurn' }>,
 ): boolean {
   return (state.turnLog.lifeGainedTotal[seat] ?? 0) >= condition.atLeast;
+}
+
+/**
+ * CR 119.3 (Starlit Soothsayer, Essence Channeler): `seat` lost at least `atLeast` life in all this turn (the seat's per-turn counter), or, with `orGained`, gained at least 1 life this turn
+ * (the turn log). Both are reset as the turn ends, and no layer changes either.
+ */
+export function youLostLifeThisTurnHolds(
+  state: GameState,
+  seat: SeatId,
+  condition: Extract<Condition, { kind: 'youLostLifeThisTurn' }>,
+): boolean {
+  return (
+    getSeat(state, seat).lifeLostThisTurn >= condition.atLeast ||
+    (condition.orGained === true && (state.turnLog.lifeGainedTotal[seat] ?? 0) >= 1)
+  );
 }
 
 /**
