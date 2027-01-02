@@ -91,6 +91,7 @@ import { HAND_SIZE_CONDITION_RULES } from './hand-size';
 import { HAPPILY_EVER_AFTER_CONDITION_RULES } from './happily-ever-after';
 import { HEAVENLY_B_CONDITION_RULES } from './heavenly-b';
 import { HOFRI_CONDITION_RULES } from './hofri';
+import { HOST_TYPE_CONDITION_RULES } from './host-type';
 import { HYLDA_G1_CONDITION_RULES } from './hylda-g1';
 import { HYLDA_G2_CONDITION_RULES } from './hylda-g2';
 import { IF_YOU_CANT_CONDITION_RULES } from './if-you-cant';
@@ -886,6 +887,8 @@ export const CONDITION_RULES = [
   ...HAD_KEYWORD_CONDITION_RULES,
   // Sting, the Glinting Dagger (CR 506.4, 509.1g): "it's blocking or blocked by a Goblin or Orc".
   ...BLOCKED_BY_CONDITION_RULES,
+  // Bladed Bracers (CR 301.5a, 205.3m): "equipped creature is a Human or an Angel", before `condition.it-matches` reads "equipped creature is a Human" and stops at " or".
+  ...HOST_TYPE_CONDITION_RULES,
   ...RECURSION_CONDITION_RULES,
   // Veloci-Ramp-Tor deck, group B (issue 137): "a Dinosaur is dealt damage this way" starts like the plain conditions on what an object is.
   ...VELOCI_B_CONDITION_RULES,

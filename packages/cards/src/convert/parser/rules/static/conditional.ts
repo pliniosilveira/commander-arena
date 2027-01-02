@@ -92,6 +92,9 @@ const STATIC_CONDITIONS = [
   'condition.another-player-controls-host',
   // D-427 (Danitha group 3): "enchanted creature is green", "another Aura is attached to enchanted creature", "~ entered this turn".
   'condition.host-is-color',
+  'condition.host-is-either-creature-type',
+  // Butcher's Cleaver (CR 301.5a, 205.3m): "equipped creature is a Human", read as the permanent the Equipment is attached to (`hostOfTest` below).
+  'condition.it-matches',
   'condition.other-attached-to-host',
   // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
   'condition.host-is-creature',
@@ -137,9 +140,26 @@ const STATIC_CONDITIONS = [
   'condition.you-put-counters-on-self-this-turn',
 ] as const;
 
-export const STATIC_CONDITION: Parser<IrCondition> = family<IrCondition>('condition', {
+const STATIC_CONDITION_READ: Parser<IrCondition> = family<IrCondition>('condition', {
   only: STATIC_CONDITIONS,
 });
+
+/**
+ * "equipped creature is a Human" is read by `condition.it-matches` as a test of the object the attachment is on; in a static ability that object is the permanent the Aura or
+ * Equipment is attached to, which the engine reads as it is now (`attachedTo`, CR 303.4b, 301.5a, 611.3a). Any other test that rule reads stays as it is read.
+ */
+function hostOfTest(condition: IrCondition): IrCondition {
+  const { test } = condition;
+  if (condition.rule !== 'condition.it-matches' || test.kind !== 'objectMatches') return condition;
+  const det = test.who.det;
+  if (det !== 'equipped' && det !== 'enchanted') return condition;
+  return { ...condition, test: { kind: 'attachedTo', filter: test.filter, via: det } };
+}
+
+export const STATIC_CONDITION: Parser<IrCondition> = (ctx, pos) => {
+  const read = STATIC_CONDITION_READ(ctx, pos);
+  return read.ok ? { ...read, value: hostOfTest(read.value) } : read;
+};
 
 /** The subjects of a group statement. */
 const GROUP = [
@@ -649,6 +669,10 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     // D-427 (Danitha group 3): what an Aura gives while the creature is of a color, while another Aura is on it, or the turn it entered.
     'As long as enchanted creature is green, it gets +1/+1 and has indestructible.',
     'As long as enchanted creature is white, it gets +1/+1 and has flying.',
+    // Butcher's Cleaver, Silver-Inlaid Dagger (CR 301.5a, 205.3m, 613.4c): what the Equipment gives while the creature is of a type.
+    'As long as equipped creature is a Human, it has lifelink.',
+    'As long as equipped creature is a Human, it gets an additional +1/+0.',
+    'As long as equipped creature is a Human or an Angel, it has vigilance.',
     'As long as another Aura is attached to enchanted creature, it has first strike and lifelink.',
     // Security Bypass (CR 506.5, 509.1b): the creature an Aura enchants can't be blocked while it is attacking alone.
     "As long as enchanted creature is attacking alone, it can't be blocked.",

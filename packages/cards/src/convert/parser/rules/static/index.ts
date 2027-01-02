@@ -132,6 +132,7 @@ import { RADIATION_STATIC_RULES } from './radiation';
 import { RESTRICTION_STATIC_RULES } from './restrictions';
 import { ROOM_ABILITIES_STATIC_RULES } from './room-abilities';
 import { SAME_NAME_GOADED_STATIC_RULES } from './same-name-goaded';
+import { SELF_PLAIN_STATIC_RULES } from './self-plain';
 import { SET_LAND_TYPES_STATIC_RULES } from './set-land-types';
 import { SHALAI_STATIC_RULES } from './shalai';
 import { SKIP_EXTRA_TURNS_STATIC_RULES } from './skip-extra-turns';
@@ -276,6 +277,8 @@ export const STATIC_RULES = [
   ...DINOSAUR_STATIC_RULES,
   // Mogg Flunkies, Loyal Pegasus: "~ can't attack or block alone."
   ...ALONE_STATIC_RULES,
+  // Burnout Bashtronaut (CR 702.178a): "Max speed — ~ has double strike.", the statement the label gives its condition to.
+  ...SELF_PLAIN_STATIC_RULES,
   // Imprisoned in the Moon: "Enchanted permanent is a colorless land with \"{T}: Add {C}\" and loses all other card types and abilities."
   STATIC_ATTACHED_BECOMES_WITH_ABILITY,
   // Swift Reconfiguration (Buckle Up deck, issue 176): "Enchanted permanent is a Vehicle artifact with crew 5 and it loses all other card types."

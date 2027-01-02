@@ -133,7 +133,63 @@ export const STATIC_PREVENT_TO_ATTACHED_PUT_COUNTERS = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.damage-to-self-put-counters`: "If damage would be dealt to ~, put that many +1/+1 counters on it instead." (Phytohydra, Lichenthrope; CR 614.1a, 615.1, 122.6, 120.3): a
+ * replacement of every damage event whose recipient is this permanent: the damage is not dealt, and as many counters as it would have been are put on it. The engine's
+ * `preventDamageToThis` of the permanent itself with `countersPrevented`, the same effect as the prevention of Panther Habit. Only a power and toughness counter. Not read: another
+ * recipient, a counter with no kind or of another kind, "that much", a part left out, combat damage only, a trailing word or sentence.
+ */
+export const STATIC_DAMAGE_TO_SELF_PUT_COUNTERS = defineRule<IrStatic>({
+  id: 'static.damage-to-self-put-counters',
+  family: 'static',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 615.1 (Prevention Effects)',
+    'CR 122.6 (Counters)',
+    'CR 120.3 (Damage)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'If damage would be dealt to ~, put that many +1/+1 counters on it instead.',
+    'If damage would be dealt to ~, put that many -1/-1 counters on it instead.',
+  ],
+  rejects: [
+    'If damage would be dealt to ~, put that many +1/+1 counters on it instead',
+    'If damage would be dealt to ~, put that many +1/+1 counters on it.',
+    'If damage would be dealt to ~, put that many charge counters on it instead.',
+    'If damage would be dealt to ~, put that many counters on it instead.',
+    'If damage would be dealt to ~, put that much +1/+1 counters on it instead.',
+    'If combat damage would be dealt to ~, put that many +1/+1 counters on it instead.',
+    'If damage would be dealt to you, put that many +1/+1 counters on ~ instead.',
+    'If damage would be dealt to ~, put that many +1/+1 counters on it instead. Draw a card.',
+    'If damage would be dealt to another creature, put that many +1/+1 counters on it instead.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.damage-to-self-put-counters';
+    const r = sequence(
+      spanned(literal('if damage would be dealt to ~, put that many ')),
+      pattern(/([+-]1\/[+-]1) counters on it instead(?![\p{L}\p{N}])/iu),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [found, counter] = r.value;
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('self', '~', found.span, id),
+        [{ kind: 'preventDamageToThis', scope: 'all', countersPrevented: counter[1] ?? '' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 export const PREVENT_COUNTERS_STATIC_RULES = [
   quietly(STATIC_PREVENT_TO_OTHER_PUT_COUNTERS),
   quietly(STATIC_PREVENT_TO_ATTACHED_PUT_COUNTERS),
+  quietly(STATIC_DAMAGE_TO_SELF_PUT_COUNTERS),
 ];

@@ -4939,6 +4939,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
       // Gerrard's Hourglass Pendant: "If a player would begin an extra turn, that player skips that turn instead." (`static.players-skip-extra-turns`).
       !/^if a player would begin an extra turn, that player skips that turn instead\.$/iu.test(
         text,
+      ) &&
+      // Phytohydra, Lichenthrope: "If damage would be dealt to ~, put that many +1/+1 counters on it instead." is a static ability of the permanent (`static.damage-to-self-put-counters`).
+      !/^if damage would be dealt to ~, put that many [+-]1\/[+-]1 counters on it instead\.$/iu.test(
+        text,
       ))
   ) {
     return { ...base, head: 'replacement' };
