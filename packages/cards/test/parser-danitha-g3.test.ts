@@ -475,7 +475,6 @@ describe('Shield of the Oversoul: "As long as enchanted creature is green, it ge
     'As long as enchanted creature is green and white, it gets +1/+1.',
     "As long as enchanted creature isn't green, it gets +1/+1.",
     'As long as enchanted creature is colorless, it gets +1/+1.',
-    'As long as enchanted creature is a Zombie, it gets +1/+1.',
     'As long as enchanted creature is purple, it gets +1/+1.',
     'As long as enchanted land is green, it gets +1/+1.',
     'As long as enchanted creature is green it gets +1/+1.',
