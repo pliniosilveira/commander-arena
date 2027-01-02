@@ -576,7 +576,8 @@ export function predicate(mode: RestrictionSubject): Parser<Effects> {
     (groups): Effects => groups.flat(),
   );
   const getsPt = map(
-    sequence(pattern(new RegExp(gets, 'i')), PT, more),
+    // "gets an additional +1/+0" (Silver-Inlaid Dagger, CR 613.4c): the same change, which adds to the one another ability gives.
+    sequence(pattern(new RegExp(`${gets}(?:an additional )?`, 'i')), PT, more),
     ([, pt, rest]): Effects => [pt, ...rest],
   );
   // Puresteel Paladin (CR 702.6a): a group of Equipment "have equip {0}"; Kotori (CR 702.122a): a group of Vehicles "have crew 2".
