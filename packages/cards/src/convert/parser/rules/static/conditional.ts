@@ -132,6 +132,7 @@ const STATIC_CONDITIONS = [
   'condition.devotion',
   // Oathsworn Vampire (CR 119.3, 611.3a): "You may cast this card from your graveyard if you gained life this turn."
   'condition.life-gained-this-turn',
+  'condition.you-lost-life-this-turn',
   // Agent Frank Horrigan (CR 508.1): "it attacked this turn".
   'condition.self-attacked-this-turn',
   // Sword of the Paruns (CR 301.5a, 701.26): "As long as equipped creature is tapped, ...", a read of the permanent the source is attached to.

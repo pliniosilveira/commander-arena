@@ -70,6 +70,7 @@ const PLAIN_CONDITIONS: readonly Condition['kind'][] = [
   'playerDealtDamage',
   'lifeGainedThisTurn',
   'lifeGainedAndLostThisTurn',
+  'youLostLifeThisTurn',
   'castFromGraveyardThisTurn',
   'cardsInGraveyard',
   'cardsInLibrary',
@@ -412,6 +413,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'attachedIsAttacking': // CR 508.1 (Ace's Baseball Bat): the same
     case 'attachedControlledByAnother': // CR 613.1b (Dog Umbra): control, settled in layer 2 before the layers a static ability with it applies in
     case 'lifeGainedAndLostThisTurn': // D-593: both turn-log reads
+    case 'youLostLifeThisTurn': // CR 119.3 (Essence Channeler): the turn log, which no layer changes
     case 'castFromGraveyardThisTurn': // Issue 159: the turn log, which no layer changes
     case 'cardsInLibrary': // D-331: the cards in a zone, which no layer changes
     case 'chosenOption': // D-151: what the permanent chose as it entered

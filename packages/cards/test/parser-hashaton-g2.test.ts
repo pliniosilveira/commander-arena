@@ -148,9 +148,19 @@ describe('"if you gained life this turn" (CR 119.3, 603.4)', () => {
     'At the beginning of each end step, if you gained life, draw a card.',
     'At the beginning of each end step, if an opponent gained life this turn, draw a card.',
     'At the beginning of each end step, if you gain life this turn, draw a card.',
-    'At the beginning of each end step, if you lost life this turn, draw a card.',
   ])('is not read: %s', (text) => {
     expect(dropped(text, 'creature')).toMatchObject({ reason: 'unrecognised' });
+  });
+
+  // CR 119.3: the life the controller lost is read since the batch 8 (`youLostLifeThisTurn`); it was a pinned unread wording before.
+  test('"if you lost life this turn" is read as the life the controller lost', () => {
+    const parsed = readAll(
+      'At the beginning of each end step, if you lost life this turn, draw a card.',
+      'creature',
+    );
+    expect(parsed.abilities[0]).toMatchObject({
+      interveningIf: { kind: 'youLostLifeThisTurn', atLeast: 1 },
+    });
   });
 });
 

@@ -430,8 +430,21 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'attackersTotalPower':
       // D-151: "two or more nonland permanents entered the battlefield under your control this turn", "Khans was chosen".
       return dragonsConditionWords(condition, negate);
+    case 'youLostLifeThisTurn':
+      // CR 119.3 (Starlit Soothsayer, The Book of Vile Darkness): "you gained or lost life this turn", "you lost 2 or more life this turn".
+      if (condition.orGained === true) {
+        return `you ${negate ? "didn't gain or lose" : 'gained or lost'} life this turn`;
+      }
+      if (condition.atLeast <= 1) return `you ${negate ? "didn't lose" : 'lost'} life this turn`;
+      return negate
+        ? `you haven't lost ${condition.atLeast} or more life this turn`
+        : `you lost ${condition.atLeast} or more life this turn`;
     case 'spellsCastThisTurn':
       // D-318 (CR 601.2i): "you've cast three or more spells this turn".
+      // CR 601.2a (Wrangler of the Damned): "you haven't cast a spell from your hand this turn".
+      if (condition.fromHand === true) {
+        return `you ${negate ? "haven't" : 'have'} cast ${condition.atLeast === 1 ? 'a spell' : `${condition.atLeast} or more spells`} from your hand this turn`;
+      }
       // D-444: "you've cast an instant or sorcery spell this turn", "you've cast two or more creature spells this turn".
       if (condition.ofTypes !== undefined) {
         const kinds = condition.ofTypes.join(' or ');

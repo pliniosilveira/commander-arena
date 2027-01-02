@@ -1492,6 +1492,8 @@ export interface IrCondition extends IrNode {
     // "you've cast a spell from a graveyard or activated an ability of a card in a graveyard this turn" (issue 159, CR 601.2a, 602.2): read from the turn log
     | { readonly kind: 'castFromGraveyardThisTurn' }
     | { readonly kind: 'lifeGainedAndLostThisTurn' }
+    // "if you lost 2 or more life this turn", "if you gained or lost life this turn" (CR 119.3): `orGained` is the "gained or lost" of a single life.
+    | { readonly kind: 'youLostLifeThisTurn'; readonly atLeast: number; readonly orGained?: true }
     // "an opponent's life total is less than half their starting life total" (Anya, Merciless Angel, CR 119.1, 903.7)
     | {
         readonly kind: 'lifeBelowHalfStarting';
@@ -1520,6 +1522,8 @@ export interface IrCondition extends IrNode {
         readonly ofColors?: readonly string[];
         // Focus the Mind, Sage of the Skies (CR 601.2i): "another spell": the source spell itself is not counted
         readonly otherThanThis?: true;
+        // Wrangler of the Damned (CR 601.2a): "a spell from your hand": only the spells cast from their caster's hand count
+        readonly fromHand?: true;
       }
     // Spellpyre Phoenix (CR 702.29a): "you cycled two or more cards this turn"
     | { readonly kind: 'cardsCycledThisTurn'; readonly atLeast: number }

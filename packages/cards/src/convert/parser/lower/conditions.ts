@@ -261,6 +261,17 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:lifeGainedAndLostThisTurn']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'lifeGainedAndLostThisTurn' });
     }
+    case 'youLostLifeThisTurn': {
+      // CR 119.3, 603.4: the life the controller lost this turn, or (`orGained`) gained or lost, from the seat's counters and the turn log.
+      const blocked = missingFeatures(['condition:youLostLifeThisTurn']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({
+            kind: 'youLostLifeThisTurn',
+            atLeast: test.atLeast,
+            ...(test.orGained === true ? { orGained: true as const } : {}),
+          });
+    }
     case 'aPlayerLostLifeThisTurn': {
       // CR 119.3, 603.4: the life lost this turn by any player, from the seats' counters.
       const blocked = missingFeatures(['condition:aPlayerLostLifeThisTurn']);
@@ -300,6 +311,7 @@ export function lowerCondition(
               ? {}
               : { ofColors: letters.filter((l): l is Color => l !== undefined) }),
             ...(test.otherThanThis === true ? { otherThanThis: true as const } : {}),
+            ...(test.fromHand === true ? { fromHand: true as const } : {}),
           });
     }
     case 'cardsCycledThisTurn': {
@@ -2334,6 +2346,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:lifeGainedThisTurn',
   'condition:lifeBelowHalfStarting',
   'condition:lifeGainedAndLostThisTurn',
+  'condition:youLostLifeThisTurn',
   'condition:aPlayerLostLifeThisTurn',
   'condition:aPlayerDiscardedThisTurn',
   'condition:spellsCastThisTurn',

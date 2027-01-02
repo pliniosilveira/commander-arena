@@ -374,8 +374,86 @@ export const CONDITION_A_PLAYER_DISCARDED_THIS_TURN = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.you-lost-life-this-turn`: "you lost life this turn", "you lost 2 or more life this turn" (The Book of Vile Darkness, Essence Channeler), "you gained or lost life this turn"
+ * (Starlit Soothsayer, Star Charter; CR 119.3, 603.4: the life the controller lost, or gained, in all this turn, from every source; read as the event happens and again as the ability
+ * resolves). The engine's `youLostLifeThisTurn`. Not read: "your team", another player, "lost 2 life" (no "or more"), a count of 0 or a variable, "less", "gained and lost" (the rule of the gain),
+ * another span.
+ */
+export const CONDITION_YOU_LOST_LIFE_THIS_TURN = defineRule<IrCondition>({
+  id: 'condition.you-lost-life-this-turn',
+  family: 'condition',
+  leading: ['you', "you've", 'you’ve'],
+  cites: ['CR 119.3 (Life)', 'CR 603.4 (Handling Triggered Abilities)', 'CR 102.4 (Players)'],
+  examples: [
+    'you lost life this turn',
+    "you've lost life this turn",
+    'you’ve lost life this turn',
+    'you lost 2 or more life this turn',
+    'you lost two or more life this turn',
+    'you gained or lost life this turn',
+    "you've gained or lost life this turn",
+  ],
+  rejects: [
+    'you lost life',
+    'you lost life this turn and',
+    'you lost 2 life this turn',
+    'you lost 2 or less life this turn',
+    'you lost 0 or more life this turn',
+    'you lost X or more life this turn',
+    'you lost 2 or more life',
+    'you gained or lost 2 or more life this turn',
+    'you gained or lost life',
+    'you gained and lost life this turn',
+    'you lose life this turn',
+    'your team lost life this turn',
+    'an opponent lost life this turn',
+  ],
+  parse: (ctx, pos) => {
+    const gainedOrLost = pattern(
+      new RegExp(`you(?:['’]ve)? gained or lost life this turn${BOUNDARY}`, 'iu'),
+    )(ctx, pos);
+    if (gainedOrLost.ok) {
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: { kind: 'youLostLifeThisTurn', atLeast: 1, orGained: true as const },
+          span: { start: pos, end: gainedOrLost.pos },
+          rule: 'condition.you-lost-life-this-turn',
+        },
+        pos: gainedOrLost.pos,
+      };
+    }
+    const who = pattern(/you(?:['’]ve)? lost /iu)(ctx, pos);
+    if (!who.ok) return who;
+    const bare = pattern(new RegExp(`life this turn${BOUNDARY}`, 'iu'))(ctx, who.pos);
+    const r = bare.ok
+      ? { ...bare, value: 1 }
+      : (() => {
+          const counted = sequence(
+            spanned(satisfy(quantity, (n) => n >= 1)),
+            pattern(new RegExp(` or more life this turn${BOUNDARY}`, 'iu')),
+          )(ctx, who.pos);
+          return counted.ok ? { ...counted, value: counted.value[0].value } : counted;
+        })();
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'youLostLifeThisTurn', atLeast: r.value },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.you-lost-life-this-turn',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const BRUNA_CONDITION_RULES = [
   CONDITION_LIFE_GAINED_THIS_TURN,
+  CONDITION_YOU_LOST_LIFE_THIS_TURN,
   CONDITION_LIFE_ABOVE_STARTING,
   CONDITION_UNLESS_RETURN,
   CONDITION_CAST_FROM_GRAVEYARD_THIS_TURN,

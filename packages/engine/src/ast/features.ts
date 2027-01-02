@@ -3062,6 +3062,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-252: "if you gained 3 or more life this turn".
     'lifeGainedThisTurn',
     'lifeGainedAndLostThisTurn',
+    // CR 119.3: "if you lost 2 or more life this turn", "if you gained or lost life this turn".
+    'youLostLifeThisTurn',
     // CR 119.3: "if a player lost 4 or more life this turn".
     'aPlayerLostLifeThisTurn',
     // CR 701.9: "if a player discarded a card this turn".
@@ -5673,6 +5675,8 @@ export const CONDITION_KINDS = [
   'lifeGainedThisTurn',
   /** "If you gained and lost life this turn" (D-593). */
   'lifeGainedAndLostThisTurn',
+  /** "If you lost 2 or more life this turn", "if you gained or lost life this turn" (CR 119.3): the engine's `youLostLifeThisTurn`. */
+  'youLostLifeThisTurn',
   /** "If a player lost 4 or more life this turn" (CR 119.3, 603.4): the engine's `aPlayerLostLifeThisTurn`. */
   'aPlayerLostLifeThisTurn',
   /** "If a player discarded a card this turn" (CR 701.9, 603.4): the engine's `aPlayerDiscardedThisTurn`. */

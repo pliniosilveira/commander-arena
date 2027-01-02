@@ -30,6 +30,7 @@ import {
   playerDealtDamageHolds,
   sacrificedThisTurnHolds,
   spellsCastThisTurnHolds,
+  youLostLifeThisTurnHolds,
 } from './condition-reads';
 import { controlledSince, controllerOf } from './control';
 import { defendingPlayerOfAbility } from './defending';
@@ -1116,6 +1117,9 @@ export function evaluateCondition(
           atLeast: 1,
         }) && getSeat(state, ctx.controller).lifeLostThisTurn > 0
       );
+    case 'youLostLifeThisTurn':
+      // CR 119.3, 603.4: the life the controller has lost this turn (the seat's per-turn counter, reset as the turn ends); `orGained` also holds when they gained life this turn.
+      return youLostLifeThisTurnHolds(state, ctx.controller, condition);
     case 'aPlayerLostLifeThisTurn':
       // CR 119.3: some player still in the game has lost at least that much life this turn (the seats' per-turn counters, reset as the turn ends).
       // `opponent` (Sygg, River Cutthroat; CR 102.2): the players other than the controller, including one who has since left the game (Scryfall ruling of 2008-05-01).

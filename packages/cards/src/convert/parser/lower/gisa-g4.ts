@@ -69,7 +69,15 @@ const GRANT_FOR_GOOD: Lowering<IrClause, Effects> = {
       { moved: true },
     );
     if (!lowered.ok) return lowered;
-    return allMoved(lowered.value) ? lowered : failure(clause);
+    // CR 611.2a, 608.2c (Brass-Talon Chimera): "Put a +2/+2 counter on target Chimera creature. It gains first strike.": "it" is the target of the instruction before it, and the
+    // keyword stays for as long as that creature is on the battlefield (a duration of `permanent`, "This effect lasts indefinitely").
+    const targetOrMoved = (e: Effect) =>
+      'objects' in e &&
+      ((e.objects as { kind: string }).kind === 'moved' ||
+        (e.objects as { kind: string }).kind === 'target');
+    return allMoved(lowered.value) || lowered.value.every(targetOrMoved)
+      ? lowered
+      : failure(clause);
   },
 };
 

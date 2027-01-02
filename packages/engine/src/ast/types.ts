@@ -14970,6 +14970,12 @@ export type Condition =
   /** "If you gained and lost life this turn": at least one gain and one life lost by this player. */
   | { readonly kind: 'lifeGainedAndLostThisTurn' }
   /**
+   * "If you lost 2 or more life this turn", "As long as you've lost life this turn" (CR 119.3, 603.4): the controller of the condition lost at least `atLeast` life in all this turn
+   * (damage, life loss and life paid, summed: `SeatState.lifeLostThisTurn`). `orGained` ("if you gained or lost life this turn"; `atLeast` is 1): gaining at least 1 life this turn also
+   * makes it hold. Reads the turn log only, so it is read as the event happens and again as the ability resolves, and a static ability may have it as an "as long as".
+   */
+  | { readonly kind: 'youLostLifeThisTurn'; readonly atLeast: number; readonly orGained?: true }
+  /**
    * "If a player lost 4 or more life this turn" (CR 119.3, 603.4): some player still in the game, any player, lost at least `atLeast` life in all this turn (damage, life loss and life paid,
    * summed: `SeatState.lifeLostThisTurn`). Reads the seats' counters only, so it is read as the event happens and again as the ability resolves. Not for a static ability.
    */
@@ -15023,6 +15029,11 @@ export type Condition =
        * cast" trigger's intervening "if") it is, and is left out. A card cast again is a new object (CR 400.7) and the earlier cast counts.
        */
       readonly otherThanThis?: true;
+      /**
+       * "If you haven't cast a spell from your hand this turn" (Wrangler of the Damned, CR 601.2a, 601.2i): only the spells cast from their caster's hand count
+       * (`TurnLog.castSpells` `fromHand`). Not with `opponent`.
+       */
+      readonly fromHand?: true;
     }
   /**
    * "If you cycled two or more cards this turn" (Spellpyre Phoenix, CR 702.29a, 702.29c, 603.4): the controller of the condition has cycled at least `atLeast` cards this turn (typecycling

@@ -296,6 +296,7 @@ describe('the dimensions', () => {
       'lifeGainedThisTurn',
       // D-591: life gain and life loss are both recorded this turn.
       'lifeGainedAndLostThisTurn',
+      'youLostLifeThisTurn',
       // CR 119.3: "if a player lost 4 or more life this turn".
       'aPlayerLostLifeThisTurn',
       // CR 701.9: "if a player discarded a card this turn".
