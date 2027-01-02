@@ -81,6 +81,7 @@ export function OptionalDialog({
   const prompted =
     d.purpose !== undefined ||
     d.mayTapForRad !== undefined ||
+    d.mayBin !== undefined ||
     delayed ||
     mayEffectPrompt(d, index) !== null ||
     mayBeholdPrompt(d, index) !== null;

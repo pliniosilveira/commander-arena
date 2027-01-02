@@ -236,6 +236,7 @@ import { spendRestrictionOf } from './mana-outcomes';
 import { manaValueOfCost } from './mana-value';
 import { runManifest, runPutTopFaceDown } from './manifest';
 import { unmaskBeforeTap } from './masked';
+import { topCardToBin } from './may-bin';
 import {
   runGainActivatedAbilitiesOf,
   runMayCast,
@@ -1093,6 +1094,7 @@ export function runInstruction(
       return done(state);
     }
     const info = sourceInfo(state, res.source);
+    const mayBin = topCardToBin(state, res.controller, offered);
     return {
       state,
       events: [],
@@ -1103,6 +1105,7 @@ export function runInstruction(
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
+        ...(mayBin === undefined ? {} : { mayBin }),
       },
     };
   }
